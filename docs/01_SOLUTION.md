@@ -1,0 +1,243 @@
+# 01 · The solution — what we are building
+
+Status: **plan v1 · 2026-11-08** · Owner: Team C-DAWN · Facts cited as `[S#]` refer to
+[03_SOURCE_OF_TRUTH.md](03_SOURCE_OF_TRUTH.md).
+
+---
+
+## 1. The problem in one paragraph
+
+A ground control station (GCS) sits west of a forest. Ten sites (two each of survivor, wreckage,
+tent, supply crate, signal fire) are hidden in it. Only 1–3 exist at t = 0; the rest appear at
+random times, and the last always appears at exactly 30 min of sim time `[S12]`. Drones have a
+**20-minute** endurance `[S20]`, a **comms range of at most 100 m** (the evaluators' parameter file
+currently says 50 m and they will change it) `[S21][S22]`, a recommended 10 m/s top speed `[S23]`, and
+must keep **20 m separation** `[S22]`. Every detection must reach the GCS, with its image, **within
+10 s** `[S24]`. The evaluators will switch drones off, push the bit-error rate anywhere from 0 to 1,
+and change parameters during the run `[S25][S26]`. Score = how many sites are found, how fast after
+they appear, how reliably they are reported, and how resiliently the swarm behaves `[S27][S30]`.
+
+## 2. The five facts that drive the design
+
+| # | Fact | Consequence |
+|---|---|---|
+| D1 | The mission (≥ 30 min) outlasts the battery (20 min) `[S12][S20]` | No single sortie can see the last site. **Battery rotation with hot-swap** is mandatory, not optional. |
+| D2 | Comms range ≤ 100 m (50 m in the parameter file) while the far forest corner is ~600 m (500 m world) or ~1.2 km (1 km world) from the GCS `[S3][S21][S22]` | Pure store-and-forward cannot meet the 10 s rule. A **relay backbone** is required, and the fleet cannot cover everything at once. |
+| D3 | Sites keep appearing until 30 min, uniformly at random over the area `[S12][S14]` | "Searched and empty" decays over time. The belief map needs a **birth term**, and the search never really ends. |
+| D4 | Pointing error dominates geolocation error (teammate manual §1 fact 4) and sites under canopy are invisible to RGB `[S16][S40]` | Use multi-sensor, occlusion-aware detection: RGB/ArUco in the open, thermal and LiDAR for under-canopy cues. |
+| D5 | Evaluators run *our* Docker on *their* machine with *their* parameters `[S26][S31]` | Nothing environment-specific may be a literal. Everything comes from the manifest, `params.yaml` or our scenario file ([04](04_NO_HARDCODE_CONTRACT.md)). |
+
+## 3. Two worlds, one autonomy stack
+
+The user wants a **1 km × 1 km** forest with realistic, varied tree heights and terrain relief. The
+organisers' scored world is **500 m × 500 m** with flat ground and two tree species `[S1][S2][S29]`. We
+therefore build one autonomy stack that runs against two backends:
+
+```
+                    ┌───────────────────────── cdawn.autonomy ─────────────────────────┐
+ manifest.json ───▶ │ config ─▶ belief map ─▶ tasking market ─▶ relay spine ─▶ safety  │ ─▶ setpoints
+ params.yaml   ───▶ │   ▲            ▲              ▲                ▲            veto  │
+ scenario.yaml ───▶ │ sensors fuse ──┘   energy & rotation ──┘   comms router ──┘       │
+                    └───────────────▲───────────────────────────────────▲───────────────┘
+                                    │ observations only (never truth)    │ commands
+            ┌───────────────────────┴───────────┐          ┌────────────┴──────────────────┐
+            │  TwinBackend  (this repo)          │    or    │  UavsimBackend (Linux/Docker)  │
+            │  1 km or 500 m procedural forest   │          │  MAVLink + ROS 2 camera,       │
+            │  physics-based sensor, comms and   │          │  organisers' Gazebo world      │
+            │  energy models, fault injection    │          │  (wired in Phase 6)            │
+            └────────────────────────────────────┘          └────────────────────────────────┘
+```
+
+- **Scenario presets** (`scenarios/*.yaml`): `forest_1km` (default, the user's request) and
+  `uavsim_forest_500` (mirrors the organisers' world fact by fact from `[S1]–[S16]`).
+- **The fair-play boundary is structural.** Only `cdawn/twin/` holds ground truth. The autonomy
+  package receives observations through the `Backend` interface, and a test fails the build if
+  `cdawn/autonomy` imports anything from `cdawn/twin` `[S17]`.
+
+## 4. The models we compose (our own model, built from published parts)
+
+Each model has a stated origin. "Ours" means the composition or the rule is our design.
+
+### M1 · Procedural forest twin (`cdawn/twin/world.py`)
+- **Terrain:** fractal (fBm) relief; amplitude comes from the scenario (default 0–40 m over 1 km for
+  `forest_1km`, 0 m for `uavsim_forest_500`, matching the flat ground in `[S1]`).
+- **Trees:** species mix from the scenario. Heights are drawn from a **per-species Weibull**
+  distribution, the standard stand-structure model `[S41]`. Crown radius and crown depth follow
+  allometry from height. Clearings come from a low-frequency noise mask. Result: no two canopies at
+  equal height, emergent tall trees, open glades.
+- **Sites:** 10 sites, 5 types × 2, marker id `i` → type `types[i % 5]` `[S14]`. Minimum 15 m
+  separation, 5 m edge margin `[S14]`. Appearance: 1–3 at t = 0, the rest uniform in the window, and
+  the last at the window end `[S12]`. The window comes from the scenario (default mirrors `[S12]`).
+  `under_canopy_fraction` is set per scenario: **0 for the uavsim preset** (plates never under canopy
+  `[S13]`) and >0 for `forest_1km`, so through-canopy sensing is actually exercised.
+
+### M2 · Occlusion-aware sensor models (`cdawn/twin/sensors.py`, `cdawn/autonomy/sensing.py`)
+Every look from drone **d** at ground point **g** is ray-traced through the crowns it crosses.
+Transmittance follows Beer–Lambert, `τ = exp(−G·Ω·u·ℓ)`: G is the leaf projection (0.5 spherical),
+Ω the clumping index, u the leaf area density and ℓ the chord length through each crown `[S40]`.
+- **RGB / ArUco:** decode probability is a function of pixels per marker cell. It is calibrated
+  against the organisers' measured altitude table `[S15]`, multiplied by τ, and degraded by ground
+  speed (motion blur).
+- **Thermal (survivors, signal fire):** a single-frame detection needs τ above a threshold.
+  **Multi-view integration (airborne optical sectioning, AOS)** accumulates looks from different
+  angles. Integrated visibility rises with views because occluders decorrelate across viewpoints
+  while the target does not `[S42][S43]`. This is the honest answer to "see through the forest": not
+  X-ray vision, but statistically integrating through the gaps, as the JKU field work did
+  (38/42 people found) `[S42]`.
+- **LiDAR:** (a) builds the **canopy height model (CHM)** the drone uses to pick a safe altitude.
+  The drone never reads tree positions `[S17]`; it measures them. (b) Detects structural anomalies
+  (wreckage, tent, crate) under canopy, with ground-return density scaled by gap fraction. Ground
+  returns are related to gap fraction but not equal to it `[S40]`, and LiDAR has limited object-level
+  penetration `[S43]`. So LiDAR **raises a candidate** and never confirms an identity by itself.
+- **Confirmation rule (ours):** an identity (marker id) is confirmed only by RGB decode. Thermal and
+  LiDAR candidates become *confirm jobs*: the drone descends through a LiDAR-verified gap column,
+  or the site is reported as "type-only, unconfirmed id", marked honestly.
+
+### M3 · Time-aware belief map with a birth term (`cdawn/autonomy/belief.py`) — ours
+State per cell: `p_present` (an unfound site is there now) and the global count of sites not yet
+spawned, `n_future(t)`. Negative update: `p ← p·(1 − P_det(sensor, τ, altitude, speed))`, using the
+**sensor-specific, occlusion-aware** likelihood from M2, not a constant. Birth update: each tick,
+mass `n_future · h(t)·dt` is added uniformly over the area, where `h` is the appearance hazard
+implied by the *published* timing rule `[S12]` (a public rule, not ground truth). The map therefore
+"refills" searched ground at exactly the rate sites can appear. **Revisit value emerges from the
+maths** instead of from a hand-tuned timer.
+
+### M4 · Deadline-tethered market tasking (`cdawn/autonomy/market.py`) — ours
+Each planning cycle every drone bids on tasks (sweep a region, confirm a candidate, relay a slot,
+return):
+
+`bid = E[new detections] / (time + λ·energy)`, gated by **affordability** (can it still get home?)
+and by the **reachability tether** below. Clearing uses the Hungarian method for small fleets, with
+a hysteresis margin against thrashing.
+
+**The reachability tether (novel constraint):** a searcher may work up to
+`R_COMM + v_max·(T_report − t_confirm − t_margin)` beyond the connected component, not merely within
+`R_COMM`. Inside that band, a detection can still reach the GCS within 10 s by flying back into range.
+This roughly halves the relays needed compared with "always connected", and it follows directly
+from `[S24]`. Every constant in it comes from configuration.
+
+### M5 · Comms model and router (`cdawn/comms/`)
+- **Link existence:** `d ≤ R_COMM` (read from `params.yaml`, clamped to the organisers' ceiling
+  `[S21][S22]`), with an air-to-air line of sight that terrain does not block.
+- **Link quality:** log-distance path loss gives SNR, and SNR gives `BER_link` (BPSK/AWGN). The total
+  is `BER = 1 − (1 − BER_link)(1 − BER_slider)` and the packet error rate is
+  `PER = 1 − (1 − BER)^(8·L)` for an L-byte packet (standard uncoded relation; marked as an
+  assumption in `[S44]`).
+- **Routing:** shortest path by expected transmission count (ETX = 1/PDR), up to *k* link-layer
+  retries, and **store-and-forward** queues with deadline tracking. GPS-synchronised timestamps make
+  detection-to-GCS latency measurable `[S28]`.
+- **Disturbances:** BER slider, per-link cut, radio-off per drone, GCS outage, RF interference zone.
+  All are applied live from the control panel `[S25][S26]`.
+
+### M6 · Elastic relay spine and role manager (`cdawn/autonomy/relay.py`) — ours
+Relay slots come from an approximate Steiner tree connecting the GCS to the **anchors** of the
+active work regions (MST, with each edge subdivided at `R_COMM·margin`). Drones are assigned to
+slots by min-cost matching. The spine **grows and shrinks** as the frontier moves. Relays hover
+above the canopy in a dedicated altitude band. **Hot-swap:** a replacement is launched so that it
+arrives before the incumbent's energy trigger fires, so a slot never goes dark through planned
+rotation. When the fleet cannot connect a region, the feasibility analyser **flags it** rather than
+pretending, as the FAQ explicitly permits `[S32]`.
+
+### M7 · Energy and rotation (`cdawn/autonomy/energy.py`)
+Power versus speed uses the rotary-wing model of Zeng, Xu & Zhang (2019), eq. 64–66 `[S45]`: blade
+profile, induced and parasite terms. It is scaled to the Iris (mass from `[S18]`) and **normalised so
+that hover endurance equals `T_MAX_BATTERY`** `[S20][S22]`. The organisers fix endurance, so the model
+only distributes that budget across flight regimes. The return trigger is
+`E_remaining ≤ E_to_own_pad·k_safety + E_land`. Its target is the drone's own pad and **never RTL**
+`[S6]`. `k_safety` can go down to the organisers' "no reserve required" `[S20]`, and it is
+configurable and logged. If `T_MAX_BATTERY` changes mid-run (Q8), every plan re-solves `[S20]`.
+
+### M8 · Safety layer (`cdawn/autonomy/safety.py`)
+Closest-point-of-approach prediction for every airborne pair, with a protection radius ≥ `R_SAFE`
+from `params.yaml` `[S22]`. Deterministic vertical split (lower id goes lower). Altitude bands sit
+above the **measured** CHM plus clearance. While the CHM is unknown, the drone uses a conservative
+ceiling from the scenario's canopy prior. A geofence covers the area plus the apron corridor. Take-off
+and landing are staggered. **Every setpoint passes through `SafetyLayer.filter`**, enforced by a
+test.
+
+### M9 · Fault detection and recovery (`cdawn/autonomy/health.py`)
+Heartbeat silence measured in **sim time**. Link-outage detection from routing (no path for longer
+than X). A battery-fault detector compares actual drain with the model residual (CUSUM). Each
+recovery action is logged with its detection time and recovery time, which feeds template §7 `[S30]`.
+
+### M10 · Policy tuning, the honest meaning of "train the drones" (`cdawn/eval/tune.py`)
+There is no real flight data to train a perception network on, and inventing it would break our
+rule. What we *do* train: a parameter vector θ (altitude bands, tether margin, hysteresis, bid
+weights, revisit weight, relay margin). It is optimised by the **cross-entropy method** over many
+seeded twin layouts, with the template's priority-weighted score as the objective, and validated
+on held-out seeds. The output `models/policy_theta.json` carries its seeds, its score distribution
+and the code version. Detection models are *calibrated* to published numbers (`[S15][S42]`), not
+trained.
+
+### M11 · Operator console (Three.js, `web/`)
+Modelled on the Stage 1 console (the user's screenshots), and cleaner:
+- **3D scene:** terrain mesh, instanced trees with varied heights and two crown shapes, quadcopters
+  with role colours, comm links coloured by PDR, the relay spine, sensor footprints, the belief
+  heatmap draped on the terrain, sites revealed only when detected (a "judge view" toggle shows
+  truth, clearly labelled as such).
+- **Operator control:** select / + emergency / + interference / + UAV; fail any UAV; radio out;
+  GCS outage; a BER slider 0–1 `[S25]`; an R_COMM slider (capped); an endurance change; battery fault;
+  wind. Every action is timestamped into the log.
+- **Panels:** swarm list (role, hops to GCS, altitude above ground, battery, task); communication &
+  roles (relays flying/needed, PDR, latency p50/p95, connectivity, downtime, relay reallocations,
+  recovery time, data waiting in store-and-forward); mission (found/total, time since appearance,
+  priority score); mission log; situation report; KPI strip; camera modes (auto, chase, overhead,
+  orbit).
+- **Situation report:** a deterministic template by default. An optional LLM adapter (MetaMuse key,
+  later, behind a config flag, off by default) may rephrase it but never invent numbers. Every
+  number comes from the logged state.
+
+### M12 · Evaluation harness (`cdawn/eval/`)
+Batch runs over K seeds × disturbance scenarios. Paired comparison (same seeds), with mean ± std and
+a paired test. Every template §10 metric is computed from our JSONL log only. Logs are keyed by code
+version and scenario hash.
+
+## 5. What is new, compared with a standard entry
+
+1. **Deadline-tethered tasking:** the 10 s reporting rule is turned into a motion constraint, so
+   fewer relays are needed than with an always-connected design.
+2. **A birth-term belief map:** principled revisits for targets that appear over time.
+3. **Occlusion-aware multi-sensor likelihoods:** Beer–Lambert ray tracing through a varied-height
+   canopy, with AOS-style thermal integration and LiDAR structural cues, feeding one belief.
+4. **An elastic relay spine with hot-swap rotation:** connectivity survives the planned 20-min
+   battery cycle, not only unplanned failures.
+5. **A feasibility analyser:** says, with numbers, when R_COMM × fleet × endurance cannot cover the
+   area, which the organisers explicitly reward over silent failure `[S32]`.
+
+## 6. Honest limits (also go into the report's Known Limitations)
+
+- This Windows machine cannot run the organisers' Gazebo/ArduPilot stack. The `UavsimBackend` is
+  written against the documented interfaces `[S7][S8][S9]`, but it is **unverified until run on
+  Ubuntu/Docker** (Phase 6).
+- Sensor models are *calibrated* to published figures, not validated in the field by us.
+- The twin's flight dynamics are kinematic with acceleration and turn-rate limits, not ArduCopter.
+  Only the uavsim run proves real flight behaviour.
+- The organisers' standard log format has not been received (it was promised before 20 Oct) `[S33]`.
+  Our logs sit behind a swappable serialiser.
+
+## 6b. As-built amendments (details and evidence in 07 §3, D9–D19)
+
+- **Two search modes, chosen per sector by value per drone** (D16): *tethered* (inside the deadline
+  reach of the relay spine; full credit) or *untethered* (store-and-forward; drone flies back into
+  range to deliver; earns `scoring.late_credit`). At R_COMM 50 m with 8 drones the analyser marks
+  whole-area tethered search infeasible, so the swarm runs a frontier + data-mule mix; at 100 m the
+  spine engages.
+- **Apron as a single-access resource** (D9, D13): GCS mutex, decentralised fallback by beacon state,
+  holding semicircles facing away from the area on the lowest layer, departures on an outbound layer.
+- **Health** (D11, D12): "lost" only when a route should exist; windowed battery CUSUM.
+- **Energy** (D15): return energy along the real path home plus the GCS-broadcast apron queue wait;
+  emergency landing when waiting is no longer affordable.
+- **Deconfliction** (D10, D14): parked drones are not traffic; the drone below yields downward.
+
+## 7. What changes in the teammate's 18 Oct build manual
+
+| Manual says | Now | Why |
+|---|---|---|
+| §12: no radio model; adding one "would mean inventing data" | **A comms model is required** | Q13, Q23, Q25–33 `[S21][S24][S25]` |
+| Sites appear within a 5- or 20-min window | 30 s–30 min, last at exactly 30 min | commit `a09359a`, 5 Nov `[S12]` |
+| F1 learned prior is a "safe bet" | **Dropped** | The generator is area-uniform rejection sampling `[S14]`; a learned prior can only rediscover tree exclusion, and the tree list is off limits |
+| Single sortie, return at the energy trigger | Rotation with hot-swap | D1 |
+| Detection range is the only altitude constraint | The CHM-relative altitude band also matters | Varied canopy height (user request) |
+| F8 needs the id → type mapping verified | **Verified in code**: `types[i % 5]` | `[S14]` |
+| Literal ports avoided because the sample client is wrong | Still true: `test/test.py` uses 14550…, the manifest scheme is 14650+10i | `[S9][S19]` |
+| Everything else (no-hardcode, RTL trap, measurement first, two-estimate geolocation, safety-layer veto) | **Kept** | Still correct |

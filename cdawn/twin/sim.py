@@ -1,0 +1,496 @@
+"""The twin backend: truth kinematics + sensors + mesh + agents + GCS, stepped in sim time.
+
+This is the only object that sees both truth (World) and the autonomy, and it passes the
+autonomy nothing but OwnState, Beacons, observations and delivered packets (fair play, S17).
+"""
+
+from __future__ import annotations
+
+import math
+import secrets
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from ..autonomy.agent import Agent, AgentConfig
+from ..autonomy.gcs import GCSBrain
+from ..autonomy.maps import CellGrid
+from ..autonomy.observations import Beacon, OwnState
+from ..autonomy.safety import Airspace, SafetyConfig, SafetyLayer
+from ..autonomy.sensing import SensorSuite
+from ..comms.link import LinkModel
+from ..comms.network import Network
+from ..config import LiveParams, load_params, load_scenario, parse_manifest
+from ..config.loader import PROJECT_ROOT, Scenario
+from ..models.energy import Battery, RotorPowerModel
+from .recorder import Recorder
+from .sensors import SensorSim
+from .world import Site, World, build_world
+
+GCS_ID = "GCS"
+
+
+@dataclass
+class Vehicle:
+    name: str
+    sysid: int
+    pad: tuple[float, float, float]
+    pos: np.ndarray
+    vel: np.ndarray
+    battery: Battery
+    on_ground: bool = True
+    alive: bool = True
+    radio_ok: bool = True
+    status: str = "ok"              # ok | failed | crashed | out_of_charge
+    swap_until: float | None = None
+    falling: bool = False
+    fault_mult: float = 1.0
+    last_sp_landing: bool = False
+    dist_m: float = 0.0
+    airborne_s: float = 0.0
+    extra: dict = field(default_factory=dict)
+
+
+def make_manifest(sc: Scenario, world: World, n: int, start_index: int = 0) -> dict:
+    """A manifest in uavsim's schema (S9) for the twin's fleet — no site positions, ever."""
+    o = sc.get("world.origin")
+    rgb = {"kind": "camera.rgb", "rate_hz": sc.num("sensors.rgb.rate_hz"),
+           "width_px": int(sc.get("sensors.rgb.width_px")), "height_px": int(sc.get("sensors.rgb.height_px")),
+           "hfov_rad": sc.num("sensors.rgb.hfov_rad"), "ros": {"topic": None}}
+    th = {"kind": "camera.thermal", "rate_hz": sc.num("sensors.thermal.rate_hz"),
+          "width_px": int(sc.get("sensors.thermal.width_px")), "hfov_rad": sc.num("sensors.thermal.hfov_rad")}
+    li = {"kind": "lidar", "pulses_per_s": sc.num("sensors.lidar.pulses_per_s")}
+    vehicles = []
+    for k in range(start_index, start_index + n):
+        pad = world.pads[k]
+        vehicles.append({"name": f"uav_{k}", "sysid": k + 1, "spawn": {"enu": [pad[0], pad[1], pad[2], 0, 0, 0]},
+                         "endpoints": {"mavlink": None, "extra_out": []},
+                         "capabilities": {"sensors": [rgb, th, li]}})
+    return {"schema_version": "cdawn-twin-1",
+            "world": {"name": sc.name, "origin": o},
+            "roi": {"mission_extent_enu": list(world.extent)},
+            "gcs": {"pose_enu": [*world.gcs_pose, 0, 0, 0], "pads": len(world.pads)},
+            "targets": {"roi_count": int(sc.get("sites.count")),
+                        "marker": {"dictionary": sc.get("sites.dictionary"), "size_m": sc.num("sites.plate_size_m"),
+                                   "ids": [int(sc.opt("sites.first_marker_id", 0)) + i
+                                           for i in range(int(sc.get("sites.count")))]}},
+            "vehicles": vehicles}
+
+
+class Simulation:
+    def __init__(self, scenario: str | Scenario = "forest_1km", seed: int | None = None,
+                 params_path: str | None = None, fleet: int | None = None, log_dir: Path | None | bool = None,
+                 overrides: dict | None = None, params_override: dict | None = None, use_tuned: bool = True):
+        sc = scenario if isinstance(scenario, Scenario) else load_scenario(scenario)
+        self.policy_sha = None
+        if use_tuned:                    # M10: a tuned policy is used only if it beat the default on held-out seeds
+            from ..eval.tune import load_tuned
+            tuned = load_tuned(sc.name)
+            if tuned:
+                sc = sc.with_overrides({"policy": tuned[0]})
+                self.policy_sha = tuned[1]
+        if overrides:
+            sc = sc.with_overrides(overrides)
+        self.sc = sc
+        self.seed = int(seed if seed is not None else (sc.opt("seed", None) or secrets.randbelow(2 ** 31)))
+        self.rng = np.random.default_rng(self.seed + 1)
+        self.world = build_world(sc, self.seed)
+        ep = load_params(params_path)
+        if params_override:            # start-of-run evaluator values (e.g. from the console's reset form)
+            from dataclasses import replace
+            ep = replace(ep, r_safe_m=float(params_override.get("R_SAFE", ep.r_safe_m)),
+                         r_comm_m=float(params_override.get("R_COMM", ep.r_comm_m)),
+                         t_max_battery_s=float(params_override.get("T_MAX_BATTERY", ep.t_max_battery_s / 60.0)) * 60.0,
+                         source=f"{ep.source} + overrides {params_override}")
+        self.params_source = ep.source
+        self.live = LiveParams.from_eval(ep, sc.num("comms.r_comm_ceiling_m"))
+        n = int(fleet if fleet is not None else sc.get("fleet.count"))
+        n = min(n, len(self.world.pads))
+        self.manifest_dict = make_manifest(sc, self.world, n)
+        self.manifest = parse_manifest(self.manifest_dict, "<twin>")
+        self.suite = SensorSuite.from_scenario(sc)
+        self.power = RotorPowerModel.from_scenario(sc)
+        self.link = LinkModel.from_scenario(sc)
+        self.grid = CellGrid.over(self.manifest.extent_enu, sc.num("belief.cell_m"))
+        self.sensors = SensorSim(self.world, sc, self.grid, self.rng)
+        self.net = Network(self.link, GCS_ID, sc.num("comms.ttl_s"), int(sc.get("comms.packet_bytes.coverage")), self.rng)
+        self.net.delivered_cb = self._delivered
+        buf = sc.num("policy.separation_buffer_m")
+        self.pad_spacing = sc.num("world.gcs.pads.spacing_m")
+        self.air = Airspace.derive(self.manifest, self.live.r_safe_m, buf, self.pad_spacing)
+        self.safety = SafetyLayer(SafetyConfig(sc.num("vehicle.v_max_mps"), sc.num("vehicle.climb_max_mps"),
+                                               sc.num("vehicle.descent_max_mps"), sc.num("policy.cpa_horizon_s"),
+                                               sc.num("vehicle.a_max_mps2")),
+                                  self.air)
+        self.gcs = GCSBrain(self.manifest, sc, self.live, self.suite, self.power, self.air, GCS_ID)
+        self.agent_cfg = AgentConfig.from_scenario(sc)
+        self.vehicles: dict[str, Vehicle] = {}
+        self.agents: dict[str, Agent] = {}
+        for v in self.manifest.vehicles:
+            self._spawn_vehicle(v)
+        self.t = 0.0
+        self.dt = sc.num("mission.sim_dt_s")
+        self.duration = sc.num("mission.duration_s")
+        self.spawned: set[int] = set()
+        self.interference: list[dict] = []
+        self.wind = np.zeros(3)
+        self.gcs_up = True
+        self.collision_r = sc.num("vehicle.collision_radius_m")
+        self.min_sep = math.inf
+        self.min_sep_pair = None
+        self.sep_violations: dict[tuple, bool] = {}
+        self.fence_flag: dict[str, bool] = {}
+        self.t_last_state = -1e9
+        self.state_period = sc.num("mission.telemetry_log_period_s")
+        self.setpoints: dict[str, object] = {}
+        self.disturbance_log: list[dict] = []
+        if log_dir is False:
+            run_dir = None
+        else:
+            base = Path(log_dir) if log_dir else PROJECT_ROOT / "runs"
+            run_dir = base / f"{sc.name}_s{self.seed}_{time.strftime('%Y%m%dT%H%M%S')}"
+        self.rec = Recorder(run_dir)
+        self.run_dir = run_dir
+        self.rec.provenance(scenario=sc.name, scenario_sources=sc.sources, scenario_sha256=sc.sha256(),
+                            manifest_sha256=self.manifest.sha256, params_path=ep.source,
+                            params={"R_SAFE": ep.r_safe_m, "R_COMM": ep.r_comm_m, "T_MAX_BATTERY_s": ep.t_max_battery_s},
+                            intrinsics_source=self.suite.rgb.source, seed=self.seed, fleet=n,
+                            policy_theta_sha256=self.policy_sha,
+                            world_fingerprint=self.world.fingerprint(),
+                            decode_fit={"px50": self.suite.decode.px50, "slope": self.suite.decode.slope,
+                                        "lapse": self.suite.decode.lapse, "deviance": self.suite.decode.deviance},
+                            feasibility=self.gcs.feasibility(n))
+        for s in self.world.sites:
+            self.rec.truth({"ev": "site_layout", "index": s.index, "marker_id": s.marker_id, "type": s.type,
+                            "xy": [s.x, s.y], "appear_s": s.appear_s, "under_canopy": s.under_canopy,
+                            "vertical_tau": round(s.vertical_transmittance, 3)})
+
+    # ------------------------------------------------------------------ fleet
+    def _spawn_vehicle(self, v) -> None:
+        sc = self.sc
+        pad = tuple(v.spawn_enu[:3])
+        veh = Vehicle(v.name, v.sysid, pad, np.array(pad, float), np.zeros(3),
+                      Battery.full(self.power, self.live.t_max_battery_s))
+        self.vehicles[v.name] = veh
+        self.agents[v.name] = Agent(v.name, v.sysid, v.spawn_enu, self.agent_cfg, self.air, self.safety,
+                                    self.power, self.grid, sc.num("belief.prior_gap_fraction"),
+                                    sc.num("forest.canopy_prior_max_m"), GCS_ID)
+
+    def add_uav(self) -> str | None:
+        used = {tuple(round(c, 3) for c in v.pad) for v in self.vehicles.values()}
+        free = [i for i, p in enumerate(self.world.pads) if tuple(round(c, 3) for c in p) not in used]
+        if not free:
+            return None
+        k = free[0]
+        d = make_manifest(self.sc, self.world, 1, start_index=k)["vehicles"][0]
+        d["sysid"] = max(v.sysid for v in self.vehicles.values()) + 1
+        self.manifest_dict["vehicles"].append(d)
+        self.manifest = parse_manifest(self.manifest_dict, "<twin>")
+        spec = self.manifest.vehicle(d["name"])
+        self._spawn_vehicle(spec)
+        self.gcs.add_vehicle(spec)
+        self._disturb("add_uav", drone=spec.name)
+        return spec.name
+
+    # ------------------------------------------------------------------ operator commands
+    def _disturb(self, kind: str, **kw) -> None:
+        rec = {"t": round(self.t, 2), "ev": "disturbance", "kind": kind, **kw}
+        self.disturbance_log.append(rec)
+        self.rec.event(rec)
+
+    def fail_uav(self, name: str) -> None:
+        v = self.vehicles[name]
+        if not v.alive:
+            return
+        v.alive, v.radio_ok, v.status, v.falling = False, False, "failed", not v.on_ground
+        self.agents[name].state = "FAILED"
+        self.net.drop_node_queue(name)
+        self._disturb("uav_failure", drone=name)
+
+    def set_radio(self, name: str, on: bool) -> None:
+        v = self.vehicles[name]
+        if v.alive:
+            v.radio_ok = on
+            if not on:
+                self.net.drop_node_queue(name)
+            self._disturb("radio_on" if on else "radio_out", drone=name)
+
+    def battery_fault(self, name: str, multiplier: float = 3.0) -> None:
+        v = self.vehicles[name]
+        v.battery.drain_multiplier = multiplier
+        self._disturb("battery_fault", drone=name, multiplier=multiplier)
+
+    def restore(self, name: str) -> None:
+        v = self.vehicles[name]
+        if v.status == "failed":          # a replacement airframe on the same pad, fully charged
+            v.pos = np.array(v.pad, float)
+            v.vel[:] = 0
+            v.on_ground, v.alive, v.radio_ok, v.status, v.falling = True, True, True, "ok", False
+            v.battery = Battery.full(self.power, self.live.t_max_battery_s)
+            ag = self.agents[name]
+            ag.state = "PAD_READY"
+            ag.task = None
+            ag.plan = None
+        else:
+            v.radio_ok = True
+            v.battery.drain_multiplier = 1.0
+        self._disturb("return_to_service", drone=name)
+
+    def gcs_outage(self, on: bool) -> None:
+        self.gcs_up = not on
+        self._disturb("gcs_outage" if on else "gcs_restored")
+
+    def add_interference(self, x: float, y: float, radius: float | None = None, ber: float | None = None) -> None:
+        z = {"x": x, "y": y, "r": radius or self.sc.num("comms.interference_default_radius_m"),
+             "ber": ber if ber is not None else self.sc.num("comms.interference_default_ber")}
+        self.interference.append(z)
+        self._disturb("interference_on", **z)
+
+    def clear_interference(self) -> None:
+        self.interference.clear()
+        self._disturb("interference_off")
+
+    def set_param(self, name: str, value: float) -> float:
+        if name == "t_max_battery_min":
+            got = self.live.set("t_max_battery_s", value * 60.0)
+            for v in self.vehicles.values():
+                v.battery.rescale_capacity(self.power, got)
+            self._disturb("param", name="T_MAX_BATTERY", value=got / 60.0)
+            return got / 60.0
+        key = {"ber": "ber", "r_comm": "r_comm_m", "r_safe": "r_safe_m"}[name]
+        got = self.live.set(key, value)
+        self._disturb("param", name=name, value=got)
+        return got
+
+    def emergency(self, x: float, y: float, spawn_site: bool = True) -> None:
+        """Operator reports a new emergency (template §7): GCS gets a priority region; the twin
+        optionally places a real survivor there so the response can be scored."""
+        self.gcs.emergency(x, y, self.t)
+        if spawn_site:
+            idx = len(self.world.sites)
+            i, j = self.world.grid.ij(x, y)
+            site = Site(index=idx, marker_id=-1 - idx, type="survivor", x=x, y=y, z=float(self.world.ground[i, j]),
+                        appear_s=self.t, under_canopy=bool(self.world.optical_depth[i, j] > 0),
+                        vertical_transmittance=float(math.exp(-self.world.optical_depth[i, j])), emergency=True)
+            self.world.sites.append(site)
+            self.rec.truth({"ev": "site_layout", "index": idx, "marker_id": site.marker_id, "type": site.type,
+                            "xy": [x, y], "appear_s": self.t, "under_canopy": site.under_canopy, "emergency": True})
+        self._disturb("emergency", x=round(x, 1), y=round(y, 1))
+
+    def set_wind(self, vx: float, vy: float) -> None:
+        self.wind = np.array([vx, vy, 0.0])
+        self._disturb("wind", vx=vx, vy=vy)
+
+    # ------------------------------------------------------------------ helpers
+    def _delivered(self, pkt, t_rx: float) -> None:
+        if pkt.dst == GCS_ID:
+            if self.gcs_up:
+                self.gcs.on_packet(pkt, t_rx)
+        elif pkt.dst in self.agents and pkt.kind == "plan":
+            self.agents[pkt.dst].on_plan(pkt.payload, t_rx)
+
+    def _los(self, a, b) -> bool:
+        return not self.world.terrain_blocks(a, b)
+
+    def _interf(self, a, b) -> float:
+        ber = 0.0
+        for z in self.interference:
+            if math.hypot(a[0] - z["x"], a[1] - z["y"]) < z["r"] or math.hypot(b[0] - z["x"], b[1] - z["y"]) < z["r"]:
+                ber = 1.0 - (1.0 - ber) * (1.0 - z["ber"])
+        return ber
+
+    def active_sites(self) -> list[Site]:
+        return [s for s in self.world.sites if s.index in self.spawned]
+
+    # ------------------------------------------------------------------ the tick
+    def step(self) -> None:
+        dt = self.dt
+        self.t = round(self.t + dt, 6)
+        t = self.t
+        for s in self.world.sites:
+            if s.index not in self.spawned and s.appear_s <= t:
+                self.spawned.add(s.index)
+                self.rec.truth({"ev": "site_spawned", "t": t, "index": s.index, "marker_id": s.marker_id,
+                                "type": s.type, "xy": [s.x, s.y], "emergency": s.emergency})
+        # mesh topology from current positions
+        gx, gy, gz = self.world.gcs_pose
+        positions = {GCS_ID: (gx, gy, gz + self.sc.num("comms.gcs_antenna_m"))}
+        up = {GCS_ID: self.gcs_up}
+        for n, v in self.vehicles.items():
+            positions[n] = tuple(v.pos)
+            up[n] = v.alive and v.radio_ok
+        lp = self.live.snapshot()
+        self.net.rebuild(positions, up, lp["r_comm_m"], lp["ber"], self._los, self._interf)
+        # agents
+        for n, ag in self.agents.items():
+            v = self.vehicles[n]
+            if not v.alive:
+                continue
+            gz_here = self.world.ground_z(v.pos[0], v.pos[1])
+            own = OwnState(n, t, tuple(v.pos), tuple(v.vel), float(v.pos[2] - gz_here), v.battery.fraction,
+                           v.battery.energy_j, v.on_ground, v.radio_ok)
+            beacons = []
+            if v.radio_ok:
+                for m in self.net.neighbours(n):
+                    if m == GCS_ID:
+                        continue
+                    e = self.net.edges.get((n, m))
+                    if e and self.rng.random() >= self.link.per(e.ber, int(self.sc.get("comms.packet_bytes.telemetry"))):
+                        u = self.vehicles[m]
+                        beacons.append(Beacon(m, u.sysid, tuple(u.pos), tuple(u.vel), t, self.agents[m].state,
+                                              u.on_ground))
+            sp = ag.step(t, dt, own, beacons, v.radio_ok and self.net.connected(n))
+            self.setpoints[n] = sp
+            if v.radio_ok:
+                for p in ag.take_outbox():
+                    self.net.send(p)
+            else:
+                ag.take_outbox()            # radio dead: nothing leaves the airframe
+            for e in ag.take_events():
+                self.rec.event(e)
+        # physics
+        self._integrate(dt)
+        # sensors
+        sites = self.active_sites()
+        for n, v in self.vehicles.items():
+            if not v.alive or v.on_ground:
+                continue
+            for obs in self.sensors.observe(t, dt, n, v.pos, v.vel, sites):
+                self.agents[n].on_obs(obs, t)
+        # GCS plans
+        if self.gcs_up:
+            for p in self.gcs.step(t):
+                self.net.send(p)
+            for e in self.gcs.take_events():
+                self.rec.event(e)
+        self.net.step(t, dt)
+        self._truth_checks()
+        if t - self.t_last_state >= self.state_period:
+            self.t_last_state = t
+            self._log_state()
+
+    def _integrate(self, dt: float) -> None:
+        a_max = self.sc.num("vehicle.a_max_mps2")
+        for n, v in self.vehicles.items():
+            if v.falling:
+                v.vel = np.array([v.vel[0] * 0.9, v.vel[1] * 0.9, max(v.vel[2] - 9.8 * dt, -15.0)])
+                v.pos = v.pos + v.vel * dt
+                g = self.world.ground_z(v.pos[0], v.pos[1])
+                if v.pos[2] <= g:
+                    v.pos[2], v.vel[:], v.falling, v.on_ground = g, 0.0, False, True
+                continue
+            if not v.alive:
+                continue
+            if v.on_ground and v.swap_until is not None and self.t >= v.swap_until:
+                v.battery = Battery.full(self.power, self.live.t_max_battery_s)
+                v.swap_until = None
+            sp = self.setpoints.get(n)
+            if sp is None:
+                if not v.on_ground:          # no command while airborne: hold (autopilot GUIDED hold)
+                    v.vel = v.vel * 0.8
+                    v.pos = v.pos + v.vel * dt
+                continue
+            target = sp.vel
+            dv = target - v.vel
+            lim = np.array([a_max, a_max, 2 * a_max]) * dt
+            v.vel = v.vel + np.clip(dv, -lim, lim)
+            old = v.pos.copy()
+            v.pos = v.pos + v.vel * dt
+            if v.on_ground and v.pos[2] > v.pad[2] + 0.2:
+                v.on_ground = False
+            if not v.on_ground:
+                v.dist_m += float(np.linalg.norm(v.pos - old))
+                v.airborne_s += dt
+                air = v.vel - self.wind
+                v.battery.drain(self.power.power(float(np.hypot(air[0], air[1])), float(v.vel[2])), dt)
+                if sp.landing and math.dist(v.pos[:2], v.pad[:2]) < self.world.pad_radius_m and v.pos[2] <= v.pad[2] + 0.05:
+                    v.pos = np.array(v.pad, float)
+                    v.vel[:] = 0
+                    v.on_ground = True
+                    v.swap_until = self.t + self.sc.num("vehicle.battery_swap_s")
+                if v.battery.energy_j <= 0 and not v.on_ground:
+                    v.alive, v.status, v.falling = False, "out_of_charge", True
+                    self.agents[n].state = "FAILED"
+                    self.rec.truth({"ev": "out_of_charge", "t": self.t, "drone": n, "xy": v.pos[:2].round(1)})
+
+    def _truth_checks(self) -> None:
+        t = self.t
+        names = [n for n, v in self.vehicles.items() if (v.alive or v.falling) and v.pos[2] > v.pad[2] + 1.0]
+        r_safe = self.live.r_safe_m
+        if len(names) >= 2:
+            P = np.array([self.vehicles[n].pos for n in names])
+            D = np.linalg.norm(P[:, None, :] - P[None, :, :], axis=2)
+            iu = np.triu_indices(len(names), 1)
+            d = D[iu]
+            k = int(np.argmin(d))
+            if d[k] < self.min_sep:
+                self.min_sep = float(d[k])
+                self.min_sep_pair = (names[iu[0][k]], names[iu[1][k]], round(t, 1))
+            for a, b, dist in zip(iu[0], iu[1], d):
+                pair = (names[a], names[b])
+                if dist < r_safe and not self.sep_violations.get(pair):
+                    self.sep_violations[pair] = True
+                    self.rec.truth({"ev": "separation_violation", "t": t, "pair": pair, "d": round(float(dist), 2),
+                                    "r_safe": r_safe})
+                elif dist >= r_safe * 1.1:
+                    self.sep_violations[pair] = False
+                if dist < 2 * self.collision_r:
+                    for nm in pair:
+                        u = self.vehicles[nm]
+                        if u.alive:
+                            u.alive, u.status, u.falling = False, "crashed", True
+                            self.agents[nm].state = "FAILED"
+                    self.rec.truth({"ev": "collision", "t": t, "kind": "uav-uav", "pair": pair})
+        for n in names:
+            v = self.vehicles[n]
+            if not v.alive:
+                continue
+            i, j = self.world.grid.ij(v.pos[0], v.pos[1])
+            if self.world.optical_depth[i, j] > 0 and v.pos[2] <= self.world.canopy_top[i, j] and \
+                    v.pos[2] >= self.world.crown_bottom[i, j] - 0.5:
+                v.alive, v.status, v.falling = False, "crashed", True
+                self.agents[n].state = "FAILED"
+                self.rec.truth({"ev": "collision", "t": t, "kind": "uav-tree", "drone": n,
+                                "xy": v.pos[:2].round(1), "z": round(float(v.pos[2]), 1)})
+            out = not self.air.in_fence(v.pos[0], v.pos[1])
+            if out and not self.fence_flag.get(n):
+                self.rec.truth({"ev": "geofence_exit", "t": t, "drone": n, "xy": v.pos[:2].round(1)})
+            self.fence_flag[n] = out
+
+    def _log_state(self) -> None:
+        t = self.t
+        drones = {}
+        for n, v in self.vehicles.items():
+            ag = self.agents[n]
+            drones[n] = {"pos": v.pos.round(2).tolist(), "state": ag.state, "status": v.status,
+                         "batt": round(v.battery.fraction, 4), "task": ag.task.key if ag.task else None,
+                         "task_kind": ag.task.kind if ag.task else None, "radio": v.radio_ok,
+                         "connected": self.net.connected(n), "hops": self.net.hops.get(n)}
+        self.rec.event({"t": t, "ev": "state", "drones": drones}, keep=True)
+        airborne = [n for n, v in self.vehicles.items() if v.alive and not v.on_ground]
+        self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
+                        "connected": [n for n in airborne if self.net.connected(n)],
+                        "edges": len(self.net.edges) // 2, "r_comm": self.live.r_comm_m, "ber": self.live.ber,
+                        "store_forward_pkts": self.net.queued_count(("report", "image", "coverage", "candidate"))},
+                       keep=True)
+
+    # ------------------------------------------------------------------ running
+    def run(self, until: float | None = None, progress: bool = False) -> None:
+        end = self.duration if until is None else until
+        t0 = time.time()
+        while self.t < end - 1e-9:
+            self.step()
+            if progress and int(self.t / self.dt) % int(60 / self.dt) == 0:
+                print(f"  t={self.t:7.1f}s found={len(self.gcs.found)} airborne={self.gcs.status.get('airborne')} "
+                      f"wall={time.time() - t0:5.1f}s", flush=True)
+
+    def finish(self) -> dict:
+        self.rec.event({"t": self.t, "ev": "mission_end", "network": self.net.summary(),
+                        "min_sep_m": None if math.isinf(self.min_sep) else round(self.min_sep, 2),
+                        "min_sep_pair": self.min_sep_pair,
+                        "vehicles": {n: {"status": v.status, "dist_m": round(v.dist_m, 1),
+                                         "airborne_s": round(v.airborne_s, 1)} for n, v in self.vehicles.items()}})
+        self.rec.close()
+        return {"run_dir": str(self.run_dir) if self.run_dir else None}

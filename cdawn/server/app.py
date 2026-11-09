@@ -1,0 +1,402 @@
+"""Operator console server (model M11; S25 centralised control panel).
+
+    python -m cdawn.server            # http://127.0.0.1:8765
+
+The twin runs in its own thread at a selectable speed. Browsers connect over one WebSocket:
+  -> "init"   static world (terrain, trees, pads, extent, fleet, params, feasibility)
+  -> "state"  ~10 Hz: drones, links, relay slots, detections, candidates, new log lines
+  -> "slow"   ~1 Hz: metrics, belief heatmap, measured canopy, situation report
+  <- commands {"cmd": ...}: pause/resume/speed/reset, fail_uav, radio, battery_fault, restore,
+     gcs_outage, interference, clear_interference, set_param (ber/r_comm/r_safe/t_max_battery_min),
+     emergency, add_uav, wind, judge_view
+Ground truth (sites before detection) is sent only while judge view is ON, and is labelled.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import math
+import os
+import threading
+import time
+
+import numpy as np
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from ..config.loader import PROJECT_ROOT, SCENARIOS_DIR
+from ..eval.metrics import LiveMetrics
+from ..twin.roles import role_of
+from ..twin.sim import Simulation
+from . import sitrep
+
+WEB = PROJECT_ROOT / "web"
+def b64(arr: np.ndarray) -> str:
+    return base64.b64encode(np.ascontiguousarray(arr).tobytes()).decode()
+
+
+def describe(e: dict) -> tuple[str, str] | None:
+    """Human text + category for a log event; None = not shown in the log panel."""
+    ev = e.get("ev")
+    d = e.get("drone", "")
+    if ev == "disturbance":
+        k = e.get("kind")
+        extra = {k2: v for k2, v in e.items() if k2 not in ("t", "ev", "kind")}
+        return f"Operator: {k.replace('_', ' ')} {extra if extra else ''}".strip(), "disturbance"
+    if ev == "gcs_report":
+        what = f"marker {e['marker_id']}" if e.get("marker_id") is not None else f"{e.get('type_class')} cue (id unknown)"
+        return f"GCS received {what} at ({e['xy'][0]:.0f}, {e['xy'][1]:.0f}) from {e['drone']}, {e['latency_s']:.1f} s after detection", "detection"
+    if ev == "gcs_image_complete":
+        ok = "within" if e["within_deadline"] else "OUTSIDE"
+        return f"Image complete at GCS {e['latency_s']:.1f} s after capture ({ok} deadline)", "detection"
+    if ev == "detection":
+        what = f"marker {e['marker_id']}" if e.get("marker_id") is not None else f"{e.get('type_class')} signature"
+        return f"{d} detected {what} at ({e['xy'][0]:.0f}, {e['xy'][1]:.0f})", "detection"
+    if ev == "role_change":
+        return f"{d}: {e.get('from') or 'idle'} → {e.get('to') or 'idle'}", "tasking"
+    if ev == "drone_lost_detected":
+        return f"GCS declared {d} lost ({e.get('why')}, silent {e.get('silence_s')} s); its work re-planned", "safety"
+    if ev == "drone_recovered":
+        return f"{d} back in contact", "comms"
+    if ev == "out_of_contact":
+        return f"{d} out of contact (expected: beyond relay reach)", "comms"
+    if ev == "battery_fault_detected":
+        return f"Battery anomaly on {d} (CUSUM {e.get('cusum')}): ordered home", "energy"
+    if ev == "relay_handover_start":
+        return f"Hot-swap: {d} holds relay {e.get('slot')} until relieved", "tasking"
+    if ev == "relay_handover_done":
+        return f"Hot-swap complete on relay {e.get('slot')}", "tasking"
+    if ev == "emergency_task":
+        return f"New emergency task at ({e['xy'][0]:.0f}, {e['xy'][1]:.0f}) inserted at top priority", "disturbance"
+    if ev == "state":
+        why = e.get("why", "")
+        if why in ("energy_trigger", "lost_contact", "report_needs_route", "land_critical_energy",
+                   "emergency_landing", "gcs_return", "touchdown", "takeoff_clear"):
+            return f"{d}: {e['from']} → {e['to']} ({why.replace('_', ' ')})", "energy" if "energ" in why else "tasking"
+        return None
+    if ev in ("low_energy_priority", "emergency_landing"):
+        return f"{d}: {ev.replace('_', ' ')} ({e.get('t_left_s')} s left)", "energy"
+    if ev == "confirm_end":
+        return f"{d} confirm at ({e['xy'][0]:.0f}, {e['xy'][1]:.0f}): {e['outcome'].replace('_', ' ')}", "detection"
+    if ev == "apron_timeout":
+        return f"Apron timeout for {d} ({e.get('op')})", "safety"
+    return None
+
+
+class Controller:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.speed = 4.0
+        self.paused = True
+        self.judge_view = False
+        self.sim: Simulation | None = None
+        self.metrics: LiveMetrics | None = None
+        self.log: list[dict] = []
+        self.seq = 0
+        self.cfg = {"scenario": "forest_1km", "seed": None, "fleet": None, "params": {}}
+        self._ei = self._ji = 0
+        self.metric_cache: dict = {}
+        self.sitrep_cache: dict = {}
+        self.t_metrics = -1e9
+        self.reset(self.cfg)
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    # ------------------------------------------------------------------ lifecycle
+    def reset(self, cfg: dict) -> None:
+        with self.lock:
+            if self.sim is not None:
+                self.sim.finish()
+            self.cfg = {**self.cfg, **cfg}
+            params = {k: v for k, v in (self.cfg.get("params") or {}).items() if v not in (None, "")}
+            self.sim = Simulation(self.cfg["scenario"], seed=self.cfg.get("seed"), fleet=self.cfg.get("fleet"),
+                                  params_override=params or None)
+            sc = self.sim.sc
+            self.metrics = LiveMetrics(sc.section("scoring"), list(sc.get("sites.types")),
+                                       sc.num("comms.report_deadline_s"))
+            self.log, self.seq, self._ei, self._ji = [], 0, 0, 0
+            self.paused = True
+            self.t_metrics = -1e9
+            self.version = time.time()
+
+    def _loop(self) -> None:
+        last = time.perf_counter()
+        acc = 0.0
+        while True:
+            now = time.perf_counter()
+            wall = now - last
+            last = now
+            with self.lock:
+                sim = self.sim
+                if not self.paused and sim is not None and sim.t < sim.duration:
+                    acc += wall * self.speed
+                    budget = time.perf_counter() + 0.08
+                    while acc >= sim.dt and time.perf_counter() < budget:
+                        sim.step()
+                        acc -= sim.dt
+                    acc = min(acc, sim.dt * 20)      # do not build an unbounded backlog
+                    self._ingest()
+                else:
+                    acc = 0.0
+            time.sleep(0.01)
+
+    def _ingest(self) -> None:
+        sim, lm = self.sim, self.metrics
+        ev = sim.rec.events
+        while self._ei < len(ev):
+            e = ev[self._ei]
+            self._ei += 1
+            lm.event(e)
+            d = describe(e)
+            if d:
+                self.seq += 1
+                self.log.append({"id": self.seq, "t": round(e.get("t", sim.t), 1), "text": d[0], "cat": d[1]})
+        jg = sim.rec.judge
+        while self._ji < len(jg):
+            lm.judge(jg[self._ji])
+            self._ji += 1
+        if len(self.log) > 600:
+            self.log = self.log[-600:]
+
+    # ------------------------------------------------------------------ payloads
+    def init_payload(self) -> dict:
+        with self.lock:
+            s = self.sim
+            w = s.world
+            step = max(1, int(math.ceil(max(w.grid.nx, w.grid.ny) / 256)))
+            g = w.ground[::step, ::step].astype(np.float32)
+            f = w.forest
+            trees = np.stack([f.x, f.y, f.z0, f.height, f.crown_r, f.crown_depth, f.species.astype(float)], 1).astype(np.float32)
+            return {
+                "type": "init", "version": self.version, "scenario": s.sc.name,
+                "description": s.sc.opt("description", ""), "seed": s.seed,
+                "scenarios": sorted(p.stem for p in SCENARIOS_DIR.glob("*.yaml") if p.stem != "params"),
+                "extent": list(w.extent), "gcs": list(w.gcs_pose), "pads": [list(p) for p in w.pads],
+                "pad_radius": w.pad_radius_m,
+                "terrain": {"x0": w.grid.x0, "y0": w.grid.y0, "res": w.grid.res * step,
+                            "nx": int(g.shape[0]), "ny": int(g.shape[1]), "h": b64(g)},
+                "trees": {"n": len(f), "data": b64(trees), "species": f.species_names, "shapes": f.species_shapes},
+                "fleet": [{"name": v.name, "sysid": v.sysid, "pad": list(v.pad)} for v in s.vehicles.values()],
+                "belief_grid": {"x0": s.grid.x0, "y0": s.grid.y0, "cell": s.grid.cell, "nx": s.grid.nx, "ny": s.grid.ny},
+                "duration": s.duration, "params": s.live.snapshot(), "params_source": s.params_source,
+                "feasibility": s.gcs.feasibility(len(s.vehicles)),
+                "fence": list(s.air.fence_box()), "hold_ring_r": s.air.hold_ring_r, "apron_r": s.air.apron_r,
+                "sector_side": s.gcs.sector_side, "timing": s.sc.section("sites.timing"),
+                "n_sites": s.manifest.roi_count, "decode_fit": {"px50": s.suite.decode.px50, "lapse": s.suite.decode.lapse},
+                "llm": sitrep.llm_enabled(), "world_meta": w.meta,
+                "camera": {"w": s.suite.rgb.width_px, "h": s.suite.rgb.height_px, "fx": s.suite.rgb.fx},
+                "types": list(s.sc.get("sites.types")), "r_comm_ceiling": s.live.r_comm_ceiling_m,
+            }
+
+    def state_payload(self, since: int) -> dict:
+        with self.lock:
+            s = self.sim
+            drones = []
+            for n, v in s.vehicles.items():
+                a = s.agents[n]
+                vel = v.vel
+                drones.append({
+                    "name": n, "sysid": v.sysid, "pos": [round(float(c), 2) for c in v.pos],
+                    "yaw": math.atan2(vel[1], vel[0]) if math.hypot(vel[0], vel[1]) > 0.3 else None,
+                    "speed": round(float(math.hypot(vel[0], vel[1])), 1), "state": a.state, "role": role_of(a, v),
+                    "task": a.task.key if a.task else None, "tethered": a.task.tethered if a.task else None,
+                    "batt": round(v.battery.fraction, 3), "status": v.status, "radio": v.radio_ok,
+                    "connected": s.net.connected(n), "hops": s.net.hops.get(n),
+                    "agl": round(float(v.pos[2] - s.world.ground_z(v.pos[0], v.pos[1])), 1),
+                    "fault": v.battery.drain_multiplier > 1.0,
+                    "confirm": list(a.confirm["xy"]) if a.confirm else None,
+                    "waypoints": (a.task.waypoints[a.wp_idx:a.wp_idx + 12] if a.task and a.task.kind == "sweep" else None),
+                })
+            links = []
+            seen = set()
+            for (a, b), e in s.net.edges.items():
+                if (b, a) in seen:
+                    continue
+                seen.add((a, b))
+                pdr = 1.0 - s.link.per(e.ber, 256)
+                on_route = s.net.parent.get(a) == b or s.net.parent.get(b) == a
+                links.append([a, b, round(pdr, 3), on_route])
+            gcs = s.gcs
+            found = [{"xy": [round(f["xy"][0], 1), round(f["xy"][1], 1)], "marker_id": f["marker_id"],
+                      "type_class": f["type_class"], "type": (s.sc.get("sites.types")[f["marker_id"] % 5]
+                                                               if f["marker_id"] is not None and f["marker_id"] >= 0 else None),
+                      "t": round(f["t_detect"], 1), "lat": round(f["t_rx"] - f["t_detect"], 2), "drone": f["drone"]}
+                     for f in gcs.found]
+            imgs = {k: r.t_complete - r.t_detect for k, r in gcs.reports.items() if r.t_complete is not None}
+            for fd, f in zip(found, gcs.found):
+                lat = imgs.get(f["key"])
+                fd["img_lat"] = round(lat, 2) if lat is not None else None
+            out = {
+                "type": "state", "t": round(s.t, 2), "paused": self.paused, "speed": self.speed,
+                "drones": drones, "links": links,
+                "slots": [[round(x.x, 1), round(x.y, 1), x.key] for x in gcs.slots],
+                "found": found,
+                "candidates": [[round(c["xy"][0], 1), round(c["xy"][1], 1), c["kind"]] for c in gcs.candidates],
+                "status": gcs.status, "params": s.live.snapshot(), "gcs_up": s.gcs_up,
+                "interference": s.interference, "wind": s.wind[:2].tolist(),
+                "emergencies": gcs.emergencies, "apron": gcs.apron,
+                "log": [x for x in self.log if x["id"] > since][-80:],
+                "judge_view": self.judge_view,
+                "min_sep": None if math.isinf(s.min_sep) else round(s.min_sep, 2),
+            }
+            if self.judge_view:
+                out["truth"] = [{"xy": [x.x, x.y], "id": x.marker_id, "type": x.type, "appear": x.appear_s,
+                                 "spawned": x.index in s.spawned, "under": x.under_canopy, "emergency": x.emergency}
+                                for x in s.world.sites]
+            return out
+
+    def slow_payload(self) -> dict:
+        with self.lock:
+            s = self.sim
+            m = self.metrics.summary()
+            lam = s.gcs.belief.lam
+            mx = max(float(lam.max()), 1e-12)
+            belief = np.clip(lam / mx * 255.0, 0, 255).astype(np.uint8)
+            known = (~np.isnan(s.gcs.canopy.top)).astype(np.uint8)
+            net = s.net.summary()
+            recent = [x for x in self.log[-12:]]
+            rep = sitrep.render(s.t, s.gcs.status, m, s.live.snapshot(), s.gcs.feasibility(len(s.vehicles)),
+                                s.gcs.found, recent, s.manifest.roi_count)
+            roles = [x for x in self.log if x["cat"] == "tasking" and ("relay" in x["text"])][-8:]
+            return {"type": "slow", "t": s.t, "metrics": m, "net": net,
+                    "belief": b64(belief), "belief_max": mx, "known": b64(known),
+                    "sitrep": rep, "roles": roles,
+                    "store_forward": s.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
+                    "feasibility": s.gcs.feasibility(len(s.vehicles)),
+                    "run_dir": str(s.run_dir) if s.run_dir else None}
+
+    # ------------------------------------------------------------------ commands
+    def command(self, msg: dict) -> dict:
+        c = msg.get("cmd")
+        with self.lock:
+            s = self.sim
+            if c == "pause":
+                self.paused = True
+            elif c == "resume":
+                self.paused = False
+            elif c == "speed":
+                self.speed = float(min(max(msg.get("value", 1.0), 0.1), 50.0))
+            elif c == "reset":
+                self.reset({k: msg.get(k) for k in ("scenario", "seed", "fleet", "params") if k in msg})
+                return {"reinit": True}
+            elif c == "fail_uav":
+                s.fail_uav(msg["name"])
+            elif c == "fail_role":
+                pick = [n for n, v in s.vehicles.items() if v.alive and not v.on_ground
+                        and role_of(s.agents[n], v) == msg["role"]]
+                if pick:
+                    s.fail_uav(pick[0])
+                else:
+                    return {"error": f"no airborne {msg['role']} to fail"}
+            elif c == "radio":
+                s.set_radio(msg["name"], bool(msg.get("on", False)))
+            elif c == "battery_fault":
+                s.battery_fault(msg["name"], float(msg.get("multiplier", 3.0)))
+            elif c == "restore":
+                s.restore(msg["name"])
+            elif c == "gcs_outage":
+                s.gcs_outage(bool(msg.get("on", True)))
+            elif c == "interference":
+                s.add_interference(float(msg["x"]), float(msg["y"]), msg.get("r"), msg.get("ber"))
+            elif c == "clear_interference":
+                s.clear_interference()
+            elif c == "set_param":
+                return {"value": s.set_param(msg["name"], float(msg["value"]))}
+            elif c == "emergency":
+                s.emergency(float(msg["x"]), float(msg["y"]), bool(msg.get("spawn_site", True)))
+            elif c == "add_uav":
+                name = s.add_uav()
+                return {"added": name, "reinit_fleet": True}
+            elif c == "wind":
+                s.set_wind(float(msg.get("vx", 0)), float(msg.get("vy", 0)))
+            elif c == "judge_view":
+                self.judge_view = bool(msg.get("on", False))
+            else:
+                return {"error": f"unknown command {c}"}
+            self._ingest()
+        return {"ok": True}
+
+
+app = FastAPI(title="C-DAWN Stage 2 console")
+CTRL: Controller | None = None
+
+
+def controller() -> Controller:
+    global CTRL
+    if CTRL is None:
+        CTRL = Controller()
+    return CTRL
+
+
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html")
+
+
+@app.get("/api/health")
+def health():
+    c = controller()
+    return JSONResponse({"ok": True, "t": c.sim.t, "scenario": c.sim.sc.name, "paused": c.paused})
+
+
+app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
+
+
+@app.websocket("/ws")
+async def ws(sock: WebSocket):
+    await sock.accept()
+    c = controller()
+    await sock.send_text(json.dumps(c.init_payload()))
+    since = 0
+    t_slow = 0.0
+    version = c.version
+
+    async def reader():
+        nonlocal since, version
+        while True:
+            msg = json.loads(await sock.receive_text())
+            res = await asyncio.to_thread(c.command, msg)
+            if res.get("reinit"):
+                since = 0
+                version = c.version
+                await sock.send_text(json.dumps(c.init_payload()))
+            elif res.get("reinit_fleet"):
+                await sock.send_text(json.dumps({"type": "fleet", "fleet": [
+                    {"name": v.name, "sysid": v.sysid, "pad": list(v.pad)} for v in c.sim.vehicles.values()]}))
+            await sock.send_text(json.dumps({"type": "ack", "cmd": msg.get("cmd"), **res}))
+
+    task = asyncio.create_task(reader())
+    try:
+        while True:
+            if c.version != version:          # another client reset the run
+                version = c.version
+                since = 0
+                await sock.send_text(json.dumps(c.init_payload()))
+            st = await asyncio.to_thread(c.state_payload, since)
+            if st["log"]:
+                since = st["log"][-1]["id"]
+            await sock.send_text(json.dumps(st))
+            now = time.time()
+            if now - t_slow > 1.0:
+                t_slow = now
+                await sock.send_text(json.dumps(await asyncio.to_thread(c.slow_payload)))
+            if task.done():
+                break
+            await asyncio.sleep(0.1)
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        task.cancel()
+
+
+def main() -> None:
+    import uvicorn
+    host = os.environ.get("CDAWN_HOST", "127.0.0.1")
+    port = int(os.environ.get("CDAWN_PORT", "8765"))
+    uvicorn.run(app, host=host, port=port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

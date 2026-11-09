@@ -1,0 +1,202 @@
+# forest_1km — the team's development and demonstration world (user requirement U6, U8).
+# 1 km x 1 km forest with terrain relief, two species with Weibull height distributions, clearings,
+# and some sites under canopy (C5). Every value here is either a ledger fact (S#) or a modelling
+# assumption (grade A, docs/03 §0). Nothing here is read by the autonomy except through the
+# generated manifest (same schema as uavsim's, S9) and the shared physics blocks.
+
+name: forest_1km
+description: "1 km x 1 km mixed forest, varied canopy 6-40 m, terrain relief, 30% of sites under canopy"
+seed: null                       # null: fresh layout every run (as uavsim, S14); set an int to replay
+
+mission:
+  duration_s: 2400               # A: last site appears at 1800 s (S12) + time to find and report it
+  sim_dt_s: 0.2                  # A: twin integration step (sim seconds)
+  plan_period_s: 2.0             # A: GCS planning cycle
+  telemetry_log_period_s: 1.0    # A: state snapshot rate in the JSONL log
+
+world:
+  extent_enu: [-500, 500, -500, 500]          # U6: xmin, xmax, ymin, ymax (m)
+  origin: {latitude_deg: -35.389138, longitude_deg: 149.219188, elevation_m: 580.0}   # S3 reused
+  raster_m: 2.0                  # A: canopy/terrain raster resolution
+  terrain:
+    relief_m: 40.0               # A: peak-to-trough ground relief over the area
+    base_wavelength_m: 700.0     # A: largest hill wavelength
+    octaves: 4
+    persistence: 0.5
+  gcs:
+    pose_enu: [-615, 0, 0]       # A: 115 m west of the forest edge, the same stand-off as uavsim (S2)
+    pads: {rows: 4, cols: 6, spacing_m: 6.0, radius_m: 1.6}   # S2
+
+forest:
+  stems_per_ha: 280              # A: canopy trees/ha; gives ~60-70% crown cover outside clearings
+  clearings: {fraction: 0.22, wavelength_m: 160.0}   # A: share of area that is open glade
+  canopy_prior_max_m: 42.0       # A: operator's prior on max canopy height, used until LiDAR measures
+  optics: {leaf_projection_G: 0.5, clumping_omega: 0.7}   # S40: G=0.5 spherical; Omega<1 clumped
+  species:
+    - name: broadleaf
+      shape: round
+      share: 0.55
+      height_weibull: {k: 3.5, lambda_m: 20.0, min_m: 6.0, max_m: 34.0}   # S41 form, A values
+      crown_radius: {per_height: 0.20, min_m: 1.5, max_m: 7.0}
+      crown_depth_fraction: 0.60
+      leaf_area_density: 0.6     # A: m2 leaf per m3 crown
+    - name: conifer
+      shape: cone
+      share: 0.45
+      height_weibull: {k: 4.5, lambda_m: 26.0, min_m: 8.0, max_m: 40.0}
+      crown_radius: {per_height: 0.10, min_m: 1.0, max_m: 4.0}
+      crown_depth_fraction: 0.65
+      leaf_area_density: 1.0
+
+sites:
+  count: 10                                                   # S5
+  types: [survivor, wreckage, tent, crate, signal_fire]       # S14 (order matters: id -> type)
+  first_marker_id: 0
+  dictionary: "4x4_50"                                        # S13
+  plate_size_m: 3.0                                           # S13
+  marker_size_m: 2.4                                          # S13
+  min_separation_m: 15.0                                      # S14
+  edge_margin_m: 5.0                                          # S14
+  under_canopy_fraction: 0.3                                  # C5, A
+  timing: {at_start: [1, 3], window_s: [30.0, 1800.0], last_at_window_end: true}   # S12
+  signature:                     # A: relative strength of each cue per site type
+    survivor:    {thermal_contrast: 1.0, lidar_structure: 0.0, object_size_m: 1.7}
+    signal_fire: {thermal_contrast: 3.0, lidar_structure: 0.0, object_size_m: 2.0}
+    wreckage:    {thermal_contrast: 0.0, lidar_structure: 1.0, object_size_m: 6.0}
+    tent:        {thermal_contrast: 0.2, lidar_structure: 0.8, object_size_m: 3.0}
+    crate:       {thermal_contrast: 0.0, lidar_structure: 0.6, object_size_m: 1.5}
+
+fleet:
+  count: 12                      # A: start value; choose from the fleet sweep (G8)
+
+vehicle:
+  mass_kg: 1.6                   # S18: 1.5 kg base + 4 x 0.025 kg rotors
+  v_max_mps: 10.0                # S23 recommended
+  a_max_mps2: 3.0                # A
+  climb_max_mps: 3.0             # A
+  descent_max_mps: 2.0           # A
+  battery_swap_s: 90.0           # A, open question 03 §5 Q4
+  collision_radius_m: 0.35       # A: Iris half-span incl. props (contact distance = 2x)
+  land_speed_mps: 4.0            # A: horizontal speed crossing from the hold point to the own pad
+  hold_speed_mps: 3.0            # A: station-keeping speed at the hold point
+  power:                         # S45 model; Iris-like values are A (10-inch props)
+    air_density: 1.225
+    rotor_radius_m: 0.127
+    rotors: 4
+    omega_radps: 576.0
+    solidity: 0.05
+    profile_drag_delta: 0.012
+    induced_k: 0.1
+    fuselage_flat_plate_m2: 0.015
+    climb_efficiency: 0.75
+
+sensors:
+  rgb:
+    width_px: 640                # S8 (shipped gimbal camera)
+    height_px: 480               # S8
+    hfov_rad: 2.0                # S8
+    rate_hz: 10.0                # S8
+    decode_calibration:          # S15: [altitude_m, detections, trials], 3 m plate, still camera
+      - [15, 30, 30]
+      - [20, 30, 30]
+      - [25, 26, 30]
+      - [30, 30, 30]
+      - [35, 12, 30]
+    plate_candidate: {p50_px: 7.0, slope_px: 1.5}   # A: plain white square, coarser than decode
+    min_transmittance: 0.6       # A: plate must be mostly unoccluded to decode
+    exposure_s: 0.004            # A
+    pointing_sigma_deg: 1.0      # A (BM fact 4)
+    pixel_sigma_px: 1.0          # A
+    false_candidates_per_km2: 2.0   # A: plate-candidate false alarms per km2 of fresh ground
+  thermal:                       # Q15 allows extra sensors (S35); FLIR-Boson-class values are A
+    width_px: 640
+    height_px: 512
+    hfov_rad: 0.87
+    rate_hz: 5.0
+    min_target_px: 2.0
+    # AOS-style integration (S42): integrated contrast = contrast * mean(tau_i); per-view noise =
+    # clutter_sigma*sqrt(mean_tau*(1-mean_tau)) + noise_sigma, divided by sqrt(N distinct views).
+    # Detected when SNR > z_threshold. Values are A, chosen so ~20 views at mean tau ~0.2 give
+    # ~0.8 detection probability, the order of the field results in S42.
+    noise_sigma: 0.1
+    clutter_sigma: 0.5
+    z_threshold: 2.5
+    aos_min_baseline_m: 3.0      # S42: integrate views from distinct positions
+    false_alarms_per_km2: 0.5    # S42 notes sun-warmed crowns cause false positives
+  lidar:
+    max_range_m: 120.0
+    swath_half_angle_rad: 0.6
+    pulses_per_s: 100000
+    height_sigma_m: 0.3
+    structure_min_returns: 8
+    false_alarms_per_km2: 1.0
+
+comms:
+  r_comm_ceiling_m: 100.0        # S21: never above this, whatever the slider says
+  gcs_antenna_m: 10.0            # A: GCS mast height for line-of-sight
+  interference_default_ber: 0.01 # A: BER added inside an operator-placed interference zone
+  interference_default_radius_m: 120.0   # A
+  report_deadline_s: 10.0        # S24
+  carrier_ghz: 2.4               # A
+  path_loss_exponent: 2.2        # A: near free-space air-to-air
+  snr_at_range_edge_db: 10.0     # A: link budget closes at R_COMM with this margin (BPSK BER ~4e-6)
+  link_rate_bps: 2000000         # A
+  per_hop_processing_s: 0.002    # A
+  max_retries: 4                 # A: link-layer ARQ attempts after the first
+  ttl_s: 300.0                   # A: store-and-forward give-up time
+  telemetry_hz: 1.0
+  coverage_period_s: 2.0
+  packet_bytes: {telemetry: 64, coverage: 256, report: 256, image_chunk: 1024}
+  image_bytes: 16384             # A: cropped detection thumbnail (S24 needs an image)
+
+belief:
+  cell_m: 10.0                   # A
+  prior_gap_fraction: 0.5        # A: assumed canopy gap fraction of a cell LiDAR has not measured yet
+  found_clear_radius_m: 12.0     # A: belief removed around a confirmed site
+  candidate_snr_report: 3.5      # A: thermal SNR at which a type-only find is reported
+  lidar_returns_report: 16       # A: accumulated structure returns at which a type-only find is reported
+
+policy:                          # defaults; models/policy_theta.json (M10) overrides when present
+  search_agl_m: 20.0             # S16: 15-25 m advised for decoding
+  canopy_clearance_m: 8.0        # A: above measured canopy
+  separation_buffer_m: 5.0       # A: added to R_SAFE for planning
+  tether_margin_s: 3.0           # A
+  confirm_time_s: 4.0            # A
+  relay_spacing_fraction: 0.8    # A: relay spacing as a fraction of R_COMM
+  hysteresis: 0.25               # A
+  energy_weight: 0.5             # A: lambda in the bid
+  k_safety: 1.15                 # A: return-energy factor (S20 allows 1.0)
+  landing_reserve_s: 20.0        # A
+  sector_lanes: 1                # A: sector side = lanes x lane spacing (1 = one swath per sector)
+  idle_return_s: 120.0           # A: an unassigned drone with less usable time than this goes home, else holds
+  select_top_k: 48               # A: sectors evaluated per greedy step (planning-time bound)
+  confirm_stale_s: 180.0         # A: an unresolved cue this old gets a GCS-ordered confirm flight
+  lane_overlap: 0.15             # A
+  cpa_horizon_s: 6.0             # A
+  confirm_agl_m: 15.0            # A: descend to this above ground in a measured gap
+  hot_swap_margin_s: 30.0        # A
+  search_speed_mps: 6.0          # A: slower than v_max for frames-per-plate and AOS views
+  confirm_orbit_radius_m: 8.0    # A: orbit to collect distinct thermal views (S42)
+  confirm_max_dwell_s: 30.0      # A
+  candidate_ignore_radius_m: 12.0   # A: cues near known/rejected spots are ignored
+  candidate_memory_s: 300.0      # A: how long a rejected spot is ignored
+  plan_refresh_s: 10.0           # A: resend unchanged plans (lost-packet recovery)
+  handover_radius_m: 15.0        # A: relay relieved when its replacement is this close
+
+health:
+  heartbeat_timeout_s: 5.0       # A, sim time
+  link_outage_s: 3.0             # A
+  fallback_return_s: 60.0        # A: a drone with no GCS contact this long goes home
+  fallback_land_s: 10.0          # A: holding without clearance this long -> decentralised landing rule
+  mule_settle_s: 3.0             # A: a data-mule needs a route this long before it resumes
+  battery_cusum_threshold: 0.5   # A: CUSUM alarm level on windowed (drain/model - 1)
+  battery_cusum_drift: 0.15      # A: tolerated model error per window
+  battery_window_s: 10.0         # A: energy accounting window
+
+scoring:
+  priority: {survivor: 5, signal_fire: 4, wreckage: 3, tent: 2, crate: 1}   # 02 §3, A
+  tau_find_s: 600.0              # A
+  match_radius_m: 10.0           # A, open question (organisers' tolerance unknown)
+  unconfirmed_credit: 0.5        # A: a type-only find (no marker id) earns this share of its weight
+  late_credit: 0.25              # A (02 §3): share earned by a find delivered after the 10 s deadline; Q23 calls 10 s
+                                 # 'stipulated', so a late report is weighted low. Policy knob, logged, tunable (M10)

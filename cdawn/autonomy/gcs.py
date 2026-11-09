@@ -1,0 +1,541 @@
+"""GCS brain: fuses what the radio delivers, plans, and hands out plans (models M3, M4, M6, M9).
+
+It only knows what has arrived over the mesh: telemetry, coverage summaries, LiDAR canopy cells,
+candidates, detection reports and image chunks. A drone it cannot hear from is planned around.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from ..models.energy import RotorPowerModel
+from .energy import return_energy_j
+from .maps import CanopyMap, CellGrid, IntensityMap
+from .market import (DroneView, Sector, assign, lawnmower, make_sectors, path_length, select,
+                     untethered_fill, value_sectors)
+from .observations import Packet
+from .relay import Slot, feasibility, tether_band_m
+from .safety import Airspace
+from .sensing import SensorSuite
+from .tasks import Plan, Task
+
+
+@dataclass
+class FleetEntry:
+    name: str
+    sysid: int
+    spawn: tuple[float, float, float]
+    tel: dict | None = None
+    t_tel: float = -1e9
+    lost: bool = False
+    battery_fault: bool = False
+    cusum: float = 0.0
+    prev: dict | None = None
+    current: Task | None = None
+    version: int = 0
+    t_sent: float = -1e9
+    sent_sig: tuple | None = None
+    win_used: float = 0.0
+    win_exp: float = 0.0
+    win_t: float = 0.0
+    out_of_contact: bool = False
+    usable_at_tel: float = 0.0
+
+
+@dataclass
+class ReportRec:
+    key: str
+    drone: str
+    marker_id: int | None
+    type_class: str | None
+    xy: tuple[float, float]
+    t_detect: float
+    t_report_rx: float | None = None
+    chunks: set = field(default_factory=set)
+    n_chunks: int = 1
+    t_complete: float | None = None
+
+
+class GCSBrain:
+    def __init__(self, manifest, sc, live, suite: SensorSuite, power: RotorPowerModel, airspace: Airspace,
+                 gcs_id: str):
+        self.m, self.sc, self.live, self.suite, self.power, self.air = manifest, sc, live, suite, power, airspace
+        self.id = gcs_id
+        self.grid = CellGrid.over(manifest.extent_enu, sc.num("belief.cell_m"))
+        self.belief = IntensityMap(self.grid, manifest.roi_count, sc.section("sites.timing"))
+        self.canopy = CanopyMap(self.grid, sc.num("belief.prior_gap_fraction"), sc.num("forest.canopy_prior_max_m"))
+        self.types = list(sc.get("sites.types"))
+        self.type_remaining = {t: float(self.types.count(t)) * manifest.roi_count / len(self.types)
+                               for t in set(self.types)}
+        self.fleet: dict[str, FleetEntry] = {v.name: FleetEntry(v.name, v.sysid, v.spawn_enu[:3])
+                                             for v in manifest.vehicles}
+        p = "policy."
+        self.base_agl = sc.num(p + "search_agl_m")
+        self.clearance = sc.num(p + "canopy_clearance_m")
+        self.search_speed = sc.num(p + "search_speed_mps")
+        self.overlap = sc.num(p + "lane_overlap")
+        self.hyst = sc.num(p + "hysteresis")
+        self.energy_w = sc.num(p + "energy_weight")
+        self.k_safety = sc.num(p + "k_safety")
+        self.landing_reserve = sc.num(p + "landing_reserve_s")
+        self.relay_frac = sc.num(p + "relay_spacing_fraction")
+        self.tether_margin = sc.num(p + "tether_margin_s")
+        self.confirm_time = sc.num(p + "confirm_time_s")
+        self.hot_swap = sc.num(p + "hot_swap_margin_s")
+        self.handover_r = sc.num(p + "handover_radius_m")
+        self.buffer = sc.num(p + "separation_buffer_m")
+        self.plan_refresh = sc.num(p + "plan_refresh_s")
+        self.idle_return = sc.num(p + "idle_return_s")
+        self.top_k = int(sc.get(p + "select_top_k"))
+        self.confirm_stale = sc.num(p + "confirm_stale_s")
+        self.late_credit = sc.num("scoring.late_credit")
+        self.fallback_land = sc.num("health.fallback_land_s")
+        self.apron_wait_s = 0.0
+        self.plan_period = sc.num("mission.plan_period_s")
+        self.hb_timeout = sc.num("health.heartbeat_timeout_s")
+        self.cusum_h = sc.num("health.battery_cusum_threshold")
+        self.cusum_k = sc.num("health.battery_cusum_drift")
+        self.cusum_window = sc.num("health.battery_window_s")
+        self.found_r = sc.num("belief.found_clear_radius_m")
+        self.v_max = sc.num("vehicle.v_max_mps")
+        self.climb = sc.num("vehicle.climb_max_mps")
+        self.descent = sc.num("vehicle.descent_max_mps")
+        self.land_speed = sc.num("vehicle.land_speed_mps")
+        self.t_report = sc.num("comms.report_deadline_s")
+        lane = suite.rgb.lane_spacing_m(self.base_agl, self.overlap)
+        self.sector_side = lane * sc.num(p + "sector_lanes")
+        self.sectors: list[Sector] = make_sectors(manifest.extent_enu, self.sector_side, self.grid)
+        self.X, self.Y = self.grid.centres()
+        self.slot_keys: dict[str, tuple[float, float]] = {}
+        self.slots: list[Slot] = []
+        self.reports: dict[str, ReportRec] = {}
+        self.found: list[dict] = []
+        self.candidates: list[dict] = []
+        self.apron: dict | None = None
+        self.t_last_plan = -1e9
+        self.events: list[dict] = []
+        self.outbox: list[Packet] = []
+        self.status: dict = {}
+        self.handover: dict[str, str] = {}     # old drone -> slot key it must hold until relieved
+        self.emergencies: list[dict] = []
+        self.untethered: list[str] = []
+
+    # ------------------------------------------------------------------ inbound
+    def on_packet(self, pkt: Packet, t_rx: float) -> None:
+        k, pl = pkt.kind, pkt.payload
+        if k == "telemetry":
+            self._telemetry(pl, t_rx)
+        elif k == "coverage":
+            self._coverage(pl)
+        elif k == "canopy":
+            self.canopy.ingest(pl["cells"], pl["top"], pl["ground"], pl["gap"])
+        elif k == "candidate":
+            self._candidate(pl, t_rx)
+        elif k == "report":
+            self._report(pl, t_rx)
+        elif k == "image":
+            rec = self.reports.get(pl["key"])
+            if rec is None:
+                rec = ReportRec(pl["key"], pkt.src, None, None, (math.nan, math.nan), math.nan)
+                self.reports[pl["key"]] = rec
+            rec.chunks.add(pl["chunk"])
+            rec.n_chunks = pl["n"]
+            self._maybe_complete(rec, t_rx)
+
+    def _telemetry(self, tel: dict, t_rx: float) -> None:
+        f = self.fleet.get(tel["name"])
+        if f is None:
+            return
+        if f.lost:
+            f.lost = False
+            self.events.append({"t": t_rx, "ev": "drone_recovered", "drone": f.name})
+        steady = ("ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING")
+        if (f.tel is not None and not tel["on_ground"] and tel["t"] > f.tel["t"]
+                and tel["state"] in steady and f.tel["state"] in steady):
+            # windowed CUSUM on (measured drain / model drain - 1): a battery fault drains faster
+            dt = tel["t"] - f.tel["t"]
+            v0, v1 = f.tel["vel"], tel["vel"]
+            p_exp = 0.5 * (self.power.power(math.hypot(v0[0], v0[1]), v0[2]) +
+                           self.power.power(math.hypot(v1[0], v1[1]), v1[2]))
+            f.win_used += f.tel["battery_j"] - tel["battery_j"]
+            f.win_exp += p_exp * dt
+            f.win_t += dt
+            if f.win_t >= self.cusum_window and f.win_exp > 0:
+                r = f.win_used / f.win_exp - 1.0
+                f.cusum = max(0.0, f.cusum + r - self.cusum_k)
+                f.win_used = f.win_exp = f.win_t = 0.0
+                if f.cusum > self.cusum_h and not f.battery_fault:
+                    f.battery_fault = True
+                    self.events.append({"t": t_rx, "ev": "battery_fault_detected", "drone": f.name,
+                                        "cusum": round(f.cusum, 3)})
+        if tel["on_ground"] and tel["battery_frac"] >= 0.999:
+            f.battery_fault = False
+            f.cusum = 0.0
+        f.prev, f.tel, f.t_tel = f.tel, tel, t_rx
+        f.usable_at_tel = self._usable_s(f)
+        f.out_of_contact = False
+
+    def _coverage(self, pl: dict) -> None:
+        weights = {t: max(w, 0.0) for t, w in self.type_remaining.items()}
+        gap = self.canopy.gap_estimate()
+        prev = None
+        for (t, x, y, agl, spd, hdg) in pl["samples"]:
+            if agl <= 0.5:
+                continue
+            w, l = self.suite.rgb.footprint_m(agl)
+            sl, mask = self.grid.footprint_mask(x, y, hdg, w / 2, l / 2, self.X, self.Y)
+            if prev is not None:
+                psl, pmask = prev
+                # only cells newly entering the footprint get a full-pass update
+                full = np.zeros_like(self.X, dtype=bool)
+                full[psl] |= pmask
+                new = mask & ~full[sl]
+            else:
+                new = mask
+            if new.any():
+                p = self.suite.p_pass(agl, max(spd, 0.5), gap[sl], weights)
+                self.belief.negative(sl, new, p)
+            prev = (sl, mask)
+
+    def _candidate(self, pl: dict, t: float) -> None:
+        if pl.get("status") == "rejected":
+            sl, mask = self.grid.footprint_mask(pl["xy"][0], pl["xy"][1], 0.0, 8.0, 8.0, self.X, self.Y)
+            self.belief.negative(sl, mask, 0.8)
+            self.candidates = [c for c in self.candidates if math.dist(c["xy"], pl["xy"]) > 8.0]
+            return
+        for c in self.candidates:
+            if math.dist(c["xy"], pl["xy"]) < 10.0:
+                c["strength"] = max(c["strength"], pl["strength"])
+                c["t_last"] = t
+                return
+        self.candidates.append({"id": f"C{len(self.candidates)}_{int(t)}", "xy": tuple(pl["xy"]),
+                                "kind": pl["kind"], "strength": pl["strength"], "t0": t, "t_last": t,
+                                "by": pl["drone"]})
+
+    def _report(self, pl: dict, t_rx: float) -> None:
+        rec = self.reports.get(pl["key"])
+        if rec is None:
+            rec = ReportRec(pl["key"], pl["drone"], pl["marker_id"], pl["type_class"], tuple(pl["xy"]),
+                            pl["t_detect"], n_chunks=pl["n_chunks"])
+            self.reports[pl["key"]] = rec
+        else:
+            rec.marker_id, rec.type_class, rec.xy, rec.t_detect = pl["marker_id"], pl["type_class"], tuple(pl["xy"]), pl["t_detect"]
+        rec.t_report_rx = t_rx
+        dup = any((rec.marker_id is not None and f["marker_id"] == rec.marker_id) or
+                  math.dist(f["xy"], rec.xy) < self.found_r for f in self.found)
+        if not dup:
+            self.found.append({"key": rec.key, "marker_id": rec.marker_id, "type_class": rec.type_class,
+                               "xy": rec.xy, "t_detect": rec.t_detect, "t_rx": t_rx, "drone": rec.drone})
+            self.belief.confirm_found(rec.xy[0], rec.xy[1], self.found_r)
+            typ = self.types[rec.marker_id % len(self.types)] if rec.marker_id is not None else None
+            if typ in self.type_remaining:
+                self.type_remaining[typ] = max(0.0, self.type_remaining[typ] - 1)
+            self.candidates = [c for c in self.candidates if math.dist(c["xy"], rec.xy) > self.found_r]
+            self.events.append({"t": t_rx, "ev": "gcs_report", "key": rec.key, "marker_id": rec.marker_id,
+                                "type_class": rec.type_class, "xy": [round(rec.xy[0], 2), round(rec.xy[1], 2)],
+                                "t_detect": rec.t_detect, "latency_s": round(t_rx - rec.t_detect, 3),
+                                "drone": rec.drone})
+        self._maybe_complete(rec, t_rx)
+
+    def _maybe_complete(self, rec: ReportRec, t_rx: float) -> None:
+        if rec.t_complete is None and rec.t_report_rx is not None and len(rec.chunks) >= rec.n_chunks:
+            rec.t_complete = t_rx
+            lat = t_rx - rec.t_detect
+            self.events.append({"t": t_rx, "ev": "gcs_image_complete", "key": rec.key,
+                                "latency_s": round(lat, 3), "within_deadline": bool(lat <= self.t_report)})
+
+    # ------------------------------------------------------------------ operator
+    def add_vehicle(self, v) -> None:
+        if v.name not in self.fleet:
+            self.fleet[v.name] = FleetEntry(v.name, v.sysid, v.spawn_enu[:3])
+
+    def emergency(self, x: float, y: float, t: float) -> None:
+        self.belief.boost(x, y, self.found_r * 2, 1.0)
+        self.emergencies.append({"x": x, "y": y, "t": t})
+        self.events.append({"t": t, "ev": "emergency_task", "xy": [round(x, 1), round(y, 1)]})
+
+    # ------------------------------------------------------------------ planning
+    def _usable_s(self, f: FleetEntry) -> float:
+        tel = f.tel
+        if tel is None:
+            return 0.0
+        pos = tel["pos"]
+        v_ret = self.power.best_range_speed(self.v_max)
+        hx, hy, _ = self.air.hold_point(f.sysid)
+        z_hold = f.spawn[2] + max(self.base_agl, self.canopy.prior_canopy_m + self.clearance)
+        z_in = max(pos[2], z_hold + self.air.sep)
+        e_home = return_energy_j(self.power, pos, f.spawn, (hx, hy), z_in, z_hold, v_ret,
+                                 self.descent, self.land_speed, self.landing_reserve + self.apron_wait_s)
+        spare = tel["battery_j"] - self.k_safety * e_home
+        return max(0.0, spare / self.power.level(self.search_speed))
+
+    def step(self, t: float) -> list[Packet]:
+        self.belief.births(t)
+        if t - self.t_last_plan < self.plan_period:
+            return self._flush()
+        self.t_last_plan = t
+        lp = self.live.snapshot()
+        r_comm, r_safe = lp["r_comm_m"], lp["r_safe_m"]
+        self.air.sep = r_safe + self.buffer
+
+        # health: silence is only alarming when a route *should* exist (predicted from last known
+        # positions); a drone that flew out of range is "out of contact" until its battery must be gone
+        predicted = self._predicted_connected(r_comm)
+        v_ret = self.power.best_range_speed(self.v_max)
+        for f in self.fleet.values():
+            if f.tel is None or f.lost or f.tel["on_ground"]:
+                continue
+            silence = t - f.t_tel
+            if silence <= self.hb_timeout:
+                continue
+            exhausted_by = f.usable_at_tel + math.dist(f.tel["pos"][:2], f.spawn[:2]) / v_ret + self.landing_reserve
+            why = None
+            if f.name in predicted:
+                why = "silent_while_route_expected"
+            elif silence > exhausted_by:
+                why = "silent_past_endurance"
+            if why:
+                f.lost = True
+                self.events.append({"t": t, "ev": "drone_lost_detected", "drone": f.name, "why": why,
+                                    "silence_s": round(silence, 1),
+                                    "last_task": f.current.key if f.current else None})
+            elif not f.out_of_contact:
+                f.out_of_contact = True
+                self.events.append({"t": t, "ev": "out_of_contact", "drone": f.name,
+                                    "task": f.current.key if f.current else None})
+
+        views: list[DroneView] = []
+        for f in self.fleet.values():
+            tel = f.tel
+            if tel is None or f.lost:
+                continue
+            st = tel["state"]
+            if st in ("RETURNING", "HOLDING", "LANDING", "CHARGING", "FAILED", "MULE"):
+                continue
+            if f.battery_fault:
+                continue
+            on_pad = tel["on_ground"] and st != "TAKEOFF"
+            if on_pad and st != "PAD_READY":
+                continue
+            views.append(DroneView(f.name, tuple(tel["pos"]), on_pad, on_pad and st == "PAD_READY",
+                                   self._usable_s(f), f.current.key if f.current else None,
+                                   f.current.kind if f.current else None))
+
+        band = tether_band_m(self.v_max, self.t_report, self.confirm_time, self.tether_margin)
+        spacing = self.relay_frac * r_comm
+        weights = {k: max(v, 0.0) for k, v in self.type_remaining.items()}
+        value_sectors(self.sectors, self.belief, self.canopy, self.suite, self.base_agl, self.clearance,
+                      self.search_speed, weights)
+        for e in self.emergencies:                # operator emergencies dominate the auction
+            for s in self.sectors:
+                if s.x0 <= e["x"] <= s.x1 and s.y0 <= e["y"] <= s.y1:
+                    s.value += 10.0
+        gcs_xy = self.m.gcs_pose_enu[:2]
+        min_value = 1e-4
+        committed = {f.current.key for f in self.fleet.values()
+                     if f.current and f.current.kind == "sweep" and f.tel and not f.tel.get("task_done")
+                     and not f.lost and f.current.tethered}
+        scale = max(self.m.width_m, self.m.height_m)
+        chosen, slots, extra = select(self.sectors, gcs_xy, len(views), spacing, r_comm, band, min_value,
+                                      self.top_k, self.late_credit, scale, committed)
+        slots = self._stable_slot_keys(slots, spacing)
+        self.slots = slots
+        extra += untethered_fill(self.sectors, chosen + extra, len(views) - len(chosen) - len(extra) - len(slots),
+                                 gcs_xy, scale, min_value)
+        self.untethered = [s.key for s in extra]
+
+        tasks: list[Task] = []
+        need: dict[str, float] = {}
+        for s in slots:
+            tasks.append(Task("relay", s.key, (s.x, s.y), band="relay"))
+            need[s.key] = math.dist(gcs_xy, (s.x, s.y)) / self.v_max + self.hot_swap
+        for s in chosen + extra:
+            lane = self.suite.rgb.lane_spacing_m(s.agl_m, self.overlap)
+            wps = lawnmower(s, lane)
+            tasks.append(Task("sweep", s.key, s.centre, waypoints=wps, agl_m=s.agl_m, value=s.value,
+                              tethered=s in chosen))
+            need[s.key] = 0.5 * path_length(wps) / self.search_speed
+        for c in self.candidates:
+            # GCS-ordered confirm only when the reporter cannot resolve it: it is lost, or the cue has
+            # stayed unresolved (no rejection delivered) for a long time
+            reporter = self.fleet.get(c["by"])
+            orphaned = reporter is None or reporter.lost
+            stale = t - c["t_last"] > self.confirm_stale
+            if (orphaned or stale) and not any(math.dist(c["xy"], f["xy"]) < self.found_r for f in self.found):
+                key = f"confirm:{c['id']}"
+                tasks.append(Task("confirm", key, c["xy"], value=c["strength"], tethered=False))
+                need[key] = self.sc.num("policy.confirm_max_dwell_s")
+        takeoff_s = (self.base_agl + 2 * self.air.sep) / self.climb
+        assignment = assign(views, tasks, self.v_max, takeoff_s, self.hyst, self.energy_w, need)
+
+        # hot-swap handover: an incumbent relay keeps station until its replacement is close
+        new_handover = {}
+        for f in self.fleet.values():
+            cur = f.current
+            if cur is None or cur.kind != "relay" or f.lost or f.tel is None or f.tel["on_ground"]:
+                continue
+            if assignment.get(f.name) is not None and assignment[f.name].key == cur.key:
+                continue
+            repl = next((n for n, tk in assignment.items() if tk.key == cur.key), None)
+            if repl is None:
+                continue
+            rp = self.fleet[repl].tel["pos"] if self.fleet[repl].tel else None
+            if rp is not None and math.dist(rp[:2], cur.target) > self.handover_r and f.tel["state"] in ("WORKING", "ENROUTE"):
+                new_handover[f.name] = cur.key
+                assignment[f.name] = cur
+        for old, key in new_handover.items():
+            if old not in self.handover:
+                self.events.append({"t": t, "ev": "relay_handover_start", "drone": old, "slot": key})
+        for old in self.handover:
+            if old not in new_handover:
+                self.events.append({"t": t, "ev": "relay_handover_done", "drone": old, "slot": self.handover[old]})
+        self.handover = new_handover
+
+        # apron mutex: landings first, then take-offs; one vehicle in the apron at a time (S47)
+        self._apron(t, assignment)
+
+        # queue-aware return: expected apron wait = vehicles heading for the apron x one landing slot
+        queue = sum(1 for f in self.fleet.values() if f.tel and not f.lost
+                    and f.tel["state"] in ("RETURNING", "HOLDING", "LANDING"))
+        z_hold = max(self.base_agl, self.canopy.prior_canopy_m + self.clearance)
+        land_slot = (self.air.hold_ring_r + self.air.apron_r) / self.land_speed + z_hold / self.descent + self.fallback_land
+        self.apron_wait_s = queue * land_slot
+
+        # plans
+        known = [f["xy"] for f in self.found]
+        params = {"r_safe_m": r_safe, "r_comm_m": r_comm, "buffer_m": self.buffer,
+                  "t_max_battery_s": lp["t_max_battery_s"], "apron_wait_s": round(self.apron_wait_s, 1)}
+        for f in self.fleet.values():
+            if f.tel is None or f.lost:
+                continue
+            task = assignment.get(f.name)
+            st = f.tel["state"]
+            if task is None and not f.tel["on_ground"] and st in ("WORKING", "ENROUTE", "CONFIRM", "TAKEOFF"):
+                if self._usable_s(f) < self.idle_return:
+                    task = Task("return", "return", f.spawn[:2])
+                else:                         # ready reserve: wait at the own hold point, in radio range
+                    key = f"hold:{f.name}"
+                    hx, hy, _ = self.air.hold_point(f.sysid)
+                    task = f.current if (f.current and f.current.key == key) else Task("hold", key, (hx, hy), band="hold")
+            if f.battery_fault and not f.tel["on_ground"]:
+                task = Task("return", "return", f.spawn[:2])
+            old = f.current
+            if (old is None) != (task is None) or (old and task and (old.kind, old.key) != (task.kind, task.key)):
+                self.events.append({"t": t, "ev": "role_change", "drone": f.name,
+                                    "from": f"{old.kind}:{old.key}" if old else None,
+                                    "to": f"{task.kind}:{task.key}" if task else None,
+                                    "planned": bool(old and old.kind == "relay" and f.name not in new_handover
+                                                    and self._usable_s(f) < need.get(old.key, 0))})
+            f.current = task
+            tk_clear = self.apron is not None and self.apron["drone"] == f.name and self.apron["op"] == "takeoff"
+            ld_clear = self.apron is not None and self.apron["drone"] == f.name and self.apron["op"] == "land"
+            sig = (task.kind if task else None, task.key if task else None, tk_clear, ld_clear,
+                   len(known), round(r_safe, 1), round(r_comm, 1), round(self.apron_wait_s / 15.0))
+            if sig != f.sent_sig or t - f.t_sent > self.plan_refresh:
+                f.version += 1
+                plan = Plan(f.name, f.version, task, tk_clear, ld_clear, known, params)
+                self.outbox.append(Packet("plan", self.id, f.name, int(self.sc.get("comms.packet_bytes.report")), t,
+                                          payload=plan))
+                f.sent_sig, f.t_sent = sig, t
+
+        airborne = [f for f in self.fleet.values() if f.tel and not f.tel["on_ground"] and not f.lost]
+        self.status = {"t": t, "relays_needed": len(slots), "searchers": len(chosen),
+                       "untethered_searchers": len(extra),
+                       "usable": len(views), "airborne": len(airborne),
+                       "relays_flying": sum(1 for f in airborne if f.current and f.current.kind == "relay"
+                                            and f.tel["state"] == "WORKING"),
+                       "belief_total": round(self.belief.total(), 3),
+                       "expected_spawned": round(self.belief.expected_spawned(t), 2),
+                       "found": len(self.found), "candidates": len(self.candidates),
+                       "tether_band_m": round(band, 1), "relay_spacing_m": round(spacing, 1),
+                       "canopy_known": round(self.canopy.known_fraction(), 3),
+                       "lost": [f.name for f in self.fleet.values() if f.lost]}
+        self.events.append({"t": t, "ev": "plan_status", **{k: v for k, v in self.status.items() if k != "t"}})
+        return self._flush()
+
+    def _predicted_connected(self, r_comm: float) -> set[str]:
+        """Drones that *should* have a route to the GCS given their last reported positions."""
+        nodes = {self.id: tuple(self.m.gcs_pose_enu)}
+        for f in self.fleet.values():
+            if f.tel is not None and not f.lost:
+                nodes[f.name] = tuple(f.tel["pos"])
+        seen, frontier = {self.id}, [self.id]
+        while frontier:
+            n = frontier.pop()
+            for m, p in nodes.items():
+                if m not in seen and math.dist(nodes[n], p) <= r_comm:
+                    seen.add(m)
+                    frontier.append(m)
+        seen.discard(self.id)
+        return seen
+
+    def _stable_slot_keys(self, slots: list[Slot], spacing: float) -> list[Slot]:
+        used = set()
+        out_keys: dict[str, tuple[float, float]] = {}
+        for s in slots:
+            best = None
+            for k, xy in self.slot_keys.items():
+                if k in used:
+                    continue
+                d = math.dist(xy, (s.x, s.y))
+                if d < 0.5 * spacing and (best is None or d < best[1]):
+                    best = (k, d)
+            if best:
+                s.key = best[0]
+                used.add(best[0])
+            out_keys[s.key] = (s.x, s.y)
+        self.slot_keys = out_keys
+        return slots
+
+    def _apron(self, t: float, assignment: dict[str, Task]) -> None:
+        a = self.apron
+        if a is not None:
+            f = self.fleet[a["drone"]]
+            tel = f.tel
+            done = False
+            if tel is None or f.lost:
+                done = True
+            elif a["op"] == "land" and tel["on_ground"]:
+                done = True
+            elif a["op"] == "takeoff" and not tel["on_ground"] and \
+                    math.dist(tel["pos"][:2], self.air.gcs_xy) > self.air.hold_ring_r:
+                done = True
+            elif t - a["t"] > 120.0:
+                done = True
+                self.events.append({"t": t, "ev": "apron_timeout", "drone": a["drone"], "op": a["op"]})
+            if done:
+                self.apron = None
+        if self.apron is not None:
+            return
+        holding = [f for f in self.fleet.values() if f.tel and f.tel["state"] == "HOLDING" and not f.lost]
+        if holding:
+            f = min(holding, key=lambda f: f.tel["battery_j"])
+            self.apron = {"drone": f.name, "op": "land", "t": t}
+            return
+        ready = [f for f in self.fleet.values() if f.tel and f.tel["on_ground"] and f.tel["state"] == "PAD_READY"
+                 and assignment.get(f.name) is not None and assignment[f.name].kind not in ("return",)]
+        airborne_near = any(f.tel and not f.tel["on_ground"] and
+                            math.dist(f.tel["pos"][:2], self.air.gcs_xy) < self.air.apron_r + self.air.sep * 0.5
+                            and f.tel["state"] not in ("HOLDING",)
+                            for f in self.fleet.values() if not f.lost)
+        if ready and not airborne_near:
+            f = min(ready, key=lambda f: f.sysid)
+            self.apron = {"drone": f.name, "op": "takeoff", "t": t}
+
+    def _flush(self) -> list[Packet]:
+        out, self.outbox = self.outbox, []
+        return out
+
+    def take_events(self) -> list[dict]:
+        out, self.events = self.events, []
+        return out
+
+    def feasibility(self, fleet_size: int) -> dict:
+        lp = self.live.snapshot()
+        band = tether_band_m(self.v_max, self.t_report, self.confirm_time, self.tether_margin)
+        return feasibility(self.m.extent_enu, self.m.gcs_pose_enu[:2], lp["r_comm_m"], band,
+                           self.relay_frac * lp["r_comm_m"], fleet_size, lp["t_max_battery_s"],
+                           self.sc.num("mission.duration_s"), self.v_max, self.sc.num("vehicle.battery_swap_s"))

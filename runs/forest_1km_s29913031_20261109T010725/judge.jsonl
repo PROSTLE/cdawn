@@ -1,0 +1,26 @@
+{"ev": "site_layout", "index": 0, "marker_id": 0, "type": "survivor", "xy": [336.29, 36.48], "appear_s": 0.0, "under_canopy": true, "vertical_tau": 0.134}
+{"ev": "site_layout", "index": 1, "marker_id": 1, "type": "wreckage", "xy": [31.5, 180.43], "appear_s": 1329.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 2, "marker_id": 2, "type": "tent", "xy": [-392.65, -99.58], "appear_s": 283.8, "under_canopy": true, "vertical_tau": 0.085}
+{"ev": "site_layout", "index": 3, "marker_id": 3, "type": "crate", "xy": [474.21, -346.54], "appear_s": 78.6, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 4, "marker_id": 4, "type": "signal_fire", "xy": [-223.82, -206.24], "appear_s": 538.7, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 5, "marker_id": 5, "type": "survivor", "xy": [-177.76, 318.99], "appear_s": 1800.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 6, "marker_id": 6, "type": "wreckage", "xy": [-391.1, 423.99], "appear_s": 383.8, "under_canopy": true, "vertical_tau": 0.018}
+{"ev": "site_layout", "index": 7, "marker_id": 7, "type": "tent", "xy": [367.07, -267.37], "appear_s": 947.7, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 8, "marker_id": 8, "type": "crate", "xy": [389.88, 444.63], "appear_s": 0.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 9, "marker_id": 9, "type": "signal_fire", "xy": [-84.89, -42.33], "appear_s": 0.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_spawned", "t": 0.2, "index": 0, "marker_id": 0, "type": "survivor", "xy": [336.29, 36.48], "emergency": false}
+{"ev": "site_spawned", "t": 0.2, "index": 8, "marker_id": 8, "type": "crate", "xy": [389.88, 444.63], "emergency": false}
+{"ev": "site_spawned", "t": 0.2, "index": 9, "marker_id": 9, "type": "signal_fire", "xy": [-84.89, -42.33], "emergency": false}
+{"ev": "site_spawned", "t": 78.6, "index": 3, "marker_id": 3, "type": "crate", "xy": [474.21, -346.54], "emergency": false}
+{"ev": "site_layout", "index": 10, "marker_id": -11, "type": "survivor", "xy": [-200.0, 100.0], "appear_s": 260.8, "under_canopy": true, "emergency": true}
+{"ev": "site_spawned", "t": 261.0, "index": 10, "marker_id": -11, "type": "survivor", "xy": [-200.0, 100.0], "emergency": true}
+{"ev": "site_spawned", "t": 283.8, "index": 2, "marker_id": 2, "type": "tent", "xy": [-392.65, -99.58], "emergency": false}
+{"ev": "site_spawned", "t": 383.8, "index": 6, "marker_id": 6, "type": "wreckage", "xy": [-391.1, 423.99], "emergency": false}
+{"ev": "site_spawned", "t": 538.8, "index": 4, "marker_id": 4, "type": "signal_fire", "xy": [-223.82, -206.24], "emergency": false}
+{"ev": "separation_violation", "t": 920.4, "pair": ["uav_6", "uav_9"], "d": 19.82, "r_safe": 20.0}
+{"ev": "site_spawned", "t": 947.8, "index": 7, "marker_id": 7, "type": "tent", "xy": [367.07, -267.37], "emergency": false}
+{"ev": "separation_violation", "t": 1181.8, "pair": ["uav_1", "uav_6"], "d": 19.93, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1188.2, "pair": ["uav_3", "uav_9"], "d": 19.93, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1304.2, "pair": ["uav_2", "uav_8"], "d": 19.93, "r_safe": 20.0}
+{"ev": "site_spawned", "t": 1329.0, "index": 1, "marker_id": 1, "type": "wreckage", "xy": [31.5, 180.43], "emergency": false}
+{"ev": "site_spawned", "t": 1800.0, "index": 5, "marker_id": 5, "type": "survivor", "xy": [-177.76, 318.99], "emergency": false}

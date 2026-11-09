@@ -1,0 +1,42 @@
+# Disturbance schedules for batch evaluation (docs/02 §5, template §7, §9.2). Times are sim seconds.
+# Positions are fractions of the search extent (0..1), so a profile works on any world size.
+# "fail" picks the airborne drone with the given role at that moment (any = first airborne).
+
+baseline: []
+
+fail1:
+  - {t: 600, cmd: fail, role: any}
+
+fail2:
+  - {t: 600, cmd: fail, role: any}
+  - {t: 600, cmd: fail, role: any}
+
+fail3:
+  - {t: 600, cmd: fail, role: any}
+  - {t: 600, cmd: fail, role: any}
+  - {t: 600, cmd: fail, role: any}
+
+relay_loss:
+  - {t: 600, cmd: fail, role: RLY}
+
+ber_1e-4:
+  - {t: 300, cmd: set_param, name: ber, value: 1.0e-4}
+
+gcs_outage:
+  - {t: 600, cmd: gcs_outage, on: true}
+  - {t: 690, cmd: gcs_outage, on: false}
+
+interference:
+  - {t: 500, cmd: interference, fx: 0.3, fy: 0.5}
+
+emergency:
+  - {t: 900, cmd: emergency, fx: 0.8, fy: 0.8}
+
+endurance_drop:
+  - {t: 300, cmd: set_param, name: t_max_battery_min, value: 15}
+
+combined:
+  - {t: 400, cmd: set_param, name: ber, value: 1.0e-5}
+  - {t: 600, cmd: fail, role: RLY}
+  - {t: 900, cmd: emergency, fx: 0.7, fy: 0.3}
+  - {t: 1200, cmd: fail, role: SCT}

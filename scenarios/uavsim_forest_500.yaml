@@ -1,0 +1,39 @@
+# uavsim_forest_500 — mirror of the organisers' scored world (S1-S16, C1), for rehearsing in the
+# twin what the uavsim backend will face. Inherits every block from forest_1km.yaml and overrides
+# only what the organisers' world fixes. Deep-merge: dicts merge, lists and scalars replace.
+
+extends: forest_1km.yaml
+name: uavsim_forest_500
+description: "Organisers' world: 500 m flat forest, 726 trees (oak 5 m / pine 1.6 m canopy, ~7 m tall), plates never under canopy"
+
+world:
+  extent_enu: [-250, 250, -250, 250]          # S1
+  terrain: {relief_m: 0.0}                    # S1: flat ground
+  gcs:
+    pose_enu: [-365, 0, 0]                    # S2
+
+forest:
+  stems_per_ha: 29.04                         # S1: 726 trees / 25 ha
+  clearings: {fraction: 0.0}
+  canopy_prior_max_m: 8.0                     # S16: trees reach about 7 m
+  species:
+    - name: oak
+      shape: round
+      share: 0.6006                           # 436 / 726 (roi_forest.yaml generator_args)
+      height_weibull: {k: 40.0, lambda_m: 7.0, min_m: 6.5, max_m: 7.5}   # S1/S16: ~7 m, collision 6.5 m
+      crown_radius: {per_height: 0.0, min_m: 5.0, max_m: 5.0}            # S1: oak canopy radius 5 m
+      crown_depth_fraction: 0.6
+      leaf_area_density: 0.6
+    - name: pine
+      shape: cone
+      share: 0.3994                           # 290 / 726
+      height_weibull: {k: 40.0, lambda_m: 7.0, min_m: 6.5, max_m: 7.5}
+      crown_radius: {per_height: 0.0, min_m: 1.6, max_m: 1.6}            # S1: pine canopy radius 1.6 m
+      crown_depth_fraction: 0.65
+      leaf_area_density: 1.0
+
+sites:
+  under_canopy_fraction: 0.0                  # S13: a plate is never under a tree canopy
+
+fleet:
+  count: 8

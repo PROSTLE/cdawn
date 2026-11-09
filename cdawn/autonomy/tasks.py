@@ -1,0 +1,28 @@
+"""Task and plan types exchanged between the GCS brain and onboard agents."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Task:
+    kind: str                                  # sweep | relay | confirm | return | hold
+    key: str                                   # stable id: sector id, slot id, candidate id
+    target: tuple[float, float]                # anchor point (x, y)
+    waypoints: list[tuple[float, float]] = field(default_factory=list)
+    agl_m: float | None = None                 # requested height above ground (sweep/confirm)
+    band: str = "search"                       # search | relay | inbound (altitude layer)
+    value: float = 0.0
+    tethered: bool = True                      # False: beyond the deadline tether (store-and-forward search)
+
+
+@dataclass
+class Plan:
+    drone: str
+    version: int
+    task: Task | None
+    takeoff_clear: bool = False
+    land_clear: bool = False
+    known_sites: list[tuple[float, float]] = field(default_factory=list)
+    params: dict = field(default_factory=dict)  # live R_SAFE, R_COMM, ... echoed to the agent

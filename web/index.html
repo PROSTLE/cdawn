@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C-DAWN Console</title>
+<link rel="stylesheet" href="/static/style.css">
+<script type="importmap">
+{ "imports": {
+    "three": "/static/vendor/three/three.module.js",
+    "three/addons/": "/static/vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">C-DAWN <span class="brand-sub">Stage 2 · Resilient BVLOS SAR swarm</span></div>
+  <ol class="phases" id="phases">
+    <li data-p="launch">Launch</li><li data-p="search">Search</li><li data-p="rotate">Rotate</li><li data-p="final">Last site</li><li data-p="done">Debrief</li>
+  </ol>
+  <form class="runform" id="runform" title="Start a new run (resets the mission)">
+    <label>World <select id="f-scenario"></select></label>
+    <label>Seed <input id="f-seed" type="number" placeholder="random"></label>
+    <label>Fleet <input id="f-fleet" type="number" min="1" max="24" placeholder="cfg"></label>
+    <label title="Evaluator R_COMM (m), params.yaml"><span>R<sub>COMM</sub></span> <input id="f-rcomm" type="number" min="5" max="100" placeholder="yaml"></label>
+    <label title="Evaluator R_SAFE (m)"><span>R<sub>SAFE</sub></span> <input id="f-rsafe" type="number" min="1" max="60" placeholder="yaml"></label>
+    <label title="Evaluator T_MAX_BATTERY (min)"><span>T<sub>MAX</sub></span> <input id="f-tmax" type="number" min="1" max="20" placeholder="yaml"></label>
+    <button type="submit" class="btn ghost">New run</button>
+  </form>
+  <div class="transport">
+    <button id="btn-play" class="btn primary" title="Space">▶ Launch</button>
+    <div class="speeds" id="speeds"></div>
+  </div>
+  <div class="clock"><span class="clock-label">MISSION TIME</span><span id="clock">T+00:00</span></div>
+  <div class="live" id="live"><span class="dot"></span><span id="live-text">CONNECTING</span></div>
+</header>
+
+<main class="layout">
+  <section class="viewport" id="viewport">
+    <canvas id="scene"></canvas>
+
+    <div class="card brief" id="brief">
+      <div class="brief-head"><span class="pill" id="last-site-pill">--:-- TO LAST SITE</span><b>OPERATOR CONTROL</b></div>
+      <p>You are in command. Launch the mission, inject failures, cut links and add interference: the swarm re-plans around every change. Nothing is scripted.</p>
+      <p class="sysaction"><b>System action:</b> <span id="sysaction">Waiting for launch.</span></p>
+    </div>
+
+    <div class="compass" id="compass" title="North"><div class="needle"></div><span>N</span></div>
+
+    <div class="card ops" id="ops">
+      <div class="ops-head"><b>OPERATOR CONTROL</b><span class="pill live-pill">LIVE</span><button class="icon" id="ops-min" title="Minimise">–</button></div>
+      <div class="ops-body">
+        <div class="seg" id="modes">
+          <button data-mode="select" class="on">Select</button>
+          <button data-mode="emergency">+ Emergency</button>
+          <button data-mode="interference">+ Interference</button>
+          <button data-mode="uav">+ UAV</button>
+        </div>
+        <div class="hint" id="mode-hint">Click an aircraft to select it. Drag to orbit, scroll to zoom.</div>
+
+        <div class="selcard" id="selcard" hidden>
+          <div class="selrow"><b id="sel-name">UAV</b><span class="pill" id="sel-status">OK</span></div>
+          <div class="selmeta" id="sel-meta"></div>
+          <div class="btnrow">
+            <button class="btn ghost" id="sel-frame">Frame camera</button>
+            <button class="btn danger" id="sel-fail">Fail UAV</button>
+            <button class="btn ghost" id="sel-radio">Radio out</button>
+            <button class="btn ghost" id="sel-batt">Battery fault</button>
+            <button class="btn dark" id="sel-restore">Return to service</button>
+          </div>
+        </div>
+
+        <div class="mission" id="mission">
+          <div class="selrow"><b id="mission-name">MISSION</b><span class="pill" id="mission-left">--:--</span></div>
+          <div class="mission-sub" id="mission-desc"></div>
+          <div class="mission-grid">
+            <div><span id="m-found">0/10</span><small>reported</small></div>
+            <div><span id="m-deadline">0</span><small>in 10 s</small></div>
+            <div><span id="m-score">0%</span><small>priority score</small></div>
+            <div><span id="m-relays">0/0</span><small>relays</small></div>
+          </div>
+          <div class="feas" id="feas"></div>
+        </div>
+
+        <div class="section-title">INJECT A DISTURBANCE</div>
+        <div class="grid2">
+          <button class="btn outline" data-act="fail_role" data-role="RLY">Fail relay</button>
+          <button class="btn outline" data-act="fail_role" data-role="SCT">Fail scout</button>
+          <button class="btn outline" data-act="radio_sel">Radio out</button>
+          <button class="btn outline" data-act="gcs_outage">GCS outage</button>
+          <button class="btn outline" data-act="batt_sel">Battery fault</button>
+          <button class="btn outline" data-act="wind">Wind gust</button>
+          <button class="btn outline" data-act="clear_interference">Clear interference</button>
+          <button class="btn outline" data-act="add_uav">Add UAV</button>
+        </div>
+
+        <div class="section-title">LIVE PARAMETERS</div>
+        <div class="slider"><label><span>Bit error rate</span> <b id="v-ber">0</b></label><input id="s-ber" type="range" min="-7" max="0" step="0.25" value="-7"><small>log scale, 0 → 1 (S25)</small></div>
+        <div class="slider"><label><span>R<sub>COMM</sub> comms range</span> <b id="v-rcomm">50 m</b></label><input id="s-rcomm" type="range" min="10" max="100" step="5"><small id="rcomm-note">capped at the organisers' ceiling</small></div>
+        <div class="slider"><label><span>R<sub>SAFE</sub> min separation</span> <b id="v-rsafe">20 m</b></label><input id="s-rsafe" type="range" min="5" max="40" step="1"></div>
+        <div class="slider"><label><span>Endurance T<sub>MAX</sub></span> <b id="v-tmax">20 min</b></label><input id="s-tmax" type="range" min="5" max="20" step="1"></div>
+        <label class="check"><input type="checkbox" id="judge"> Judge view (shows ground truth, labelled)</label>
+      </div>
+    </div>
+
+    <div class="cambar" id="cambar">
+      <button data-cam="auto" class="on">● Auto</button><button data-cam="overview">Overview</button><button data-cam="top">Top-down</button><button data-cam="chase">Chase</button><button data-cam="orbit">Orbit</button>
+    </div>
+    <div class="layers" id="layers">
+      <button class="layers-toggle" id="layers-toggle">▸ Layers</button>
+      <div class="layers-body" hidden>
+        <label><input type="checkbox" data-layer="trees" checked> Forest</label>
+        <label><input type="checkbox" data-layer="belief" checked> Belief map</label>
+        <label><input type="checkbox" data-layer="canopy"> Measured canopy</label>
+        <label><input type="checkbox" data-layer="links" checked> Radio links</label>
+        <label><input type="checkbox" data-layer="slots" checked> Relay slots</label>
+        <label><input type="checkbox" data-layer="footprints" checked> Sensor footprints</label>
+        <label><input type="checkbox" data-layer="paths" checked> Planned paths</label>
+        <label><input type="checkbox" data-layer="labels" checked> Labels</label>
+        <div class="legend">
+          <span><i style="background:#2e7dd7"></i>Scout</span><span><i style="background:#1f9d6b"></i>Relay</span>
+          <span><i style="background:#e0a100"></i>Confirm</span><span><i style="background:#8a5cf6"></i>Data mule</span>
+          <span><i style="background:#64748b"></i>Return/pad</span><span><i style="background:#d92d20"></i>Failed</span>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+  </section>
+
+  <aside class="sidebar" id="sidebar">
+    <section class="panel">
+      <div class="panel-head"><b>SWARM</b><span class="pill ok" id="swarm-count">0 UP · 0 ON PAD</span></div>
+      <div class="swarm" id="swarm"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><b>COMMUNICATION &amp; ROLES</b><span class="pill" id="linked">--% LINKED</span></div>
+      <dl class="kv" id="comms"></dl>
+      <div class="sub-title">Recent role changes</div>
+      <ul class="roles" id="roles"></ul>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><b>SITUATION REPORT</b><button class="btn ghost sm" id="sitrep-dl">Download</button></div>
+      <pre class="sitrep" id="sitrep">Waiting for data…</pre>
+    </section>
+    <section class="panel grow">
+      <div class="panel-head"><b>MISSION LOG</b><span class="pill" id="log-count">0</span></div>
+      <div class="chips" id="logfilter">
+        <button data-cat="all" class="on">All</button><button data-cat="detection">Detections</button><button data-cat="disturbance">Disturbances</button><button data-cat="tasking">Tasking</button><button data-cat="comms">Comms</button><button data-cat="safety">Safety</button><button data-cat="energy">Energy</button>
+      </div>
+      <ol class="log" id="log"></ol>
+    </section>
+  </aside>
+</main>
+
+<footer class="kpis" id="kpis">
+  <div class="kpi"><small>SITES REPORTED</small><b id="k-found">0 / 10</b><span id="k-found-sub">of 10 expected</span></div>
+  <div class="kpi"><small>IN 10 s WITH IMAGE</small><b id="k-deadline">–</b><span id="k-lat">latency –</span></div>
+  <div class="kpi"><small>PACKET DELIVERY</small><b id="k-pdr">–</b><span id="k-pdr-sub">reports + images</span></div>
+  <div class="kpi"><small>CONNECTIVITY</small><b id="k-conn">–</b><span id="k-down">downtime –</span></div>
+  <div class="kpi"><small>RECOVERY</small><b id="k-rec">–</b><span id="k-realloc">0 relay reallocations</span></div>
+  <div class="kpi"><small>CLOSEST APPROACH</small><b id="k-sep">–</b><span id="k-safety">0 collisions</span></div>
+</footer>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
