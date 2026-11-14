@@ -189,6 +189,10 @@ policy:                          # defaults; models/policy_theta.json (M10) over
   lane_cue_loss_max: 0.1         # A (07 D29): lanes may be as wide as the widest sensor swath that still keeps
                                  #   this share of the cues full coverage by every sensor would give
   cpa_horizon_s: 6.0             # A
+  avoid_headings: 16             # A (07 D36): directions sampled by traffic avoidance (22.5 deg apart)
+  avoid_speed_steps: 4           # A (07 D36): speeds sampled per direction, v_max/4 ... v_max
+  avoid_right_bias: 0.25         # A (07 D36): cost per m/s of leftward deviation; breaks head-on symmetry
+                                 #   the way the rules of the air do (head-on: each alters course to the right)
   confirm_agl_m: 15.0            # A: descend to this above ground in a measured gap
   hot_swap_margin_s: 30.0        # A
   search_speed_mps: 6.0          # A: slower than v_max for frames-per-plate and AOS views

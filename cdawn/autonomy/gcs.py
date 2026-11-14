@@ -18,7 +18,7 @@ from .market import (DroneView, Sector, assign, lawnmower, make_sectors, path_le
                      untethered_fill, value_sectors)
 from .observations import Packet
 from .relay import Slot, feasibility, tether_band_m
-from .safety import Airspace
+from .safety import Airspace, horizon_speed
 from .sensing import SensorSuite
 from .tasks import Plan, Task
 
@@ -106,6 +106,7 @@ class GCSBrain:
         self.cusum_window = sc.num("health.battery_window_s")
         self.found_r = sc.num("belief.found_clear_radius_m")
         self.v_max = sc.num("vehicle.v_max_mps")
+        self.a_max = sc.num("vehicle.a_max_mps2")
         self.climb = sc.num("vehicle.climb_max_mps")
         self.descent = sc.num("vehicle.descent_max_mps")
         self.land_speed = sc.num("vehicle.land_speed_mps")
@@ -283,7 +284,7 @@ class GCSBrain:
             return 0.0
         wait = self.apron_wait.get(f.name, 0.0) if apron_wait is None else apron_wait
         pos = tel["pos"]
-        v_ret = self.power.best_range_speed(self.v_max)
+        v_ret = self.power.best_range_speed(self._v_cruise())
         hx, hy, _ = self.air.hold_point(f.sysid)
         z_hold = f.spawn[2] + max(self.hold_agl, self.canopy.prior_outside_m + self.clearance)
         z_in = max(pos[2], z_hold + self.air.sep)
@@ -304,7 +305,7 @@ class GCSBrain:
         # health: silence is only alarming when a route *should* exist (predicted from last known
         # positions); a drone that flew out of range is "out of contact" until its battery must be gone
         predicted = self._predicted_connected(r_comm)
-        v_ret = self.power.best_range_speed(self.v_max)
+        v_ret = self.power.best_range_speed(self._v_cruise())
         for f in self.fleet.values():
             if f.tel is None or f.lost or f.tel["on_ground"]:
                 continue
@@ -344,7 +345,7 @@ class GCSBrain:
                                    self._usable_s(f), f.current.key if f.current else None,
                                    f.current.kind if f.current else None))
 
-        band = tether_band_m(self.v_max, self.t_report, self.confirm_time, self.tether_margin)
+        band = tether_band_m(self._v_cruise(), self.t_report, self.confirm_time, self.tether_margin)
         spacing = self.relay_frac * r_comm
         weights = {k: max(v, 0.0) for k, v in self.type_remaining.items()}
         value_sectors(self.sectors, self.belief, self.canopy, self.suite, self.base_agl, self.clearance,
@@ -371,7 +372,7 @@ class GCSBrain:
         need: dict[str, float] = {}
         for s in slots:
             tasks.append(Task("relay", s.key, (s.x, s.y), band="relay"))
-            need[s.key] = math.dist(gcs_xy, (s.x, s.y)) / self.v_max + self.hot_swap
+            need[s.key] = math.dist(gcs_xy, (s.x, s.y)) / self._v_cruise() + self.hot_swap
         gap_now = self.canopy.gap_estimate()
         flying = {f.current.key: f.current for f in self.fleet.values()
                   if f.current is not None and f.current.kind == "sweep" and not f.lost}
@@ -409,7 +410,7 @@ class GCSBrain:
                 tasks.append(Task("confirm", key, c["xy"], value=c["strength"], tethered=False))
                 need[key] = self.sc.num("policy.confirm_max_dwell_s")
         takeoff_s = (self.base_agl + 2 * self.air.sep) / self.climb
-        assignment = assign(views, tasks, self.v_max, takeoff_s, self.hyst, self.energy_w, need)
+        assignment = assign(views, tasks, self._v_cruise(), takeoff_s, self.hyst, self.energy_w, need)
 
         # hot-swap handover: an incumbent relay keeps station until its replacement is close
         new_handover = {}
@@ -586,9 +587,15 @@ class GCSBrain:
         out, self.events = self.events, []
         return out
 
+    def _v_cruise(self) -> float:
+        """Cruise speed the drones fly at under the live R_COMM / R_SAFE (07 D36): planning, return
+        energy and the tether band use the speed the safety layer will actually allow."""
+        lp = self.live.snapshot()
+        return horizon_speed(self.v_max, self.a_max, lp["r_comm_m"], lp["r_safe_m"])
+
     def feasibility(self, fleet_size: int) -> dict:
         lp = self.live.snapshot()
-        band = tether_band_m(self.v_max, self.t_report, self.confirm_time, self.tether_margin)
+        band = tether_band_m(self._v_cruise(), self.t_report, self.confirm_time, self.tether_margin)
         return feasibility(self.m.extent_enu, self.m.gcs_pose_enu[:2], lp["r_comm_m"], band,
                            self.relay_frac * lp["r_comm_m"], fleet_size, lp["t_max_battery_s"],
-                           self.sc.num("mission.duration_s"), self.v_max, self.sc.num("vehicle.battery_swap_s"))
+                           self.sc.num("mission.duration_s"), self._v_cruise(), self.sc.num("vehicle.battery_swap_s"))

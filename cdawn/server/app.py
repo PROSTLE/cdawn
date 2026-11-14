@@ -115,7 +115,7 @@ class Controller:
             self.cfg = {**self.cfg, **cfg}
             params = {k: v for k, v in (self.cfg.get("params") or {}).items() if v not in (None, "")}
             self.sim = Simulation(self.cfg["scenario"], seed=self.cfg.get("seed"), fleet=self.cfg.get("fleet"),
-                                  params_override=params or None)
+                                  params_override=params or None, log_dir=self.cfg.get("log_dir"))  # None -> runs/
             sc = self.sim.sc
             self.metrics = LiveMetrics(sc.section("scoring"), list(sc.get("sites.types")),
                                        sc.num("comms.report_deadline_s"))

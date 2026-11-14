@@ -9,8 +9,10 @@ Airspace (all derived from the manifest + live R_SAFE + scenario policy, docs/04
   apron        radius covering every pad; the hold ring sits sep outside it; holding slots are
                spaced >= sep on the ring, extra layers stacked sep higher
   geofence     search extent (+ turn margin) U corridor from the apron ring to the forest edge
-Deconfliction: closest-point-of-approach over `cpa_horizon_s` against one-hop beacons; lateral push
-away from the CPA vector plus a deterministic vertical split (lower sysid goes lower).
+Deconfliction: a conflict (inside `sep` now, or closest point of approach inside it within
+`cpa_horizon_s`) against one-hop beacons triggers a sampled reciprocal-velocity-obstacle choice over
+all heard neighbours at once, with a right-of-way bias for head-on encounters (07 D36). It replaced a
+per-pair lateral push + vertical split that cancelled out with three or more drones.
 """
 
 from __future__ import annotations
@@ -23,6 +25,18 @@ import numpy as np
 from .observations import Beacon
 
 _TOKEN = object()
+
+
+def horizon_speed(v_max: float, a_max: float, r_comm: float, r_safe: float) -> float:
+    """Fastest cruise at which two vehicles that first hear each other at `r_comm`, closing head-on,
+    can still stop before `r_safe` (07 D36). Each brakes at `a_max`, so the closing speed 2v is shed
+    over (2v)^2 / (2 * 2 a_max) = v^2 / a_max of their separation: v <= sqrt(a_max (r_comm - r_safe)).
+    With R_COMM 50, R_SAFE 20 and 3 m/s^2 that is 9.49 m/s; at R_COMM 100 it is above v_max (no limit).
+    If r_comm <= r_safe no speed is safe by this argument; the cap is then not applied (the feasibility
+    analyser reports such a setting)."""
+    if r_comm <= r_safe:
+        return v_max
+    return min(v_max, math.sqrt(a_max * (r_comm - r_safe)))
 
 
 class SafeSetpoint:
@@ -131,6 +145,9 @@ class SafetyConfig:
     descent_max: float
     horizon_s: float
     a_max: float
+    avoid_headings: int          # policy.avoid_headings: directions sampled for traffic avoidance (D36)
+    avoid_speed_steps: int       # policy.avoid_speed_steps: speeds sampled per direction, up to v_max
+    avoid_right_bias: float      # policy.avoid_right_bias: cost per m/s of leftward deviation (head-on rule)
 
 
 class SafetyLayer:
@@ -140,7 +157,8 @@ class SafetyLayer:
         self.interventions: list[dict] = []
 
     def filter(self, t: float, sysid: int, pos, v_des, beacons: list[Beacon], floor_z: float,
-               landing: bool = False, on_final: bool = False, floor_margin: float | None = None) -> SafeSetpoint:
+               landing: bool = False, on_final: bool = False, floor_margin: float | None = None,
+               v_now=None, v_cap: float | None = None) -> SafeSetpoint:
         """`floor_margin`: the clearance `floor_z` carries above the highest obstacle near the vehicle
         (floor = obstacle top + margin). Below the floor the ground speed is scaled by
         1 - deficit / margin: full speed at the floor, none at or below the obstacle top, so the
@@ -152,49 +170,20 @@ class SafetyLayer:
         traffic avoidance never lifts it off its final descent or moves it off the pad column (the
         other vehicle yields, as for any landing aircraft). Without this rule two vehicles landing
         on pads closer than `sep` (S47: pads are 6 m apart) pushed the upper one back up until its
-        battery was flat (07 D24)."""
+        battery was flat (07 D24).
+
+        `v_now`: the vehicle's measured velocity (reciprocal avoidance needs it; v_des if absent).
+        `v_cap`: ground-speed limit below v_max, from `horizon_speed` (07 D36)."""
+        v_lim = self.cfg.v_max if v_cap is None else min(self.cfg.v_max, v_cap)
         p = np.asarray(pos, float)
         v = np.asarray(v_des, float).copy()
-        sep = self.air.sep
-        push = np.zeros(3)
-        vz_floor, vz_ceil = -math.inf, math.inf     # vertical constraints from conflicts
-        worst = math.inf
-        for b in beacons:
-            if b.on_ground or on_final:  # parked on its own pad: not traffic (S47 counts airborne only)
-                continue
-            r = np.asarray(b.pos) - p
-            w = np.asarray(b.vel) - v
-            ww = float(w @ w)
-            ts = 0.0 if ww < 1e-9 else min(max(-float(r @ w) / ww, 0.0), self.cfg.horizon_s)
-            c = r + w * ts
-            d = float(np.linalg.norm(c))
-            now = float(np.linalg.norm(r))
-            worst = min(worst, d, now)
-            if d < sep or now < sep:
-                # urgency grows as the predicted miss shrinks and as the encounter gets closer in time
-                urg = max((sep - d) / sep, 0.0) * (1.0 + (self.cfg.horizon_s - ts) / self.cfg.horizon_s)
-                lat = -c[:2] / max(np.linalg.norm(c[:2]), 1e-3)
-                push[:2] += lat * min(urg, 1.0) * self.cfg.v_max
-                if now < sep:                       # already inside: back off directly
-                    away = -r / max(now, 1e-3)
-                    push[:2] += away[:2] * (sep - now) / sep * self.cfg.v_max
-                # vertical split follows the geometry: whoever is below yields downward (overriding
-                # its own climb), whoever is above yields upward; sysid only breaks an exact tie
-                dz = float(r[2])
-                below = dz > 0.5 or (abs(dz) <= 0.5 and sysid < b.sysid)
-                mag = max(min(urg, 1.0), 0.3) * (self.cfg.descent_max if below else self.cfg.climb_max)
-                if below:
-                    vz_ceil = min(vz_ceil, -mag)
-                else:
-                    vz_floor = max(vz_floor, mag)
-        if np.any(push) or vz_ceil < math.inf or vz_floor > -math.inf:
-            v += push
-            if vz_ceil < math.inf:
-                v[2] = min(v[2], vz_ceil)
-            elif vz_floor > -math.inf:
-                v[2] = max(v[2], vz_floor)
+        traffic = [] if on_final else [b for b in beacons if not b.on_ground]  # parked: not traffic (S47)
+        if traffic and self._conflict(p, v, traffic):
+            v_now = v if v_now is None else np.asarray(v_now, float)
+            floor_lim = None if landing else floor_z
+            v, worst = self._avoid(p, v, v_now, traffic, floor_lim, None if landing else floor_margin, v_lim)
             self.interventions.append({"t": t, "sysid": sysid, "min_cpa_m": round(worst, 2),
-                                       "dv": [round(float(x), 2) for x in push]})
+                                       "dv": [round(float(x), 2) for x in v - np.asarray(v_des, float)]})
         # geofence: keep the stopping point inside an inset fence (stopping distance v^2 / 2a)
         hs = float(np.linalg.norm(v[:2]))
         stop = hs * hs / (2 * self.cfg.a_max) + hs * 0.5
@@ -206,10 +195,92 @@ class SafetyLayer:
         if not landing and p[2] + v[2] * 1.0 < floor_z:
             v[2] = max(v[2], min(self.cfg.climb_max, (floor_z - p[2]) + 0.5))
         hs = float(np.linalg.norm(v[:2]))
-        cap = self.cfg.v_max
+        cap = v_lim
         if not landing and floor_margin is not None and floor_margin > 0 and p[2] < floor_z:
             cap *= max(0.0, 1.0 - (floor_z - p[2]) / floor_margin)
         if hs > cap:
             v[:2] *= cap / max(hs, 1e-9)
         v[2] = min(max(v[2], -self.cfg.descent_max), self.cfg.climb_max)
         return SafeSetpoint(v, landing, t, _token=_TOKEN)
+
+    # ------------------------------------------------------------------ traffic avoidance
+    def _conflict(self, p: np.ndarray, v: np.ndarray, traffic: list[Beacon]) -> bool:
+        """Any neighbour inside `sep` now, or predicted inside it within the horizon at velocity `v`."""
+        sep, H = self.air.sep, self.cfg.horizon_s
+        for b in traffic:
+            r = np.asarray(b.pos, float) - p
+            w = np.asarray(b.vel, float) - v
+            ww = float(w @ w)
+            ts = 0.0 if ww < 1e-9 else min(max(-float(r @ w) / ww, 0.0), H)
+            if float(np.linalg.norm(r)) < sep or float(np.linalg.norm(r + w * ts)) < sep:
+                return True
+        return False
+
+    def _candidates(self, p: np.ndarray, v_des: np.ndarray, floor_z: float | None,
+                    floor_margin: float | None, v_lim: float) -> np.ndarray:
+        """Velocities the vehicle can be commanded to, already passed through the floor rules below
+        (so a candidate is scored for what it will really do): a polar grid of horizontal speeds up
+        to v_max, the desired horizontal velocity scaled down, and climb / hold / descent rates."""
+        c = self.cfg
+        ang = np.arange(c.avoid_headings) * (2 * math.pi / c.avoid_headings)
+        frac = np.arange(1, c.avoid_speed_steps + 1) / c.avoid_speed_steps
+        ring = (frac[:, None, None] * v_lim * np.stack([np.cos(ang), np.sin(ang)], -1)[None]).reshape(-1, 2)
+        xy = np.vstack([np.zeros((1, 2)), ring, frac[:, None] * v_des[None, :2]])
+        vz = np.array([-c.descent_max, -c.descent_max / 2, 0.0, c.climb_max / 2, c.climb_max, v_des[2]])
+        U = np.concatenate([np.repeat(xy, len(vz), 0), np.tile(vz, len(xy))[:, None]], 1)
+        if floor_z is not None:
+            low = p[2] + U[:, 2] < floor_z
+            U[low, 2] = np.maximum(U[low, 2], min(c.climb_max, floor_z - p[2] + 0.5))
+            if floor_margin is not None and floor_margin > 0 and p[2] < floor_z:
+                cap = v_lim * max(0.0, 1.0 - (floor_z - p[2]) / floor_margin)
+                hs = np.linalg.norm(U[:, :2], axis=1)
+                U[:, :2] *= np.minimum(1.0, cap / np.maximum(hs, 1e-9))[:, None]
+        return U
+
+    def _avoid(self, p: np.ndarray, v_des: np.ndarray, v_now: np.ndarray, traffic: list[Beacon],
+               floor_z: float | None, floor_margin: float | None = None,
+               v_lim: float | None = None) -> tuple[np.ndarray, float]:
+        """Sampled reciprocal velocity obstacles (07 D36; 08 P15, source R9: van den Berg et al.).
+
+        Every candidate velocity u is scored against *all* heard neighbours at once:
+          cost(u) = |u - v_des| + sum_j penalty_j(u) + right_bias * (leftward part of u - v_des)
+        Reciprocity: each of a pair takes half the avoidance, so neighbour j sees us move at
+        v_now + 2 (u - v_now). A neighbour in LANDING may be on final with right of way (D24) and
+        is assumed not to yield: we take all of it.
+        Penalty, from the time t_c at which the pair would first come within `sep`:
+          outside sep: sep * (1/t_c - 1/H) for t_c < H (the speed it would take to cover the
+                       separation in the time left, minus what the horizon already allows), else 0;
+          inside sep:  2 v_max * max(0, 1 - opening rate / v_max): any closing candidate costs more
+                       than the largest possible deviation, and opening fast costs nothing.
+        The right bias breaks head-on symmetry the way the rules of the air do (both turn right), so
+        two drones never dodge the same way or flip sides tick to tick, which the old push-apart rule
+        did (trace 06 §D 2026-11-14). Returns the chosen velocity and the worst current/CPA distance."""
+        c = self.cfg
+        sep, H = self.air.sep, c.horizon_s
+        U = self._candidates(p, v_des, floor_z, floor_margin, c.v_max if v_lim is None else v_lim)
+        P = np.array([b.pos for b in traffic], float) - p                                 # [k, 3]
+        V = np.array([b.vel for b in traffic], float)
+        share = np.array([1.0 if b.state == "LANDING" else 0.5 for b in traffic])          # our part
+        U_eff = v_now[None, None, :] + (U[:, None, :] - v_now[None, None, :]) / share[None, :, None]
+        W = V[None] - U_eff                                                                # [n, k, 3]
+        a = np.einsum("nkd,nkd->nk", W, W)
+        bq = np.einsum("kd,nkd->nk", P, W)
+        rr = np.einsum("kd,kd->k", P, P)
+        now = np.sqrt(rr)
+        inside = rr < sep * sep
+        disc = bq * bq - a * (rr - sep * sep)[None]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            tc = np.where((bq < 0) & (disc >= 0) & (a > 1e-12), (-bq - np.sqrt(np.maximum(disc, 0))) / a, np.inf)
+            pen_out = np.where(tc < H, sep * (1.0 / np.maximum(tc, 1e-3) - 1.0 / H), 0.0)
+        opening = bq / np.maximum(now, 1e-6)[None]
+        pen_in = 2 * c.v_max * np.maximum(0.0, 1.0 - opening / c.v_max)
+        pen = np.where(inside[None], pen_in, pen_out).sum(1)
+        dev = U - v_des[None]
+        ref = v_des[:2] if np.hypot(*v_des[:2]) > 0.5 else v_now[:2]
+        nref = float(np.hypot(*ref))
+        left = (ref[0] * dev[:, 1] - ref[1] * dev[:, 0]) / nref if nref > 0.5 else np.zeros(len(U))
+        cost = np.linalg.norm(dev, axis=1) + pen + c.avoid_right_bias * np.maximum(left, 0.0)
+        k = int(np.argmin(cost))
+        ts = np.clip(-np.einsum("kd,kd->k", P, W[k]) / np.maximum(a[k], 1e-9), 0.0, H)
+        cpa = np.linalg.norm(P + W[k] * ts[:, None], axis=1)
+        return U[k].copy(), float(min(now.min(), cpa.min()))

@@ -7,14 +7,14 @@ from fastapi.testclient import TestClient
 from cdawn.server import app as server
 
 
-def test_websocket_init_state_commands_and_truth_gate():
+def test_websocket_init_state_commands_and_truth_gate(tmp_path):
     server.CTRL = server.Controller.__new__(server.Controller)
     c = server.CTRL
     import threading
     c.lock = threading.RLock()
     c.speed, c.paused, c.judge_view, c.sim, c.metrics = 4.0, True, False, None, None
     c.log, c.seq, c._ei, c._ji, c.metric_cache, c.sitrep_cache, c.t_metrics = [], 0, 0, 0, {}, {}, -1e9
-    c.cfg = {"scenario": "uavsim_forest_500", "seed": 5, "fleet": 4, "params": {}}
+    c.cfg = {"scenario": "uavsim_forest_500", "seed": 5, "fleet": 4, "params": {}, "log_dir": str(tmp_path)}
     c.reset(c.cfg)
     for _ in range(50):
         c.sim.step()

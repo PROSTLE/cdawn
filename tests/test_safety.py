@@ -6,12 +6,13 @@ import numpy as np
 import pytest
 
 from cdawn.autonomy.observations import Beacon
-from cdawn.autonomy.safety import Airspace, SafeSetpoint, SafetyConfig, SafetyLayer
+from cdawn.autonomy.safety import Airspace, SafeSetpoint, SafetyConfig, SafetyLayer, horizon_speed
 
 
 def layer(sep_r=20.0):
     air = Airspace(extent=(-250, 250, -250, 250), gcs_xy=(-365, 0), apron_r=20.0, sep=sep_r + 5.0, turn_margin=5.0, fleet=8)
-    return SafetyLayer(SafetyConfig(v_max=10, climb_max=3, descent_max=2, horizon_s=6, a_max=3), air)
+    return SafetyLayer(SafetyConfig(v_max=10, climb_max=3, descent_max=2, horizon_s=6, a_max=3, avoid_headings=16,
+                                    avoid_speed_steps=4, avoid_right_bias=0.25), air)
 
 
 def test_setpoint_cannot_bypass_safety():
@@ -42,6 +43,62 @@ def test_head_on_is_resolved_above_r_safe():
     sl = layer(20.0)
     assert _fly(sl) >= 20.0
     assert sl.interventions                                        # and it was logged
+
+
+def _fly_group(sl, drones, radio_m, r_safe=20.0, steps=150, dt=0.2, floor=8.0):
+    """Drones fly to their goals at the horizon speed, as agents do; each hears only neighbours within
+    `radio_m`."""
+    dmin = math.inf
+    v_cap = horizon_speed(sl.cfg.v_max, sl.cfg.a_max, radio_m, r_safe)
+    for k in range(steps):
+        for me in drones:
+            d = me["goal"] - me["p"]
+            v = d / max(np.linalg.norm(d), 1e-6) * v_cap
+            heard = [Beacon(o["n"], o["id"], tuple(o["p"]), tuple(o["v"]), k * dt, "ENROUTE")
+                     for o in drones if o is not me and np.linalg.norm(o["p"] - me["p"]) <= radio_m]
+            me["cmd"] = sl.filter(k * dt, me["id"], me["p"], v, heard, floor_z=floor, v_now=me["v"], v_cap=v_cap).vel
+        for me in drones:
+            lim = np.array([sl.cfg.a_max, sl.cfg.a_max, 2 * sl.cfg.a_max]) * dt
+            me["v"] = me["v"] + np.clip(me["cmd"] - me["v"], -lim, lim)
+            me["p"] = me["p"] + me["v"] * dt
+        for i, a in enumerate(drones):
+            for b in drones[i + 1:]:
+                dmin = min(dmin, float(np.linalg.norm(a["p"] - b["p"])))
+    return dmin
+
+
+def _drone(n, i, p, goal, v):
+    return {"n": n, "id": i, "p": np.array(p, float), "goal": np.array(goal, float), "v": np.array(v, float)}
+
+
+def test_head_on_inside_the_radio_horizon_with_a_third_drone_above():
+    """07 D36, trace 500 m seed 5 R_COMM 50: uav_4 low on the floor and uav_5 above it closing head-on
+    at 10 m/s each, heard only at 50 m; uav_7 just above uav_5 told it to descend into uav_4.
+    The old push-apart rule reached 5.4 m. R_SAFE 20 must hold."""
+    sl = layer(20.0)
+    drones = [_drone("a", 4, (0.0, 45.0, 8.5), (0.0, -200.0, 8.5), (0.0, -10.0, 0.0)),
+              _drone("b", 5, (1.0, -45.0, 13.5), (1.0, 200.0, 13.5), (0.0, 10.0, 0.0)),
+              _drone("c", 7, (24.0, -30.0, 16.0), (24.0, 200.0, 16.0), (0.0, 0.0, 0.0))]
+    assert _fly_group(sl, drones, radio_m=50.0) >= 20.0
+
+
+def test_horizon_speed():
+    """v <= sqrt(a_max (R_COMM - R_SAFE)): head-on vehicles that first hear each other at R_COMM stop by R_SAFE."""
+    assert abs(horizon_speed(10.0, 3.0, 50.0, 20.0) - math.sqrt(90.0)) < 1e-9       # check value: 9.49 m/s
+    assert horizon_speed(10.0, 3.0, 100.0, 20.0) == 10.0                           # far horizon: v_max
+    assert horizon_speed(10.0, 3.0, 15.0, 20.0) == 10.0                            # undefined: not applied
+    v = horizon_speed(10.0, 3.0, 50.0, 20.0)
+    assert abs((2 * v) ** 2 / (2 * 2 * 3.0) - (50.0 - 20.0)) < 1e-9                # stopping distance = gap
+
+
+def test_head_on_both_turn_right_not_the_same_way():
+    """Exact head-on at equal height: the right-of-way bias sends each drone to its own right."""
+    sl = layer(20.0)
+    a = _drone("a", 1, (0.0, 40.0, 30.0), (0.0, -200.0, 30.0), (0.0, -10.0, 0.0))
+    b = _drone("b", 2, (0.0, -40.0, 30.0), (0.0, 200.0, 30.0), (0.0, 10.0, 0.0))
+    va = sl.filter(0.0, 1, a["p"], a["v"], [Beacon("b", 2, tuple(b["p"]), tuple(b["v"]), 0.0)], 10.0, v_now=a["v"]).vel
+    vb = sl.filter(0.0, 2, b["p"], b["v"], [Beacon("a", 1, tuple(a["p"]), tuple(a["v"]), 0.0)], 10.0, v_now=b["v"]).vel
+    assert va[0] < 0 < vb[0]          # a flies south: its right is west (-x); b flies north: its right is east
 
 
 def test_vertical_split_follows_geometry():

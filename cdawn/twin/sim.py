@@ -122,7 +122,9 @@ class Simulation:
         self.air = Airspace.derive(self.manifest, self.live.r_safe_m, buf, self.pad_spacing)
         self.safety = SafetyLayer(SafetyConfig(sc.num("vehicle.v_max_mps"), sc.num("vehicle.climb_max_mps"),
                                                sc.num("vehicle.descent_max_mps"), sc.num("policy.cpa_horizon_s"),
-                                               sc.num("vehicle.a_max_mps2")),
+                                               sc.num("vehicle.a_max_mps2"), int(sc.num("policy.avoid_headings")),
+                                               int(sc.num("policy.avoid_speed_steps")),
+                                               sc.num("policy.avoid_right_bias")),
                                   self.air)
         self.gcs = GCSBrain(self.manifest, sc, self.live, self.suite, self.power, self.air, GCS_ID)
         self.agent_cfg = AgentConfig.from_scenario(sc)
@@ -416,9 +418,17 @@ class Simulation:
                     self.agents[n].state = "FAILED"
                     self.rec.truth({"ev": "out_of_charge", "t": self.t, "drone": n, "xy": v.pos[:2].round(1)})
 
+    def _airborne(self, v: Vehicle) -> bool:
+        """Off the ground and not lifting off from / settling onto its own pad (07 D35). The old test,
+        "more than 1 m above pad height", hid a drone flying low in a valley below the apron."""
+        if v.on_ground or not (v.alive or v.falling):
+            return False
+        on_pad_column = math.dist(v.pos[:2], v.pad[:2]) < self.world.pad_radius_m
+        return not (on_pad_column and v.pos[2] <= v.pad[2] + 1.0)
+
     def _truth_checks(self) -> None:
         t = self.t
-        names = [n for n, v in self.vehicles.items() if (v.alive or v.falling) and v.pos[2] > v.pad[2] + 1.0]
+        names = [n for n, v in self.vehicles.items() if self._airborne(v)]
         r_safe = self.live.r_safe_m
         if len(names) >= 2:
             P = np.array([self.vehicles[n].pos for n in names])
@@ -455,7 +465,13 @@ class Simulation:
                 self.agents[n].state = "FAILED"
                 self.rec.truth({"ev": "collision", "t": t, "kind": "uav-tree", "drone": n,
                                 "xy": v.pos[:2].round(1), "z": round(float(v.pos[2]), 1)})
-            out = not self.air.in_fence(v.pos[0], v.pos[1])
+            g = self.world.ground_z(v.pos[0], v.pos[1])
+            if v.alive and v.pos[2] < g:          # every landing is on the own pad (agent), so this is a crash
+                v.alive, v.status, v.falling = False, "crashed", True
+                self.agents[n].state = "FAILED"
+                self.rec.truth({"ev": "collision", "t": t, "kind": "uav-ground", "drone": n,
+                                "xy": v.pos[:2].round(1), "z": round(float(v.pos[2]), 1), "ground_z": round(g, 1)})
+            out =not self.air.in_fence(v.pos[0], v.pos[1])
             if out and not self.fence_flag.get(n):
                 self.rec.truth({"ev": "geofence_exit", "t": t, "drone": n, "xy": v.pos[:2].round(1)})
             self.fence_flag[n] = out

@@ -53,6 +53,7 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | B3.7 | Feasibility analyser | with R_COMM tiny or fleet tiny it prints "infeasible" with numbers instead of failing silently |
 | B3.8 | Hold ring in radio range | every inner-ring hold point, at its hold height, is within R_COMM of the GCS mast and not below the safety floor, in both presets (`tests/test_terrain_hold.py`) |
 | B3.9 | Final descent and climb-first | a vehicle on final over its pad is not lifted by traffic; below the obstacle top there is no ground speed (`tests/test_safety.py`) |
+| B3.10 | Truth checks see every airborne drone | a drone below the ground off its pad is a `uav-ground` collision; two drones low in a valley below pad height raise a separation violation; settling on the own pad is not a collision (`tests/test_truth_checks.py`, 07 D35) |
 
 ### Gate 4 — console
 | # | Check | Expected |
@@ -71,6 +72,7 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | B5.1 | Self-compare | config vs itself → NOT DISTINGUISHABLE |
 | B5.2 | Metrics regenerate | `python -m cdawn.eval.batch …` reproduces the §10 table from logs |
 | B5.3 | Tuning honesty | θ evaluated on held-out seeds; train/test seed lists in the output file |
+| B5.4 | Replay determinism | same scenario, seed, parameters in two fresh processes with different `PYTHONHASHSEED` → identical vehicle state and logs (`tests/test_truth_checks.py::test_replay_is_deterministic`, 180 sim s) |
 
 ### Gate 6 — uavsim (Ubuntu/Docker only)
 | # | Check | Expected |

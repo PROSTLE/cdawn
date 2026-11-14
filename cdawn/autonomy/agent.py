@@ -25,7 +25,7 @@ from ..models.energy import RotorPowerModel
 from .energy import return_energy_j
 from .maps import CanopyMap, CellGrid
 from .observations import Beacon, CandidateObs, CanopyObs, MarkerObs, OwnState, Packet
-from .safety import Airspace, SafeSetpoint, SafetyLayer
+from .safety import Airspace, SafeSetpoint, SafetyLayer, horizon_speed
 from .tasks import Plan, Task
 
 AIRBORNE_STATES = {"TAKEOFF", "ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING", "LANDING"}
@@ -129,7 +129,8 @@ class Agent:
         self.confirm: dict | None = None
         self.resume_state = "WORKING"
         self.sep = airspace.sep
-        self.v_ret = power.best_range_speed(cfg.v_max)
+        self.v_cruise = cfg.v_max            # until a plan brings live R_COMM / R_SAFE (07 D36)
+        self.v_ret = power.best_range_speed(self.v_cruise)
         self.events: list[dict] = []
         self.ground_here = float(self.home[2])
         self.landing_wait_start: float | None = None
@@ -150,6 +151,10 @@ class Agent:
         if "r_safe_m" in self.params and "buffer_m" in self.params:
             self.sep = self.params["r_safe_m"] + self.params["buffer_m"]     # live R_SAFE (S22, S25)
             self.air.sep = self.sep
+        if "r_safe_m" in self.params and "r_comm_m" in self.params:
+            self.v_cruise = horizon_speed(self.cfg.v_max, self.cfg.a_max, self.params["r_comm_m"],
+                                          self.params["r_safe_m"])
+            self.v_ret = self.power.best_range_speed(self.v_cruise)
         new = plan.task
         same = (new is not None and self.task is not None and new.kind == self.task.kind
                 and new.key == self.task.key)
@@ -417,7 +422,7 @@ class Agent:
                 z = self._hold_z(pos, hx, hy, "hold", look_r)
             else:
                 z = self._band_z(pos[0], pos[1], "inbound", None, look_r)
-            v_des = self._vel_to(pos, (hx, hy, z), self.cfg.v_max)
+            v_des = self._vel_to(pos, (hx, hy, z), self.v_cruise)
             self.mule_conn_t = (self.mule_conn_t or t) if connected else None
             settled = connected and t - self.mule_conn_t >= self.cfg.mule_settle_s
             delivering = self.task is not None and not self.task.tethered and self.task_done
@@ -490,7 +495,7 @@ class Agent:
             floor = -1e9
         sp = self.safety.filter(t, self.sysid, pos, v_des, beacons, floor,
                                 landing=landing or self.state == "TAKEOFF", on_final=on_final,
-                                floor_margin=self.cfg.clearance)
+                                floor_margin=self.cfg.clearance, v_now=own.vel, v_cap=self.v_cruise)
         self._record(t, own)
         self._telemetry(t, own)
         return sp
@@ -525,7 +530,7 @@ class Agent:
             z = max(z, self._band_z(pos[0], pos[1], "relay", None, look_r))
             if math.dist(pos[:2], task.target) < 3.0:
                 self._go("WORKING", t, "on_station")
-            return self._vel_to(pos, (task.target[0], task.target[1], z), self.cfg.v_max)
+            return self._vel_to(pos, (task.target[0], task.target[1], z), self.v_cruise)
         if task.kind == "confirm":
             if self.task_done:
                 return self._vel_to(pos, (pos[0], pos[1], pos[2]), 0.0)
@@ -537,7 +542,7 @@ class Agent:
             return np.zeros(3)
         if task.kind == "hold":
             z = self._band_z(task.target[0], task.target[1], "search", task.agl_m, look_r)
-            return self._vel_to(pos, (task.target[0], task.target[1], z), self.cfg.v_max)
+            return self._vel_to(pos, (task.target[0], task.target[1], z), self.v_cruise)
         # sweep
         wps = task.waypoints or [task.target]
         if self.task_done and not task.tethered:
@@ -553,7 +558,7 @@ class Agent:
         z = max(z, self._band_z(pos[0], pos[1], "search", task.agl_m, look_r))
         z = self._departure_z(pos, z, look_r)
         in_sector = self.state == "WORKING"
-        speed = self.cfg.search_speed if in_sector else self.cfg.v_max
+        speed = self.cfg.search_speed if in_sector else self.v_cruise
         if math.dist(pos[:2], (wx, wy)) < 4.0:
             self.wp_idx += 1
             if self.state == "ENROUTE":
@@ -574,7 +579,7 @@ class Agent:
             # assigned, so a GCS-ordered confirm far away was "rejected" unseen once the dwell ran out,
             # and that rejection thinned the belief around a cue nobody had looked at (07 D30)
             c["t0"] = c["last_cue"] = t
-            return self._vel_to(pos, (cx, cy, z), self.cfg.v_max)
+            return self._vel_to(pos, (cx, cy, z), self.v_cruise)
         dwell = t - c["t0"]
         if dwell > self.cfg.confirm_max_dwell or (dwell > self.cfg.confirm_min_dwell
                                                   and t - c["last_cue"] > self.cfg.confirm_max_dwell / 2):
