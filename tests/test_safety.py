@@ -113,6 +113,46 @@ def test_landing_vehicle_never_dodges_downward():
     assert sl.interventions
 
 
+def test_two_landers_do_not_deadlock():
+    """07 D40, trace 500 m seed 5 R_COMM 50: uav_4 and uav_5, both LANDING 26 m apart, each assumed the
+    other would not yield; both stopped at 10 m and hovered until flat. Lower sysid has right of way."""
+    sl = layer(20.0)
+    p4, p5 = np.array([-344.3, -0.1, 10.0]), np.array([-361.5, 19.6, 10.2])
+    v4 = np.array([-3.2, 2.5, 0.0])                                   # uav_4 crossing toward its pad
+    v5 = (np.array([-356.0, 9.0, 10.2]) - p5)
+    v5 = v5 / np.linalg.norm(v5) * 4.0                                # uav_5 crossing toward its own pad
+    b4 = Beacon("uav_4", 4, tuple(p4), (0, 0, 0), 0.0, "LANDING")
+    b5 = Beacon("uav_5", 5, tuple(p5), (0, 0, 0), 0.0, "LANDING")
+    go4 = sl.filter(0.0, 4, p4, v4, [b5], floor_z=-1e9, landing=True, v_now=np.zeros(3), own_landing=True).vel
+    go5 = sl.filter(0.0, 5, p5, v5, [b4], floor_z=-1e9, landing=True, v_now=np.zeros(3), own_landing=True).vel
+    assert np.allclose(go4, v4)                                       # right of way: keeps its path
+    assert float(go5[:2] @ (p4 - p5)[:2]) <= float(v5[:2] @ (p4 - p5)[:2]) + 1e-9   # the other gives way
+    # the emptier battery goes first, whatever the sysids (uav_10 with 61 s left yielded to a fuller one)
+    low5 = Beacon("uav_5", 5, tuple(p5), (0, 0, 0), 0.0, "LANDING", False, 40.0)
+    held4 = sl.filter(0.0, 4, p4, v4, [low5], floor_z=-1e9, landing=True, v_now=np.zeros(3), own_landing=True,
+                      own_endurance_s=300.0).vel
+    assert float(held4[:2] @ (p5 - p4)[:2]) <= float(v4[:2] @ (p5 - p4)[:2]) + 1e-9
+    first5 = sl.filter(0.0, 5, p5, v5, [Beacon("uav_4", 4, tuple(p4), (0, 0, 0), 0.0, "LANDING", False, 300.0)],
+                       floor_z=-1e9, landing=True, v_now=np.zeros(3), own_landing=True, own_endurance_s=40.0).vel
+    assert np.allclose(first5, v5)
+    # a vehicle taking off (own_landing False) still yields to any lander, whatever the sysids
+    up = sl.filter(0.0, 1, p5, np.array([0.0, 0.0, 2.0]), [b4], floor_z=-1e9, landing=True, v_now=np.zeros(3))
+    assert sl.interventions and up.vel[2] <= 2.0
+
+
+def test_lander_keeps_its_path_and_traffic_yields():
+    """07 D40: a LANDING vehicle ignores non-landing traffic; the other vehicle, seeing LANDING, yields."""
+    sl = layer(20.0)
+    me, other = np.array([0.0, 0.0, 10.0]), np.array([15.0, 0.0, 12.0])
+    cross = np.array([3.5, 0.0, 0.0])                                 # crossing toward its pad, at the other
+    keep = sl.filter(0.0, 6, me, cross, [Beacon("h", 2, tuple(other), (0, 0, 0), 0.0, "HOLDING")],
+                     floor_z=-1e9, landing=True, v_now=cross, own_landing=True).vel
+    assert np.allclose(keep, cross)
+    give = sl.filter(0.0, 2, other, np.zeros(3), [Beacon("l", 6, tuple(me), tuple(cross), 0.0, "LANDING")],
+                     floor_z=8.0, v_now=np.zeros(3)).vel
+    assert float(give @ (other - me)) > 0                             # the holder moves out of the way
+
+
 def test_vertical_split_follows_geometry():
     sl = layer(20.0)
     me, other = np.array([0.0, 0, 50.0]), np.array([3.0, 0, 62.0])     # other is ABOVE me

@@ -34,6 +34,7 @@ class Beacon:
     t: float
     state: str = ""                         # sender's FSM state (apron coordination without the GCS)
     on_ground: bool = False                 # parked on its pad: not airborne traffic (judge rule S47)
+    endurance_s: float = float("inf")       # sender's hover time left (its own battery report, 07 D40)
 
 
 @dataclass

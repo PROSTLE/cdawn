@@ -175,7 +175,8 @@ class SafetyLayer:
 
     def filter(self, t: float, sysid: int, pos, v_des, beacons: list[Beacon], floor_z: float,
                landing: bool = False, on_final: bool = False, floor_margin: float | None = None,
-               v_now=None, v_cap: float | None = None) -> SafeSetpoint:
+               v_now=None, v_cap: float | None = None, own_landing: bool = False,
+               own_endurance_s: float = math.inf) -> SafeSetpoint:
         """`floor_margin`: the clearance `floor_z` carries above the highest obstacle near the vehicle
         (floor = obstacle top + margin). Below the floor the ground speed is scaled by
         1 - deficit / margin: full speed at the floor, none at or below the obstacle top, so the
@@ -190,11 +191,22 @@ class SafetyLayer:
         battery was flat (07 D24).
 
         `v_now`: the vehicle's measured velocity (reciprocal avoidance needs it; v_des if absent).
-        `v_cap`: ground-speed limit below v_max, from `horizon_speed` (07 D36)."""
+        `v_cap`: ground-speed limit below v_max, from `horizon_speed` (07 D36).
+        `own_landing`: the vehicle is in LANDING (not TAKEOFF): it keeps its path; only a lander with less
+        `own_endurance_s` (hover time left) than it, sysid breaking ties, is avoided (D40)."""
         v_lim = self.cfg.v_max if v_cap is None else min(self.cfg.v_max, v_cap)
         p = np.asarray(pos, float)
         v = np.asarray(v_des, float).copy()
         traffic = [] if on_final else [b for b in beacons if not b.on_ground]  # parked: not traffic (S47)
+        if own_landing:
+            # a landing aircraft has right of way: every other vehicle yields to it (share = 1 for a
+            # LANDING neighbour in `_avoid`, at a speed it can stop from, `horizon_speed`), so it keeps its
+            # path. Between two landers the one with less hover time left has it (sysid breaks a tie); the
+            # other stops or side-steps (07 D40: two landers each waited for the other and hovered until
+            # flat; a lander side-stepping round the apron for 40 s ran flat 5 m over its pad; one with 61 s
+            # left yielded 30 s to a fuller one that only had the lower sysid, and ran flat)
+            mine = (own_endurance_s, sysid)
+            traffic = [b for b in traffic if b.state == "LANDING" and (b.endurance_s, b.sysid) < mine]
         if traffic and self._conflict(p, v, traffic):
             v_now = v if v_now is None else np.asarray(v_now, float)
             floor_lim = None if landing else floor_z

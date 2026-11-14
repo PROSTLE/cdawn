@@ -501,7 +501,9 @@ class Agent:
             floor = -1e9
         sp = self.safety.filter(t, self.sysid, pos, v_des, beacons, floor,
                                 landing=landing or self.state == "TAKEOFF", on_final=on_final,
-                                floor_margin=self.cfg.clearance, v_now=own.vel, v_cap=self.v_cruise)
+                                floor_margin=self.cfg.clearance, v_now=own.vel, v_cap=self.v_cruise,
+                                own_landing=self.state == "LANDING",
+                                own_endurance_s=own.battery_j / max(self.power.hover, 1e-6))
         self._record(t, own)
         self._telemetry(t, own)
         return sp

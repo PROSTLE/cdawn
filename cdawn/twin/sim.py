@@ -345,7 +345,7 @@ class Simulation:
                     if e and self.rng.random() >= self.link.per(e.ber, int(self.sc.get("comms.packet_bytes.telemetry"))):
                         u = self.vehicles[m]
                         beacons.append(Beacon(m, u.sysid, tuple(u.pos), tuple(u.vel), t, self.agents[m].state,
-                                              u.on_ground))
+                                              u.on_ground, u.battery.energy_j / max(self.power.hover, 1e-6)))
             sp = ag.step(t, dt, own, beacons, v.radio_ok and self.net.connected(n))
             self.setpoints[n] = sp
             if v.radio_ok:
