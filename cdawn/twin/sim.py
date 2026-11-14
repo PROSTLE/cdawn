@@ -7,6 +7,7 @@ autonomy nothing but OwnState, Beacons, observations and delivered packets (fair
 from __future__ import annotations
 
 import math
+import os
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -163,7 +164,8 @@ class Simulation:
                             world_fingerprint=self.world.fingerprint(),
                             decode_fit={"px50": self.suite.decode.px50, "slope": self.suite.decode.slope,
                                         "lapse": self.suite.decode.lapse, "deviance": self.suite.decode.deviance},
-                            feasibility=self.gcs.feasibility(n))
+                            feasibility=self.gcs.feasibility(n),
+                            blas_threads=os.environ.get("OPENBLAS_NUM_THREADS"))   # 07 D39
         for s in self.world.sites:
             self.rec.truth({"ev": "site_layout", "index": s.index, "marker_id": s.marker_id, "type": s.type,
                             "xy": [s.x, s.y], "appear_s": s.appear_s, "under_canopy": s.under_canopy,
