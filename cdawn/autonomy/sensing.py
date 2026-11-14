@@ -37,6 +37,7 @@ class SensorSuite:
     signatures: dict              # type -> {thermal_contrast, lidar_structure, object_size_m}
     types: list[str]
     rgb_min_tau: float
+    under_canopy_fraction: float   # published placement rule: share of plates placed beneath crowns (S13, C5)
 
     @classmethod
     def from_scenario(cls, sc) -> "SensorSuite":
@@ -60,18 +61,23 @@ class SensorSuite:
                    lidar_half_angle=sc.num("sensors.lidar.swath_half_angle_rad"),
                    lidar_min_returns=int(sc.get("sensors.lidar.structure_min_returns")),
                    signatures=sc.section("sites.signature"), types=list(sc.get("sites.types")),
-                   rgb_min_tau=sc.num("sensors.rgb.min_transmittance"))
+                   rgb_min_tau=sc.num("sensors.rgb.min_transmittance"),
+                   under_canopy_fraction=float(sc.get("sites.under_canopy_fraction")))
 
     # ---- per-sensor pass probabilities ----------------------------------------------------
     def p_rgb_pass(self, agl: float, speed: float, gap: np.ndarray) -> np.ndarray:
-        """Plate cue (candidate or decode) on one pass. Visible only through open sky (gap)."""
+        """Plate cue (candidate or decode) on one pass. A plate placed in the open is seen from above
+        whatever the canopy cover of its cell; one placed under crowns is seen only through open sky
+        (gap). The split is the placement rule's under-canopy share: 0 in the organisers' world,
+        where a plate is never under canopy (S13)."""
         px = self.rgb.object_px(self.plate_size_m, agl)
         p_frame = max(float(logistic(px, self.plate_p50_px, self.plate_slope_px)), float(self.decode.p(px)))
         along = self.rgb.footprint_m(agl)[1]
         n = expected_views(along, speed, self.rgb_rate_hz, self.aos_baseline_m)
         p_pass = 1.0 - (1.0 - p_frame) ** n
-        visible = np.clip((gap - self.rgb_min_tau) / (1.0 - self.rgb_min_tau), 0.0, 1.0)
-        return p_pass * visible
+        through = np.clip((gap - self.rgb_min_tau) / (1.0 - self.rgb_min_tau), 0.0, 1.0)
+        fu = self.under_canopy_fraction
+        return p_pass * ((1.0 - fu) + fu * through)
 
     def p_thermal_pass(self, agl: float, speed: float, gap: np.ndarray, contrast: float,
                        size_m: float) -> np.ndarray:
@@ -97,9 +103,37 @@ class SensorSuite:
         mu = self.lidar_pulses_s * dwell * area_frac * np.clip(gap, 0, 1) ** 2 * structure
         return stats.poisson.sf(self.lidar_min_returns - 1, mu)
 
-    def p_pass(self, agl: float, speed: float, gap: np.ndarray, type_weights: dict) -> np.ndarray:
-        """P(a present site in the cell is cued on this pass), averaged over remaining types."""
-        p_rgb = self.p_rgb_pass(agl, speed, gap)
+    def swaths_m(self, agl: float) -> dict[str, float]:
+        """Across-track width of ground each sensor covers from `agl` (m)."""
+        return {"rgb": self.rgb.footprint_m(agl)[0],
+                "thermal": self.thermal.footprint_m(agl)[0] if self.thermal is not None else 0.0,
+                "lidar": 2.0 * agl * math.tan(self.lidar_half_angle)}
+
+    def lane_spacing_m(self, agl: float, speed: float, gap: np.ndarray, type_weights: dict,
+                       overlap: float, max_loss: float) -> float:
+        """Lane spacing for a sweep: the widest sensor swath whose lanes still give at least
+        (1 - max_loss) of the cues that full coverage by every sensor would give. A sensor narrower
+        than the spacing covers only swath/spacing of the ground. In open ground the wide RGB swath
+        wins; under closed canopy, where only thermal and LiDAR cue, the lanes close up to them."""
+        sw = {k: w for k, w in self.swaths_m(agl).items() if w > 0}
+        full = float(np.mean(self.p_pass(agl, speed, gap, type_weights))) if np.size(gap) else 0.0
+        best = sw["rgb"] if full <= 0 else min(sw.values())
+        if full > 0:
+            for width in sorted(set(sw.values())):
+                cover = {k: min(1.0, w / width) for k, w in sw.items()}
+                if float(np.mean(self.p_pass(agl, speed, gap, type_weights, cover))) >= (1.0 - max_loss) * full:
+                    best = width
+        return best * (1.0 - overlap)
+
+    def p_pass(self, agl: float, speed: float, gap: np.ndarray, type_weights: dict,
+               cover: dict | None = None) -> np.ndarray:
+        """P(a present site in the cell is cued on this pass), averaged over remaining types.
+
+        `cover` (optional) scales each sensor's probability: a number (share of the ground its swath
+        covers) or a boolean array over the cells (which cells its footprint reached)."""
+        c = cover or {}
+        cr, ct, cl = c.get("rgb", 1.0), c.get("thermal", 1.0), c.get("lidar", 1.0)
+        p_rgb = self.p_rgb_pass(agl, speed, gap) * cr
         total = np.zeros_like(gap)
         wsum = sum(type_weights.values()) or 1.0
         cache: dict = {}
@@ -111,6 +145,6 @@ class SensorSuite:
             if key not in cache:
                 pt = self.p_thermal_pass(agl, speed, gap, float(sig["thermal_contrast"]), float(sig["object_size_m"]))
                 pl = self.p_lidar_pass(agl, speed, gap, float(sig["lidar_structure"]), float(sig["object_size_m"]))
-                cache[key] = 1.0 - (1.0 - p_rgb) * (1.0 - pt) * (1.0 - pl)
+                cache[key] = 1.0 - (1.0 - p_rgb) * (1.0 - pt * ct) * (1.0 - pl * cl)
             total += (w / wsum) * cache[key]
         return total

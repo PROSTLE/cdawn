@@ -55,10 +55,12 @@ class CellGrid:
         return self.x0 + (i + 0.5) * self.cell, self.y0 + (j + 0.5) * self.cell
 
     def window(self, x: float, y: float, r: float) -> tuple[slice, slice]:
-        i0 = max(0, int((x - r - self.x0) // self.cell))
-        i1 = min(self.nx, int((x + r - self.x0) // self.cell) + 1)
-        j0 = max(0, int((y - r - self.y0) // self.cell))
-        j1 = min(self.ny, int((y + r - self.y0) // self.cell) + 1)
+        # clamp both ends into [0, n]: a point beyond the grid must give an EMPTY window. Unclamped,
+        # a negative stop index is read by numpy as "from the end" and returns most of the grid.
+        i0 = min(max(0, int((x - r - self.x0) // self.cell)), self.nx)
+        i1 = max(i0, min(self.nx, int((x + r - self.x0) // self.cell) + 1))
+        j0 = min(max(0, int((y - r - self.y0) // self.cell)), self.ny)
+        j1 = max(j0, min(self.ny, int((y + r - self.y0) // self.cell) + 1))
         return slice(i0, i1), slice(j0, j1)
 
     def footprint_mask(self, x: float, y: float, heading: float, half_w: float, half_l: float,
@@ -77,13 +79,16 @@ class CellGrid:
 class CanopyMap:
     """What the swarm has *measured* with LiDAR (never truth): per-cell canopy top, ground, gap."""
 
-    def __init__(self, grid: CellGrid, prior_gap: float, prior_canopy_m: float):
+    def __init__(self, grid: CellGrid, prior_gap: float, prior_canopy_m: float, prior_outside_m: float):
         self.grid = grid
         self.top = np.full((grid.nx, grid.ny), np.nan)
         self.ground = np.full((grid.nx, grid.ny), np.nan)
         self.gap = np.full((grid.nx, grid.ny), np.nan)
         self.prior_gap = prior_gap
         self.prior_canopy_m = prior_canopy_m
+        # canopy assumed over ground the grid does not cover: the grid spans the search area only, so
+        # this is the apron and the transit corridor (open ground, S2). Scenario value, not a literal.
+        self.prior_outside_m = prior_outside_m
         self.lock = threading.Lock()
 
     def ingest(self, cells, top, ground, gap) -> None:
@@ -107,13 +112,21 @@ class CanopyMap:
         return float(np.mean(~np.isnan(self.top)))
 
     def floor_z(self, x: float, y: float, radius: float, fallback_ground: float) -> float:
-        """Highest measured obstacle top near (x,y); unmeasured cells use ground + prior canopy."""
+        """Highest obstacle top near (x,y). Measured cells use the LiDAR value, unmeasured cells
+        inside the search area use ground + the forest canopy prior, and any part of the window
+        beyond the search area uses ground + the outside prior."""
         sl = self.grid.window(x, y, radius)
         top = self.top[sl]
         gr = self.ground[sl]
         base = np.where(np.isnan(gr), fallback_ground, gr)
         est = np.where(np.isnan(top), base + self.prior_canopy_m, np.fmax(top, base))
-        return float(np.max(est)) if est.size else fallback_ground + self.prior_canopy_m
+        outside = fallback_ground + self.prior_outside_m
+        if not est.size:
+            return outside
+        g = self.grid
+        inside = (x - radius >= g.x0 and x + radius <= g.x0 + g.nx * g.cell
+                  and y - radius >= g.y0 and y + radius <= g.y0 + g.ny * g.cell)
+        return float(np.max(est)) if inside else max(float(np.max(est)), outside)
 
     def ground_z(self, x: float, y: float, fallback: float) -> float:
         idx = self.grid.index(x, y)

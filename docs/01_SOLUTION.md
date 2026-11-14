@@ -59,8 +59,10 @@ therefore build one autonomy stack that runs against two backends:
 Each model has a stated origin. "Ours" means the composition or the rule is our design.
 
 ### M1 · Procedural forest twin (`cdawn/twin/world.py`)
-- **Terrain:** fractal (fBm) relief; amplitude comes from the scenario (default 0–40 m over 1 km for
-  `forest_1km`, 0 m for `uavsim_forest_500`, matching the flat ground in `[S1]`).
+- **Terrain:** fractal (fBm) relief with an optional ridged component (`world.terrain.ridge_weight`)
+  that gives ridgelines and valley floors. Every value comes from the scenario: `forest_1km` is hill
+  country (80 m peak to trough, mean slope ≈ 15 %, 07 D20); `uavsim_forest_500` has 0 m, matching the
+  flat ground in `[S1]`. The GCS apron is flattened to pad level.
 - **Trees:** species mix from the scenario. Heights are drawn from a **per-species Weibull**
   distribution, the standard stand-structure model `[S41]`. Crown radius and crown depth follow
   allometry from height. Clearings come from a low-frequency noise mask. Result: no two canopies at
@@ -171,10 +173,19 @@ trained.
 
 ### M11 · Operator console (Three.js, `web/`)
 Modelled on the Stage 1 console (the user's screenshots), and cleaner:
-- **3D scene:** terrain mesh, instanced trees with varied heights and two crown shapes, quadcopters
-  with role colours, comm links coloured by PDR, the relay spine, sensor footprints, the belief
-  heatmap draped on the terrain, sites revealed only when detected (a "judge view" toggle shows
-  truth, clearly labelled as such).
+- **3D scene** (`web/scene/`): the terrain mesh comes from the twin's height raster, with a ground
+  texture derived from that raster (elevation, slope) and from the tree list (crown cover), contour
+  lines at an interval chosen from the relief, a sun with a shadow map, and a sky. Every tree in the
+  twin's list is drawn at its own position, height, crown radius and crown depth (the drawn crown
+  envelope equals the simulated one; lobes and colour jitter are appearance only). Quadcopters carry
+  role colours, a ground-track ring and a flight trail; comm links are coloured by PDR and end at
+  the GCS mast, which stands at the manifest GCS pose and is as tall as the configured antenna.
+  The belief map tints terrain and trees in the shader: blue where sensing has ruled site mass out
+  (relative to what a never-searched cell holds now), red where it is raised. Sites are revealed
+  only when detected (a "judge view" toggle shows truth, clearly labelled as such).
+- **Nothing about the world is typed in `web/`.** Slider bounds, button magnitudes (wind gust,
+  battery-fault factor), the report deadline, fleet limit and antenna height arrive in the server's
+  `init` message from the scenario's `console:` and other blocks ([04](04_NO_HARDCODE_CONTRACT.md)).
 - **Operator control:** select / + emergency / + interference / + UAV; fail any UAV; radio out;
   GCS outage; a BER slider 0–1 `[S25]`; an R_COMM slider (capped); an endurance change; battery fault;
   wind. Every action is timestamped into the log.
@@ -228,6 +239,17 @@ version and scenario hash.
 - **Energy** (D15): return energy along the real path home plus the GCS-broadcast apron queue wait;
   emergency landing when waiting is no longer affordable.
 - **Deconfliction** (D10, D14): parked drones are not traffic; the drone below yields downward.
+- **Apron airspace** (D21, D22): drones hold `policy.hold_agl_m` above the apron ground, level with
+  the GCS antenna, so the inner hold ring is inside `R_COMM` of the mast; the forest canopy prior
+  applies only inside the search area (`forest.canopy_prior_outside_m` covers the apron and corridor).
+- **Delivery is acknowledged** (D27): a detection report is re-sent until a GCS plan lists the site; a
+  drone with an unacknowledged report and no route flies to its own delivery slot on the forest side
+  of the apron, in radio range of the mast and clear of the hold slots and landing paths.
+- **Confirm descents and honest coverage** (D28–D30): a slow vehicle may descend into a measured glade
+  to decode a plate; each sensor thins the belief only under its own footprint; lanes follow the
+  sensors that actually cue sites; the confirm clock starts on arrival.
+- **Return energy on hills** (D23): the ground at the hold point defaults to the pad elevation, and
+  the climb the terrain-following transit needs is added from the measured map.
 
 ## 7. What changes in the teammate's 18 Oct build manual
 

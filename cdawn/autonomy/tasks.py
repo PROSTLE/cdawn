@@ -25,4 +25,5 @@ class Plan:
     takeoff_clear: bool = False
     land_clear: bool = False
     known_sites: list[tuple[float, float]] = field(default_factory=list)
+    known_ids: list[int] = field(default_factory=list)   # marker ids the GCS holds a report for
     params: dict = field(default_factory=dict)  # live R_SAFE, R_COMM, ... echoed to the agent

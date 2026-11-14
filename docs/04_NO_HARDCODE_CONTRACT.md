@@ -32,6 +32,12 @@ Boltzmann), unit conversions, array indices, 0/1/2 used structurally, and number
 | Safety factors, hysteresis, tether margin, bid weights | scenario `policy:` or tuned `models/policy_theta.json` (with provenance) | M10 |
 | Report deadline `T_report` | scenario `comms.report_deadline_s` (default from S24) | S24 |
 | Server host/port for the console | env `CDAWN_HOST`, `CDAWN_PORT`, defaults in `cdawn/config/runtime.py` only | — |
+| Terrain shape (relief, wavelength, octaves, persistence, ridge weight) | scenario `world.terrain` | 07 D20 |
+| Holding height over the apron; canopy prior outside the search area | scenario `policy.hold_agl_m`, `forest.canopy_prior_outside_m` | S2, 07 D21 |
+| Lane spacing; sector size; report re-send period | functions of the sensor swaths at the flight height and `policy.lane_cue_loss_max`; `policy.sector_lanes`; `policy.plan_refresh_s` | 07 D27, D29 |
+| Confirm height | max of `policy.confirm_agl_m` and the height at which the thermal footprint contains the confirm orbit (derived from `sensors.thermal`) | 07 D28 |
+| Console button magnitudes and slider bounds (wind gust, battery-fault factor, R_COMM / R_SAFE / T_MAX ranges) | scenario `console:` block, sent to the browser in `init.console`; R_COMM upper bound is `comms.r_comm_ceiling_m` | S20, S21, S25 |
+| What the browser draws (terrain, trees, pads, mast height, deadline, fleet limit) | the server's `init` message only; `web/` holds presentation constants (colours, mesh detail, glyph scale) and no world value | — |
 
 ## 3. What the audits reject
 

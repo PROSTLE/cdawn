@@ -1,0 +1,332 @@
+# 08 · Roadmap — what is left, how to make the model more accurate, how to make the console better
+
+Status: **v1 · 2026-11-13** · written at the end of the terrain / console / delivery work (07 D20–D33).
+Report due **2026-12-02** `[S39]`. Facts cited as `[S#]` are in [03](03_SOURCE_OF_TRUTH.md); decisions as
+`D#` are in [07](07_UPDATE_LOG.md); measured numbers come from [06](06_VERIFICATION_CHECKLIST.md) §D.
+
+How to read the grades in this file: **done** = in the code with a test or a logged run ·
+**proposal** = our idea, not built, effect not measured · **source** = an outside reference found by
+web search on 2026-11-13. For every source only the abstract or summary was read, not the full
+text, so none of them is in the 03 ledger yet. Read the paper before quoting it in the report
+(03 rule 1).
+
+---
+
+## 1. Where the build stands
+
+<!-- STATUS-TABLE -->
+
+What that means in one paragraph: the organisers' 500 m world is in decent shape for *finding*
+sites; the 1 km world went from finding nothing to finding roughly half to three quarters; the
+10-second reporting rule `[S24]` is still not met at R_COMM 50 in either world; and separation
+still dips under R_SAFE in some runs. Those last two are the scored risks.
+
+## 2. What is left to do
+
+Ordered by what the score and the deadline need, not by what is interesting.
+
+### 2.1 Must happen before the hand-in
+
+| # | Task | Why it matters | Where | Size |
+|---|---|---|---|---|
+| L1 | **Commit the work.** Nothing since the initial commit is committed (27 changed or new files) | One bad edit away from losing three days | `git status` | minutes |
+| L2 | **uavsim backend on Ubuntu/Docker** (Phase 6): MAVLink per drone from the manifest, ROS 2 camera, ArUco decode, land on own pad, never RTL `[S6][S7][S8][S9]` | The scored run is the organisers' simulator `[S29]`. Everything so far is our twin. This is the largest risk in the project | `cdawn/backends/uavsim*` (does not exist yet) | days |
+| L3 | **Re-run the disturbance profiles** (`fail1`, `fail3`, `ber_1e-4`, `combined`) on the final code, both worlds, ≥ 5 seeds | The evaluators switch drones off and raise the bit-error rate `[S25]`. The last full profile batch (b500_v1) predates D21–D33 | `python -m cdawn.eval.batch …` | 1–2 h compute |
+| L4 | **Separation** (§3.4): get violations to zero | "Min inter-UAV separation" and collision count are in the metric table `[S30]`; R_SAFE is an evaluator parameter `[S22]` | `cdawn/autonomy/safety.py` | 1–2 days |
+| L5 | **10 s reporting** (§3.3): decide and state what we can meet at R_COMM 50 | `[S24]` is a stated rule. Today 0 reports arrive inside 10 s at R_COMM 50 | `cdawn/autonomy/{relay,market}.py` | 1–3 days |
+| L6 | **Report, figures, demo video, reproducibility steps** (Phase 7) | The deliverable `[S39]` | `docs/`, `eval_results/` | days |
+| L7 | **Frame rate** (B4.6): open the console in a normal browser tab and write down the fps shown bottom right | Marked SKIPPED in 06: the embedded pane throttles animation | browser | minutes |
+
+### 2.2 Should happen
+
+| # | Task | Notes |
+|---|---|---|
+| L8 | Run the CEM policy tuner to completion and validate on held-out seeds (Phase 5.3, M10) | Objective should be the priority score with a hard penalty for any collision, flat battery, geofence exit or separation violation |
+| L9 | Fleet-size sweep (G8) | `[S34]`: fleet size is ours to choose but large fleets are discouraged; a sweep gives the argued number |
+| L10 | Bigger evaluation: ≥ 20 seeds per setting, paired comparison | Runs replay bit-for-bit, but outcomes swing with tiny code changes; 3 seeds told us nothing (see 06 §D, 2026-11-13) |
+| L11 | Ask the organisers the six open questions in 03 §5 | Log format `[S33]`, battery swap, whether BER applies to telemetry |
+| L12 | Truth-side ground collision check in the twin | The twin checks drone–tree and drone–drone contact but **not drone–ground**. With 80 m of relief (D20) a drone could fly through a hill and nothing would be logged. No run so far went below ground (traces in 06), but the check must exist |
+| L13 | Outer hold ring out of radio range | Hold slots for sysid ≥ 6 are 73.5 m from the mast, outside R_COMM 50. Mules now use delivery slots (D27), but a drone *holding* there cannot hear a landing clearance and falls back to the timed rule |
+| L14 | False and unconfirmed reports | The GCS list counts every report, including thermal/LiDAR type-only ones and false alarms; in one run it held 8 entries for 4 real sites. See §3.1 |
+
+### 2.3 Housekeeping
+
+- Tests and console sessions write run logs into `runs/` (untracked folders pile up). Send test logs to a temp dir.
+- `window.cdawn` in `web/app.js` is a debug handle used for verification. Keep it on purpose or remove it.
+- `tools/_tab.py` is a scratch table printer. Fold it into `tools/verify_missions.py` or delete it.
+- `.claude/launch.json` starts the console for the preview pane. Decide whether to track it.
+- Add a replay-determinism test: same scenario, seed and parameters twice → identical state hash at the end.
+- Memory and docs: 05 status boxes and 06 §D are current as of this file's date.
+
+## 3. Making the model more accurate
+
+Each item says what is wrong today (with the evidence), what to change, and what it should buy.
+"Expected effect" is our judgement until a batch measures it.
+
+### 3.1 Detection and confirmation
+
+**P1 · Stop accepting single-look, type-only reports (proposal, high value).**
+Today a thermal cue above `belief.candidate_snr_report` or a LiDAR cue above
+`belief.lidar_returns_report` becomes a report straight away, and the twin's false alarms can cross
+those thresholds. Change: treat confirmation as a sequential test. Keep a log-likelihood ratio per
+candidate, add evidence from each new look (distinct viewpoint for thermal `[S42]`, new returns for
+LiDAR), report at an upper threshold and reject at a lower one (Wald's sequential probability ratio
+test). The two thresholds come from the false-alarm and miss rates we are willing to accept, which
+are scoring choices and belong in `scoring:`. Expected effect: far fewer false reports, and honest
+"unconfirmed" counts.
+
+**P2 · A sweep-width model instead of "inside the footprint = seen" (proposal).**
+The belief update treats every cell inside a footprint the same. Search theory describes a sensor
+by its lateral range curve (probability of detection against distance off track) and the area under
+it, the sweep width (Koopman; source R1). Change: give each sensor a lateral range curve, derived
+from the same decode and SNR models we already have evaluated at the slant range to each cell, and
+thin the belief by that. Expected effect: the belief stops over-crediting the edges of the frame,
+so lanes and revisits land where they are needed. D29 already made each sensor thin only its own
+footprint; this is the continuous version of the same idea.
+
+**P3 · Fly as low as the measured canopy allows (proposal, high value in the 1 km world).**
+Plates decode only within about 35 m `[S15]` (12 of 30 at 35 m, none beyond in our fit). Over
+unmeasured forest the drones cruise at prior canopy + clearance, 50 m and more. Changes:
+(a) after the first pass has measured a sector's canopy, re-sweep its open cells at decode height;
+(b) lower `policy.canopy_clearance_m` (8 m) once LiDAR height noise (0.3 m) and tree sway justify a
+smaller number; (c) send the canopy map the GCS already holds back to the drones in the plan, so a
+drone entering a sector another drone measured does not fall back to the 42 m prior.
+Expected effect: more marker decodes (full credit and a marker id) instead of type-only reports.
+
+**P4 · Re-fit the decode curve on real frames (Phase 6.2).**
+The curve is fitted to five points from the manual `[S15]` and the table is not monotone (07 D7). Once
+the uavsim backend runs, log decode outcomes against pixel size and re-fit. Expected effect: the
+search height and lane spacing stop depending on a five-point fit.
+
+**P5 · Two-estimate geolocation.**
+Pointing error dominates position error (01 §2, D4). Reporting the mean of two looks from different
+bearings shrinks it. Matters because a find only counts if it lands within the match radius, which
+the organisers have not published (03 §5).
+
+### 3.2 Search planning
+
+**P6 · Plan for the site that always appears at 30 minutes (proposal, cheap, rule-derived).**
+`[S12]`: the last site appears at exactly 1800 s, anywhere, uniformly. That is public. Today the
+belief gets a birth term for it but the *fleet* is not prepared: drones launched together are
+mostly on the ground swapping batteries around then. Change: schedule the rotation so that the
+largest possible number of fresh drones is airborne at 1800 s and start a full fast re-sweep then.
+Expected effect: the last site, which every team must find late, is found minutes sooner; "time
+from appearance to detection" is scored `[S36]`.
+
+**P7 · Several sectors per sortie (proposal).**
+In the 1 km world a sortie is mostly transit. D29 made sectors three lanes wide; the general answer
+is to give each drone a tour of sectors sized to its usable endurance (an orienteering problem:
+maximise belief collected along a path with a time budget), deliver once, and repeat.
+
+**P8 · Split the area between drones before planning paths (source R2).**
+DARP divides an area into one connected region per robot, sized equally or by weight, and then
+plans a coverage path in each. Benefit for us beyond coverage: drones stop crossing each other's
+paths, which is where separation dips come from. The authors publish code (Java and a Python port);
+check the licence before reusing any of it.
+
+**P9 · Probability-weighted coverage instead of fixed lawnmower lanes (source R3, R4).**
+Ergodic search spends time in each area in proportion to the probability that a target is there,
+and has been applied to multi-UAV search with terrain, camera footprint and a target distribution
+that changes over time, which is our problem. A cheaper middle route from the same literature:
+choose per sector between "cover everything once" and "go where the belief is" (R4). This is a
+research-size change; do it only if P6–P8 leave the finds short.
+
+**P10 · Allocation that survives a GCS outage (source R5, R6).**
+All tasking comes from the GCS. In a GCS outage `[S25]` drones finish their task and then wait. The
+standard decentralised answers are CBBA (each drone bids on a bundle of tasks and the fleet reaches
+a conflict-free assignment by consensus over whatever links exist) and Dec-MCTS (each drone plans
+its own action sequence by tree search while sharing a compressed view of its plan; reported to hold
+up under badly degraded communication). CBBA is the smaller step from our auction.
+
+### 3.3 Communication and the 10-second rule
+
+The arithmetic first. At R_COMM 50 with relays 40 m apart, a spine to the far corner of the 500 m
+world (about 600 m) needs about 14 relays and the 1 km world about 30. With 8 or 12 drones,
+whole-area coverage inside the deadline is not possible, and the feasibility analyser says so
+`[S32]`. So the question is how much of the area, for how much of the time.
+
+**P11 · A moving connected cluster instead of a fixed spine (proposal).**
+Keep the fleet together as one connected group that sweeps the area as a front, with one or two
+drones strung back toward the GCS. Inside the group every detection reaches a neighbour at once;
+the chain to the GCS is the part that breaks. Report honestly which fraction of detections arrived
+inside 10 s.
+
+**P12 · Hand reports to whoever is heading home (proposal).**
+A drone with a report flies all the way back. Delay-tolerant networking does better: give a copy to
+any drone met on the way that will reach the GCS sooner (it is returning, or it is closer). The mesh
+already does store-and-forward per node; what is missing is choosing the carrier on purpose.
+
+**P13 · Recurrent connectivity (source R7).**
+Let drones leave radio contact and require them to come back at planned times or places. The
+exploration literature calls this recurrent connectivity and has algorithms that plan the
+rendezvous. Our mule behaviour is the unplanned version of it.
+
+**P14 · Place relays by measured link quality, not distance (source R8).**
+We space relays at a fixed fraction of R_COMM. CARA places them where the estimated link quality
+says the link is about to fail and reports using fewer relays than a distance rule. Our link model
+already produces packet delivery ratio per link, so the input exists.
+
+### 3.4 Safety
+
+**P15 · Replace the push-apart rule with reciprocal velocity obstacles (source R9, high value).**
+Evidence: minimum separation still dips to 15–19 m in some runs against R_SAFE 20 `[S22]`. The
+safety layer predicts the closest approach for each pair and adds a sideways push and a vertical
+split. That is a heuristic: with three or more drones the pushes can cancel or chase each other.
+ORCA gives each drone a set of allowed velocities per neighbour, with each of the pair taking half
+the responsibility, and picks the allowed velocity closest to the wanted one by solving a small
+linear program; the 3D version exists with a reference library (RVO2-3D). It only needs neighbours'
+positions and velocities, which our beacons carry. Keep our floor, fence and landing rules on top.
+
+**P16 · Reserve landings by time, not by queue.**
+D32 gives each drone a wait to budget for. The stronger form is a reservation: each drone holds a
+landing time window issued by the GCS and flies to arrive in it, so nobody hovers in a queue at all.
+
+**P17 · Ground collision in the twin (L12).** A model-fidelity gap, listed here so it is not lost.
+
+### 3.5 Energy
+
+**P18 · Measure consumption in flight and correct the model.**
+The return trigger trusts the power model. The GCS already computes measured drain over model drain
+per window for the battery-fault alarm (D12). Feed the same ratio back to the drone's return-energy
+estimate, so wind, hills and an ageing battery move the trigger without anyone retuning `k_safety`.
+
+### 3.6 Evaluation honesty
+
+- Report means with the number of seeds and the spread, and compare versions on the same seeds.
+- Put the determinism test in (2.3): it is what lets a judge replay a logged run.
+- Show the truth-matched count beside the reported count in the console's judge view (L14).
+
+## 4. Making the console better
+
+Done so far (D26): terrain from the height raster with contours, sun and shadows, the forest drawn
+tree by tree from the twin's list, aircraft glyphs with ground track and trails, belief tint, dark
+layout. Next, in order of value for the demo video and for a judge using it live:
+
+| # | Idea | What it gives | Size |
+|---|---|---|---|
+| U1 | **Cinematic follow camera** (§5): v1 built, see 5.7; motion still to be judged in a real browser | The demo video; also the fastest way to see what one drone is doing | v1 done; half a day to finish |
+| U2 | **Timeline with replay**: a bar under the scene with the mission clock, markers for detections, failures and hot-swaps, and a scrub handle that replays from the run's own log | Lets a judge jump to "what happened at 12:40". Every run already writes `events.jsonl` | 1–2 days |
+| U3 | **Minimap** (top-down, always on) with drones, links, sectors in progress and found sites | Orientation when the main view is following one drone | half a day |
+| U4 | **Record button** using the browser's own canvas capture, writing a video file | The demo video without screen-capture software | half a day |
+| U5 | **Selected-drone card**: battery and height sparklines, current task drawn on the terrain, its radio neighbours highlighted | The "why is it doing that" view | half a day |
+| U6 | **Found-site cards** with the detection thumbnail slot, type, time since appearance, delivery latency, and confirmed / type-only / unmatched (judge view) | Makes the scored quantities visible per site | half a day |
+| U7 | **Disturbance feedback**: a banner and a pulse on the affected drone or link when the operator injects something, then the recovery time when the swarm has re-planned | Shows resilience, which is what Stage 2 is about `[S25][S30]` | half a day |
+| U8 | Role colours that also differ by **shape** on the glyph and in the legend | Colour-blind safe; role is the most-read attribute | hours |
+| U9 | Keyboard shortcuts for camera shots, speed and select-next-drone; a help overlay on `?` | Live operation without hunting for buttons | hours |
+| U10 | Scene detail: undergrowth and grass in clearings drawn from the cover map, cloud shadows, a water line in valley floors from the height raster, time-of-day presets | Looks; all derivable from data we already send | 1 day |
+| U11 | Performance: draw aircraft as instanced meshes, cull tree tiles behind the camera sooner, cap shadow resolution on weak GPUs | Head-room for 24 drones and laptops | half a day |
+| U12 | Panel layout: tabs for report and log, a collapsible right column, a compact mode for 1366 × 768 | Evaluation laptops are not all 1080p | half a day |
+
+Rule for all of it (04): nothing about the world is typed in `web/`. Sizes and distances come from
+the `init` message (extent, canopy height, cell size), as the existing camera code already does.
+
+## 5. Cinematic drone-follow mode
+
+### 5.1 What it is
+
+A camera that stays with one aircraft and frames it like a film shot, plus an "auto director" that
+changes shot and subject by itself. The current **Chase** button is the simplest case: it eases the
+camera toward a point behind the selected drone.
+
+### 5.2 Shots
+
+Distances are multiples of one length, `span` = tallest tree + a few belief cells (what Chase uses
+now), so the framing is right in both worlds without a typed number.
+
+| Shot | Camera | Looks at | Use |
+|---|---|---|---|
+| Chase | behind and above, in the drone's own heading frame | a point ahead of the drone along its velocity | default follow |
+| Lead (reveal) | ahead and slightly above, facing back | the drone, forest behind it | arriving at a site, the hero shot |
+| Orbit | circles the drone at constant radius and height | the drone | confirm orbit, a relay on station |
+| Top-track | straight above, north-up or heading-up | the drone and its sensor footprint | showing a sweep and its lanes |
+| Fly-by | a fixed point beside the path ahead; re-placed when the drone has passed | the drone | variety between long shots |
+| Site reveal | starts on the found site, pulls back to include the drone | the site, then both | the moment of detection |
+
+### 5.3 Motion: what makes it look smooth
+
+1. **Critically damped spring, not a fixed lerp.** Each camera quantity (position, look-at point,
+   field of view) follows its target through a spring with no overshoot. The usual closed form is
+   the "smooth damp" from *Game Programming Gems 4* ch. 1.10, the same routine Unity ships and the
+   one the `camera-controls` library uses (sources R10, R11). It takes a smoothing time in seconds,
+   so it behaves the same at 30 and 144 fps. A fixed per-frame lerp factor does not.
+2. **Look ahead.** Aim at position + velocity × a fraction of a second. The drone then sits slightly
+   behind centre and the frame shows where it is going.
+3. **Smooth the heading separately.** Build the camera offset in the drone's heading frame and
+   spring the heading angle itself (shortest way round). Otherwise the camera swings through the
+   drone when it reverses, a known fault of naive chase cameras (source R10).
+4. **Keep the camera out of the ground and the trees.** Clamp its height to the terrain under it
+   plus the canopy height there (the client has both the height raster and the tree list), and
+   never below the drone's own altitude on low shots.
+5. **Cut or blend on purpose.** Blend between shots of the same subject over about a second; cut
+   (no blend) when the subject changes or the camera would have to fly through the forest.
+
+Drone-cinematography research states the same goals for real camera drones: smooth motion, no
+occlusion of the subject, and shot framing rules, optimised together in real time (source R12).
+We are only moving a virtual camera, so springs are enough, but the cost terms are a good checklist.
+
+### 5.4 Auto director
+
+- Holds a shot for 8–12 s, then picks another shot of the same drone, weighted so the same one
+  never repeats.
+- Changes subject on events it already receives in the state message: a detection (go to that
+  drone, Site reveal), an injected failure (go to the failed drone, then to whoever takes over its
+  task), a relay hot-swap, a landing.
+- With no events, cycles through airborne drones, most recently changed role first.
+- Any mouse drag hands control back to the operator.
+
+### 5.5 Cinema presentation
+
+- Key `C` or a button: hide the side panels and the KPI strip, add thin letterbox bars and a
+  lower-third caption (drone name, role, height above ground, battery, current task). All of the
+  caption comes from the state message.
+- Combine with the record button (U4) for the demo video.
+
+### 5.6 Build plan
+
+1. `web/scene/director.js`: `smoothDamp`, shot definitions as functions of (drone position,
+   heading, velocity, span) returning camera position and look-at point, and the director state
+   machine. No world numbers.
+2. `web/app.js`: replace the Chase branch in `animate()` with `director.update(dt)`; add the shot
+   buttons and the cinema toggle; disable orbit controls while following and restore them on drag.
+3. Check by eye in a normal browser tab: every shot on a sweeping drone, on a relay, during a
+   landing, and through a role change; no camera inside terrain; no swing on reversal.
+
+### 5.7 What is built (v1, 2026-11-13, 07 D34)
+
+Built: `web/scene/director.js` and its wiring in `web/app.js`. **Follow** button (or `F`) follows the
+selected aircraft, or the first airborne one. Shots: Chase, Lead, Orbit, Top, Fly-by (buttons or keys
+`1`–`5`); `[` and `]` change aircraft; mouse wheel changes distance; a drag or `Esc` hands the view
+back. **Auto** (`A`) changes shot every 8–12 s, moves on when the subject lands or fails, and cuts to
+the drone that just reported a site. **Cinema** (`C`) hides the panels, adds letterbox bars and the
+lower-third caption, and turns the data tints off. Springs are the smooth-damp form (5.3 item 1);
+heading is eased the short way round; the camera is clamped above ground and canopy.
+
+Checked in the embedded browser: follow starts, every button and key path runs without a script
+error, cinema view and caption show, `Esc` restores the free camera and field of view
+(screenshots `docs/img/console_follow_chase.jpg`, `console_follow_cinema.jpg`).
+
+**Not checked: the motion itself.** The embedded pane renders about one frame a second, so blends,
+the fly-by re-placement and the orbit could not be judged for smoothness. Look at each shot in a
+normal browser tab before recording. Not built yet from this section: the Site-reveal shot, cutting
+on injected failures and hot-swaps (the director only reacts to detections and to its subject
+landing or failing), and the record button (U4).
+
+## 6. Sources (candidates for the 03 ledger; abstracts only, read before quoting)
+
+| ID | What | Where |
+|---|---|---|
+| R1 | Search theory: lateral range curve, sweep width, coverage; origin with Koopman | US Coast Guard, *Theory of Search*: https://navcen.uscg.gov/sites/default/files/pdf/Theory_of_Search.pdf · sweep-width modelling example: https://arxiv.org/pdf/2304.00983 |
+| R2 | DARP: divide an area into one region per robot, then plan coverage in each. Kapoutsis, Chatzichristofis, Kosmatopoulos, *J. Intelligent & Robotic Systems* 86, 2017, doi:10.1007/s10846-016-0461-x | https://zenodo.org/records/2591050 · code https://github.com/athakapo/DARP |
+| R3 | Ergodic multi-UAV search with terrain, camera model and a changing target distribution (HEDAC family); comparison of ergodic methods with lawnmower sweep | https://arxiv.org/html/2503.11235v1 · https://arxiv.org/pdf/2008.07436 |
+| R4 | Choosing between coverage and probability-led routes for search and rescue | https://research-information.bris.ac.uk/en/publications/probability-informed-uav-route-generation-in-a-search-and-rescue-/ |
+| R5 | CBBA: consensus-based bundle algorithm. Choi, Brunet, How, *IEEE Trans. Robotics* 25(4), 2009 | https://dspace.mit.edu/handle/1721.1/52330 |
+| R6 | Dec-MCTS: decentralised tree search for multi-robot active perception. Best, Cliff, Patten, Mettu, Fitch, *IJRR* 38, 2019 | https://opus.lib.uts.edu.au/handle/10453/135053 |
+| R7 | Multi-robot exploration under recurrent connectivity (Banfi et al. are the usual references; found only as citations) and an adaptive multi-UAV version | https://link.springer.com/10.1007/978-3-030-94822-1_48 |
+| R8 | CARA: connectivity-aware relay placement from estimated link quality, *Sensors* 2022 | https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9737801/ |
+| R9 | ORCA: optimal reciprocal collision avoidance, 2D and 3D, with the RVO2-3D library. van den Berg, Guy, Snape, Lin, Manocha | https://gamma.cs.unc.edu/ORCA/ · https://github.com/snape/RVO2-3D |
+| R10 | Damped springs for camera motion; chase-camera pitfalls in three.js | https://www.ryanjuckett.com/damped-springs/ · https://discourse.threejs.org/t/solved-smooth-chase-camera-for-an-object/3216 |
+| R11 | `camera-controls` for three.js: smooth-time damping, look-at transitions, fit-to-box | https://github.com/yomotsu/camera-controls |
+| R12 | Autonomous drone cinematography: smooth, occlusion-free, guideline-following trajectories in real time. Bonatti et al., 2018 | https://arxiv.org/abs/1808.09563v1 |
+
+Not everything above should be built. For the hand-in the order is: L1, L2, L3, then P15 (separation),
+P6 (the 30-minute site), P1 (false reports), and U1 with U4 for the video.

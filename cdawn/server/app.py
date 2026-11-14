@@ -34,6 +34,9 @@ from ..twin.sim import Simulation
 from . import sitrep
 
 WEB = PROJECT_ROOT / "web"
+TERRAIN_MESH_MAX = 320          # rendering only: longest side of the terrain mesh sent to the browser
+
+
 def b64(arr: np.ndarray) -> str:
     return base64.b64encode(np.ascontiguousarray(arr).tobytes()).decode()
 
@@ -165,9 +168,11 @@ class Controller:
         with self.lock:
             s = self.sim
             w = s.world
-            step = max(1, int(math.ceil(max(w.grid.nx, w.grid.ny) / 256)))
+            step = max(1, int(math.ceil(max(w.grid.nx, w.grid.ny) / TERRAIN_MESH_MAX)))
             g = w.ground[::step, ::step].astype(np.float32)
             f = w.forest
+            con = s.sc.section("console")
+            types = list(s.sc.get("sites.types"))
             trees = np.stack([f.x, f.y, f.z0, f.height, f.crown_r, f.crown_depth, f.species.astype(float)], 1).astype(np.float32)
             return {
                 "type": "init", "version": self.version, "scenario": s.sc.name,
@@ -175,19 +180,31 @@ class Controller:
                 "scenarios": sorted(p.stem for p in SCENARIOS_DIR.glob("*.yaml") if p.stem != "params"),
                 "extent": list(w.extent), "gcs": list(w.gcs_pose), "pads": [list(p) for p in w.pads],
                 "pad_radius": w.pad_radius_m,
-                "terrain": {"x0": w.grid.x0, "y0": w.grid.y0, "res": w.grid.res * step,
-                            "nx": int(g.shape[0]), "ny": int(g.shape[1]), "h": b64(g)},
+                # sample (i, j) of `h` sits at (x0 + i*res, y0 + j*res): the centre of raster cell i*step
+                "terrain": {"x0": w.grid.x0 + 0.5 * w.grid.res, "y0": w.grid.y0 + 0.5 * w.grid.res,
+                            "res": w.grid.res * step, "nx": int(g.shape[0]), "ny": int(g.shape[1]), "h": b64(g),
+                            "relief_m": float(np.ptp(w.ground))},
                 "trees": {"n": len(f), "data": b64(trees), "species": f.species_names, "shapes": f.species_shapes},
                 "fleet": [{"name": v.name, "sysid": v.sysid, "pad": list(v.pad)} for v in s.vehicles.values()],
                 "belief_grid": {"x0": s.grid.x0, "y0": s.grid.y0, "cell": s.grid.cell, "nx": s.grid.nx, "ny": s.grid.ny},
-                "duration": s.duration, "params": s.live.snapshot(), "params_source": s.params_source,
+                "duration": s.duration, "sim_dt": s.dt, "params": s.live.snapshot(), "params_source": s.params_source,
                 "feasibility": s.gcs.feasibility(len(s.vehicles)),
                 "fence": list(s.air.fence_box()), "hold_ring_r": s.air.hold_ring_r, "apron_r": s.air.apron_r,
                 "sector_side": s.gcs.sector_side, "timing": s.sc.section("sites.timing"),
                 "n_sites": s.manifest.roi_count, "decode_fit": {"px50": s.suite.decode.px50, "lapse": s.suite.decode.lapse},
                 "llm": sitrep.llm_enabled(), "world_meta": w.meta,
                 "camera": {"w": s.suite.rgb.width_px, "h": s.suite.rgb.height_px, "fx": s.suite.rgb.fx},
-                "types": list(s.sc.get("sites.types")), "r_comm_ceiling": s.live.r_comm_ceiling_m,
+                "types": types, "r_comm_ceiling": s.live.r_comm_ceiling_m,
+                "priority": s.sc.section("scoring.priority"),
+                "deadline_s": s.sc.num("comms.report_deadline_s"),
+                "gcs_antenna_m": s.sc.num("comms.gcs_antenna_m"),
+                "fleet_max": len(w.pads),
+                "interference_radius_m": s.sc.num("comms.interference_default_radius_m"),
+                "console": {"wind_gust_mps": [float(v) for v in con["wind_gust_mps"]],
+                            "battery_fault_multiplier": float(con["battery_fault_multiplier"]),
+                            "r_comm_slider_m": [float(con["r_comm_slider_min_m"]), s.live.r_comm_ceiling_m],
+                            "r_safe_slider_m": [float(v) for v in con["r_safe_slider_m"]],
+                            "t_max_slider_min": [float(v) for v in con["t_max_slider_min"]]},
             }
 
     def state_payload(self, since: int) -> dict:
@@ -219,8 +236,9 @@ class Controller:
                 on_route = s.net.parent.get(a) == b or s.net.parent.get(b) == a
                 links.append([a, b, round(pdr, 3), on_route])
             gcs = s.gcs
+            types = s.sc.get("sites.types")
             found = [{"xy": [round(f["xy"][0], 1), round(f["xy"][1], 1)], "marker_id": f["marker_id"],
-                      "type_class": f["type_class"], "type": (s.sc.get("sites.types")[f["marker_id"] % 5]
+                      "type_class": f["type_class"], "type": (types[f["marker_id"] % len(types)]
                                                                if f["marker_id"] is not None and f["marker_id"] >= 0 else None),
                       "t": round(f["t_detect"], 1), "lat": round(f["t_rx"] - f["t_detect"], 2), "drone": f["drone"]}
                      for f in gcs.found]
@@ -262,6 +280,8 @@ class Controller:
             roles = [x for x in self.log if x["cat"] == "tasking" and ("relay" in x["text"])][-8:]
             return {"type": "slow", "t": s.t, "metrics": m, "net": net,
                     "belief": b64(belief), "belief_max": mx, "known": b64(known),
+                    # what a never-searched cell holds now: expected sites out so far / number of cells
+                    "belief_ref": s.gcs.belief.expected_spawned(s.t) / lam.size,
                     "sitrep": rep, "roles": roles,
                     "store_forward": s.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
                     "feasibility": s.gcs.feasibility(len(s.vehicles)),
@@ -293,7 +313,8 @@ class Controller:
             elif c == "radio":
                 s.set_radio(msg["name"], bool(msg.get("on", False)))
             elif c == "battery_fault":
-                s.battery_fault(msg["name"], float(msg.get("multiplier", 3.0)))
+                s.battery_fault(msg["name"], float(msg.get("multiplier")
+                                                   or s.sc.num("console.battery_fault_multiplier")))
             elif c == "restore":
                 s.restore(msg["name"])
             elif c == "gcs_outage":
@@ -310,7 +331,11 @@ class Controller:
                 name = s.add_uav()
                 return {"added": name, "reinit_fleet": True}
             elif c == "wind":
-                s.set_wind(float(msg.get("vx", 0)), float(msg.get("vy", 0)))
+                if msg.get("gust"):                      # the panel's button: magnitude from the scenario
+                    vx, vy = (float(v) for v in s.sc.get("console.wind_gust_mps"))
+                    s.set_wind(vx, vy)
+                else:
+                    s.set_wind(float(msg.get("vx", 0)), float(msg.get("vy", 0)))
             elif c == "judge_view":
                 self.judge_view = bool(msg.get("on", False))
             else:

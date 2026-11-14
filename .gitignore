@@ -7,3 +7,7 @@ dist/
 build/
 .env
 .venv/
+
+# per-session mission logs (evidence lives in eval_results/); runs tracked before 2026-11-14 stay tracked
+runs/
+.claude/

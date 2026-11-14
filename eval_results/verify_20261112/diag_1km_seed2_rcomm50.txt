@@ -1,0 +1,36 @@
+events {'detection': 3, 'gcs_report': 0, 'gcs_image_complete': 0, 'confirm_end': 19, 'role_change': 128, 'drone_lost_detected': 29}
+found 0 candidates open 7
+airborne_s per drone [2301, 1419, 2223, 2209, 2189, 1868, 2088, 1126, 1121, 1105, 322, 0] dist_m [4749, 4026, 4355, 5208, 4543, 2109, 2683, 605, 2932, 2946, 425, 0]
+belief total 8.52 canopy known 0.164
+site 0 survivor    at (  -300,    93) appear    420 under=True tau=0.01 passes<30m:   23 first t=1354 agl range=[51]..[67]
+site 1 wreckage    at (  -275,    59) appear    144 under=False tau=1.00 passes<30m:   25 first t=1354 agl range=[51]..[68]
+site 2 tent        at (  -217,   185) appear   1253 under=False tau=1.00 passes<30m:    0 first t=None agl range=[]..[]
+site 3 crate       at (   140,   183) appear   1800 under=True tau=0.18 passes<30m:    0 first t=None agl range=[]..[]
+site 4 signal_fire at (  -187,   120) appear   1071 under=False tau=1.00 passes<30m:   20 first t=1369 agl range=[37]..[63]
+site 5 survivor    at (   -53,  -368) appear   1375 under=False tau=1.00 passes<30m:    6 first t=1809 agl range=[51]..[61]
+site 6 wreckage    at (   295,   487) appear   1431 under=True tau=0.00 passes<30m:    0 first t=None agl range=[]..[]
+site 7 tent        at (   238,  -267) appear   1502 under=False tau=1.00 passes<30m:    0 first t=None agl range=[]..[]
+site 8 crate       at (   327,  -264) appear   1160 under=False tau=1.00 passes<30m:    0 first t=None agl range=[]..[]
+site 9 signal_fire at (   199,  -132) appear      0 under=False tau=1.00 passes<30m:    0 first t=None agl range=[]..[]
+{'t': 260.2, 'ev': 'confirm_end', 'drone': 'uav_7', 'outcome': 'rejected', 'xy': [np.float64(-481.1), np.float64(-31.2)]}
+{'t': 262.2, 'ev': 'confirm_end', 'drone': 'uav_4', 'outcome': 'rejected', 'xy': [np.float64(-340.2), np.float64(-41.4)]}
+{'t': 336.2, 'ev': 'confirm_end', 'drone': 'uav_6', 'outcome': 'rejected', 'xy': [np.float64(-340.2), np.float64(-41.4)]}
+{'t': 1191.2, 'ev': 'confirm_end', 'drone': 'uav_1', 'outcome': 'rejected', 'xy': [np.float64(-546.5), np.float64(-130.4)]}
+{'t': 1222.4, 'ev': 'confirm_end', 'drone': 'uav_1', 'outcome': 'rejected', 'xy': [np.float64(-273.5), np.float64(-29.8)]}
+{'t': 1297.2, 'ev': 'confirm_end', 'drone': 'uav_8', 'outcome': 'rejected', 'xy': [np.float64(-340.2), np.float64(-41.4)]}
+{'t': 1313.2, 'ev': 'confirm_end', 'drone': 'uav_9', 'outcome': 'rejected', 'xy': [np.float64(-542.6), np.float64(46.0)]}
+{'t': 1323.2, 'ev': 'confirm_end', 'drone': 'uav_0', 'outcome': 'rejected', 'xy': [np.float64(-340.2), np.float64(-41.4)]}
+{'t': 1326.4, 'ev': 'confirm_end', 'drone': 'uav_1', 'outcome': 'rejected', 'xy': [np.float64(-542.6), np.float64(46.0)]}
+{'t': 1371.0, 'ev': 'confirm_end', 'drone': 'uav_1', 'outcome': 'rejected', 'xy': [np.float64(-349.7), np.float64(16.0)]}
+{'t': 1387.8, 'ev': 'confirm_end', 'drone': 'uav_1', 'outcome': 'rejected', 'xy': [np.float64(-341.3), np.float64(-34.0)]}
+{'t': 1389.6, 'ev': 'detection', 'drone': 'uav_8', 'marker_id': None, 'type_class': 'thermal', 'xy': [-187.14, 121.2]}
+{'t': 1389.6, 'ev': 'confirm_end', 'drone': 'uav_8', 'outcome': 'thermal_report', 'xy': [-184.6, 122.0]}
+{'t': 1392.6, 'ev': 'detection', 'drone': 'uav_9', 'marker_id': None, 'type_class': 'thermal', 'xy': [-186.46, 120.19]}
+{'t': 1392.6, 'ev': 'confirm_end', 'drone': 'uav_9', 'outcome': 'thermal_report', 'xy': [-184.5, 119.0]}
+{'t': 1425.2, 'ev': 'confirm_end', 'drone': 'uav_4', 'outcome': 'rejected', 'xy': [np.float64(-654.1), np.float64(-19.9)]}
+{'t': 1447.2, 'ev': 'confirm_end', 'drone': 'uav_10', 'outcome': 'rejected', 'xy': [np.float64(-481.1), np.float64(-31.2)]}
+{'t': 1463.2, 'ev': 'confirm_end', 'drone': 'uav_6', 'outcome': 'rejected', 'xy': [np.float64(-481.1), np.float64(-31.2)]}
+{'t': 1750.4, 'ev': 'confirm_end', 'drone': 'uav_1', 'outcome': 'rejected', 'xy': [-185.3, 114.4]}
+{'t': 1750.4, 'ev': 'confirm_end', 'drone': 'uav_4', 'outcome': 'rejected', 'xy': [-275.7, 54.8]}
+{'t': 1809.2, 'ev': 'detection', 'drone': 'uav_9', 'marker_id': None, 'type_class': 'thermal', 'xy': [-53.07, -368.46]}
+{'t': 1809.2, 'ev': 'confirm_end', 'drone': 'uav_9', 'outcome': 'thermal_report', 'xy': [-48.2, -370.3]}

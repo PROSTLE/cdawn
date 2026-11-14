@@ -7,8 +7,9 @@ Onboard rules that hold with or without the radio:
   * Energy trigger: battery <= k_safety * E(to OWN pad at inbound band + landing + reserve)
     -> RETURNING. Home is the drone's own spawn pad from the manifest; RTL is never used (S6).
   * Lost contact: no GCS route for `fallback_return_s` -> RETURNING.
-  * Undelivered detection report and no route -> MULE: fly toward the GCS until a route exists,
-    then resume (the reachability tether keeps this inside the deadline).
+  * A detection report stays "unacknowledged" until a GCS plan lists the site (07 D27). While one is
+    unacknowledged: with a route it is re-sent every `report_resend_s`; with no route -> MULE: fly to
+    the own delivery slot, on the inner-ring radius on the side of the apron facing the search area.
   * Every velocity command goes through SafetyLayer.filter.
 """
 
@@ -19,6 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..config.geometry import CameraModel
 from ..models.energy import RotorPowerModel
 from .energy import return_energy_j
 from .maps import CanopyMap, CellGrid
@@ -60,13 +62,21 @@ class AgentConfig:
     mule_settle_s: float
     land_speed: float
     hold_speed: float
+    hold_agl: float
+    report_resend_s: float
 
     @classmethod
     def from_scenario(cls, sc) -> "AgentConfig":
+        # A confirm orbit only works if the cue stays inside the narrowest footprint that looks at it:
+        # at orbit radius r the thermal camera must be at least r / (half-footprint per metre) high.
+        th = CameraModel.from_fov(int(sc.get("sensors.thermal.width_px")), int(sc.get("sensors.thermal.height_px")),
+                                  sc.num("sensors.thermal.hfov_rad"))
+        orbit_r = sc.num("policy.confirm_orbit_radius_m")
+        confirm_agl = max(sc.num("policy.confirm_agl_m"), orbit_r / (0.5 * min(th.footprint_m(1.0))))
         return cls(v_max=sc.num("vehicle.v_max_mps"), a_max=sc.num("vehicle.a_max_mps2"),
                    climb_max=sc.num("vehicle.climb_max_mps"), descent_max=sc.num("vehicle.descent_max_mps"),
                    search_speed=sc.num("policy.search_speed_mps"), clearance=sc.num("policy.canopy_clearance_m"),
-                   confirm_agl=sc.num("policy.confirm_agl_m"), confirm_orbit_r=sc.num("policy.confirm_orbit_radius_m"),
+                   confirm_agl=confirm_agl, confirm_orbit_r=orbit_r,
                    confirm_max_dwell=sc.num("policy.confirm_max_dwell_s"),
                    confirm_min_dwell=sc.num("policy.confirm_time_s"), k_safety=sc.num("policy.k_safety"),
                    landing_reserve_s=sc.num("policy.landing_reserve_s"),
@@ -82,17 +92,19 @@ class AgentConfig:
                    lookahead_s=sc.num("policy.cpa_horizon_s"),
                    fallback_land_s=sc.num("health.fallback_land_s"),
                    mule_settle_s=sc.num("health.mule_settle_s"),
-                   land_speed=sc.num("vehicle.land_speed_mps"), hold_speed=sc.num("vehicle.hold_speed_mps"))
+                   land_speed=sc.num("vehicle.land_speed_mps"), hold_speed=sc.num("vehicle.hold_speed_mps"),
+                   hold_agl=sc.num("policy.hold_agl_m"),
+                   report_resend_s=sc.num("policy.plan_refresh_s"))
 
 
 class Agent:
     def __init__(self, name: str, sysid: int, spawn_enu, cfg: AgentConfig, airspace: Airspace,
                  safety: SafetyLayer, power: RotorPowerModel, grid: CellGrid, prior_gap: float,
-                 prior_canopy_m: float, gcs_id: str):
+                 prior_canopy_m: float, prior_outside_m: float, gcs_id: str):
         self.name, self.sysid = name, sysid
         self.home = np.array(spawn_enu[:3], float)
         self.cfg, self.air, self.safety, self.power = cfg, airspace, safety, power
-        self.canopy = CanopyMap(grid, prior_gap, prior_canopy_m)
+        self.canopy = CanopyMap(grid, prior_gap, prior_canopy_m, prior_outside_m)
         self.gcs_id = gcs_id
         self.state = "PAD_READY"
         self.plan: Plan | None = None
@@ -111,7 +123,9 @@ class Agent:
         self.reported_xy: list[tuple[float, float]] = []
         self.known_sites: list[tuple[float, float]] = []
         self.rejected: list[tuple[float, float, float]] = []
-        self.pending_reports = 0
+        self.unacked: list[dict] = []        # detection reports no GCS plan has acknowledged yet
+        self.heard: list[Beacon] = []        # neighbours heard on the last step
+        self.known_ids: set[int] = set()
         self.confirm: dict | None = None
         self.resume_state = "WORKING"
         self.sep = airspace.sep
@@ -123,6 +137,7 @@ class Agent:
         self.delivered_key: str | None = None
         self.critical = False
         self.params: dict = {}
+        self._climb_cache: tuple[tuple[float, float], float] | None = None
 
     # ------------------------------------------------------------------ inputs
     def on_plan(self, plan: Plan, t: float) -> None:
@@ -130,6 +145,7 @@ class Agent:
             return
         self.plan = plan
         self.known_sites = list(plan.known_sites)
+        self.known_ids = set(plan.known_ids)
         self.params = dict(plan.params)
         if "r_safe_m" in self.params and "buffer_m" in self.params:
             self.sep = self.params["r_safe_m"] + self.params["buffer_m"]     # live R_SAFE (S22, S25)
@@ -190,7 +206,10 @@ class Agent:
                                   payload={"kind": c.kind, "xy": c.est_xy, "strength": c.strength,
                                            "status": "cue", "drone": self.name}))
         busy_relay = self.task is not None and self.task.kind == "relay"
-        if self.state == "WORKING" and not busy_relay and self.confirm is None:
+        # a neighbour already orbiting this cue has it: two orbits on one spot break separation (07 D31)
+        taken = any(b.state == "CONFIRM" and math.dist(b.pos[:2], c.est_xy) < self.sep + 2.0 * self.cfg.confirm_orbit_r
+                    for b in self.heard)
+        if self.state == "WORKING" and not busy_relay and self.confirm is None and not taken:
             self.confirm = {"xy": c.est_xy, "kind": c.kind, "t0": t, "best": {c.kind: c.strength},
                             "last_cue": t, "phase": 0.0}
             self.resume_state = "WORKING"
@@ -218,17 +237,35 @@ class Agent:
         n_chunks = max(1, math.ceil(self.cfg.image_bytes / int(self.cfg.pkt["image_chunk"])))
         dl = t_detect + self.cfg.report_deadline
         self.reported_xy.append(tuple(xy))
-        self.outbox.append(Packet("report", self.name, self.gcs_id, int(self.cfg.pkt["report"]), t,
-                                  payload={"key": key, "marker_id": marker_id, "type_class": type_class,
-                                           "xy": xy, "sigma": sigma, "t_detect": t_detect, "image_id": image_id,
-                                           "n_chunks": n_chunks, "drone": self.name}, deadline=dl))
-        for k in range(n_chunks):
-            self.outbox.append(Packet("image", self.name, self.gcs_id, int(self.cfg.pkt["image_chunk"]), t,
-                                      payload={"key": key, "chunk": k, "n": n_chunks}, deadline=dl))
-        self.pending_reports += 1
+        parts = [("report", int(self.cfg.pkt["report"]),
+                  {"key": key, "marker_id": marker_id, "type_class": type_class, "xy": xy, "sigma": sigma,
+                   "t_detect": t_detect, "image_id": image_id, "n_chunks": n_chunks, "drone": self.name})]
+        parts += [("image", int(self.cfg.pkt["image_chunk"]), {"key": key, "chunk": k, "n": n_chunks})
+                  for k in range(n_chunks)]
+        self.unacked.append({"key": key, "xy": tuple(xy), "marker_id": marker_id, "t_sent": t, "deadline": dl,
+                             "parts": parts})
+        self._send_report(self.unacked[-1], t)
         self.events.append({"t": t, "ev": "detection", "drone": self.name, "key": key,
                             "marker_id": marker_id, "type_class": type_class,
                             "xy": [round(xy[0], 2), round(xy[1], 2)], "t_detect": t_detect})
+
+    def _send_report(self, rep: dict, t: float) -> None:
+        for kind, size, payload in rep["parts"]:
+            self.outbox.append(Packet(kind, self.name, self.gcs_id, size, t, payload=payload, deadline=rep["deadline"]))
+        rep["t_sent"] = t
+
+    def _service_reports(self, t: float, connected: bool) -> None:
+        """Acknowledge and re-send. A report is acknowledged when a plan from the GCS lists its marker
+        id or a site within the ignore radius of its position; the mesh's store-and-forward queue
+        drops packets after its time-to-live, so "handed to the radio" is not "delivered"."""
+        r = self.cfg.ignore_radius
+        self.unacked = [u for u in self.unacked
+                        if not ((u["marker_id"] is not None and u["marker_id"] in self.known_ids)
+                                or any(math.dist(u["xy"], k) < r for k in self.known_sites))]
+        if connected:
+            for u in self.unacked:
+                if t - u["t_sent"] >= self.cfg.report_resend_s:
+                    self._send_report(u, t)
 
     # ------------------------------------------------------------------ helpers
     def _go(self, state: str, t: float, why: str) -> None:
@@ -248,14 +285,58 @@ class Agent:
         off = BAND_LAYER.get(band, 0.0) * self.sep
         return base + off
 
+    def _look_r(self) -> float:
+        """Radius of ground the altitude logic looks at: half the distance covered in the look-ahead time."""
+        return max(self.cfg.v_max * self.cfg.lookahead_s * 0.5, 10.0)
+
+    def _hold_z(self, pos, hx: float, hy: float, band: str, r: float) -> float:
+        """Band height at the own hold point. The ground there is unmeasured from afar (it lies outside
+        the search area), so it defaults to the pad's own elevation (the manifest spawn pose): the
+        hold ring borders the level apron. Once the drone is within `r` of the hold point its own
+        rangefinder gives the real ground there, and that is used, so the target agrees with the
+        safety floor. The generic fallback, the ground under the drone wherever it happens to be,
+        is wrong by the local relief on hilly terrain and made both the hold altitude and the
+        return energy drift with position."""
+        near = math.dist(pos[:2], (hx, hy)) < r
+        g = self.canopy.ground_z(hx, hy, self.ground_here if near else float(self.home[2]))
+        base = max(g + self.cfg.hold_agl, self.canopy.floor_z(hx, hy, r, g) + self.cfg.clearance)
+        return base + BAND_LAYER.get(band, 0.0) * self.sep
+
+    def _path_climb_m(self, pos, hx: float, hy: float, r: float) -> float:
+        """Total climb the inbound band demands between here and the hold point. Terrain following
+        costs energy a straight-line model misses. Measured ground and canopy where the LiDAR map
+        has them; elsewhere the ground is taken on a straight ramp from the ground under the drone
+        to the pad elevation. Sampled every 2 r (the window each sample covers); cached until the
+        drone has moved one window."""
+        key = self._climb_cache
+        if key is not None and math.dist(pos[:2], key[0]) < r:
+            return key[1]
+        d = math.dist(pos[:2], (hx, hy))
+        n = max(1, int(math.ceil(d / (2.0 * r))))
+        off = BAND_LAYER["inbound"] * self.sep
+        prev = float(pos[2])
+        gain = 0.0
+        for k in range(1, n + 1):
+            f = k / n
+            x, y = pos[0] + (hx - pos[0]) * f, pos[1] + (hy - pos[1]) * f
+            ramp = self.ground_here + (float(self.home[2]) - self.ground_here) * f
+            g = self.canopy.ground_z(x, y, ramp)
+            z = max(g, self.canopy.floor_z(x, y, r, g) + self.cfg.clearance) + off
+            gain += max(z - prev, 0.0)
+            prev = z
+        self._climb_cache = ((float(pos[0]), float(pos[1])), gain)
+        return gain
+
     def energy_home_j(self, pos) -> float:
         hx, hy, _ = self.air.hold_point(self.sysid)
-        z_in = max(self._band_z(pos[0], pos[1], "inbound", None, 20.0), self._band_z(hx, hy, "inbound", None, 20.0))
-        z_hold = self._band_z(hx, hy, "hold", None, 20.0)
+        r = self._look_r()
+        z_in = max(self._band_z(pos[0], pos[1], "inbound", None, r), self._hold_z(pos, hx, hy, "inbound", r))
+        z_hold = self._hold_z(pos, hx, hy, "hold", r)
         # queue-aware: the GCS tells every drone the expected apron wait (queue x landing slot)
         reserve = self.cfg.landing_reserve_s + float(self.params.get("apron_wait_s", 0.0))
+        extra = max(self._path_climb_m(pos, hx, hy, r) - max(z_in - float(pos[2]), 0.0), 0.0)
         return return_energy_j(self.power, pos, self.home, (hx, hy), z_in, z_hold, self.v_ret,
-                               self.cfg.descent_max, self.cfg.land_speed, reserve)
+                               self.cfg.descent_max, self.cfg.land_speed, reserve, extra_climb_m=extra)
 
     def _vel_to(self, pos, target_xyz, speed) -> np.ndarray:
         d = np.asarray(target_xyz, float) - np.asarray(pos, float)
@@ -273,6 +354,7 @@ class Agent:
         if own.agl_m is not None and not own.on_ground:
             self.ground_here = pos[2] - own.agl_m
         self.connected = connected
+        self.heard = beacons
         if connected:
             self.t_last_connected = t
         if self.state == "FAILED":
@@ -304,18 +386,18 @@ class Agent:
                   and (self.task is None or self.task.tethered) and self.state != "MULE"):
                 self.confirm = None
                 self._go("RETURNING", t, "lost_contact")
-            elif not connected and self.pending_reports > 0 and self.state != "MULE":
+            elif not connected and self.unacked and self.state != "MULE":
                 self.confirm = None
                 self._go("MULE", t, "report_needs_route")
             elif (not connected and self.task is not None and not self.task.tethered and self.task_done
                   and self.state != "MULE" and self.delivered_key != self.task.key):
                 self._go("MULE", t, "deliver_untethered_data")
-        if self.pending_reports > 0 and not any(p.kind in ("report", "image") for p in self.outbox):
-            self.pending_reports = 0          # network took everything we produced
+        self._service_reports(t, connected)
 
         landing = False
+        on_final = False
         v_des = np.zeros(3)
-        look_r = max(self.cfg.v_max * self.cfg.lookahead_s * 0.5, 10.0)
+        look_r = self._look_r()
         if self.state == "TAKEOFF":
             z_out = self._band_z(pos[0], pos[1], "search", self.task.agl_m if self.task else None, look_r)
             v_des = np.array([0.0, 0.0, self.cfg.climb_max])
@@ -326,22 +408,28 @@ class Agent:
         elif self.state == "CONFIRM":
             v_des = self._confirm_vel(t, pos)
         elif self.state == "MULE":
-            # head for the OWN hold point (distinct per drone, in GCS range) — never all to one spot
-            hx, hy, _ = self.air.hold_point(self.sysid)
+            # head for the OWN delivery slot: inner-ring radius (in range of the mast), on the side facing
+            # the search area, clear of the hold slots and of the landing paths (07 D27)
+            hx, hy = self.air.delivery_point(self.sysid)
             at_hold = math.dist(pos[:2], (hx, hy)) < 6.0
-            z = self._band_z(pos[0], pos[1], "hold" if at_hold else "inbound", None, look_r)
+            # at the slot a data mule waits at the hold height (level with the mast)
+            if at_hold:
+                z = self._hold_z(pos, hx, hy, "hold", look_r)
+            else:
+                z = self._band_z(pos[0], pos[1], "inbound", None, look_r)
             v_des = self._vel_to(pos, (hx, hy, z), self.cfg.v_max)
             self.mule_conn_t = (self.mule_conn_t or t) if connected else None
             settled = connected and t - self.mule_conn_t >= self.cfg.mule_settle_s
             delivering = self.task is not None and not self.task.tethered and self.task_done
-            if delivering and at_hold:
-                self.delivered_key = self.task.key
-                self._go("WORKING", t, "reserve_at_hold")      # wait here, in range, for a new plan
-            elif not delivering and settled and self.pending_reports == 0:
-                self._go("ENROUTE", t, "route_restored")
+            if settled and not self.unacked:            # a route that has lasted, and every report acknowledged
+                if delivering and at_hold:
+                    self.delivered_key = self.task.key
+                    self._go("WORKING", t, "reserve_at_hold")      # wait here, in range, for a new plan
+                elif not delivering:
+                    self._go("ENROUTE", t, "route_restored")
         elif self.state in ("RETURNING", "HOLDING"):
             hx, hy, _ring = self.air.hold_point(self.sysid)
-            z = self._band_z(hx, hy, "hold", None, look_r)
+            z = self._hold_z(pos, hx, hy, "hold", look_r)
             if self.state == "RETURNING":
                 # transit home on the inbound layer; climb to the hold layer only at the own hold point
                 zc = self._band_z(pos[0], pos[1], "inbound", None, look_r)
@@ -391,11 +479,18 @@ class Agent:
             else:
                 v_des = self._vel_to(pos, (self.home[0], self.home[1], self.home[2]), 1.0)
                 v_des[2] = -min(self.cfg.descent_max, max(0.3, 0.5 * (pos[2] - self.home[2])))
+                on_final = True                 # over the own pad, descending: right of way (safety.filter)
             landing = True
-        floor = self._floor(pos[0], pos[1], look_r)
+        # the floor looks as far as the vehicle can travel in half the look-ahead time, so a slow
+        # vehicle (a confirm orbit) may come down into a glade that a fast one must stay above
+        hs = max(float(np.hypot(v_des[0], v_des[1])), float(np.hypot(own.vel[0], own.vel[1])))
+        floor_r = min(look_r, max(hs * self.cfg.lookahead_s * 0.5, self.cfg.confirm_orbit_r + 2.0))
+        floor = self._floor(pos[0], pos[1], floor_r)
         if self.state == "TAKEOFF":
             floor = -1e9
-        sp = self.safety.filter(t, self.sysid, pos, v_des, beacons, floor, landing=landing or self.state == "TAKEOFF")
+        sp = self.safety.filter(t, self.sysid, pos, v_des, beacons, floor,
+                                landing=landing or self.state == "TAKEOFF", on_final=on_final,
+                                floor_margin=self.cfg.clearance)
         self._record(t, own)
         self._telemetry(t, own)
         return sp
@@ -470,17 +565,21 @@ class Agent:
         if c is None:
             self._go(self.resume_state, t, "no_confirm")
             return np.zeros(3)
-        dwell = t - c["t0"]
-        if dwell > self.cfg.confirm_max_dwell or (dwell > self.cfg.confirm_min_dwell
-                                                  and t - c["last_cue"] > self.cfg.confirm_max_dwell / 2):
-            self._end_confirm(t, "rejected")
-            return np.zeros(3)
         cx, cy = c["xy"]
         r = self.cfg.confirm_orbit_r
         floor = self._floor(cx, cy, r + 2.0)
         z = max(self._ground(cx, cy) + self.cfg.confirm_agl, floor)
         if math.dist(pos[:2], (cx, cy)) > r * 1.5:
+            # still on the way: the dwell clock starts on arrival. It used to start when the task was
+            # assigned, so a GCS-ordered confirm far away was "rejected" unseen once the dwell ran out,
+            # and that rejection thinned the belief around a cue nobody had looked at (07 D30)
+            c["t0"] = c["last_cue"] = t
             return self._vel_to(pos, (cx, cy, z), self.cfg.v_max)
+        dwell = t - c["t0"]
+        if dwell > self.cfg.confirm_max_dwell or (dwell > self.cfg.confirm_min_dwell
+                                                  and t - c["last_cue"] > self.cfg.confirm_max_dwell / 2):
+            self._end_confirm(t, "rejected")
+            return np.zeros(3)
         omega = (self.cfg.search_speed * 0.5) / r
         c["phase"] += omega * 0.2
         tx, ty = cx + r * math.cos(c["phase"]), cy + r * math.sin(c["phase"])

@@ -28,6 +28,7 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | B1.4 | Same seed twice | identical world hash |
 | B1.5 | Site rules | 10 sites; types id%5; ≥ 15 m separation; ≥ 5 m edge; 1–3 at t=0; last = window end |
 | B1.6 | Tree heights | per-species std > 0; global min/max within configured bounds; no two adjacent canopies forced equal |
+| B1.8 | Hill terrain (`forest_1km`) | relief in the search area > 75 % of `relief_m`; mean slope 8–25 %; bad `ridge_weight` → `ConfigError`; apron level at pad height (`tests/test_terrain_hold.py`) |
 | B1.7 | uavsim preset fidelity | area ±250, GCS −365, 24 pads at 6 m, under-canopy fraction 0, flat terrain |
 
 ### Gate 2 — physics models
@@ -50,6 +51,8 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | B3.5 | Birth term | a cell searched before a spawn regains belief; revisit happens |
 | B3.6 | Late site | the site that appears at window end is found in ≥ N/M seeds (report the ratio) |
 | B3.7 | Feasibility analyser | with R_COMM tiny or fleet tiny it prints "infeasible" with numbers instead of failing silently |
+| B3.8 | Hold ring in radio range | every inner-ring hold point, at its hold height, is within R_COMM of the GCS mast and not below the safety floor, in both presets (`tests/test_terrain_hold.py`) |
+| B3.9 | Final descent and climb-first | a vehicle on final over its pad is not lifted by traffic; below the obstacle top there is no ground speed (`tests/test_safety.py`) |
 
 ### Gate 4 — console
 | # | Check | Expected |
@@ -59,7 +62,8 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | B4.3 | R_COMM slider | links redraw; cannot exceed ceiling |
 | B4.4 | Endurance change | return triggers recompute (logged) |
 | B4.5 | Truth leakage | with judge view OFF, no undetected site is sent to the browser (inspect WS payload) |
-| B4.6 | Performance | ≥ 30 fps at 1080p with 1 km forest on a laptop GPU (record actual) |
+| B4.6 | Performance | ≥ 30 fps at 1080p with 1 km forest on a laptop GPU (record actual: the console shows measured fps and frame time, bottom right) |
+| B4.7 | No world value in `web/` | slider bounds, button magnitudes, deadline, fleet limit, antenna height come from `init`; change `console.wind_gust_mps` in the scenario → the button label and the gust change with no edit under `web/` |
 
 ### Gate 5 — evaluation
 | # | Check | Expected |
@@ -91,3 +95,14 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | 2026-11-09 | B3.1 hard constraints (batch, 500 m, 4 seeds × 5 profiles × R_COMM 50/100 = 40 runs) | **FAIL** | eval_results/b500_v1: collisions 0, geofence 0, but **3 out-of-charge** and **15 separation violations** in 40 runs; worst min separation 12.4 m (baseline, R_COMM 100) |
 | 2026-11-09 | G1 finds (same batch) | measured | mean found 9.0–9.8 of 10 except fail3 @ R_COMM 50: 6.8/10 |
 | 2026-11-09 | G2 deadline (same batch) | **not met** | in-10 s reports: ~0 at R_COMM 50 (tethered infeasible, flagged); 3.0–4.2 per run at 100 m |
+| 2026-11-12 | A1–A3 | PASS | `python -m pytest -q`: 61 passed (52 + terrain/hold-ring/window/final-descent/climb-first tests) |
+| 2026-11-12 | A4 upstream drift, A5 ledger | PASS | `tools/check_upstream.py`: no drift (uavsim@a09359a, meity@d42d39e); `tools/verify_all.py --skip-upstream`: 30 S# cited, all in 03 |
+| 2026-11-12 | B1.8 hill terrain | PASS | tests/test_terrain_hold.py; seeds 3/7/11: relief 80 m, mean slope ≈ 15 %, p95 ≈ 29 %, max ≈ 40 % (07 D20) |
+| 2026-11-12 | 1 km world before the fixes (seeds 1–3, R_COMM 50, new terrain) | **FAIL** | found 0/10 on all three; out of charge on 2 of 3 seeds; connectivity 3–6 %. Cause: hold point outside radio range and hill return energy (07 D21, D23). eval_results/verify_20261112/before_fixes_1km.jsonl (rows `new80`; rows `old40` are the same seeds on the old 40 m terrain: found 5, 0, 0) |
+| 2026-11-12 | B3.8, B3.9 | PASS | tests/test_terrain_hold.py, tests/test_safety.py |
+| 2026-11-12 | B3.1 hard constraints after 07 D21–D25 (10 runs: 1 km seeds 1–3 at R_COMM 50 and 100; 500 m seeds 1–2 at 50 and 100; baseline profile) | **FAIL (1 item)** | eval_results/verify_20261112: collisions 0, out of charge 0, geofence 0; **1 separation violation** (17.95 m, 500 m world, R_COMM 100, seed 1). Small N; the disturbance profiles of b500_v1 were not re-run |
+| 2026-11-12 | G1 finds (same 10 runs) | measured | 500 m: 10, 9 (R_COMM 50) and 9, 9 (100). 1 km: 5, 0, 4 (R_COMM 50) and 5, 5, 6 (100) |
+| 2026-11-12 | G2 deadline (same 10 runs) | **not met** | in-10 s reports: 0 at R_COMM 50 in both worlds; 500 m at 100: 3, 2; 1 km at 100: 0, 0, 2 |
+| 2026-11-12 | B4 console, visual | PASS | rebuilt console (07 D26) driven in a browser on the final code: new-run form (seed, R_COMM), launch, speed, selection + frame, top-down, judge view, layers, live mission with relay links; no script errors |
+| 2026-11-12 | B4.6 performance | **SKIPPED** | sustained fps not measurable in the embedded browser pane (it throttles animation). One frame of the 1 km overview, 1.8 M triangles in 68 draw calls, rendered and finished in 2.6 ms on an RTX 3050 Laptop GPU at 1228×774; measure in a normal browser tab (fps is shown on screen) |
+| 2026-11-12 | 1 km finds, cause trace (seed 2, R_COMM 50: 0/10) | diagnosed, **not fixed** | eval_results/verify_20261112/diag_1km_seed2_rcomm50.txt: search at 51–68 m AGL (above the S15 decode cliff); 3 detections, 0 delivered (second hold ring 73.5 m from the mast); 16 % canopy measured, 6 of 10 sites never overflown. See 05 §3.7 |

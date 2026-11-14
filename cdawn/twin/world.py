@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy import ndimage
 
+from ..config.errors import ConfigError
 from ..config.loader import Scenario
 
 
@@ -218,12 +219,25 @@ def build_world(sc: Scenario, seed: int) -> World:
     xs, ys = grid.centres()
     X, Y = np.meshgrid(xs, ys, indexing="ij")
 
-    # terrain: fBm, then the GCS apron flattened to its local mean (a drone pad must be level)
+    # terrain: fBm, then the GCS apron flattened to its local mean (a drone pad must be level).
+    # Optional ridged component (world.terrain.ridge_weight, default 0 = plain fBm): a second fBm
+    # field folded about its mid-level, 1 - |2n - 1|, puts crests where that field crosses 0.5 and
+    # valley floors between them, so the relief reads as ridgelines and drainage instead of smooth
+    # domes. The blend is renormalised so relief_m stays the peak-to-trough range.
     relief = sc.num("world.terrain.relief_m")
     if relief > 0:
-        ground = relief * _fbm(grid, rng, sc.num("world.terrain.base_wavelength_m"),
-                               int(sc.get("world.terrain.octaves")),
-                               sc.num("world.terrain.persistence"))
+        wavelength = sc.num("world.terrain.base_wavelength_m")
+        octaves = int(sc.get("world.terrain.octaves"))
+        persistence = sc.num("world.terrain.persistence")
+        shape = _fbm(grid, rng, wavelength, octaves, persistence)
+        ridge_w = float(sc.opt("world.terrain.ridge_weight", 0.0))
+        if not 0.0 <= ridge_w <= 1.0:
+            raise ConfigError("world.terrain.ridge_weight", sc.source, f"expected 0..1, got {ridge_w!r}")
+        if ridge_w > 0:
+            folded = 1.0 - np.abs(2.0 * _fbm(grid, rng, wavelength, octaves, persistence) - 1.0)
+            shape = (1.0 - ridge_w) * shape + ridge_w * folded
+            shape = (shape - shape.min()) / max(float(np.ptp(shape)), 1e-12)
+        ground = relief * shape
     else:
         ground = np.zeros((grid.nx, grid.ny))
     apron_r = math.dist((gx, gy), (pads[0][0], pads[0][1])) + 3 * sc.num("world.gcs.pads.spacing_m")

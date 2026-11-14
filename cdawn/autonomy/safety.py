@@ -101,6 +101,20 @@ class Airspace:
         ang = away + (-0.5 + (k + 0.5) / n) * math.pi
         return self.gcs_xy[0] + r * math.cos(ang), self.gcs_xy[1] + r * math.sin(ang), ring
 
+    def delivery_point(self, sysid: int) -> tuple[float, float]:
+        """Where a data mule hands over: a slot on the inner-ring radius on the side FACING the search
+        area (07 D27). Hold slots are on the far side and landings cross from there to the pads, so a
+        mule waiting here is clear of both; departures pass above on the outbound layer. Inner-ring
+        radius because that is the ring in radio range of the mast; slots are `sep` apart and shared
+        by sysid modulo the slot count."""
+        cx = 0.5 * (self.extent[0] + self.extent[1])
+        cy = 0.5 * (self.extent[2] + self.extent[3])
+        toward = math.atan2(cy - self.gcs_xy[1], cx - self.gcs_xy[0])
+        r = self.hold_ring_r
+        n = max(1, int(math.pi * r // self.sep))
+        ang = toward + (-0.5 + (sysid % n + 0.5) / n) * math.pi
+        return self.gcs_xy[0] + r * math.cos(ang), self.gcs_xy[1] + r * math.sin(ang)
+
     def in_fence(self, x: float, y: float, inset: float = 0.0) -> bool:
         a, b, c, d = self.fence_box()
         return a + inset <= x <= b - inset and c + inset <= y <= d - inset
@@ -126,7 +140,19 @@ class SafetyLayer:
         self.interventions: list[dict] = []
 
     def filter(self, t: float, sysid: int, pos, v_des, beacons: list[Beacon], floor_z: float,
-               landing: bool = False) -> SafeSetpoint:
+               landing: bool = False, on_final: bool = False, floor_margin: float | None = None) -> SafeSetpoint:
+        """`floor_margin`: the clearance `floor_z` carries above the highest obstacle near the vehicle
+        (floor = obstacle top + margin). Below the floor the ground speed is scaled by
+        1 - deficit / margin: full speed at the floor, none at or below the obstacle top, so the
+        vehicle only moves sideways once it is higher than everything around it (climb first, then
+        go). Without it a vehicle leaving low airspace (the open corridor, a confirm orbit) at full
+        speed flew into the forest edge while still climbing (07 D25).
+
+        `on_final`: the vehicle is over its own pad and descending onto it. It has right of way:
+        traffic avoidance never lifts it off its final descent or moves it off the pad column (the
+        other vehicle yields, as for any landing aircraft). Without this rule two vehicles landing
+        on pads closer than `sep` (S47: pads are 6 m apart) pushed the upper one back up until its
+        battery was flat (07 D24)."""
         p = np.asarray(pos, float)
         v = np.asarray(v_des, float).copy()
         sep = self.air.sep
@@ -134,7 +160,7 @@ class SafetyLayer:
         vz_floor, vz_ceil = -math.inf, math.inf     # vertical constraints from conflicts
         worst = math.inf
         for b in beacons:
-            if b.on_ground:              # parked on its own pad: not traffic (S47 counts airborne only)
+            if b.on_ground or on_final:  # parked on its own pad: not traffic (S47 counts airborne only)
                 continue
             r = np.asarray(b.pos) - p
             w = np.asarray(b.vel) - v
@@ -180,7 +206,10 @@ class SafetyLayer:
         if not landing and p[2] + v[2] * 1.0 < floor_z:
             v[2] = max(v[2], min(self.cfg.climb_max, (floor_z - p[2]) + 0.5))
         hs = float(np.linalg.norm(v[:2]))
-        if hs > self.cfg.v_max:
-            v[:2] *= self.cfg.v_max / hs
+        cap = self.cfg.v_max
+        if not landing and floor_margin is not None and floor_margin > 0 and p[2] < floor_z:
+            cap *= max(0.0, 1.0 - (floor_z - p[2]) / floor_margin)
+        if hs > cap:
+            v[:2] *= cap / max(hs, 1e-9)
         v[2] = min(max(v[2], -self.cfg.descent_max), self.cfg.climb_max)
         return SafeSetpoint(v, landing, t, _token=_TOKEN)

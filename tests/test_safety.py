@@ -73,3 +73,33 @@ def test_hold_points_spaced_and_away_from_area():
         for j in range(i + 1, 12):
             assert math.dist(pts[i], pts[j]) >= 25.0 - 1e-6
     assert all(p[0] <= -365 + 1e-6 for p in pts)                       # semicircle facing away (west)
+
+
+def test_final_descent_over_own_pad_is_not_lifted_by_traffic():
+    """07 D24: a vehicle on final keeps descending; the other one, not on final, is the one that yields."""
+    sl = layer()
+    me = np.array([0.0, 0.0, 11.0])
+    other = Beacon("uav_x", 9, (18.0, 0.0, 10.0), (-2.0, 0.0, 0.0), 0.0, "LANDING", False)   # closing, inside sep
+    down = np.array([0.0, 0.0, -2.0])
+    pushed = sl.filter(0.0, 1, me, down, [other], floor_z=-1e9, landing=True)
+    assert pushed.vel[2] > 0 or np.linalg.norm(pushed.vel[:2]) > 0.5            # without the rule: climbs or is pushed off
+    final = sl.filter(0.0, 1, me, down, [other], floor_z=-1e9, landing=True, on_final=True)
+    assert final.vel[2] == -2.0 and np.linalg.norm(final.vel[:2]) < 1e-9        # keeps its descent on the pad column
+
+
+def test_no_sideways_motion_below_the_obstacle_top():
+    """07 D25: climb first, then go. floor = obstacle top + margin; below the top there is no ground speed."""
+    sl = layer()
+    fast, margin, floor = np.array([10.0, 0.0, 0.0]), 8.0, 50.0                 # check values
+    free = sl.filter(0.0, 1, np.array([0.0, 0.0, 15.0]), fast, [], floor_z=floor)
+    assert abs(free.vel[0] - 10.0) < 1e-9                                       # no margin given: unchanged
+    p, dt = np.array([0.0, 0.0, 15.0]), 0.2
+    while p[2] < floor - margin:                                                # below the obstacle top
+        sp = sl.filter(0.0, 1, p, fast, [], floor_z=floor, floor_margin=margin)
+        assert sp.vel[2] > 0 and abs(sp.vel[0]) < 1e-9
+        p = p + sp.vel * dt
+    assert p[0] == 0.0                                                          # it has not moved toward the trees
+    half = sl.filter(0.0, 1, np.array([0.0, 0.0, floor - margin / 2]), fast, [], floor_z=floor, floor_margin=margin)
+    assert abs(half.vel[0] - 5.0) < 1e-9                                        # proportional inside the clearance band
+    level = sl.filter(0.0, 1, np.array([0.0, 0.0, floor + 1.0]), fast, [], floor_z=floor, floor_margin=margin)
+    assert abs(level.vel[0] - 10.0) < 1e-9                                      # at or above the floor: full speed

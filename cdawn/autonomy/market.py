@@ -158,7 +158,10 @@ def select(sectors: list[Sector], gcs_xy, capacity: int, spacing: float, r_comm:
         for s in pool[:top_k]:
             trial = plan_backbone(gcs_xy, [c.centre for c in chosen + [s]], spacing, reach_of(s))
             if len(trial) + len(chosen) + len(unteth) + 1 <= capacity:
-                score = s.value / (1.0 + len(trial) - len(slots))
+                # marginal relays this sector costs. The greedy backbone can come out SHORTER with one
+                # more anchor (it re-plans from scratch), so the difference is floored at 0: a
+                # negative count made the divisor 0 and crashed the planner (07 D33)
+                score = s.value / (1.0 + max(0, len(trial) - len(slots)))
                 if score > best_score:
                     best, best_score, best_slots, best_mode = s, score, trial, "tethered"
             u_score = s.value * late_credit / (1.0 + math.dist(s.centre, gcs_xy) / scale_m)

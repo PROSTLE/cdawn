@@ -66,7 +66,9 @@ class GCSBrain:
         self.id = gcs_id
         self.grid = CellGrid.over(manifest.extent_enu, sc.num("belief.cell_m"))
         self.belief = IntensityMap(self.grid, manifest.roi_count, sc.section("sites.timing"))
-        self.canopy = CanopyMap(self.grid, sc.num("belief.prior_gap_fraction"), sc.num("forest.canopy_prior_max_m"))
+        self.canopy = CanopyMap(self.grid, sc.num("belief.prior_gap_fraction"), sc.num("forest.canopy_prior_max_m"),
+                                sc.num("forest.canopy_prior_outside_m"))
+        self.hold_agl = sc.num("policy.hold_agl_m")
         self.types = list(sc.get("sites.types"))
         self.type_remaining = {t: float(self.types.count(t)) * manifest.roi_count / len(self.types)
                                for t in set(self.types)}
@@ -77,6 +79,7 @@ class GCSBrain:
         self.clearance = sc.num(p + "canopy_clearance_m")
         self.search_speed = sc.num(p + "search_speed_mps")
         self.overlap = sc.num(p + "lane_overlap")
+        self.lane_loss = sc.num(p + "lane_cue_loss_max")
         self.hyst = sc.num(p + "hysteresis")
         self.energy_w = sc.num(p + "energy_weight")
         self.k_safety = sc.num(p + "k_safety")
@@ -94,6 +97,8 @@ class GCSBrain:
         self.late_credit = sc.num("scoring.late_credit")
         self.fallback_land = sc.num("health.fallback_land_s")
         self.apron_wait_s = 0.0
+        self.apron_wait: dict[str, float] = {}      # per drone: expected wait for its turn to land (s)
+        self.confirm_orbit_r = sc.num(p + "confirm_orbit_radius_m")
         self.plan_period = sc.num("mission.plan_period_s")
         self.hb_timeout = sc.num("health.heartbeat_timeout_s")
         self.cusum_h = sc.num("health.battery_cusum_threshold")
@@ -182,23 +187,35 @@ class GCSBrain:
         weights = {t: max(w, 0.0) for t, w in self.type_remaining.items()}
         gap = self.canopy.gap_estimate()
         prev = None
+        th = self.suite.thermal
+        tan_l = math.tan(self.suite.lidar_half_angle)
         for (t, x, y, agl, spd, hdg) in pl["samples"]:
             if agl <= 0.5:
                 continue
+            # each sensor thins the belief only where its own footprint reached (07 D29): the RGB
+            # frame is several times wider than the thermal frame and the LiDAR swath
             w, l = self.suite.rgb.footprint_m(agl)
-            sl, mask = self.grid.footprint_mask(x, y, hdg, w / 2, l / 2, self.X, self.Y)
-            if prev is not None:
-                psl, pmask = prev
-                # only cells newly entering the footprint get a full-pass update
-                full = np.zeros_like(self.X, dtype=bool)
-                full[psl] |= pmask
-                new = mask & ~full[sl]
-            else:
-                new = mask
-            if new.any():
-                p = self.suite.p_pass(agl, max(spd, 0.5), gap[sl], weights)
-                self.belief.negative(sl, new, p)
-            prev = (sl, mask)
+            sl, m_rgb = self.grid.footprint_mask(x, y, hdg, w / 2, l / 2, self.X, self.Y)
+            dx, dy = self.X[sl] - x, self.Y[sl] - y
+            c, s = math.cos(hdg), math.sin(hdg)
+            along, across = dx * c + dy * s, -dx * s + dy * c
+            masks = {"rgb": m_rgb, "lidar": np.hypot(dx, dy) <= max(agl * tan_l, 1.0)}
+            if th is not None:
+                tw, tl = th.footprint_m(agl)
+                masks["thermal"] = (np.abs(along) <= tl / 2) & (np.abs(across) <= tw / 2)
+            new = {}
+            for k, m in masks.items():                    # only cells newly entering a footprint are updated
+                if prev is not None and k in prev[1]:
+                    full = np.zeros_like(self.X, dtype=bool)
+                    full[prev[0]] |= prev[1][k]
+                    new[k] = m & ~full[sl]
+                else:
+                    new[k] = m
+            any_new = np.logical_or.reduce(list(new.values()))
+            if any_new.any():
+                p = self.suite.p_pass(agl, max(spd, 0.5), gap[sl], weights, cover=new)
+                self.belief.negative(sl, any_new, p)
+            prev = (sl, masks)
 
     def _candidate(self, pl: dict, t: float) -> None:
         if pl.get("status") == "rejected":
@@ -258,17 +275,20 @@ class GCSBrain:
         self.events.append({"t": t, "ev": "emergency_task", "xy": [round(x, 1), round(y, 1)]})
 
     # ------------------------------------------------------------------ planning
-    def _usable_s(self, f: FleetEntry) -> float:
+    def _usable_s(self, f: FleetEntry, apron_wait: float | None = None) -> float:
+        """Search time left before the drone must turn for home, given the wait it should budget for
+        its turn to land (default: its own slot in the landing schedule)."""
         tel = f.tel
         if tel is None:
             return 0.0
+        wait = self.apron_wait.get(f.name, 0.0) if apron_wait is None else apron_wait
         pos = tel["pos"]
         v_ret = self.power.best_range_speed(self.v_max)
         hx, hy, _ = self.air.hold_point(f.sysid)
-        z_hold = f.spawn[2] + max(self.base_agl, self.canopy.prior_canopy_m + self.clearance)
+        z_hold = f.spawn[2] + max(self.hold_agl, self.canopy.prior_outside_m + self.clearance)
         z_in = max(pos[2], z_hold + self.air.sep)
         e_home = return_energy_j(self.power, pos, f.spawn, (hx, hy), z_in, z_hold, v_ret,
-                                 self.descent, self.land_speed, self.landing_reserve + self.apron_wait_s)
+                                 self.descent, self.land_speed, self.landing_reserve + wait)
         spare = tel["battery_j"] - self.k_safety * e_home
         return max(0.0, spare / self.power.level(self.search_speed))
 
@@ -352,19 +372,39 @@ class GCSBrain:
         for s in slots:
             tasks.append(Task("relay", s.key, (s.x, s.y), band="relay"))
             need[s.key] = math.dist(gcs_xy, (s.x, s.y)) / self.v_max + self.hot_swap
+        gap_now = self.canopy.gap_estimate()
+        flying = {f.current.key: f.current for f in self.fleet.values()
+                  if f.current is not None and f.current.kind == "sweep" and not f.lost}
         for s in chosen + extra:
-            lane = self.suite.rgb.lane_spacing_m(s.agl_m, self.overlap)
-            wps = lawnmower(s, lane)
+            if s.key in flying:                   # a sweep under way keeps its lanes: never re-cut them mid-flight
+                wps = flying[s.key].waypoints
+            else:
+                lane = self.suite.lane_spacing_m(s.agl_m, self.search_speed, gap_now[s.sl], weights,
+                                                 self.overlap, self.lane_loss)
+                wps = lawnmower(s, lane)
             tasks.append(Task("sweep", s.key, s.centre, waypoints=wps, agl_m=s.agl_m, value=s.value,
                               tethered=s in chosen))
             need[s.key] = 0.5 * path_length(wps) / self.search_speed
-        for c in self.candidates:
+        # Confirm orbits must not overlap: two cues closer than one separation plus two orbit radii are
+        # never tasked together, and a cue a drone is already orbiting is left to it (07 D31). Confirms
+        # already assigned keep their place; the rest go strongest first.
+        gap_c = self.air.sep + 2.0 * self.confirm_orbit_r
+        assigned = {f.current.key for f in self.fleet.values()
+                    if f.current is not None and f.current.kind == "confirm" and not f.lost}
+        orbiting = [tuple(f.tel["pos"][:2]) for f in self.fleet.values()
+                    if f.tel is not None and not f.lost and f.tel["state"] == "CONFIRM"
+                    and not (f.current is not None and f.current.kind == "confirm")]
+        picked: list[tuple[float, float]] = []
+        for c in sorted(self.candidates, key=lambda c: (f"confirm:{c['id']}" not in assigned, -c["strength"])):
             # GCS-ordered confirm only when the reporter cannot resolve it: it is lost, or the cue has
             # stayed unresolved (no rejection delivered) for a long time
             reporter = self.fleet.get(c["by"])
             orphaned = reporter is None or reporter.lost
             stale = t - c["t_last"] > self.confirm_stale
             if (orphaned or stale) and not any(math.dist(c["xy"], f["xy"]) < self.found_r for f in self.found):
+                if any(math.dist(c["xy"], p) < gap_c for p in picked + orbiting):
+                    continue
+                picked.append(tuple(c["xy"]))
                 key = f"confirm:{c['id']}"
                 tasks.append(Task("confirm", key, c["xy"], value=c["strength"], tethered=False))
                 need[key] = self.sc.num("policy.confirm_max_dwell_s")
@@ -397,17 +437,28 @@ class GCSBrain:
         # apron mutex: landings first, then take-offs; one vehicle in the apron at a time (S47)
         self._apron(t, assignment)
 
-        # queue-aware return: expected apron wait = vehicles heading for the apron x one landing slot
-        queue = sum(1 for f in self.fleet.values() if f.tel and not f.lost
-                    and f.tel["state"] in ("RETURNING", "HOLDING", "LANDING"))
-        z_hold = max(self.base_agl, self.canopy.prior_canopy_m + self.clearance)
+        # Queue-aware return (07 D32). The apron lands one vehicle per slot, and a fleet launched together
+        # runs low together. Order the airborne vehicles by the time each can still work, give each
+        # the first landing slot at or after that time, and tell it the wait it must budget for. The
+        # ones later in a bunch carry a larger reserve, so they turn for home earlier: returns are
+        # staggered by the schedule instead of piling up over the pads.
+        z_hold = max(self.hold_agl, self.canopy.prior_outside_m + self.clearance)
         land_slot = (self.air.hold_ring_r + self.air.apron_r) / self.land_speed + z_hold / self.descent + self.fallback_land
-        self.apron_wait_s = queue * land_slot
+        order = sorted(((self._usable_s(f, apron_wait=0.0), f.sysid, f.name) for f in self.fleet.values()
+                        if f.tel is not None and not f.lost and not f.tel["on_ground"]))
+        waits: dict[str, float] = {}
+        t_slot = -math.inf
+        for usable, _sysid, name in order:
+            t_slot = max(usable, t_slot + land_slot)
+            waits[name] = t_slot - usable
+        self.apron_wait = waits
+        self.apron_wait_s = max(waits.values(), default=0.0)
 
         # plans
         known = [f["xy"] for f in self.found]
-        params = {"r_safe_m": r_safe, "r_comm_m": r_comm, "buffer_m": self.buffer,
-                  "t_max_battery_s": lp["t_max_battery_s"], "apron_wait_s": round(self.apron_wait_s, 1)}
+        known_ids = [f["marker_id"] for f in self.found if f["marker_id"] is not None]
+        common = {"r_safe_m": r_safe, "r_comm_m": r_comm, "buffer_m": self.buffer,
+                  "t_max_battery_s": lp["t_max_battery_s"]}
         for f in self.fleet.values():
             if f.tel is None or f.lost:
                 continue
@@ -432,11 +483,13 @@ class GCSBrain:
             f.current = task
             tk_clear = self.apron is not None and self.apron["drone"] == f.name and self.apron["op"] == "takeoff"
             ld_clear = self.apron is not None and self.apron["drone"] == f.name and self.apron["op"] == "land"
+            wait_f = waits.get(f.name, 0.0)
             sig = (task.kind if task else None, task.key if task else None, tk_clear, ld_clear,
-                   len(known), round(r_safe, 1), round(r_comm, 1), round(self.apron_wait_s / 15.0))
+                   len(known), round(r_safe, 1), round(r_comm, 1), round(wait_f / 15.0))
             if sig != f.sent_sig or t - f.t_sent > self.plan_refresh:
                 f.version += 1
-                plan = Plan(f.name, f.version, task, tk_clear, ld_clear, known, params)
+                params = {**common, "apron_wait_s": round(wait_f, 1)}
+                plan = Plan(f.name, f.version, task, tk_clear, ld_clear, known, known_ids, params)
                 self.outbox.append(Packet("plan", self.id, f.name, int(self.sc.get("comms.packet_bytes.report")), t,
                                           payload=plan))
                 f.sent_sig, f.t_sent = sig, t

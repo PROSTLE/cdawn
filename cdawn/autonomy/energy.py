@@ -14,8 +14,12 @@ from ..models.energy import RotorPowerModel
 
 
 def return_energy_j(power: RotorPowerModel, pos, pad, hold_xy, z_inbound: float, z_hold: float,
-                    v_ret: float, descent: float, land_speed: float, reserve_s: float) -> float:
-    e = 0.0
+                    v_ret: float, descent: float, land_speed: float, reserve_s: float,
+                    extra_climb_m: float = 0.0) -> float:
+    """`extra_climb_m`: climb the terrain-following transit needs beyond the first climb to
+    `z_inbound` (the onboard trigger measures it along the path; 0 over flat ground)."""
+    extra = max(extra_climb_m, 0.0)        # climbed at the hover-and-climb rate bound used for the first climb
+    e = power.weight_n * extra / power.climb_eff + power.hover * extra / max(descent, 0.1)
     climb = z_inbound - pos[2]
     if climb > 0:
         e += power.weight_n * climb / power.climb_eff + power.hover * climb / max(descent, 0.1)

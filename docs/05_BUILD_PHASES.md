@@ -17,9 +17,14 @@ cdawn/
   eval/        metrics (log-only), batch, tune (CEM)
   server/      app (FastAPI + WS), sitrep
 scenarios/     forest_1km.yaml, uavsim_forest_500.yaml, params.yaml, eval_profiles.yaml
-web/           index.html, style.css, app.js, vendor/three (0.170.0, MIT)
-tests/         51 tests incl. audit_rules + test_no_hardcode + test_fairplay
-tools/         check_upstream.py (+ upstream_pins.json), verify_all.py
+web/           index.html, style.css, app.js (panels, messages, interaction),
+               scene/ core.js (renderer, sky, sun + shadow map, shader patches, quality governor),
+                      terrain.js (mesh, ground texture, contours, skirt, draped lines),
+                      forest.js (tree geometry, instancing, near/far detail), aircraft.js (glyph, track, trail),
+                      director.js (cinematic follow camera: shots, auto director),
+               vendor/three (0.170.0, MIT)
+tests/         71 tests incl. audit_rules + test_no_hardcode + test_fairplay + test_terrain_hold + test_delivery
+tools/         check_upstream.py (+ upstream_pins.json), verify_all.py, verify_missions.py, diagnose_finds.py
 ```
 
 ## Phase 0 — Plan and ledger  ☑
@@ -31,7 +36,7 @@ tools/         check_upstream.py (+ upstream_pins.json), verify_all.py
 ## Phase 1 — Configuration and world twin  ☑
 - ☑ 1.1 `cdawn/config` (strict, `extends:`, ConfigError names key + file).
 - ☑ 1.2 Scenarios `forest_1km`, `uavsim_forest_500`, `params.yaml`, `eval_profiles.yaml`.
-- ☑ 1.3 World: fBm terrain (40 m relief in 1 km), 28 000 trees with truncated-Weibull heights (6–40 m), allometric crowns, clearings, Beer–Lambert rasters, sites per S12/S14.
+- ☑ 1.3 World: fBm terrain with ridges (80 m relief in 1 km, mean slope ≈ 15 %, 07 D20; was 40 m of smooth domes), 28 000 trees with truncated-Weibull heights (6–40 m), allometric crowns, clearings, Beer–Lambert rasters, sites per S12/S14.
 - ☑ 1.4 Tests (test_config, test_world).
 
 ## Phase 2 — Physics models  ☑
@@ -46,11 +51,16 @@ tools/         check_upstream.py (+ upstream_pins.json), verify_all.py
 - ☑ 3.4 Safety layer (token-only setpoints, CPA with geometry-aware vertical split, fence box, layers, apron mutex + decentralised fallback).
 - ☑ 3.5 Health: predicted-connectivity lost detection, windowed battery CUSUM.
 - ☑ 3.6 Agent FSM; queue-aware return energy along the real path home; MULE; emergency landing.
-- ◐ 3.7 Residuals: marginal separation dips at R_COMM 50 (≈19.5 m), relay churn, GCS-confirm time on false cues, 1 km world finds 6/10 in early runs.
+- ☑ 3.8 Apron airspace and hill terrain (07 D21–D25): hold height in radio range of the mast, canopy prior only inside the search area, out-of-grid window fix, return energy on hills, right of way on final descent, climb first then go. Evidence: `eval_results/verify_20261112` (10 runs: 0 collisions, 0 out of charge, 0 geofence exits, 1 separation violation).
+- ◐ 3.7 Residuals: separation dips (one violation in the 10-run check, 17.95 m at R_COMM 100 in the 500 m world), relay churn, GCS-confirm time on false cues. **The 1 km world is weak:** 0–5 of 10 sites at R_COMM 50 and 5–6 of 10 at 100, with at most 2 reports inside the 10 s deadline (3 seeds each). The analyser flags whole-area tethered search as infeasible there; search runs as short untethered sorties that fly back to deliver. Traced on seed 2 at R_COMM 50 (`eval_results/verify_20261112/diag_1km_seed2_rcomm50.txt`, `tools/diagnose_finds.py`), three causes, none fixed yet:
+  1. **Search height.** Over unmeasured forest drones fly at prior canopy + clearance, 51–68 m above ground. The plate decode cliff is at 30–35 m (S15), so a plate in the open is not decoded from there (an open wreckage was passed 25 times); finds depend on thermal/LiDAR cues and confirm descents.
+  2. **Delivery.** Three thermal detections were made and none reached the GCS. Drones with sysid ≥ 6 hold on the second ring, 73.5 m from the mast, outside R_COMM 50, and queued packets expire after `comms.ttl_s`.
+  3. **Coverage.** 16 % of the canopy was measured in 40 min and 6 of 10 sites were never overflown within 30 m.
 
 ## Phase 4 — Console  ◐
 - ☑ 4.1 Server (thread + WS, commands, truth gated by judge view).  ☑ 4.2 Three.js scene.  ☑ 4.3 Control panel (all S25 controls).  ☑ 4.4 Panels, SITREP (deterministic; LLM hook off).
-- ☐ 4.5 Visual check in a browser and FPS measurement (B4.6) — not possible from the build session (no browser tool).
+- ☑ 4.5 Visual check in a browser (2026-11-12): console rebuilt (07 D26); launch, selection, top-down, judge view, layers and a live mission checked, no console errors.
+- ◐ 4.6 FPS (B4.6): one frame of the 1 km overview (1.8 M triangles, 68 draw calls) rendered and finished in 2.6 ms on an RTX 3050 Laptop GPU at 1228×774. A sustained frame rate was not measured: the embedded browser pane throttles animation. The console prints its own measured fps and frame time on screen (bottom right).
 
 ## Phase 5 — Evaluation and tuning  ◐
 - ☑ 5.1 Metrics from logs; batch runner; profiles.  ◐ 5.2 First batch (500 m, 4 seeds × 5 profiles × 2 R_COMM).

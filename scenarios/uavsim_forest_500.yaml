@@ -35,5 +35,8 @@ forest:
 sites:
   under_canopy_fraction: 0.0                  # S13: a plate is never under a tree canopy
 
+policy:
+  sector_lanes: 1                             # A: one swath per sector, as verified in eval_results/b500_v1
+
 fleet:
   count: 8

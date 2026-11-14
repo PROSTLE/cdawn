@@ -15,6 +15,7 @@ entry in the source-of-truth ledger.
 | 05 | [docs/05_BUILD_PHASES.md](docs/05_BUILD_PHASES.md) | Phases, tasks, gates, status | At the start and end of each work session |
 | 06 | [docs/06_VERIFICATION_CHECKLIST.md](docs/06_VERIFICATION_CHECKLIST.md) | The checker: commands, expected results, pass/fail per gate | Before marking a task done |
 | 07 | [docs/07_UPDATE_LOG.md](docs/07_UPDATE_LOG.md) | Organiser-update watch list, decisions, change log | Whenever organisers mail, or we change direction |
+| 08 | [docs/08_ROADMAP.md](docs/08_ROADMAP.md) | What is left, proposals to make the model more accurate and the console better, with sources | When choosing what to build next |
 
 Rule of thumb: **if it is not in 03, it is not a fact; if it is not in 04, it is not allowed to be
 a constant; if it is not ticked in 06, it is not done.**
@@ -29,6 +30,7 @@ python -m cdawn.server                    # operator console at http://127.0.0.1
 python -m pytest -q                       # all unit tests + hardcode and fair-play audits
 python tools/verify_all.py                # the checker: tests, audits, ledger citations, upstream drift
 python tools/check_upstream.py            # organiser repos vs the facts pinned in docs/03
+python tools/verify_missions.py 1,2,3 1,2 eval_results/<stamp>/runs.jsonl 100   # full missions, both worlds (06 §D)
 python -m cdawn.eval.batch --scenario uavsim_forest_500 --seeds 1-4 \
        --profiles baseline,fail1,fail3,ber_1e-4,combined --rcomm 50,100      # template §10 numbers
 python -m cdawn.eval.tune --scenario uavsim_forest_500                       # CEM policy tuning (M10)
@@ -47,6 +49,6 @@ cdawn/models     shared physics: rotor power (Zeng et al. 2019), detection likel
 cdawn/comms      link model (BER, PER), ETX routing, ARQ, store-and-forward
 cdawn/autonomy   belief (PHD + births), market tasking with deadline tether, relay spine, energy, safety, agent, GCS
 cdawn/eval       log-only metrics, batch runner, CEM tuner
-cdawn/server     console backend (FastAPI + WebSocket);  web/  the Three.js console
-tests/           51 tests incl. audits;  tools/  update checker, verify_all
+cdawn/server     console backend (FastAPI + WebSocket);  web/  the Three.js console (web/scene: terrain, forest, aircraft)
+tests/           71 tests incl. audits;  tools/  update checker, verify_all, verify_missions
 ```

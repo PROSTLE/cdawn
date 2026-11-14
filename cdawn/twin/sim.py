@@ -176,7 +176,8 @@ class Simulation:
         self.vehicles[v.name] = veh
         self.agents[v.name] = Agent(v.name, v.sysid, v.spawn_enu, self.agent_cfg, self.air, self.safety,
                                     self.power, self.grid, sc.num("belief.prior_gap_fraction"),
-                                    sc.num("forest.canopy_prior_max_m"), GCS_ID)
+                                    sc.num("forest.canopy_prior_max_m"),
+                                    sc.num("forest.canopy_prior_outside_m"), GCS_ID)
 
     def add_uav(self) -> str | None:
         used = {tuple(round(c, 3) for c in v.pad) for v in self.vehicles.values()}

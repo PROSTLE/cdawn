@@ -18,11 +18,12 @@ world:
   extent_enu: [-500, 500, -500, 500]          # U6: xmin, xmax, ymin, ymax (m)
   origin: {latitude_deg: -35.389138, longitude_deg: 149.219188, elevation_m: 580.0}   # S3 reused
   raster_m: 2.0                  # A: canopy/terrain raster resolution
-  terrain:
-    relief_m: 40.0               # A: peak-to-trough ground relief over the area
-    base_wavelength_m: 700.0     # A: largest hill wavelength
+  terrain:                       # A (07 D20): hill country. Measured over seeds 3/7/11: mean slope ~15 %,
+    relief_m: 80.0               #   95th percentile ~29 %, steepest ~40 %. Peak-to-trough relief over the area
+    base_wavelength_m: 600.0     # A: largest hill wavelength
     octaves: 4
-    persistence: 0.5
+    persistence: 0.45            # A: lower = smoother small-scale ground
+    ridge_weight: 0.4            # A: 0 = smooth fBm domes; >0 blends in ridgelines and valley floors
   gcs:
     pose_enu: [-615, 0, 0]       # A: 115 m west of the forest edge, the same stand-off as uavsim (S2)
     pads: {rows: 4, cols: 6, spacing_m: 6.0, radius_m: 1.6}   # S2
@@ -31,6 +32,8 @@ forest:
   stems_per_ha: 280              # A: canopy trees/ha; gives ~60-70% crown cover outside clearings
   clearings: {fraction: 0.22, wavelength_m: 160.0}   # A: share of area that is open glade
   canopy_prior_max_m: 42.0       # A: operator's prior on max canopy height, used until LiDAR measures
+  canopy_prior_outside_m: 0.0    # A (07 D21): canopy assumed over ground outside the search area (apron, transit
+                                 #   corridor). S2: the apron stands on open ground short of the forest edge
   optics: {leaf_projection_G: 0.5, clumping_omega: 0.7}   # S40: G=0.5 spherical; Omega<1 clumped
   species:
     - name: broadleaf
@@ -149,6 +152,14 @@ comms:
   packet_bytes: {telemetry: 64, coverage: 256, report: 256, image_chunk: 1024}
   image_bytes: 16384             # A: cropped detection thumbnail (S24 needs an image)
 
+console:                         # operator-panel defaults (M11). The browser reads these from the server's
+                                 # init message; no button magnitude or slider bound is typed in web/
+  wind_gust_mps: [6.0, 3.0]      # A: east, north components applied by the "Wind gust" button
+  battery_fault_multiplier: 3.0  # A: battery drain factor applied by the "Battery fault" button
+  r_comm_slider_min_m: 10.0      # A: lower slider bound; the upper bound is comms.r_comm_ceiling_m (S21)
+  r_safe_slider_m: [5.0, 40.0]   # A: slider bounds around the evaluators' R_SAFE (S22)
+  t_max_slider_min: [5.0, 20.0]  # S20: endurance cannot be assumed above 20 min; lower bound A
+
 belief:
   cell_m: 10.0                   # A
   prior_gap_fraction: 0.5        # A: assumed canopy gap fraction of a cell LiDAR has not measured yet
@@ -158,6 +169,8 @@ belief:
 
 policy:                          # defaults; models/policy_theta.json (M10) overrides when present
   search_agl_m: 20.0             # S16: 15-25 m advised for decoding
+  hold_agl_m: 10.0               # A (07 D21): holding height above the apron ground. Level with the GCS antenna
+                                 #   (comms.gcs_antenna_m) the hold ring is at its closest to the mast
   canopy_clearance_m: 8.0        # A: above measured canopy
   separation_buffer_m: 5.0       # A: added to R_SAFE for planning
   tether_margin_s: 3.0           # A
@@ -167,11 +180,14 @@ policy:                          # defaults; models/policy_theta.json (M10) over
   energy_weight: 0.5             # A: lambda in the bid
   k_safety: 1.15                 # A: return-energy factor (S20 allows 1.0)
   landing_reserve_s: 20.0        # A
-  sector_lanes: 1                # A: sector side = lanes x lane spacing (1 = one swath per sector)
+  sector_lanes: 3                # A (07 D29): sector side = lanes x RGB lane spacing at search_agl_m. In a 1 km area a
+                                 #   sortie is mostly transit, so each one sweeps a larger sector
   idle_return_s: 120.0           # A: an unassigned drone with less usable time than this goes home, else holds
   select_top_k: 48               # A: sectors evaluated per greedy step (planning-time bound)
   confirm_stale_s: 180.0         # A: an unresolved cue this old gets a GCS-ordered confirm flight
   lane_overlap: 0.15             # A
+  lane_cue_loss_max: 0.1         # A (07 D29): lanes may be as wide as the widest sensor swath that still keeps
+                                 #   this share of the cues full coverage by every sensor would give
   cpa_horizon_s: 6.0             # A
   confirm_agl_m: 15.0            # A: descend to this above ground in a measured gap
   hot_swap_margin_s: 30.0        # A
