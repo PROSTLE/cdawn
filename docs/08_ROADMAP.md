@@ -14,12 +14,33 @@ text, so none of them is in the 03 ledger yet. Read the paper before quoting it 
 
 ## 1. Where the build stands
 
-<!-- STATUS-TABLE -->
+Updated 2026-11-14. Each row is 25 runs: profiles `baseline`, `fail1`, `fail3`, `ber_1e-4`,
+`combined` × seeds 1–5, twin only (not uavsim). "Before" is 74d98df (start of 2026-11-14), "now" is
+291ac00 (07 D35–D40). Same seeds and profiles in both. Values are per-run means except min
+separation (worst run) and the safety counts (totals over the 25 runs). Source:
+`python tools/compare_batches.py … --by-world` over `eval_results/l3_20261114/` (before) and
+`eval_results/d40_20261114/` (now).
 
-What that means in one paragraph: the organisers' 500 m world is in decent shape for *finding*
-sites; the 1 km world went from finding nothing to finding roughly half to three quarters; the
-10-second reporting rule `[S24]` is still not met at R_COMM 50 in either world; and separation
-still dips under R_SAFE in some runs. Those last two are the scored risks.
+| World | R_COMM | Found (of ≈10.2) before → now | In 10 s before → now | Score before → now | Min sep (m) before → now | Sep. violations before → now | Collisions | Out of charge | Geofence |
+|---|---|---|---|---|---|---|---|---|---|
+| uavsim_forest_500 | 50 | 9.8 → 9.6 | 0.0 → 0.0 | 0.154 → 0.146 | 5.4 → 15.5 | 21 → 7 | 0 → 0 | 0 → 0 | 0 → 0 |
+| uavsim_forest_500 | 100 | 10.0 → 9.8 | 3.2 → 3.0 | 0.332 → 0.329 | 16.7 → 17.1 | 6 → 2 | 0 → 0 | 0 → 0 | 0 → 0 |
+| forest_1km | 50 | 6.4 → 6.4 | 0.0 → 0.0 | 0.048 → 0.047 | **0.6** → 15.8 | 26 → 3 | **2** → 0 | 1 → 0 | 0 → 0 |
+| forest_1km | 100 | 7.1 → 6.9 | 0.1 → 0.1 | 0.057 → 0.058 | 14.4 → 17.6 | 12 → 2 | 0 → 0 | 0 → 0 | 0 → 0 |
+
+Totals over 100 runs: collisions 2 → 0, out of charge 1 → 0, separation violations 65 → 14 (in 47 → 11
+runs), worst separation 0.6 → 15.5 m. Finds, score and 10-second reports did not move beyond the
+run-to-run spread. Two intermediate versions were measured on the same 100 jobs and rejected
+(a3cb069: 56 collisions, the traced ones landing drones hitting the ground; 46dc3c2: 40 flat
+batteries, landers deadlocked); see 07 D36–D40. Caveat: single runs of the "before" batch are not
+replayable bit for bit (07 D39); the "now" batch is.
+
+What that means in one paragraph: the organisers' 500 m world finds nearly every site under every
+disturbance we inject, and the hard safety constraints now hold in all 100 twin runs; separation
+still dips under R_SAFE in about one run in nine (worst 15.5 m against 20). The 1 km world finds
+about two thirds of the sites. The 10-second reporting rule `[S24]` is not met at R_COMM 50 in
+either world (0 reports inside 10 s). Those two, separation and the 10-second rule, are the
+scored risks left in the model; the uavsim backend (L2) is the risk left in the project.
 
 ## 2. What is left to do
 
@@ -29,10 +50,10 @@ Ordered by what the score and the deadline need, not by what is interesting.
 
 | # | Task | Why it matters | Where | Size |
 |---|---|---|---|---|
-| L1 | **Commit the work.** Nothing since the initial commit is committed (27 changed or new files) | One bad edit away from losing three days | `git status` | minutes |
+| L1 | ~~Commit the work~~ **done 2026-11-14** (74d98df … 291ac00 on branch `claude/ui-terrain-improvements-1c0e17`, not pushed, not merged to `main`) | One bad edit away from losing three days | `git status` | minutes |
 | L2 | **uavsim backend on Ubuntu/Docker** (Phase 6): MAVLink per drone from the manifest, ROS 2 camera, ArUco decode, land on own pad, never RTL `[S6][S7][S8][S9]` | The scored run is the organisers' simulator `[S29]`. Everything so far is our twin. This is the largest risk in the project | `cdawn/backends/uavsim*` (does not exist yet) | days |
-| L3 | **Re-run the disturbance profiles** (`fail1`, `fail3`, `ber_1e-4`, `combined`) on the final code, both worlds, ≥ 5 seeds | The evaluators switch drones off and raise the bit-error rate `[S25]`. The last full profile batch (b500_v1) predates D21–D33 | `python -m cdawn.eval.batch …` | 1–2 h compute |
-| L4 | **Separation** (§3.4): get violations to zero | "Min inter-UAV separation" and collision count are in the metric table `[S30]`; R_SAFE is an evaluator parameter `[S22]` | `cdawn/autonomy/safety.py` | 1–2 days |
+| L3 | **Re-run the disturbance profiles** (`fail1`, `fail3`, `ber_1e-4`, `combined`) on the final code, both worlds, ≥ 5 seeds | The evaluators switch drones off and raise the bit-error rate `[S25]`. **Done 2026-11-14** for 74d98df and 291ac00 (§1); re-run after any autonomy change | `python -m cdawn.eval.batch …` | 1–2 h compute |
+| L4 | **Separation** (§3.4): get violations to zero. **Partly done 2026-11-14** (07 D36–D40): 65 → 14 violations in 100 runs, worst 0.6 → 15.5 m; not zero | "Min inter-UAV separation" and collision count are in the metric table `[S30]`; R_SAFE is an evaluator parameter `[S22]` | `cdawn/autonomy/safety.py` | 1–2 days |
 | L5 | **10 s reporting** (§3.3): decide and state what we can meet at R_COMM 50 | `[S24]` is a stated rule. Today 0 reports arrive inside 10 s at R_COMM 50 | `cdawn/autonomy/{relay,market}.py` | 1–3 days |
 | L6 | **Report, figures, demo video, reproducibility steps** (Phase 7) | The deliverable `[S39]` | `docs/`, `eval_results/` | days |
 | L7 | **Frame rate** (B4.6): open the console in a normal browser tab and write down the fps shown bottom right | Marked SKIPPED in 06: the embedded pane throttles animation | browser | minutes |
@@ -45,17 +66,17 @@ Ordered by what the score and the deadline need, not by what is interesting.
 | L9 | Fleet-size sweep (G8) | `[S34]`: fleet size is ours to choose but large fleets are discouraged; a sweep gives the argued number |
 | L10 | Bigger evaluation: ≥ 20 seeds per setting, paired comparison | Runs replay bit-for-bit, but outcomes swing with tiny code changes; 3 seeds told us nothing (see 06 §D, 2026-11-13) |
 | L11 | Ask the organisers the six open questions in 03 §5 | Log format `[S33]`, battery swap, whether BER applies to telemetry |
-| L12 | Truth-side ground collision check in the twin | The twin checks drone–tree and drone–drone contact but **not drone–ground**. With 80 m of relief (D20) a drone could fly through a hill and nothing would be logged. No run so far went below ground (traces in 06), but the check must exist |
+| L12 | ~~Truth-side ground collision check in the twin~~ **done 2026-11-14** (07 D35); it immediately found landing drones diving into the ground (D38) | The twin checks drone–tree and drone–drone contact but **not drone–ground**. With 80 m of relief (D20) a drone could fly through a hill and nothing would be logged. No run so far went below ground (traces in 06), but the check must exist |
 | L13 | Outer hold ring out of radio range | Hold slots for sysid ≥ 6 are 73.5 m from the mast, outside R_COMM 50. Mules now use delivery slots (D27), but a drone *holding* there cannot hear a landing clearance and falls back to the timed rule |
 | L14 | False and unconfirmed reports | The GCS list counts every report, including thermal/LiDAR type-only ones and false alarms; in one run it held 8 entries for 4 real sites. See §3.1 |
 
 ### 2.3 Housekeeping
 
-- Tests and console sessions write run logs into `runs/` (untracked folders pile up). Send test logs to a temp dir.
+- ~~Tests write run logs into `runs/`~~ done 2026-11-14: the console test logs to a temp dir; `runs/` is git-ignored for new console sessions.
 - `window.cdawn` in `web/app.js` is a debug handle used for verification. Keep it on purpose or remove it.
-- `tools/_tab.py` is a scratch table printer. Fold it into `tools/verify_missions.py` or delete it.
-- `.claude/launch.json` starts the console for the preview pane. Decide whether to track it.
-- Add a replay-determinism test: same scenario, seed and parameters twice → identical state hash at the end.
+- ~~`tools/_tab.py`~~ done 2026-11-14: replaced by `tools/compare_batches.py`.
+- `.claude/launch.json` starts the console for the preview pane. Decide whether to track it (git-ignored for now).
+- ~~Replay-determinism test~~ done 2026-11-14 (`tests/test_truth_checks.py`, two processes, different hash seeds) and the cause of the one real non-determinism fixed (BLAS threads, 07 D39).
 - Memory and docs: 05 status boxes and 06 §D are current as of this file's date.
 
 ## 3. Making the model more accurate
@@ -169,6 +190,8 @@ already produces packet delivery ratio per link, so the input exists.
 ### 3.4 Safety
 
 **P15 · Replace the push-apart rule with reciprocal velocity obstacles (source R9, high value).**
+*Built 2026-11-14 as a sampled RVO plus a radio-horizon speed limit and landing right of way (07
+D36–D40); results in §1. What is left: the remaining 14 violations in 100 runs are untraced.*
 Evidence: minimum separation still dips to 15–19 m in some runs against R_SAFE 20 `[S22]`. The
 safety layer predicts the closest approach for each pair and adds a sideways push and a vertical
 split. That is a heuristic: with three or more drones the pushes can cancel or chase each other.

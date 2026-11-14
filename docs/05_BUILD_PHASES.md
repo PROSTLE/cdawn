@@ -45,6 +45,10 @@ tools/         check_upstream.py (+ upstream_pins.json), verify_all.py, verify_m
 - Note: decode criterion revised (07 D7).
 
 ## Phase 3 — Autonomy  ◐  (works end to end; residuals listed in 06 §D)
+
+*2026-11-14:* traffic avoidance rebuilt (sampled RVO, radio-horizon speed, landing right of way, free
+delivery slots; 07 D36–D40). 100-run disturbance batch: 0 collisions, 0 flat, 0 geofence; 14 separation
+violations (was 65). The residual list in 3.7 below predates this and is kept for history.
 - ☑ 3.1 PHD belief with births, occlusion-aware negative updates.
 - ☑ 3.2 Market: joint tethered/untethered greedy (value per drone), Hungarian assignment, hysteresis, commitment.
 - ☑ 3.3 Relay spine + hot-swap handover + feasibility analyser.
@@ -63,8 +67,8 @@ tools/         check_upstream.py (+ upstream_pins.json), verify_all.py, verify_m
 - ◐ 4.6 FPS (B4.6): one frame of the 1 km overview (1.8 M triangles, 68 draw calls) rendered and finished in 2.6 ms on an RTX 3050 Laptop GPU at 1228×774. A sustained frame rate was not measured: the embedded browser pane throttles animation. The console prints its own measured fps and frame time on screen (bottom right).
 
 ## Phase 5 — Evaluation and tuning  ◐
-- ☑ 5.1 Metrics from logs; batch runner; profiles.  ◐ 5.2 First batch (500 m, 4 seeds × 5 profiles × 2 R_COMM).
-- ◐ 5.3 CEM tuner implemented; not yet run to completion.  ☐ 1 km batch; fleet-size sweep (G8).
+- ☑ 5.1 Metrics from logs; batch runner; profiles.  ☑ 5.2 Disturbance batches, both worlds, 5 profiles × 5 seeds × R_COMM 50/100 (2026-11-14, 06 §D; `tools/compare_batches.py`).
+- ◐ 5.3 CEM tuner implemented; not yet run to completion.  ☑ 1 km batch (2026-11-14).  ☐ Fleet-size sweep (G8).
 
 ## Phase 6 — uavsim backend (requires Ubuntu/Docker)  ☐
 - 6.1 MAVLink per drone from manifest; GUIDED, takeoff, velocity setpoints from SafeSetpoint, gimbal nadir, land at own pad; never RTL.
