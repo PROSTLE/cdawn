@@ -136,6 +136,7 @@ class Agent:
         self.landing_wait_start: float | None = None
         self.mule_conn_t: float | None = None
         self.delivered_key: str | None = None
+        self.mule_slot: tuple[float, float] | None = None
         self.critical = False
         self.params: dict = {}
         self._climb_cache: tuple[tuple[float, float], float] | None = None
@@ -277,6 +278,8 @@ class Agent:
         if state != self.state:
             self.events.append({"t": t, "ev": "state", "drone": self.name, "from": self.state,
                                 "to": state, "why": why})
+            if state == "MULE":
+                self.mule_slot = None                # choose a free delivery slot on arrival in MULE
             self.state = state
 
     def _ground(self, x: float, y: float) -> float:
@@ -415,7 +418,10 @@ class Agent:
         elif self.state == "MULE":
             # head for the OWN delivery slot: inner-ring radius (in range of the mast), on the side facing
             # the search area, clear of the hold slots and of the landing paths (07 D27)
-            hx, hy = self.air.delivery_point(self.sysid)
+            if self.mule_slot is None:              # chosen once per leg from what it hears (07 D37)
+                others = [b.pos[:2] for b in beacons if not b.on_ground]
+                self.mule_slot = self.air.free_delivery_slot(self.sysid, others)
+            hx, hy = self.mule_slot
             at_hold = math.dist(pos[:2], (hx, hy)) < 6.0
             # at the slot a data mule waits at the hold height (level with the mast)
             if at_hold:

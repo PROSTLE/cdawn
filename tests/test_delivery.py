@@ -65,6 +65,22 @@ def test_delivery_slots_are_in_range_and_clear_of_holds_and_pads(scenario):
     assert all(math.dist(a, b) >= air.sep for i, a in enumerate(slots) for b in slots[i + 1:])
 
 
+def test_mules_sharing_a_slot_index_do_not_stack(sim1k):
+    """07 D37: two mules with the same sysid modulo the slot count stacked 26 m apart vertically at one
+    slot; the upper one was failed and fell onto the lower one. A mule that hears a drone at its slot
+    takes the nearest free one; hearing nobody, it keeps its own."""
+    air = sim1k.air
+    slots = air.delivery_slots()
+    n = len(slots)
+    assert n >= 2
+    own = air.free_delivery_slot(1, [])
+    assert own == slots[1 % n]
+    taken = air.free_delivery_slot(1 + n, [own])                 # same index, the slot is occupied
+    assert taken != own and math.dist(taken, own) >= air.sep and taken in slots
+    everyone = air.free_delivery_slot(1, list(slots))            # no free slot left: fall back to the own one
+    assert everyone == own
+
+
 def test_mule_flies_to_its_delivery_slot_and_waits_for_the_ack(sim1k):
     sim, air = sim1k, sim1k.air
     name, ag = next((n, a) for n, a in sim.agents.items() if air.hold_point(a.sysid)[2] >= 1)   # an outer-ring drone

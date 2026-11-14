@@ -120,14 +120,31 @@ class Airspace:
         area (07 D27). Hold slots are on the far side and landings cross from there to the pads, so a
         mule waiting here is clear of both; departures pass above on the outbound layer. Inner-ring
         radius because that is the ring in radio range of the mast; slots are `sep` apart and shared
-        by sysid modulo the slot count."""
+        by sysid modulo the slot count. A mule takes a *free* slot with `free_delivery_slot` (07 D37)."""
+        slots = self.delivery_slots()
+        return slots[sysid % len(slots)]
+
+    def delivery_slots(self) -> list[tuple[float, float]]:
         cx = 0.5 * (self.extent[0] + self.extent[1])
         cy = 0.5 * (self.extent[2] + self.extent[3])
         toward = math.atan2(cy - self.gcs_xy[1], cx - self.gcs_xy[0])
         r = self.hold_ring_r
         n = max(1, int(math.pi * r // self.sep))
-        ang = toward + (-0.5 + (sysid % n + 0.5) / n) * math.pi
-        return self.gcs_xy[0] + r * math.cos(ang), self.gcs_xy[1] + r * math.sin(ang)
+        return [(self.gcs_xy[0] + r * math.cos(a), self.gcs_xy[1] + r * math.sin(a))
+                for a in (toward + (-0.5 + (k + 0.5) / n) * math.pi for k in range(n))]
+
+    def free_delivery_slot(self, sysid: int, occupied_xy: list[tuple[float, float]]) -> tuple[float, float]:
+        """The own slot if no other airborne drone is within `sep` of it (horizontally), else the free
+        slot nearest to it, else the own slot. Sharing a slot by sysid modulo the count stacked two mules
+        26 m apart vertically; the upper one was failed by the evaluator and fell onto the lower one
+        (1 km, fail1 seed 5, R_COMM 50, 07 D37)."""
+        slots = self.delivery_slots()
+        own = sysid % len(slots)
+        free = [k for k, s in enumerate(slots) if all(math.dist(s, o) >= self.sep for o in occupied_xy)]
+        if not free:
+            return slots[own]
+        n = len(slots)
+        return slots[min(free, key=lambda k: (min((k - own) % n, (own - k) % n), k))]
 
     def in_fence(self, x: float, y: float, inset: float = 0.0) -> bool:
         a, b, c, d = self.fence_box()
@@ -258,6 +275,13 @@ class SafetyLayer:
         c = self.cfg
         sep, H = self.air.sep, c.horizon_s
         U = self._candidates(p, v_des, floor_z, floor_margin, c.v_max if v_lim is None else v_lim)
+        if floor_z is None:
+            # taking off or landing: traffic may slow, stop or side-step the vehicle but not move it
+            # vertically beyond its own path; the others yield to it (share = 1 for LANDING above).
+            # A dodge downward hit the ground beside the pad; a dodge upward lifted an emergency lander
+            # 18 m and it ran flat 0.6 m over its pad (07 D38)
+            vdz = float(v_des[2])
+            U[:, 2] = np.clip(U[:, 2], min(vdz, 0.0), max(vdz, 0.0))
         P = np.array([b.pos for b in traffic], float) - p                                 # [k, 3]
         V = np.array([b.vel for b in traffic], float)
         share = np.array([1.0 if b.state == "LANDING" else 0.5 for b in traffic])          # our part

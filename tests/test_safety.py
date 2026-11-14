@@ -101,6 +101,18 @@ def test_head_on_both_turn_right_not_the_same_way():
     assert va[0] < 0 < vb[0]          # a flies south: its right is west (-x); b flies north: its right is east
 
 
+def test_landing_vehicle_never_dodges_downward():
+    """07 D38: crossing to its pad at 4 m (landing, no floor), traffic above and closing must neither push
+    the vehicle down into the ground nor lift it (an emergency lander lifted 18 m ran flat over its pad);
+    it may slow, stop or side-step."""
+    sl = layer(20.0)
+    me = np.array([0.0, 0.0, 4.0])
+    other = Beacon("o", 2, (6.0, 0.0, 14.0), (-3.0, 0.0, -1.0), 0.0, "RETURNING")    # above, inside sep
+    sp = sl.filter(0.0, 1, me, [-3.0, 0.0, 0.0], [other], floor_z=-1e9, landing=True, v_now=np.zeros(3))
+    assert sp.vel[2] == 0.0                                  # its own path is level: no dive, no climb
+    assert sl.interventions
+
+
 def test_vertical_split_follows_geometry():
     sl = layer(20.0)
     me, other = np.array([0.0, 0, 50.0]), np.array([3.0, 0, 62.0])     # other is ABOVE me
