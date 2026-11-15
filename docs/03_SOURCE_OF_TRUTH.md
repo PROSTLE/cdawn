@@ -145,9 +145,9 @@ update to the repository's time-dependent spawning (S38).
 
 ## 5. Questions to the organisers
 
-**Not sent as of 2026-11-15** (05 W0.1). The current list, what we assume until each is answered
-and what each answer changes is in [00 §5](00_STRATEGY.md); the e-mail text is in
-`docs/drafts/organiser_email.md`. When an answer arrives: add it here as a new `S#`, update the
+**Not sent as of 2026-11-15** (05 W0.1). The open points, the stricter reading we build for and
+what would change it are in [00 §5](00_STRATEGY.md). Only two go to the organisers (07 D48); the
+e-mail text is in `docs/drafts/organiser_email.md`. When an answer arrives: add it here as a new `S#`, update the
 `O`-graded facts it resolves (S33, S46), then update 00 §5.
 
 Old numbering in this section → 00 §5: 1 → Q4 · 2 → Q7 · 3 → folded into Q5 · 4 → Q3 · 5 → Q1 ·

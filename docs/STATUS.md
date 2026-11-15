@@ -7,10 +7,10 @@ Last updated: **2026-11-15** · code at `a73c4c6` plus the docs restructure · *
 
 | | |
 |---|---|
-| **Do first (blocks everything)** | **W0**: send the organiser questions (`docs/drafts/organiser_email.md`) and name the Ubuntu x86 machine for the organisers' simulator. Neither is done. |
+| **Do first** | **W0**: name the Ubuntu x86 machine for the organisers' simulator, and send the two-question e-mail (`docs/drafts/organiser_email.md`). Neither is done. Nothing in the plan waits for the reply. |
 | **In progress** | nothing |
 | **Next, in parallel** | **W3.0** Docker image for the twin (any machine, half a day) then **W3.1–W3.3** twin fixes and the connected sweep line · **W1** `uavsim` one drone end to end (Ubuntu machine) |
-| **Blocked** | W1, W2, W9 until an Ubuntu 22.04 x86-64 machine with Docker exists. W2 design choices wait on organiser answers Q1 and Q2 (00 §5). W8 needs the Stage 2 report template, which no session has seen since 2026-11-08 (05 W0.4). |
+| **Blocked** | W1, W2, W9 until an Ubuntu 22.04 x86-64 machine with Docker exists. W8 needs the Stage 2 report template, which no session has seen since 2026-11-08 (05 W0.4). |
 
 ## What works (built, with evidence)
 
@@ -41,14 +41,13 @@ Last updated: **2026-11-15** · code at `a73c4c6` plus the docs restructure · *
 | `--keep-logs` with several `--rcomm` values writes two runs into one log folder | `cdawn/eval/batch.py`, `cdawn/twin/recorder.py` | W6.1 |
 | Report, demo video, reproducibility steps not started | — | W8 |
 
-## Open questions to the organisers (not sent)
+## Open points about the rules
 
-Q1 which configuration they run, and whether a kinematic simulator counts · Q2 who injects
-failures · Q3 time on the pad before relaunch · Q4 log format · Q5 what `R_COMM` and the bit-error
-slider apply to · Q6 match radius · Q7 the "10 m × 10 m" answer · Q8 allotted mission time · Q9 how
-emergency tasks arrive. Assumptions until answered and what each answer changes: 00 §5.
+Nine open points are listed in 00 §5 with the stricter reading we build for. Only two go to the
+organisers (07 D48): the standardised log format they promised `[S33][S58]`, and how long a UAV
+must stay on its pad before relaunching. The e-mail is drafted, not sent.
 
-Still owed by the organisers: the standardised log format `[S33][S58]`, and the submission link and
+Still owed by the organisers to every team: that log format, and the submission link and
 instructions promised about a week before the deadline `[S53]`.
 
 ## Handoff notes

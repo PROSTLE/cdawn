@@ -130,10 +130,19 @@ where the line is infeasible.
 
 ## 5. Open questions and what each answer changes
 
-Send today (W0, draft in `drafts/organiser_email.md`). Until an answer arrives, follow the "assume"
-column. Record every answer in 03 and here.
+**Only Q3 and Q4 are sent to the organisers** (draft in `drafts/organiser_email.md`, 07 D48).
+Everyone has the same rules, and some of these gaps may be open on purpose: the brief promises
+"hidden disturbances" `[S58]`. So the rule for an open point is: **take the stricter reading, make
+it a parameter the evaluators can change, and state the assumption in the report.** A conservative
+assumption cannot lose points; a guess in our favour can. The table is the list of open points and
+what we assume; the plan never waits for an answer. If an answer or a new organiser message
+arrives, record it in 03 and here.
 
-| # | Question | Assume until answered | If the answer is different |
+Sent: **Q3** (a fixed rule that changes the fleet size and that nobody can design around) and
+**Q4** (the log format the organisers themselves promised). Not sent: Q1 and Q2 are already
+answered well enough by the 29 Oct session `[S25][S37][S59]`; Q5–Q9 are designed around.
+
+| # | Open point | What we assume and build for | If we learn otherwise |
 |---|---|---|---|
 | Q1 | We plan to submit our controller inside your Docker image, flying your `uavsim` forest scenario. Is that the configuration you will run, with your own layout? Would a kinematic simulator of our own (velocity and acceleration limits, no attitude dynamics) count as capturing "the required physics" `[S37]`? | `uavsim` is the scored path `[S49][S59]`; the Dockerised twin is the fallback | If the twin is accepted as is: W1 and W2 shrink to a demonstration run and W3–W6 carry the score. If it is not: the twin is evidence only and tier A depends on W2 |
 | Q2 | Who switches drones off and changes parameters during the run: the evaluators with their own tools, or our control panel? | Both: our panel can do it `[S25]`, and the swarm also detects a drone that just goes silent | If only their tools: make sure nothing depends on our panel announcing the event |

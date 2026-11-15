@@ -19,7 +19,7 @@ How to use this file:
 
 | # | Package | Score it serves `[S48]` | Machine | Needs | Size | Status |
 |---|---|---|---|---|---|---|
-| W0 | Unblock: organiser questions, Ubuntu machine, repo hygiene | all | any | — | 1 h | ☐ |
+| W0 | Unblock: Ubuntu machine, two organiser questions, repo hygiene | all | any | — | 1 h | ☐ |
 | W1 | `uavsim`: one drone end to end | all (tier A) | ubuntu | W0 | 2–3 days | ☐ |
 | W2 | `uavsim`: fleet backend, comms overlay, Docker | all (tier A/B) | ubuntu | W1 | 3–4 days | ☐ |
 | W3 | Twin: Docker image, scored-world fidelity, sortie cap, connected sweep line | completion 25 %, comms 25 %, relay 20 % | any | — | 4 days | ☐ |
@@ -40,7 +40,7 @@ Dates are checkpoints for a review (CLAUDE.md §4), not promises. Today is Sunda
 
 | Date | Checkpoint | If it is missed |
 |---|---|---|
-| Sun 15 Nov | W0 done: questions sent, Ubuntu machine named | Nothing else matters until this is done |
+| Sun 15 Nov | W0 done: Ubuntu machine named, e-mail sent | The Ubuntu track (W1, W2, W9) cannot start without the machine; the twin track is not affected |
 | Wed 18 Nov | W1 gate: one drone flies, decodes a marker and lands in `uavsim`. W3.1 and W3.2 done; W3.3 first comparison batch | Put a second person on W1. If W3.3 has no result, apply its kill criterion on 20 Nov |
 | Sun 22 Nov | W2: four drones search and report in `uavsim` (tier A reached). W3.3 decided (kept or killed). W4 half done | Freeze twin features; everyone not on W2 moves to W6 and W8 |
 | Wed 25 Nov | W2 full fleet with comms overlay. W4, W5 done. W6 final batches started. Report outline filled with section stubs | Cut W7 to "default world + recovery banner" only |
@@ -55,7 +55,7 @@ Dates are checkpoints for a review (CLAUDE.md §4), not promises. Today is Sunda
 
 | Step | What | Gate |
 |---|---|---|
-| W0.1 | Send the organiser questions. Draft: `docs/drafts/organiser_email.md`. Only the team leader's registered address is answered `[S39]` | Date sent written in 07 §2 and STATUS |
+| W0.1 | Send the two-question e-mail (log format, time on the pad). Draft: `docs/drafts/organiser_email.md`. Only the team leader's registered address is answered `[S39]`. Every other open point is designed around (00 §5); no package waits for the reply | Date sent written in 07 §2 and STATUS |
 | W0.2 | Name the Ubuntu 22.04 x86-64 machine with Docker (NVIDIA GPU strongly preferred: camera rendering). A cloud GPU instance is an eligible expense `[S52]` | Machine written in STATUS "Now" |
 | W0.3 | Decide whether the repository stays public. It currently is, and it holds the strategy and the measured weaknesses | Decision in 07 |
 | W0.4 | Put the organiser documents where every teammate and session can read them (not in the public repo): the problem statement, the 29 Oct Q&A PDF, the **Stage 2 report template**, the FAQ, the e-mails. The template is the one a session has not seen since 2026-11-08 and W8 cannot start without it | Location written in 03 "Source documents" |
