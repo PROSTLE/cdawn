@@ -8,7 +8,7 @@ Last updated: **2026-11-15** · code at `a73c4c6` plus the docs restructure · *
 | | |
 |---|---|
 | **Do first** | **W0**: connect the machine for the organisers' simulator and send the two-question e-mail (`docs/drafts/organiser_email.md`). Machine named 2026-11-16, **not yet connected or verified**: a university GPU workstation (24 cores, 64 GB RAM, 16 GB NVIDIA GPU, 1 TB disk, Ubuntu 24.04 host, Docker with CUDA; Docker-only policy, no host installs; reachable only from the campus network; no display, so Gazebo runs headless). Connection details are with the user, not in this repo. E-mail not sent. |
-| **In progress** | nothing |
+| **In progress** | **Brief B01** (`docs/briefs/B01_twin_baseline_fixes.md`): W3.2 sortie cap, W3.1 RGB-only mirror, W3.0 Docker image. Written 2026-11-16; not started |
 | **Next, in parallel** | **W3.0** Docker image for the twin (any machine, half a day) then **W3.1–W3.3** twin fixes and the connected sweep line · **W1** `uavsim` one drone end to end (Ubuntu machine) |
 | **Blocked** | W1, W2, W9 until an Ubuntu 22.04 x86-64 machine with Docker exists. W8 needs the Stage 2 report template, which no session has seen since 2026-11-08 (05 W0.4). |
 

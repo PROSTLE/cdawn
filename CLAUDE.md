@@ -143,11 +143,29 @@ a twin-side package instead; never mark a `uavsim` gate as passed from a machine
 | `docs/09_REPORT_AND_HANDIN.md` | what is submitted, the report outline, claim → evidence map | evidence lands or the template changes |
 | `docs/10_UAVSIM_BACKEND.md` | the spec for running in the organisers' simulator | the backend or their interface changes |
 | `docs/11_CONTROL_PANEL.md` | what the evaluators' control panel must have; what exists and what to add | the panel changes |
+| `docs/briefs/B##_*.md` | one hand-off from reviewer to worker: the task, its gates, the worker's result, the review | a hand-off starts, ends or is reviewed |
 
 IDs (`S#`, `C#`, `D#`, `W#`, `P#`, `U#`, `I#`, `R#`) are permanent. Code comments cite them. Never
 renumber or reuse one; retire it with a note.
 
-## 8. Keeping the docs useful
+## 8. Two roles: worker and reviewer
+
+The team runs this project with two kinds of session. Know which one you are from the request.
+
+- **Worker** (asked to "do brief B##" or a plan step): do exactly that brief in `docs/briefs/`,
+  in its order, to its gates. Commit per step. Do not start work the brief excludes. Finish by
+  writing the `## Result` section the brief asks for and setting its Status line. Then stop.
+- **Reviewer** (asked to review, plan, or write a brief): check the worker's result against the
+  brief and the rules in §3 by re-running the gates and reading the diff, not by trusting the
+  report. Findings go in the brief under `## Review` with a verdict: **accepted**, **accepted
+  with follow-ups** (listed), or **rejected** (what must change). Only the reviewer marks a plan
+  step ☑ in `docs/05_PLAN.md` and writes the next brief. The reviewer may make small, important
+  fixes directly and must say so in the review.
+
+A brief is one hand-off: why, required behaviour, where, gates, rules, report format. Number them
+`B01`, `B02`, … and never reuse a number.
+
+## 9. Keeping the docs useful
 
 - One fact, one place. Link to it; do not copy it.
 - `docs/STATUS.md` stays under 80 lines. History belongs in 06 and 07.
