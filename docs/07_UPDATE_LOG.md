@@ -98,5 +98,4 @@ Also watch the inbox for: log format (S33), answers to 03 §5 questions.
 | 2026-11-14 | Ground collision and valley-blind truth checks (D35); replay-determinism test across processes; console test logs to a temp dir; tests 71 → 75 | cdawn/twin/sim.py, cdawn/server/app.py, tests/test_truth_checks.py, tests/test_server.py |
 | 2026-11-15 | Strategy review and docs restructure (D41–D47): new CLAUDE.md, STATUS, 00, 09, 10, 11; 05 and 08 rewritten and renamed; ledger S48–S59, C9, C10; 01, 02, 06 updated; tools `sortie_duration.py`, `sweep_line_estimate.py`; `requirements.txt`; audit evidence. No autonomy code changed | CLAUDE.md, README.md, docs/*, tools/, requirements.txt, eval_results/audit_20261115/, .claude/skills/, .gitignore, cdawn/__init__.py |
 | 2026-11-15 | Organiser e-mail cut to two questions; 00 §5 reworded as open points with the stricter reading (D48) | docs/drafts/organiser_email.md, docs/00, 03, 05, STATUS |
-
 | 2026-11-16 | Brief B01 written (W3.2, W3.1, W3.0); worker and reviewer roles (D49); the simulator machine named in STATUS | docs/briefs/B01_twin_baseline_fixes.md, CLAUDE.md, docs/STATUS.md |
