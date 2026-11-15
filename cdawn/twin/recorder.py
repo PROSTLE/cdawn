@@ -8,6 +8,7 @@ Both are append-only, flushed every write, so a crash keeps everything up to tha
 from __future__ import annotations
 
 import json
+import os
 import platform
 import subprocess
 import time
@@ -32,6 +33,8 @@ def _default(o):
 
 
 def code_version() -> str:
+    """`git describe` of the checkout; without git (the Docker image) the version stamped at build
+    time in $CDAWN_CODE_VERSION (05 W3.0)."""
     try:
         out = subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True,
                              timeout=5, cwd=Path(__file__).resolve().parents[2])
@@ -39,6 +42,9 @@ def code_version() -> str:
             return out.stdout.strip()
     except OSError:
         pass
+    stamped = os.environ.get("CDAWN_CODE_VERSION", "")
+    if stamped and stamped != "unknown":
+        return stamped
     return f"cdawn-{__version__}-nogit"
 
 

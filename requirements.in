@@ -1,0 +1,18 @@
+# Runtime and test dependencies of the twin, console and batch runner: the direct dependencies with
+# lower bounds. requirements.txt pins the full set the Docker image installs (05 W3.0); regenerate it
+# from a fresh virtualenv with `pip install -r requirements.in && pip freeze`. Tested on 2026-11-15 (macOS arm64, Python 3.13) with:
+#   numpy 2.5.4, scipy 1.18.1, PyYAML 6.0.3, fastapi 0.163.1, uvicorn 0.54.0, websockets 17.4,
+#   threadpoolctl 3.8.0, pytest 9.2.0, httpx 0.28.1
+# docs/10 §2 records what the organisers'
+# container provides (its Python is expected to be 3.10: check before relying on newer syntax).
+numpy>=1.24
+scipy>=1.10
+PyYAML>=5.4
+fastapi>=0.100
+uvicorn>=0.23
+websockets>=11
+threadpoolctl>=3.1
+# tests
+pytest>=7
+httpx>=0.24
+# uavsim backend only (docs/10): pymavlink, opencv with the ArUco module, rclpy from ROS 2 Humble

@@ -33,8 +33,21 @@ constant; if it is not logged in 06, it is not done; if it is not in 05, it is n
 
 ## Run it
 
-Python 3.11+ and `pip install -r requirements.txt`. No internet is needed at run time; three.js is
-vendored in `web/vendor`.
+Python 3.11+ and `pip install -r requirements.txt` (pinned; direct dependencies in
+`requirements.in`). No internet is needed at run time; three.js is vendored in `web/vendor`.
+
+With Docker (the form the organisers run, `[S59]`; builds for linux/amd64 and linux/arm64):
+
+```bash
+docker build --build-arg CDAWN_CODE_VERSION=$(git describe --always --dirty) -t cdawn .
+scripts/run.sh console                    # console at http://localhost:8765
+scripts/run.sh tests                      # the test suite inside the container
+scripts/run.sh batch --seeds 1 --profiles baseline   # results and logs in ./out/batch_<utc stamp>/
+```
+
+`scripts/run.sh` mounts `./out` (or `$CDAWN_OUT`) for results and, if `CDAWN_PARAMS` names an
+evaluator `params.yaml` on the host, mounts it and uses it in place of `scenarios/params.yaml`.
+For an x86-64 machine from an arm64 one: `docker buildx build --platform linux/amd64 -t cdawn --load .`
 
 ```bash
 python -m cdawn.server                    # operator console at http://127.0.0.1:8765

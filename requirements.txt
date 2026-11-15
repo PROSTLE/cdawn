@@ -1,17 +1,29 @@
-# Runtime and test dependencies of the twin, console and batch runner.
-# Lower bounds only. Tested on 2026-11-15 (macOS arm64, Python 3.13) with:
-#   numpy 2.5.4, scipy 1.18.1, PyYAML 6.0.3, fastapi 0.163.1, uvicorn 0.54.0, websockets 17.4,
-#   threadpoolctl 3.8.0, pytest 9.2.0, httpx 0.28.1
-# docs/05 W3.0 pins exact versions for the Docker image; docs/10 §2 records what the organisers'
-# container provides (its Python is expected to be 3.10: check before relying on newer syntax).
-numpy>=1.24
-scipy>=1.10
-PyYAML>=5.4
-fastapi>=0.100
-uvicorn>=0.23
-websockets>=11
-threadpoolctl>=3.1
-# tests
-pytest>=7
-httpx>=0.24
-# uavsim backend only (docs/10): pymavlink, opencv with the ArUco module, rclpy from ROS 2 Humble
+# Pinned: the exact set tested on 2026-11-16 (macOS arm64 virtualenv and the Docker image, Python 3.13.4).
+# Direct dependencies and lower bounds: requirements.in. Regenerate: pip install -r requirements.in && pip freeze
+annotated-doc==0.0.6
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.10.23
+click==8.5.1
+fastapi==0.163.1
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.20
+iniconfig==2.3.1
+numpy==2.5.4
+opentelemetry-api==1.45.2
+packaging==26.3
+pluggy==1.7.0
+pydantic==2.14.3
+pydantic_core==2.50.4
+Pygments==2.21.0
+pytest==9.2.0
+PyYAML==6.0.3
+scipy==1.18.1
+starlette==1.10.0
+threadpoolctl==3.8.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.54.0
+websockets==17.4
