@@ -56,7 +56,7 @@ Dates are checkpoints for a review (CLAUDE.md §4), not promises. Today is Sunda
 | Step | What | Gate |
 |---|---|---|
 | W0.1 | Send the two-question e-mail (log format, time on the pad). Draft: `docs/drafts/organiser_email.md`. Only the team leader's registered address is answered `[S39]`. Every other open point is designed around (00 §5); no package waits for the reply | Date sent written in 07 §2 and STATUS |
-| W0.2 | Name the Ubuntu 22.04 x86-64 machine with Docker (NVIDIA GPU strongly preferred: camera rendering). A cloud GPU instance is an eligible expense `[S52]` | Machine written in STATUS "Now" |
+| W0.2 | Name the Ubuntu 22.04 x86-64 machine with Docker (NVIDIA GPU strongly preferred: camera rendering). A cloud GPU instance is an eligible kind of expense, but only inside an approved budget: if it was not in the approved proposal, the team leader must get the change approved by e-mail **before** paying, or the team bears the cost `[S52]` | Machine written in STATUS "Now"; if rented, the approval (or the decision to self-fund) noted in 07 |
 | W0.3 | Decide whether the repository stays public. It currently is, and it holds the strategy and the measured weaknesses | Decision in 07 |
 | W0.4 | Put the organiser documents where every teammate and session can read them (not in the public repo): the problem statement, the 29 Oct Q&A PDF, the **Stage 2 report template**, the FAQ, the e-mails. The template is the one a session has not seen since 2026-11-08 and W8 cannot start without it | Location written in 03 "Source documents" |
 

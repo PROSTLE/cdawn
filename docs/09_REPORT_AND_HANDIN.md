@@ -12,6 +12,11 @@ qualification e-mail promises a submission link and detailed instructions about 
 deadline, and says late submissions are not considered `[S53]`. Follow the latest organiser message,
 and update this section first when it arrives.
 
+A Docker image cannot be sent by e-mail. Prepare both forms so either instruction is met: a
+`Dockerfile` plus the repository (builds on their image), and a built image pushed to a registry
+with its digest. **If no submission instructions have arrived by 2026-11-24, ask the organisers
+how the Docker environment should be delivered** (one line, from the team-leader address).
+
 | Item | Source | Status |
 |---|---|---|
 | **Docker environment** that Team PUSHPAK runs on its own machine: source and run scripts, simulation and communication models, configuration and parameter files `[S59]` | W3.0 (twin image) and W2.5 (inside the organisers' image) | ☐ |
