@@ -1,6 +1,6 @@
 # STATUS — where the project stands
 
-Last updated: **2026-11-15** · code at `a73c4c6` plus the docs restructure · **17 days to the
+Last updated: **2026-11-16** · code at `df9d10e` (B01 Part 1) · **16 days to the
 02 Dec 2026 deadline** · next checkpoint: **2026-11-18** (05 §2).
 
 ## Now
@@ -8,14 +8,17 @@ Last updated: **2026-11-15** · code at `a73c4c6` plus the docs restructure · *
 | | |
 |---|---|
 | **Do first** | **W0**: connect the machine for the organisers' simulator and send the two-question e-mail (`docs/drafts/organiser_email.md`). Machine named 2026-11-16, **not yet connected or verified**: a university GPU workstation (24 cores, 64 GB RAM, 16 GB NVIDIA GPU, 1 TB disk, Ubuntu 24.04 host, Docker with CUDA; Docker-only policy, no host installs; reachable only from the campus network; no display, so Gazebo runs headless). Connection details are with the user, not in this repo. E-mail not sent. |
-| **In progress** | **Brief B01** (`docs/briefs/B01_twin_baseline_fixes.md`): W3.2 sortie cap, W3.1 RGB-only mirror, W3.0 Docker image. Written 2026-11-16; not started |
+| **In progress** | **Brief B01** (`docs/briefs/B01_twin_baseline_fixes.md`): W3.2 sortie cap gate run 2026-11-16 (`eval_results/w32_20261116`, awaiting review); W3.1 RGB-only mirror and W3.0 Docker image next |
 | **Next, in parallel** | **W3.0** Docker image for the twin (any machine, half a day) then **W3.1–W3.3** twin fixes and the connected sweep line · **W1** `uavsim` one drone end to end (Ubuntu machine) |
 | **Blocked** | W1, W2, W9 until an Ubuntu 22.04 x86-64 machine with Docker exists. W8 needs the Stage 2 report template, which no session has seen since 2026-11-08 (05 W0.4). |
 
 ## What works (built, with evidence)
 
 - Twin simulator, autonomy stack, comms model, console, batch harness. `python -m pytest -q`:
-  **82 passed** (2026-11-15, macOS arm64, Python 3.13).
+  **89 passed** (2026-11-16, macOS arm64, Python 3.13.4).
+- Sortie cap (W3.2, awaiting review): 30 runs, longest sortie **18.96 min**, 0 over `T_MAX_BATTERY`
+  including the drop to 15 min; 0 flat batteries (`eval_results/w32_20261116`).
+- Batch log folders carry profile and parameters (W6.1, awaiting review).
 - Console runs a live mission at 52 fps with no script errors (2026-11-15, built-in browser pane,
   about 800 × 600; not yet measured at 1080p).
 - Organiser repos unchanged since the pinned commits (`uavsim@a09359a`, `meity@d42d39e`, 2026-11-15).
@@ -28,17 +31,15 @@ Last updated: **2026-11-15** · code at `a73c4c6` plus the docs restructure · *
 |---|---|---|
 | Nothing is Dockerised, and the organisers run a Docker container and nothing else `[S59]` | repo at `a73c4c6` | W3.0 |
 | Nothing runs in the organisers' simulator: no MAVLink or ROS 2 backend | repo at `a73c4c6` | W1, W2 |
-| Drones fly **20.8–23.8 min** per sortie against `T_MAX_BATTERY` 20 min (15 of 16 drones in 2 runs) | `eval_results/audit_20261115/sortie_duration.txt` | W3.2 |
 | The 500 m "mirror" gives every drone thermal and LiDAR; the organisers' drone has RGB only | `cdawn/twin/sim.py` manifest block | W3.1 |
 | Connectivity 13–17 % at `R_COMM` 50, 41–47 % at 100 | d40 batch | W3.3 |
 | Reports inside 10 s: 0 of 10 at `R_COMM` 50, about 3 of 10 at 100 | d40 batch | W3.3, W4 |
 | Appearance → detection 200–390 s | d40 batch | W3.3 |
 | Recovery after failures 245–400 s at `R_COMM` 50 | d40 batch | W3.3, W4 |
-| Separation below `R_SAFE` in 11 of 100 runs (worst 15.5 m) | d40 batch | W5 |
+| Separation below `R_SAFE` in 11 of 100 runs (worst 15.5 m); 1 of 30 in w32 (two drones landing on the apron at once, 15.9 m) | d40 batch; `eval_results/w32_20261116` | W5 |
 | Bit-error rate tested only up to 1e-4; no error coding, 1 KB image chunks | `scenarios/eval_profiles.yaml`, `cdawn/comms` | W4 |
-| GCS outage, interference, endurance drop, relay loss, emergency never batch-tested; no packet-loss or link-cut input | same | W4, W6 |
+| GCS outage, interference, relay loss, emergency never batch-tested (endurance drop: first batch 2026-11-16, w32); no packet-loss or link-cut input | same | W4, W6 |
 | Emergency response time and "all UAVs home at the end of the allotted time" are not measured `[S58]` | `cdawn/eval/metrics.py` | W4.6 |
-| `--keep-logs` with several `--rcomm` values writes two runs into one log folder | `cdawn/eval/batch.py`, `cdawn/twin/recorder.py` | W6.1 |
 | Report, demo video, reproducibility steps not started | — | W8 |
 
 ## Open points about the rules

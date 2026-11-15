@@ -14,3 +14,7 @@ runs/
 # Claude Code: local settings stay out, the shared project skills are tracked
 .claude/*
 !.claude/skills/
+
+# per-run batch logs (150 MB per 30 runs) stay local; runs replay bit for bit from seed and commit (07 D39)
+eval_results/*/logs/
+out/

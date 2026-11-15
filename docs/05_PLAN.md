@@ -22,7 +22,7 @@ How to use this file:
 | W0 | Unblock: Ubuntu machine, two organiser questions, repo hygiene | all | any | — | 1 h | ☐ |
 | W1 | `uavsim`: one drone end to end | all (tier A) | ubuntu | W0 | 2–3 days | ☐ |
 | W2 | `uavsim`: fleet backend, comms overlay, Docker | all (tier A/B) | ubuntu | W1 | 3–4 days | ☐ |
-| W3 | Twin: Docker image, scored-world fidelity, sortie cap, connected sweep line | completion 25 %, comms 25 %, relay 20 % | any | — | 4 days | ☐ |
+| W3 | Twin: Docker image, scored-world fidelity, sortie cap, connected sweep line | completion 25 %, comms 25 %, relay 20 % | any | — | 4 days | ◐ |
 | W4 | Communication that degrades gracefully | comms 25 %, recovery 15 % | any | W3.3 | 2–3 days | ☐ |
 | W5 | Safety to zero and the fleet-size curve | safety 10 %, relay 20 % | any | W3.3 | 2 days | ☐ |
 | W6 | Evidence: baseline, full profile set, 20 seeds | all | any | W3–W5 | 2 days (mostly compute) | ☐ |
@@ -90,13 +90,13 @@ machine before anything else; software rendering makes every later step several 
 Kill or fallback: if W2.6 is not reached by 25 Nov, hand in tier A (W2.1 archive) and say so in
 Known Limitations.
 
-## W3 · Twin: fidelity, sortie cap, connected sweep line  ☐  (any · 3–4 days)
+## W3 · Twin: fidelity, sortie cap, connected sweep line  ◐  (any · 3–4 days)
 
 | Step | What | Where | Gate |
 |---|---|---|---|
 | W3.0 | **Docker image for the twin, console and batch runner.** The organisers run a Docker container and nothing else `[S59]`; this is the fallback submission and costs half a day. Pinned `requirements.txt`, a `Dockerfile` on a slim Python base, no network at run time | new `Dockerfile`, `requirements.txt`, `scripts/run.sh` | `docker build` on a clean machine; `docker run` opens the console on the published port; `docker run … python -m pytest -q` passes; one command runs a batch and leaves logs in a mounted folder |
 | W3.1 | **RGB-only scored-world mirror.** Sensor list per vehicle comes from the scenario (`fleet.sensors`); `uavsim_forest_500` lists the RGB camera only. Drones with no LiDAR use the scenario's canopy prior for height | `cdawn/twin/sim.py` (manifest block), `cdawn/twin/sensors.py`, `scenarios/*.yaml`, `cdawn/autonomy/sensing.py` | Test: the 500 m manifest has one sensor per vehicle. Batch (5 seeds × 5 profiles × 2 ranges) into `eval_results/w31_<date>/`; this becomes the **RGB-only baseline** every later step is compared with |
-| W3.2 | **Sortie cap.** A drone must be on its pad within `T_MAX_BATTERY` of leaving it, whatever the energy model says: the return trigger takes the smaller of energy left and time left; the twin's judge log raises `sortie_overtime` | `cdawn/autonomy/agent.py`, `cdawn/autonomy/energy.py`, `cdawn/autonomy/gcs.py` (`_usable_s`), `cdawn/twin/sim.py` (truth check), `cdawn/eval/metrics.py` | New test fails on today's code. `python tools/sortie_duration.py <log dir>`: longest sortie ≤ `T_MAX_BATTERY` in a 10-run batch; 0 flat batteries |
+| W3.2 ◐ gate run 2026-11-16, awaiting review (B01; `eval_results/w32_20261116/`) | **Sortie cap.** A drone must be on its pad within `T_MAX_BATTERY` of leaving it, whatever the energy model says: the return trigger takes the smaller of energy left and time left; the twin's judge log raises `sortie_overtime` | `cdawn/autonomy/agent.py`, `cdawn/autonomy/energy.py`, `cdawn/autonomy/gcs.py` (`_usable_s`), `cdawn/twin/sim.py` (truth check), `cdawn/eval/metrics.py` | New test fails on today's code. `python tools/sortie_duration.py <log dir>`: longest sortie ≤ `T_MAX_BATTERY` in a 10-run batch; 0 flat batteries |
 | W3.3 | **Connected sweep line** (00 §4). A planner mode in which the GCS assigns every airborne drone a slot in a line or in the link chain, the line sweeps the area and reverses, slots are re-spaced when a drone is lost, and replacements fly to the slot of the drone they relieve. Selected by the feasibility analyser when the fleet affords it; the current mode remains otherwise | new `cdawn/autonomy/formation.py`; `cdawn/autonomy/gcs.py`, `market.py`, `relay.py` (`feasibility`), `tasks.py`, `agent.py` (a `SLOT` task kind) | 00 §4 gate, against the W3.1 baseline on the same seeds. Evidence `eval_results/w33_<date>/` |
 | W3.4 | **The 30-minute site** (08 P6): the rotation is scheduled so the line is at full strength at `sites.timing.window_s[1]` | `cdawn/autonomy/gcs.py` | Detection delay of the last site ≤ the mean pass time, in ≥ 18 of 20 seeds |
 
@@ -131,7 +131,7 @@ curve. Do not build a MAC or contention model.
 
 | Step | What | Gate |
 |---|---|---|
-| W6.1 | Fix the log-folder collision: the folder name carries profile and parameters | Two jobs with the same seed and different `R_COMM` write two folders (test) |
+| W6.1 ◐ built 2026-11-16, awaiting review (B01; `tests/test_eval.py`) | Fix the log-folder collision: the folder name carries profile and parameters | Two jobs with the same seed and different `R_COMM` write two folders (test) |
 | W6.2 | **Fixed-role baseline**: lawnmower lanes split between searchers, a fixed relay chain, no reassignment, no hot-swap. A scenario switch, not a fork of the code | `--profiles` batch runs with `policy.mode: baseline_fixed` |
 | W6.3 | **Final batch on the frozen code**: 20 seeds × 11 profiles × `R_COMM` 50 and 100, ours and the baseline, same seeds | `eval_results/final_<date>/`; `tools/compare_batches.py` table; a difference inside the run-to-run spread is written as "not distinguishable" |
 | W6.4 | Regenerate every table and figure in the report from `eval_results/` by script (`tools/make_report_assets.py`, written in this step) | The script rebuilds them from a clean checkout |
