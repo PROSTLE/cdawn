@@ -65,6 +65,10 @@ class Manifest:
     def height_m(self) -> float:
         return self.extent_enu[3] - self.extent_enu[2]
 
+    def sensor_kinds(self) -> set[str]:
+        """Every sensor kind some vehicle carries (05 W3.1): the autonomy plans with these."""
+        return {s.kind for v in self.vehicles for s in v.sensors}
+
     def vehicle(self, name: str) -> VehicleSpec:
         for v in self.vehicles:
             if v.name == name:

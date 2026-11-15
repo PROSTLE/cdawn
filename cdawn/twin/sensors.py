@@ -86,8 +86,13 @@ class SensorSim:
         self.c_top, self.c_ground, self.c_gap = top, gr, gap
 
     # ------------------------------------------------------------------ main
-    def observe(self, t: float, dt: float, drone: str, pos, vel, sites) -> list:
+    def observe(self, t: float, dt: float, drone: str, pos, vel, sites, carried=None) -> list:
+        """Observations of one step. `carried`: the sensor kinds this vehicle has in the manifest
+        (05 W3.1); None means all three. A sensor it does not carry produces nothing, not even
+        false alarms."""
         out: list = []
+        has = (lambda k: True) if carried is None else (lambda k: k in carried)
+        use_rgb, use_th, use_li = has("camera.rgb"), has("camera.thermal"), has("lidar")
         p = np.asarray(pos, float)
         v = np.asarray(vel, float)
         speed = float(np.hypot(v[0], v[1]))
@@ -106,8 +111,8 @@ class SensorSim:
             along, across = dx * c + dy * s, -dx * s + dy * c
             target = np.array([site.x, site.y, site.z + 0.3])
             rng_m = float(np.linalg.norm(target - p))
-            in_rgb = abs(along) <= half_l and abs(across) <= half_w
-            in_th = abs(along) <= th_l and abs(across) <= th_w
+            in_rgb = use_rgb and abs(along) <= half_l and abs(across) <= half_w
+            in_th = use_th and abs(along) <= th_l and abs(across) <= th_w
             sig = self.sig[site.type]
             key = (drone, site.index)
             if in_rgb or in_th:
@@ -145,7 +150,7 @@ class SensorSim:
                     out.append(CandidateObs(drone, t, "thermal", est, sigma, round(snr, 2), f"{drone}@{t:.1f}#th"))
             # LiDAR structure returns
             structure = float(sig["lidar_structure"])
-            if structure > 0 and math.hypot(dx, dy) <= swath_r and rng_m <= self.l_range:
+            if use_li and structure > 0 and math.hypot(dx, dy) <= swath_r and rng_m <= self.l_range:
                 acc = self.l_acc.setdefault(key, {"n": 0, "t": t, "sent": 0})
                 size = float(sig["object_size_m"])
                 gap_v = math.exp(-self.w.optical_depth[self.w.grid.ij(site.x, site.y)])
@@ -162,15 +167,17 @@ class SensorSim:
                 del store[k]
         # false alarms in newly covered ground
         new_km2 = 2 * half_w * max(speed, 0.0) * dt / 1e6
-        for kind, rate, w_half in (("plate", self.fa_plate, half_w), ("thermal", self.fa_th, th_w),
-                                   ("lidar", self.fa_l, swath_r)):
+        for kind, rate, w_half, on in (("plate", self.fa_plate, half_w, use_rgb), ("thermal", self.fa_th, th_w, use_th),
+                                       ("lidar", self.fa_l, swath_r, use_li)):
+            if not on:
+                continue
             for _ in range(int(self.rng.poisson(rate * new_km2))):
                 fx, fy = p[0] + self.rng.uniform(-w_half, w_half), p[1] + self.rng.uniform(-w_half, w_half)
                 strength = {"plate": self.p50, "thermal": self.th_z + self.rng.uniform(0, 0.5),
                             "lidar": float(self.sc.get("sensors.lidar.structure_min_returns"))}[kind]
                 out.append(CandidateObs(drone, t, kind, (fx, fy), 3.0, strength))
         # LiDAR canopy cells, once per second per drone
-        if t - self.t_canopy.get(drone, -1e9) >= 1.0:
+        if use_li and t - self.t_canopy.get(drone, -1e9) >= 1.0:     # canopy cells come from the LiDAR
             self.t_canopy[drone] = t
             out.append(self._canopy(drone, t, p, v, agl))
         return out

@@ -39,4 +39,5 @@ policy:
   sector_lanes: 1                             # A: one swath per sector, as verified in eval_results/b500_v1
 
 fleet:
+  sensors: [camera.rgb]                       # S8, S56: the organisers' drone has one RGB gimbal camera
   count: 8

@@ -105,6 +105,10 @@ Transmittance follows Beer–Lambert, `τ = exp(−G·Ω·u·ℓ)`: G is the lea
 - **Confirmation rule (ours):** an identity (marker id) is confirmed only by RGB decode. Thermal and
   LiDAR candidates become *confirm jobs*: the drone descends through a LiDAR-verified gap column,
   or the site is reported as "type-only, unconfirmed id", marked honestly.
+- **Which sensors exist (built 2026-11-16, W3.1, 07 D51):** the scenario's `fleet.sensors` goes into
+  the manifest; the twin observes and the autonomy plans with only those. The 500 m world carries the
+  RGB camera alone `[S8][S56]`, so there the thermal and LiDAR paths above are off and canopy heights
+  come from the scenario prior `[S16]`.
 
 ### M3 · Time-aware belief map with a birth term (`cdawn/autonomy/maps.py`) — ours
 State per cell: `p_present` (an unfound site is there now) and the global count of sites not yet
@@ -299,7 +303,6 @@ to completion).
 |---|---|---|
 | `uavsim` backend: MAVLink, ROS 2 camera, ArUco, runner, injection | the organisers' simulator is the scored path `[S49][S59]` | W1, W2 (spec: 10) |
 | Docker image for the twin and console | the organisers run a Docker container `[S59]` | W3.0 |
-| RGB-only sensor list in the 500 m preset | the organisers' drone has one camera `[S8][S56]` | W3.1 |
 | **Connected sweep line**: a planner mode in which every drone is sensor and relay, the fleet sweeps as one line, link relays join it to the GCS; replaces M4's sector market and M6's separate spine where the fleet affords it | 00 §4 | W3.3 |
 | Report first, image after; packet size and redundancy from the measured link; packet-loss and link-cut inputs | 00 B3 | W4 |
 | Emergency-region response time as a metric; end-of-mission recall | `[S58]` | W4.6 |

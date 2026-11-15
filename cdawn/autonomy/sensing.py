@@ -38,15 +38,20 @@ class SensorSuite:
     types: list[str]
     rgb_min_tau: float
     under_canopy_fraction: float   # published placement rule: share of plates placed beneath crowns (S13, C5)
+    has_lidar: bool = True
 
     @classmethod
-    def from_scenario(cls, sc) -> "SensorSuite":
+    def from_scenario(cls, sc, kinds: set[str] | None = None) -> "SensorSuite":
+        """`kinds`: the sensor kinds the fleet carries, from the manifest (05 W3.1). A sensor not
+        carried contributes nothing to coverage, lane spacing or confirmation. None: every sensor
+        the scenario describes."""
+        has = (lambda k: True) if kinds is None else (lambda k: k in kinds)
         rgb = CameraModel.from_fov(int(sc.get("sensors.rgb.width_px")), int(sc.get("sensors.rgb.height_px")),
                                    sc.num("sensors.rgb.hfov_rad"))
         th = CameraModel.from_fov(int(sc.get("sensors.thermal.width_px")),
                                   int(sc.get("sensors.thermal.height_px")), sc.num("sensors.thermal.hfov_rad"))
         plate = sc.num("sites.plate_size_m")
-        return cls(rgb=rgb, thermal=th,
+        return cls(rgb=rgb, thermal=th if has("camera.thermal") else None, has_lidar=has("lidar"),
                    decode=DecodeModel.fit(rgb, plate, sc.get("sensors.rgb.decode_calibration")),
                    plate_size_m=plate,
                    plate_p50_px=sc.num("sensors.rgb.plate_candidate.p50_px"),
@@ -95,7 +100,7 @@ class SensorSuite:
 
     def p_lidar_pass(self, agl: float, speed: float, gap: np.ndarray, structure: float,
                      size_m: float) -> np.ndarray:
-        if structure <= 0:
+        if structure <= 0 or not self.has_lidar:
             return np.zeros_like(gap)
         swath_r = max(agl * math.tan(self.lidar_half_angle), 1.0)
         dwell = 2 * swath_r / max(speed, 0.5)
@@ -107,7 +112,7 @@ class SensorSuite:
         """Across-track width of ground each sensor covers from `agl` (m)."""
         return {"rgb": self.rgb.footprint_m(agl)[0],
                 "thermal": self.thermal.footprint_m(agl)[0] if self.thermal is not None else 0.0,
-                "lidar": 2.0 * agl * math.tan(self.lidar_half_angle)}
+                "lidar": 2.0 * agl * math.tan(self.lidar_half_angle) if self.has_lidar else 0.0}
 
     def lane_spacing_m(self, agl: float, speed: float, gap: np.ndarray, type_weights: dict,
                        overlap: float, max_loss: float) -> float:

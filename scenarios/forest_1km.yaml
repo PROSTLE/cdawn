@@ -71,6 +71,7 @@ sites:
 
 fleet:
   count: 12                      # A: start value; choose from the fleet sweep (G8)
+  sensors: [camera.rgb, camera.thermal, lidar]   # what every vehicle carries; manifest kinds (S9). Frozen world (00 §6)
 
 vehicle:
   mass_kg: 1.6                   # S18: 1.5 kg base + 4 x 0.025 kg rotors

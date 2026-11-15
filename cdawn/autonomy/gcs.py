@@ -200,7 +200,9 @@ class GCSBrain:
             dx, dy = self.X[sl] - x, self.Y[sl] - y
             c, s = math.cos(hdg), math.sin(hdg)
             along, across = dx * c + dy * s, -dx * s + dy * c
-            masks = {"rgb": m_rgb, "lidar": np.hypot(dx, dy) <= max(agl * tan_l, 1.0)}
+            masks = {"rgb": m_rgb}
+            if self.suite.has_lidar:
+                masks["lidar"] = np.hypot(dx, dy) <= max(agl * tan_l, 1.0)
             if th is not None:
                 tw, tl = th.footprint_m(agl)
                 masks["thermal"] = (np.abs(along) <= tl / 2) & (np.abs(across) <= tw / 2)

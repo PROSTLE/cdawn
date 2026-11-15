@@ -66,12 +66,14 @@ def make_manifest(sc: Scenario, world: World, n: int, start_index: int = 0) -> d
     th = {"kind": "camera.thermal", "rate_hz": sc.num("sensors.thermal.rate_hz"),
           "width_px": int(sc.get("sensors.thermal.width_px")), "hfov_rad": sc.num("sensors.thermal.hfov_rad")}
     li = {"kind": "lidar", "pulses_per_s": sc.num("sensors.lidar.pulses_per_s")}
+    by_kind = {"camera.rgb": rgb, "camera.thermal": th, "lidar": li}
+    carried = [by_kind[k] for k in sc.get("fleet.sensors")]     # 05 W3.1: from the scenario, never assumed
     vehicles = []
     for k in range(start_index, start_index + n):
         pad = world.pads[k]
         vehicles.append({"name": f"uav_{k}", "sysid": k + 1, "spawn": {"enu": [pad[0], pad[1], pad[2], 0, 0, 0]},
                          "endpoints": {"mavlink": None, "extra_out": []},
-                         "capabilities": {"sensors": [rgb, th, li]}})
+                         "capabilities": {"sensors": [dict(s) for s in carried]}})
     return {"schema_version": "cdawn-twin-1",
             "world": {"name": sc.name, "origin": o},
             "roi": {"mission_extent_enu": list(world.extent)},
@@ -115,11 +117,12 @@ class Simulation:
         n = min(n, len(self.world.pads))
         self.manifest_dict = make_manifest(sc, self.world, n)
         self.manifest = parse_manifest(self.manifest_dict, "<twin>")
-        self.suite = SensorSuite.from_scenario(sc)
+        self.suite = SensorSuite.from_scenario(sc, kinds=self.manifest.sensor_kinds())   # plan with what is carried
         self.power = RotorPowerModel.from_scenario(sc)
         self.link = LinkModel.from_scenario(sc)
         self.grid = CellGrid.over(self.manifest.extent_enu, sc.num("belief.cell_m"))
         self.sensors = SensorSim(self.world, sc, self.grid, self.rng)
+        self.carried = {v.name: {s.kind for s in v.sensors} for v in self.manifest.vehicles}
         self.net = Network(self.link, GCS_ID, sc.num("comms.ttl_s"), int(sc.get("comms.packet_bytes.coverage")), self.rng)
         self.net.delivered_cb = self._delivered
         buf = sc.num("policy.separation_buffer_m")
@@ -200,6 +203,7 @@ class Simulation:
         self.manifest = parse_manifest(self.manifest_dict, "<twin>")
         spec = self.manifest.vehicle(d["name"])
         self._spawn_vehicle(spec)
+        self.carried[spec.name] = {s.kind for s in spec.sensors}
         self.gcs.add_vehicle(spec)
         self._disturb("add_uav", drone=spec.name)
         return spec.name
@@ -381,7 +385,7 @@ class Simulation:
         for n, v in self.vehicles.items():
             if not v.alive or v.on_ground:
                 continue
-            for obs in self.sensors.observe(t, dt, n, v.pos, v.vel, sites):
+            for obs in self.sensors.observe(t, dt, n, v.pos, v.vel, sites, self.carried[n]):
                 self.agents[n].on_obs(obs, t)
         # GCS plans
         if self.gcs_up:
