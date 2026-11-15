@@ -67,7 +67,7 @@ type-only finds (no marker id) are multiplied by scoring.unconfirmed_credit (def
 | Collision count | pairs closer than physical contact radius; trees: drone inside a crown/trunk volume | `state` snapshots (twin truth, judge-side only) |
 | Min separation | min airborne pairwise 3D distance | `state` |
 | Out-of-charge / geofence | count | `state`, `energy` |
-| Longest sortie *(added 2026-11-15, 03 C10)* | longest continuous airborne time of any drone, against `T_MAX_BATTERY`; `tools/sortie_duration.py` today, a metric and a truth check after W3.2 | `state` |
+| Longest sortie *(added 2026-11-15, 03 C10; built 2026-11-16, W3.2)* | `longest_sortie_s`: longest pad-to-pad flight of any drone (the twin's truth clock, from leaving the pad to touching it, a crash or the mission end). `sortie_overtime`: sorties longer than the `T_MAX_BATTERY` in force; `sortie_overtime_tolerated`: those after a live drop below what the drone could still honour (07 D50), reported apart. `tools/sortie_duration.py` is the independent check from the FSM states | `sortie`, `sortie_overtime`, `sortie_limit_drop`* ; `state` |
 | Emergency response time *(added 2026-11-15, `[S58]`; built in W4.6)* | emergency region marked → first drone's sensor footprint over it | `disturbance`, `state` |
 | Image inside the deadline *(added 2026-11-15, QA Q24)* | report text and image arrival are logged separately; "inside 10 s" requires both | `gcs_rx` |
 | End of mission *(added 2026-11-15, `[S58]`; built in W4.6)* | every drone on its own pad at `mission.duration_s` | `state` |

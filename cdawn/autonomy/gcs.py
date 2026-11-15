@@ -291,7 +291,7 @@ class GCSBrain:
         e_home = return_energy_j(self.power, pos, f.spawn, (hx, hy), z_in, z_hold, v_ret,
                                  self.descent, self.land_speed, self.landing_reserve + wait)
         spare = tel["battery_j"] - self.k_safety * e_home
-        return max(0.0, spare / self.power.level(self.search_speed))
+        return max(0.0, spare / self.power.power(self.search_speed, 0.0))
 
     def step(self, t: float) -> list[Packet]:
         self.belief.births(t)

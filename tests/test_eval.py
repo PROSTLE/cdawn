@@ -33,3 +33,30 @@ def test_wrong_position_and_late_image():
     w = SCORING["priority"]
     expect = (w[TYPES[0]] * 1.0 + w[TYPES[2]] * SCORING["late_credit"]) / sum(w[TYPES[i]] for i in range(3))
     assert abs(m["priority_score"] - round(expect, 4)) < 1e-3
+
+
+def test_batch_log_folders_carry_profile_and_parameters(tmp_path):
+    """05 W6.1: two jobs with the same seed and different R_COMM write two folders."""
+    from cdawn.eval.batch import make_jobs, make_sim
+    jobs = make_jobs("uavsim_forest_500", [1], ["baseline"], [50.0, 100.0], {"baseline": []},
+                     fleet=2, log_dir=str(tmp_path))
+    sims = [make_sim(j) for j in jobs]
+    for s in sims:
+        s.rec.close()
+    dirs = {s.run_dir for s in sims}
+    assert len(dirs) == 2 and all(d.is_dir() for d in dirs)
+    assert {d.parent for d in dirs} == {tmp_path}
+    assert all("baseline" in d.name for d in dirs)
+    assert any("R_COMM50" in d.name for d in dirs) and any("R_COMM100" in d.name for d in dirs)
+
+
+def test_sortie_metrics_from_judge_log():
+    judge = layout() + [
+        {"ev": "sortie", "t": 900.0, "drone": "a", "start": 10.0, "duration_s": 890.0, "end": "landed",
+         "t_max_s": 1200.0, "tolerated": False},
+        {"ev": "sortie_overtime", "t": 1300.0, "drone": "b", "start": 0.0, "t_max_s": 1200.0, "tolerated": False},
+        {"ev": "sortie_overtime", "t": 400.0, "drone": "c", "start": 0.0, "t_max_s": 300.0, "tolerated": True},
+    ]
+    m = from_logs([], judge, SCORING, TYPES, 10.0)
+    assert m["longest_sortie_s"] == 890.0
+    assert m["sortie_overtime"] == 1 and m["sortie_overtime_tolerated"] == 1

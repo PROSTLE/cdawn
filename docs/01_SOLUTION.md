@@ -159,6 +159,9 @@ only distributes that budget across flight regimes. The return trigger is
 `E_remaining ≤ E_to_own_pad·k_safety + E_land`. Its target is the drone's own pad and **never RTL**
 `[S6]`. `k_safety` can go down to the organisers' "no reserve required" `[S20]`, and it is
 configurable and logged. If `T_MAX_BATTERY` changes mid-run (Q8), every plan re-solves `[S20]`.
+**Built 2026-11-16 (W3.2, 07 D50):** the budgeted power `RotorPowerModel.power()` is floored at
+hover, so the battery is a flight-time budget and no sortie outlasts `T_MAX_BATTERY`; a live drop
+keeps the time already flown. The twin's judge log records each sortie and any `sortie_overtime`.
 
 ### M8 · Safety layer (`cdawn/autonomy/safety.py`)
 Closest-point-of-approach prediction for every airborne pair, with a protection radius ≥ `R_SAFE`
@@ -297,7 +300,6 @@ to completion).
 | `uavsim` backend: MAVLink, ROS 2 camera, ArUco, runner, injection | the organisers' simulator is the scored path `[S49][S59]` | W1, W2 (spec: 10) |
 | Docker image for the twin and console | the organisers run a Docker container `[S59]` | W3.0 |
 | RGB-only sensor list in the 500 m preset | the organisers' drone has one camera `[S8][S56]` | W3.1 |
-| Sortie capped in time at `T_MAX_BATTERY` | 03 C10 | W3.2 |
 | **Connected sweep line**: a planner mode in which every drone is sensor and relay, the fleet sweeps as one line, link relays join it to the GCS; replaces M4's sector market and M6's separate spine where the fleet affords it | 00 §4 | W3.3 |
 | Report first, image after; packet size and redundancy from the measured link; packet-loss and link-cut inputs | 00 B3 | W4 |
 | Emergency-region response time as a metric; end-of-mission recall | `[S58]` | W4.6 |

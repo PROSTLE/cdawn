@@ -63,9 +63,11 @@ def test_energy_hover_endurance_and_interior_minimum():
     assert 0 < k < len(vs) - 1                                         # interior minimum exists
 
 
-def test_battery_rescale_keeps_state_of_charge():
+def test_battery_rescale_keeps_time_already_flown():
+    # was "keeps state of charge" (half of 15 min left after 10 of 20 flown, a 17.5 min sortie);
+    # replaced 2026-11-16 by the W3.2 rule: time flown stays flown (07 D50, tests/test_sortie_cap.py)
     pm = RotorPowerModel.from_scenario(SC)
     b = Battery.full(pm, 1200.0)
     b.drain(pm.hover, 600.0)
     b.rescale_capacity(pm, 900.0)
-    assert abs(b.fraction - 0.5) < 1e-9 and abs(b.capacity_j - pm.hover * 900.0) < 1e-6
+    assert abs(b.energy_j - pm.hover * 300.0) < 1e-6 and abs(b.capacity_j - pm.hover * 900.0) < 1e-6

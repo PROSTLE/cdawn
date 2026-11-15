@@ -12,6 +12,11 @@ with thrust-to-weight kappa ~ 1):
 A is the total disc area of all rotors. Climb adds W*vz/eta (eta = climb_efficiency, A).
 The organisers FIX endurance (T_MAX_BATTERY, S20/S22), so the battery capacity is defined as
 P_hover * T_MAX: the model only distributes that fixed budget across flight regimes.
+
+The battery is a flight-time budget (docs/03 C10, 07 D50): `power()` never returns less than hover
+power, so an airborne second never costs less than a hovering second and `energy_j / hover` is at
+most the seconds left. Regimes that cost more than hover (climb, a faulty battery) still cost more.
+`level()` stays the pure aerodynamic curve; it chooses speeds, it is never used to budget energy.
 """
 
 from __future__ import annotations
@@ -57,13 +62,15 @@ class RotorPowerModel:
         return self.level(0.0)
 
     def power(self, v_h: float, v_z: float) -> float:
-        """Electrical-equivalent power (W) at horizontal speed v_h and vertical speed v_z."""
+        """Budgeted power (W) at horizontal speed v_h and vertical speed v_z: the aerodynamic draw,
+        floored at hover so the battery never outlasts T_MAX_BATTERY (C10, D50). Both the twin's
+        drain and every autonomy estimate call this, so they cannot disagree."""
         p = self.level(v_h)
         if v_z > 0:
             p += self.weight_n * v_z / self.climb_eff
         else:  # descent recovers a little, never below 70 % of the level-flight power (A)
             p = max(0.7 * p, p + 0.3 * self.weight_n * v_z)
-        return p
+        return max(p, self.hover)
 
     def best_endurance_speed(self, v_max: float) -> float:
         vs = [v_max * i / 200.0 for i in range(201)]
@@ -94,8 +101,14 @@ class Battery:
         self.energy_j = max(0.0, self.energy_j - used)
         return used
 
-    def rescale_capacity(self, model: RotorPowerModel, t_max_s: float) -> None:
-        """T_MAX_BATTERY changed live (Q8): keep the state of charge, change the capacity."""
-        frac = self.fraction
+    def rescale_capacity(self, model: RotorPowerModel, t_max_s: float, floor_j: float = 0.0) -> float:
+        """T_MAX_BATTERY changed live (S20, Q8). The budget is flight time, so what has been used
+        stays used: energy left = new capacity - energy already drawn (07 D50). If that is less than
+        `floor_j` (what an airborne drone needs to get home from where it is), it keeps
+        min(what it had, floor_j), so it turns home at once instead of falling out of the sky.
+        Returns the energy the new limit leaves (J, negative when the limit is already past)."""
+        used = self.capacity_j - self.energy_j
         self.capacity_j = model.hover * t_max_s
-        self.energy_j = frac * self.capacity_j
+        left = self.capacity_j - used
+        self.energy_j = max(min(self.energy_j, floor_j), left, 0.0) if left < floor_j else left
+        return left

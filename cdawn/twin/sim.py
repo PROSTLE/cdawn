@@ -51,6 +51,9 @@ class Vehicle:
     last_sp_landing: bool = False
     dist_m: float = 0.0
     airborne_s: float = 0.0
+    sortie_start: float | None = None   # twin time the vehicle left its pad (truth, 07 D50)
+    sortie_overtime: bool = False       # sortie_overtime already raised for this sortie
+    sortie_tolerated: bool = False      # T_MAX_BATTERY fell below what this sortie could still honour
     extra: dict = field(default_factory=dict)
 
 
@@ -83,7 +86,8 @@ def make_manifest(sc: Scenario, world: World, n: int, start_index: int = 0) -> d
 class Simulation:
     def __init__(self, scenario: str | Scenario = "forest_1km", seed: int | None = None,
                  params_path: str | None = None, fleet: int | None = None, log_dir: Path | None | bool = None,
-                 overrides: dict | None = None, params_override: dict | None = None, use_tuned: bool = True):
+                 overrides: dict | None = None, params_override: dict | None = None, use_tuned: bool = True,
+                 run_tag: str | None = None):
         sc = scenario if isinstance(scenario, Scenario) else load_scenario(scenario)
         self.policy_sha = None
         if use_tuned:                    # M10: a tuned policy is used only if it beat the default on held-out seeds
@@ -153,7 +157,8 @@ class Simulation:
             run_dir = None
         else:
             base = Path(log_dir) if log_dir else PROJECT_ROOT / "runs"
-            run_dir = base / f"{sc.name}_s{self.seed}_{time.strftime('%Y%m%dT%H%M%S')}"
+            tag = f"_{run_tag}" if run_tag else ""      # profile and parameters (05 W6.1)
+            run_dir = base / f"{sc.name}{tag}_s{self.seed}_{time.strftime('%Y%m%dT%H%M%S')}"
         self.rec = Recorder(run_dir)
         self.run_dir = run_dir
         self.rec.provenance(scenario=sc.name, scenario_sources=sc.sources, scenario_sha256=sc.sha256(),
@@ -260,8 +265,22 @@ class Simulation:
     def set_param(self, name: str, value: float) -> float:
         if name == "t_max_battery_min":
             got = self.live.set("t_max_battery_s", value * 60.0)
-            for v in self.vehicles.values():
-                v.battery.rescale_capacity(self.power, got)
+            for n, v in self.vehicles.items():
+                airborne = v.alive and not v.on_ground
+                # what this drone needs to get home from here, by its own estimate (the same code its
+                # return trigger uses). A drone whose new budget is below its trigger keeps the trigger
+                # level, so it turns home at once instead of running flat; its sortie is the tolerated
+                # case only if even the expected return (no safety factor) does not fit (05 W3.2, D50)
+                need = self.agents[n].energy_home_j(v.pos) if airborne else 0.0
+                floor = self.agent_cfg.k_safety * need
+                left = v.battery.rescale_capacity(self.power, got, floor)
+                if airborne and left < floor:
+                    v.sortie_tolerated = bool(v.sortie_tolerated or left < need)
+                    self.rec.truth({"ev": "sortie_limit_drop", "t": self.t, "drone": n,
+                                    "sortie_s": round(self.t - (v.sortie_start or self.t), 1),
+                                    "left_s": round(left / self.power.hover, 1),
+                                    "need_s": round(float(need) / self.power.hover, 1),
+                                    "t_max_s": got, "tolerated": bool(v.sortie_tolerated)})
             self._disturb("param", name="T_MAX_BATTERY", value=got / 60.0)
             return got / 60.0
         key = {"ber": "ber", "r_comm": "r_comm_m", "r_safe": "r_safe_m"}[name]
@@ -405,6 +424,7 @@ class Simulation:
             v.pos = v.pos + v.vel * dt
             if v.on_ground and v.pos[2] > v.pad[2] + 0.2:
                 v.on_ground = False
+                v.sortie_start, v.sortie_overtime, v.sortie_tolerated = self.t, False, False
             if not v.on_ground:
                 v.dist_m += float(np.linalg.norm(v.pos - old))
                 v.airborne_s += dt
@@ -415,10 +435,32 @@ class Simulation:
                     v.vel[:] = 0
                     v.on_ground = True
                     v.swap_until = self.t + self.sc.num("vehicle.battery_swap_s")
+                    self._end_sortie(n, v, "landed")
                 if v.battery.energy_j <= 0 and not v.on_ground:
                     v.alive, v.status, v.falling = False, "out_of_charge", True
                     self.agents[n].state = "FAILED"
                     self.rec.truth({"ev": "out_of_charge", "t": self.t, "drone": n, "xy": v.pos[:2].round(1)})
+                    self._end_sortie(n, v, "out_of_charge")
+
+    def _end_sortie(self, n: str, v: Vehicle, how: str) -> None:
+        """Truth record of one sortie, pad to pad (or to a crash or the end of the mission)."""
+        if v.sortie_start is None:
+            return
+        self._check_sortie(n, v)
+        self.rec.truth({"ev": "sortie", "t": self.t, "drone": n, "start": v.sortie_start,
+                        "duration_s": round(self.t - v.sortie_start, 2), "end": how,
+                        "t_max_s": self.live.t_max_battery_s, "tolerated": v.sortie_tolerated})
+        v.sortie_start = None
+
+    def _check_sortie(self, n: str, v: Vehicle) -> None:
+        """S20, S22: no sortie longer than the T_MAX_BATTERY in force (C10, 05 W3.2)."""
+        if v.sortie_start is None or v.sortie_overtime:
+            return
+        elapsed = self.t - v.sortie_start
+        if elapsed > self.live.t_max_battery_s + 1e-6:
+            v.sortie_overtime = True
+            self.rec.truth({"ev": "sortie_overtime", "t": self.t, "drone": n, "start": v.sortie_start,
+                            "t_max_s": self.live.t_max_battery_s, "tolerated": v.sortie_tolerated})
 
     def _airborne(self, v: Vehicle) -> bool:
         """Off the ground and not lifting off from / settling onto its own pad (07 D35). The old test,
@@ -430,6 +472,12 @@ class Simulation:
 
     def _truth_checks(self) -> None:
         t = self.t
+        for n, v in self.vehicles.items():
+            if v.sortie_start is not None:
+                if v.on_ground or not v.alive and not v.falling:
+                    self._end_sortie(n, v, "landed" if v.status == "ok" else v.status)
+                else:
+                    self._check_sortie(n, v)
         names = [n for n, v in self.vehicles.items() if self._airborne(v)]
         r_safe = self.live.r_safe_m
         if len(names) >= 2:
@@ -506,6 +554,8 @@ class Simulation:
                       f"wall={time.time() - t0:5.1f}s", flush=True)
 
     def finish(self) -> dict:
+        for n, v in self.vehicles.items():
+            self._end_sortie(n, v, "airborne_at_end")
         self.rec.event({"t": self.t, "ev": "mission_end", "network": self.net.summary(),
                         "min_sep_m": None if math.isinf(self.min_sep) else round(self.min_sep, 2),
                         "min_sep_pair": self.min_sep_pair,

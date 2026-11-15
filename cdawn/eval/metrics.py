@@ -46,6 +46,9 @@ class LiveMetrics:
         self.ooc = 0
         self.sep_viol = 0
         self.min_sep = math.inf
+        self.longest_sortie = 0.0
+        self.overtime = 0
+        self.overtime_tolerated = 0
         self.lost_detect: dict[str, float] = {}
         self.t = 0.0
 
@@ -64,6 +67,13 @@ class LiveMetrics:
             self.ooc += 1
         elif ev == "separation_violation":
             self.sep_viol += 1
+        elif ev == "sortie":
+            self.longest_sortie = max(self.longest_sortie, float(r["duration_s"]))
+        elif ev == "sortie_overtime":              # 05 W3.2: pad to pad longer than T_MAX_BATTERY
+            if r.get("tolerated"):
+                self.overtime_tolerated += 1
+            else:
+                self.overtime += 1
 
     def event(self, e: dict) -> None:
         ev = e.get("ev")
@@ -195,6 +205,8 @@ class LiveMetrics:
             "recovery_mean_s": round(float(np.mean(rec)), 1) if rec else None, "recoveries": len(rec),
             "collisions": self.collisions, "geofence_exits": self.geofence, "out_of_charge": self.ooc,
             "separation_violations": self.sep_viol,
+            "longest_sortie_s": round(self.longest_sortie, 1),
+            "sortie_overtime": self.overtime, "sortie_overtime_tolerated": self.overtime_tolerated,
         }
 
 

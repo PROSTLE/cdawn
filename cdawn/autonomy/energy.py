@@ -26,10 +26,10 @@ def return_energy_j(power: RotorPowerModel, pos, pad, hold_xy, z_inbound: float,
     else:
         e += power.hover * (-climb) / max(descent, 0.1)
     d1 = math.dist(pos[:2], hold_xy)
-    e += power.level(v_ret) * d1 / v_ret
+    e += power.power(v_ret, 0.0) * d1 / v_ret          # budgeted power, floored at hover (07 D50)
     e += power.hover * max(z_inbound - z_hold, 0.0) / max(descent, 0.1)
     d2 = math.dist(hold_xy, pad[:2])
-    e += power.level(land_speed) * d2 / max(land_speed, 0.1)
+    e += power.power(land_speed, 0.0) * d2 / max(land_speed, 0.1)
     # descent with the slow final metres (agent: v = -min(descent, max(0.3, 0.5 dz)))
     dz = max(z_hold - pad[2], 0.0)
     t_desc = max(dz - 2 * descent, 0.0) / descent + 2.0 * math.log(max(min(dz, 2 * descent), 0.6) / 0.6) + 2.0

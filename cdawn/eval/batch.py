@@ -42,6 +42,9 @@ METRIC_ROWS = [
     ("Safety", "Separation violations", "separation_violations", ""),
     ("Safety", "Out-of-charge", "out_of_charge", ""),
     ("Safety", "Geofence exits", "geofence_exits", ""),
+    ("Safety", "Longest sortie (s)", "longest_sortie_s", ""),
+    ("Safety", "Sorties over T_MAX_BATTERY", "sortie_overtime", ""),
+    ("Safety", "Sorties over T_MAX_BATTERY after a limit drop (tolerated)", "sortie_overtime_tolerated", ""),
 ]
 
 
@@ -76,12 +79,27 @@ def _apply(sim, step: dict) -> None:
         sim.emergency(x0 + step["fx"] * (x1 - x0), y0 + step["fy"] * (y1 - y0))
 
 
-def run_one(job: dict) -> dict:
+def run_tag(job: dict) -> str:
+    """Log-folder tag: profile plus every evaluator parameter the job sets, so jobs that share a
+    seed never share a folder (05 W6.1)."""
+    parts = [str(job.get("profile") or "run")]
+    for k, v in sorted((job.get("params") or {}).items()):
+        parts.append(f"{k}{v:g}" if isinstance(v, (int, float)) else f"{k}{v}")
+    if job.get("fleet"):
+        parts.append(f"n{job['fleet']}")
+    return "_".join(parts)
+
+
+def make_sim(job: dict):
     from ..twin.sim import Simulation
+    return Simulation(job["scenario"], seed=job["seed"], fleet=job.get("fleet"), log_dir=job.get("log_dir", False),
+                      params_override=job.get("params") or None, overrides=job.get("overrides") or None,
+                      use_tuned=job.get("use_tuned", True), run_tag=run_tag(job))
+
+
+def run_one(job: dict) -> dict:
     t0 = time.time()
-    sim = Simulation(job["scenario"], seed=job["seed"], fleet=job.get("fleet"), log_dir=job.get("log_dir", False),
-                     params_override=job.get("params") or None, overrides=job.get("overrides") or None,
-                     use_tuned=job.get("use_tuned", True))
+    sim = make_sim(job)
     schedule = sorted(job.get("schedule", []), key=lambda s: s["t"])
     k = 0
     while sim.t < sim.duration - 1e-9:
@@ -128,6 +146,17 @@ def summarise(records: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def make_jobs(scenario: str, seeds: list[int], profile_names: list[str], rcomms: list, profiles: dict,
+              fleet: int | None = None, log_dir: str | bool = False) -> list[dict]:
+    jobs = []
+    for prof in profile_names:
+        for rc in rcomms:
+            for seed in seeds:
+                jobs.append({"scenario": scenario, "seed": seed, "profile": prof, "schedule": profiles[prof] or [],
+                             "fleet": fleet, "params": ({"R_COMM": rc} if rc else None), "log_dir": log_dir})
+    return jobs
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--scenario", default="uavsim_forest_500")
@@ -143,13 +172,8 @@ def main(argv=None) -> int:
     out = Path(a.out) if a.out else PROJECT_ROOT / "eval_results" / time.strftime("%Y%m%dT%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
     rcomms = [float(x) for x in a.rcomm.split(",") if x] or [None]
-    jobs = []
-    for prof in a.profiles.split(","):
-        for rc in rcomms:
-            for seed in parse_seeds(a.seeds):
-                jobs.append({"scenario": a.scenario, "seed": seed, "profile": prof, "schedule": profiles[prof] or [],
-                             "fleet": a.fleet, "params": ({"R_COMM": rc} if rc else None),
-                             "log_dir": str(out / "logs") if a.keep_logs else False})
+    jobs = make_jobs(a.scenario, parse_seeds(a.seeds), a.profiles.split(","), rcomms, profiles, a.fleet,
+                     str(out / "logs") if a.keep_logs else False)
     print(f"{len(jobs)} runs on {a.workers} workers -> {out}")
     records = []
     with ProcessPoolExecutor(max_workers=a.workers) as ex, open(out / "runs.jsonl", "w", encoding="utf-8") as f:
