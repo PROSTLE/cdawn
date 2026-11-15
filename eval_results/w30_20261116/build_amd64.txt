@@ -1,0 +1,159 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.55kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13.4-slim-bookworm
+#2 DONE 1.5s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 119B done
+#3 DONE 0.0s
+
+#4 [ 1/13] FROM docker.io/library/python:3.13.4-slim-bookworm@sha256:9ed09f78253eb4f029f3d99e07c064f138a6f1394932c3807b3d0738a674d33b
+#4 resolve docker.io/library/python:3.13.4-slim-bookworm@sha256:9ed09f78253eb4f029f3d99e07c064f138a6f1394932c3807b3d0738a674d33b 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 5.10kB 0.1s done
+#5 DONE 0.1s
+
+#6 [ 2/13] WORKDIR /app
+#6 CACHED
+
+#7 [ 3/13] COPY requirements.txt ./
+#7 DONE 0.9s
+
+#8 [ 4/13] RUN pip install -r requirements.txt
+#8 7.133 Collecting annotated-doc==0.0.6 (from -r requirements.txt (line 3))
+#8 7.404   Downloading annotated_doc-0.0.6-py3-none-any.whl.metadata (6.5 kB)
+#8 7.485 Collecting annotated-types==0.8.0 (from -r requirements.txt (line 4))
+#8 7.529   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#8 7.646 Collecting anyio==4.16.0 (from -r requirements.txt (line 5))
+#8 7.690   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#8 7.780 Collecting certifi==2026.10.23 (from -r requirements.txt (line 6))
+#8 7.825   Downloading certifi-2026.10.23-py3-none-any.whl.metadata (2.5 kB)
+#8 8.000 Collecting click==8.5.1 (from -r requirements.txt (line 7))
+#8 8.048   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#8 8.358 Collecting fastapi==0.163.1 (from -r requirements.txt (line 8))
+#8 8.404   Downloading fastapi-0.163.1-py3-none-any.whl.metadata (27 kB)
+#8 8.494 Collecting h11==0.16.0 (from -r requirements.txt (line 9))
+#8 8.545   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#8 8.629 Collecting httpcore==1.0.9 (from -r requirements.txt (line 10))
+#8 8.678   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#8 8.772 Collecting httpx==0.28.1 (from -r requirements.txt (line 11))
+#8 8.819   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#8 8.892 Collecting idna==3.20 (from -r requirements.txt (line 12))
+#8 8.939   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#8 9.005 Collecting iniconfig==2.3.1 (from -r requirements.txt (line 13))
+#8 9.052   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+#8 9.988 Collecting numpy==2.5.4 (from -r requirements.txt (line 14))
+#8 10.04   Downloading numpy-2.5.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#8 10.13 Collecting opentelemetry-api==1.45.2 (from -r requirements.txt (line 15))
+#8 10.18   Downloading opentelemetry_api-1.45.2-py3-none-any.whl.metadata (1.4 kB)
+#8 10.25 Collecting packaging==26.3 (from -r requirements.txt (line 16))
+#8 10.30   Downloading packaging-26.3-py3-none-any.whl.metadata (3.5 kB)
+#8 10.35 Collecting pluggy==1.7.0 (from -r requirements.txt (line 17))
+#8 10.40   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+#8 10.85 Collecting pydantic==2.14.3 (from -r requirements.txt (line 18))
+#8 10.90   Downloading pydantic-2.14.3-py3-none-any.whl.metadata (141 kB)
+#8 14.04 Collecting pydantic_core==2.50.4 (from -r requirements.txt (line 19))
+#8 14.08   Downloading pydantic_core-2.50.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#8 14.17 Collecting Pygments==2.21.0 (from -r requirements.txt (line 20))
+#8 14.22   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+#8 14.35 Collecting pytest==9.2.0 (from -r requirements.txt (line 21))
+#8 14.40   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+#8 14.54 Collecting PyYAML==6.0.3 (from -r requirements.txt (line 22))
+#8 14.59   Downloading pyyaml-6.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.4 kB)
+#8 15.30 Collecting scipy==1.18.1 (from -r requirements.txt (line 23))
+#8 15.35   Downloading scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)
+#8 15.55 Collecting starlette==1.10.0 (from -r requirements.txt (line 24))
+#8 15.60   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#8 15.66 Collecting threadpoolctl==3.8.0 (from -r requirements.txt (line 25))
+#8 15.71   Downloading threadpoolctl-3.8.0-py3-none-any.whl.metadata (29 kB)
+#8 15.78 Collecting typing-inspection==0.4.5 (from -r requirements.txt (line 26))
+#8 15.82   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#8 15.91 Collecting typing_extensions==4.16.0 (from -r requirements.txt (line 27))
+#8 15.95   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#8 16.08 Collecting uvicorn==0.54.0 (from -r requirements.txt (line 28))
+#8 16.12   Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+#8 16.65 Collecting websockets==17.4 (from -r requirements.txt (line 29))
+#8 16.70   Downloading websockets-17.4-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+#8 17.10 Downloading annotated_doc-0.0.6-py3-none-any.whl (5.3 kB)
+#8 17.14 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#8 17.19 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#8 17.28 Downloading certifi-2026.10.23-py3-none-any.whl (135 kB)
+#8 17.38 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#8 17.47 Downloading fastapi-0.163.1-py3-none-any.whl (154 kB)
+#8 17.57 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#8 17.63 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#8 17.70 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#8 17.77 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#8 17.85 Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+#8 17.89 Downloading numpy-2.5.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+#8 24.78    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.7/16.7 MB 2.4 MB/s eta 0:00:00
+#8 24.83 Downloading opentelemetry_api-1.45.2-py3-none-any.whl (60 kB)
+#8 24.90 Downloading packaging-26.3-py3-none-any.whl (129 kB)
+#8 24.99 Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+#8 25.04 Downloading pydantic-2.14.3-py3-none-any.whl (494 kB)
+#8 25.29 Downloading pydantic_core-2.50.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#8 26.21    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 2.4 MB/s eta 0:00:00
+#8 26.26 Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+#8 26.77    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 2.5 MB/s eta 0:00:00
+#8 26.82 Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+#8 27.03 Downloading pyyaml-6.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (801 kB)
+#8 27.36    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 801.6/801.6 kB 2.4 MB/s eta 0:00:00
+#8 27.41 Downloading scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB)
+#8 42.03    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.3/35.3 MB 2.4 MB/s eta 0:00:00
+#8 42.08 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#8 42.15 Downloading threadpoolctl-3.8.0-py3-none-any.whl (32 kB)
+#8 42.21 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#8 42.25 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#8 42.31 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#8 42.39 Downloading websockets-17.4-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (226 kB)
+#8 43.25 Installing collected packages: websockets, typing_extensions, threadpoolctl, PyYAML, Pygments, pluggy, packaging, numpy, iniconfig, idna, h11, click, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, scipy, pytest, pydantic_core, opentelemetry-api, httpcore, anyio, starlette, pydantic, httpx, fastapi
+#8 69.15 
+#8 69.17 Successfully installed PyYAML-6.0.3 Pygments-2.21.0 annotated-doc-0.0.6 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.10.23 click-8.5.1 fastapi-0.163.1 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.20 iniconfig-2.3.1 numpy-2.5.4 opentelemetry-api-1.45.2 packaging-26.3 pluggy-1.7.0 pydantic-2.14.3 pydantic_core-2.50.4 pytest-9.2.0 scipy-1.18.1 starlette-1.10.0 threadpoolctl-3.8.0 typing-inspection-0.4.5 typing_extensions-4.16.0 uvicorn-0.54.0 websockets-17.4
+#8 69.17 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#8 DONE 70.9s
+
+#9 [ 5/13] COPY cdawn ./cdawn
+#9 DONE 0.2s
+
+#10 [ 6/13] COPY scenarios ./scenarios
+#10 DONE 0.2s
+
+#11 [ 7/13] COPY web ./web
+#11 DONE 0.2s
+
+#12 [ 8/13] COPY tests ./tests
+#12 DONE 0.1s
+
+#13 [ 9/13] COPY tools ./tools
+#13 DONE 0.1s
+
+#14 [10/13] COPY docs ./docs
+#14 DONE 0.2s
+
+#15 [11/13] COPY README.md CLAUDE.md ./
+#15 DONE 0.2s
+
+#16 [12/13] COPY scripts/entrypoint.sh /usr/local/bin/cdawn-entrypoint
+#16 DONE 0.2s
+
+#17 [13/13] RUN useradd --create-home --uid 1000 cdawn     && mkdir -p /app/runs /out     && chmod -R a+rwX /app     && chmod 1777 /app/runs /out     && chmod 755 /usr/local/bin/cdawn-entrypoint
+#17 DONE 1.8s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 17.6s done
+#18 exporting manifest sha256:757997e83d7ad5a407e380a442d0841a8ed1bcdd58993d5388a16b62423943d6 0.0s done
+#18 exporting config sha256:2eb243b83ac8fae50bf1540bab5387214ab911de86d3e44be85f0ada7d90520e 0.0s done
+#18 exporting attestation manifest sha256:e2132046edaa4e783ffcc3bad5d00e73951aa7ff069d760cc323a531b1b5bd75 0.0s done
+#18 exporting manifest list sha256:11ea10bbf7f1d64b9b87fe886900dd6140f05fbdca6aca47b10a14f12233eada done
+#18 naming to docker.io/library/cdawn:amd64 done
+#18 DONE 17.7s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/s8wrpw8labpfgrkj9r0ar07q2
+amd64 exit 0

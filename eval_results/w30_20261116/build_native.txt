@@ -1,0 +1,161 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.55kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13.4-slim-bookworm
+#2 DONE 1.9s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 119B 0.0s done
+#3 DONE 0.0s
+
+#4 [ 1/13] FROM docker.io/library/python:3.13.4-slim-bookworm@sha256:9ed09f78253eb4f029f3d99e07c064f138a6f1394932c3807b3d0738a674d33b
+#4 resolve docker.io/library/python:3.13.4-slim-bookworm@sha256:9ed09f78253eb4f029f3d99e07c064f138a6f1394932c3807b3d0738a674d33b 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 225.75kB 0.1s done
+#5 DONE 0.1s
+
+#6 [ 2/13] WORKDIR /app
+#6 CACHED
+
+#7 [ 3/13] COPY requirements.txt ./
+#7 DONE 0.0s
+
+#8 [ 4/13] RUN pip install -r requirements.txt
+#8 3.450 Collecting annotated-doc==0.0.6 (from -r requirements.txt (line 3))
+#8 3.719   Downloading annotated_doc-0.0.6-py3-none-any.whl.metadata (6.5 kB)
+#8 3.738 Collecting annotated-types==0.8.0 (from -r requirements.txt (line 4))
+#8 3.783   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#8 3.824 Collecting anyio==4.16.0 (from -r requirements.txt (line 5))
+#8 3.859   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#8 3.892 Collecting certifi==2026.10.23 (from -r requirements.txt (line 6))
+#8 3.929   Downloading certifi-2026.10.23-py3-none-any.whl.metadata (2.5 kB)
+#8 3.960 Collecting click==8.5.1 (from -r requirements.txt (line 7))
+#8 3.997   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#8 4.100 Collecting fastapi==0.163.1 (from -r requirements.txt (line 8))
+#8 4.138   Downloading fastapi-0.163.1-py3-none-any.whl.metadata (27 kB)
+#8 4.173 Collecting h11==0.16.0 (from -r requirements.txt (line 9))
+#8 4.215   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#8 4.249 Collecting httpcore==1.0.9 (from -r requirements.txt (line 10))
+#8 4.285   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#8 4.328 Collecting httpx==0.28.1 (from -r requirements.txt (line 11))
+#8 4.365   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#8 4.391 Collecting idna==3.20 (from -r requirements.txt (line 12))
+#8 4.429   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#8 4.458 Collecting iniconfig==2.3.1 (from -r requirements.txt (line 13))
+#8 4.494   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+#8 4.983 Collecting numpy==2.5.4 (from -r requirements.txt (line 14))
+#8 5.024   Downloading numpy-2.5.4-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (6.6 kB)
+#8 5.058 Collecting opentelemetry-api==1.45.2 (from -r requirements.txt (line 15))
+#8 5.095   Downloading opentelemetry_api-1.45.2-py3-none-any.whl.metadata (1.4 kB)
+#8 5.123 Collecting packaging==26.3 (from -r requirements.txt (line 16))
+#8 5.161   Downloading packaging-26.3-py3-none-any.whl.metadata (3.5 kB)
+#8 5.183 Collecting pluggy==1.7.0 (from -r requirements.txt (line 17))
+#8 5.220   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+#8 5.444 Collecting pydantic==2.14.3 (from -r requirements.txt (line 18))
+#8 5.485   Downloading pydantic-2.14.3-py3-none-any.whl.metadata (141 kB)
+#8 7.806 Collecting pydantic_core==2.50.4 (from -r requirements.txt (line 19))
+#8 7.854   Downloading pydantic_core-2.50.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl.metadata (6.6 kB)
+#8 7.898 Collecting Pygments==2.21.0 (from -r requirements.txt (line 20))
+#8 7.937   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+#8 8.002 Collecting pytest==9.2.0 (from -r requirements.txt (line 21))
+#8 8.043   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+#8 8.131 Collecting PyYAML==6.0.3 (from -r requirements.txt (line 22))
+#8 8.170   Downloading pyyaml-6.0.3-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (2.4 kB)
+#8 8.595 Collecting scipy==1.18.1 (from -r requirements.txt (line 23))
+#8 8.637   Downloading scipy-1.18.1-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (62 kB)
+#8 8.751 Collecting starlette==1.10.0 (from -r requirements.txt (line 24))
+#8 8.793   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#8 8.819 Collecting threadpoolctl==3.8.0 (from -r requirements.txt (line 25))
+#8 8.858   Downloading threadpoolctl-3.8.0-py3-none-any.whl.metadata (29 kB)
+#8 8.897 Collecting typing-inspection==0.4.5 (from -r requirements.txt (line 26))
+#8 8.938   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#8 8.975 Collecting typing_extensions==4.16.0 (from -r requirements.txt (line 27))
+#8 9.015   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#8 9.080 Collecting uvicorn==0.54.0 (from -r requirements.txt (line 28))
+#8 9.122   Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+#8 9.439 Collecting websockets==17.4 (from -r requirements.txt (line 29))
+#8 9.479   Downloading websockets-17.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (6.3 kB)
+#8 9.676 Downloading annotated_doc-0.0.6-py3-none-any.whl (5.3 kB)
+#8 9.712 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#8 9.754 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#8 9.844 Downloading certifi-2026.10.23-py3-none-any.whl (135 kB)
+#8 9.933 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#8 10.03 Downloading fastapi-0.163.1-py3-none-any.whl (154 kB)
+#8 10.14 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#8 10.18 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#8 10.25 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#8 10.31 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#8 10.37 Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+#8 10.41 Downloading numpy-2.5.4-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (15.7 MB)
+#8 16.95    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 2.4 MB/s eta 0:00:00
+#8 16.99 Downloading opentelemetry_api-1.45.2-py3-none-any.whl (60 kB)
+#8 17.05 Downloading packaging-26.3-py3-none-any.whl (129 kB)
+#8 17.15 Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+#8 17.19 Downloading pydantic-2.14.3-py3-none-any.whl (494 kB)
+#8 17.45 Downloading pydantic_core-2.50.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (2.1 MB)
+#8 18.33    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 2.4 MB/s eta 0:00:00
+#8 18.37 Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+#8 18.89    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 2.5 MB/s eta 0:00:00
+#8 18.94 Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+#8 19.13 Downloading pyyaml-6.0.3-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (767 kB)
+#8 19.45    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 767.1/767.1 kB 2.4 MB/s eta 0:00:00
+#8 19.67 Downloading scipy-1.18.1-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (34.0 MB)
+#8 33.74    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 34.0/34.0 MB 2.4 MB/s eta 0:00:00
+#8 33.78 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#8 33.85 Downloading threadpoolctl-3.8.0-py3-none-any.whl (32 kB)
+#8 33.90 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#8 33.94 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#8 33.99 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#8 34.07 Downloading websockets-17.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (227 kB)
+#8 34.46 Installing collected packages: websockets, typing_extensions, threadpoolctl, PyYAML, Pygments, pluggy, packaging, numpy, iniconfig, idna, h11, click, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, scipy, pytest, pydantic_core, opentelemetry-api, httpcore, anyio, starlette, pydantic, httpx, fastapi
+#8 52.80 
+#8 52.80 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#8 52.80 Successfully installed PyYAML-6.0.3 Pygments-2.21.0 annotated-doc-0.0.6 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.10.23 click-8.5.1 fastapi-0.163.1 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.20 iniconfig-2.3.1 numpy-2.5.4 opentelemetry-api-1.45.2 packaging-26.3 pluggy-1.7.0 pydantic-2.14.3 pydantic_core-2.50.4 pytest-9.2.0 scipy-1.18.1 starlette-1.10.0 threadpoolctl-3.8.0 typing-inspection-0.4.5 typing_extensions-4.16.0 uvicorn-0.54.0 websockets-17.4
+#8 DONE 54.5s
+
+#9 [ 5/13] COPY cdawn ./cdawn
+#9 DONE 0.1s
+
+#10 [ 6/13] COPY scenarios ./scenarios
+#10 DONE 0.0s
+
+#11 [ 7/13] COPY web ./web
+#11 DONE 0.1s
+
+#12 [ 8/13] COPY tests ./tests
+#12 DONE 0.1s
+
+#13 [ 9/13] COPY tools ./tools
+#13 DONE 0.1s
+
+#14 [10/13] COPY docs ./docs
+#14 DONE 0.1s
+
+#15 [11/13] COPY README.md CLAUDE.md ./
+#15 DONE 0.1s
+
+#16 [12/13] COPY scripts/entrypoint.sh /usr/local/bin/cdawn-entrypoint
+#16 DONE 0.1s
+
+#17 [13/13] RUN useradd --create-home --uid 1000 cdawn     && mkdir -p /app/runs /out     && chmod -R a+rwX /app     && chmod 1777 /app/runs /out     && chmod 755 /usr/local/bin/cdawn-entrypoint
+#17 DONE 0.8s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 12.0s done
+#18 exporting manifest sha256:abf30f0406a02dd517362fc6b9aa4fced773d04f4c335caada1ea66e3512893e 0.0s done
+#18 exporting config sha256:fc9703bfc23f07402a280fa24d6c00d2a842975ce10ec3077f3804aeb2d5b6ef 0.0s done
+#18 exporting attestation manifest sha256:9603338e564c1f59fd277f38dd2e944411c53a4f1ab94a377718f4a0bd0cb25a 0.0s done
+#18 exporting manifest list sha256:3274a8d1506ee5d665d297c104a7a679fdd85689c04bb83859e2ad82fd109ee2 done
+#18 naming to docker.io/library/cdawn:latest done
+#18 unpacking to docker.io/library/cdawn:latest
+#18 unpacking to docker.io/library/cdawn:latest 11.0s done
+#18 DONE 23.1s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/2a6g0e3q5wswua03m59jbpmpc
+native exit 0

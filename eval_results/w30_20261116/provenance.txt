@@ -1,0 +1,2 @@
+runs.jsonl provenance: {'code_version': '5e20fee', 'scenario_sha256': '0bb15966e1288bae68bc3fc9b55af594be28e9b9eb2f724c5758afb13e5cc586', 'world_fingerprint': '43adccef689995bfcf840533f473254c0797d3fc3038b911778dccf0290688ce', 'params': {'R_SAFE': 20.0, 'R_COMM': 100.0, 'T_MAX_BATTERY_s': 1200.0}, 'seed': 1, 'fleet': 8}
+{'code_version': '5e20fee', 'params_path': '/params/params.yaml', 'params': {'R_SAFE': 20.0, 'R_COMM': 100.0, 'T_MAX_BATTERY_s': 1200.0}, 'python': '3.13.4', 'platform': 'Linux-7.0.12-linuxkit-aarch64-with-glibc2.36'}

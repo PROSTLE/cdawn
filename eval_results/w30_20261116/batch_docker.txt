@@ -1,0 +1,4 @@
+1 runs on 1 workers -> /out/batch_20261115T193116
+  baseline     seed=1   R_COMM=None found=10/10 in10s=4 score=0.5417 minsep=23.72 bad=0/0/0 (87.6 s)
+summary: /out/batch_20261115T193116/summary.md
+exit 0

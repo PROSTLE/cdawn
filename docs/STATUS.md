@@ -1,6 +1,6 @@
 # STATUS — where the project stands
 
-Last updated: **2026-11-16** · code at `df9d10e` (B01 Part 1) · **16 days to the
+Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to the
 02 Dec 2026 deadline** · next checkpoint: **2026-11-18** (05 §2).
 
 ## Now
@@ -8,8 +8,8 @@ Last updated: **2026-11-16** · code at `df9d10e` (B01 Part 1) · **16 days to t
 | | |
 |---|---|
 | **Do first** | **W0**: connect the machine for the organisers' simulator and send the two-question e-mail (`docs/drafts/organiser_email.md`). Machine named 2026-11-16, **not yet connected or verified**: a university GPU workstation (24 cores, 64 GB RAM, 16 GB NVIDIA GPU, 1 TB disk, Ubuntu 24.04 host, Docker with CUDA; Docker-only policy, no host installs; reachable only from the campus network; no display, so Gazebo runs headless). Connection details are with the user, not in this repo. E-mail not sent. |
-| **In progress** | **Brief B01** (`docs/briefs/B01_twin_baseline_fixes.md`): W3.2 sortie cap gate run 2026-11-16 (`eval_results/w32_20261116`, awaiting review); W3.1 RGB-only mirror built, its baseline batch `eval_results/w31_20261116` next; W3.0 Docker image |
-| **Next, in parallel** | **W3.0** Docker image for the twin (any machine, half a day) then **W3.1–W3.3** twin fixes and the connected sweep line · **W1** `uavsim` one drone end to end (Ubuntu machine) |
+| **In progress** | **Brief B01** (`docs/briefs/B01_twin_baseline_fixes.md`): Gates run 2026-11-16 for W3.2 sortie cap (`eval_results/w32_20261116`), W3.1 RGB-only mirror and its baseline (`eval_results/w31_20261116`, 08 §1b), W3.0 Docker image (`eval_results/w30_20261116`). **Done, awaiting review** |
+| **Next, in parallel** | Review of B01, then **W3.3** the connected sweep line against the RGB-only baseline (08 §1b) · **W1** `uavsim` one drone end to end (Ubuntu machine) |
 | **Blocked** | W1, W2, W9 until an Ubuntu 22.04 x86-64 machine with Docker exists. W8 needs the Stage 2 report template, which no session has seen since 2026-11-08 (05 W0.4). |
 
 ## What works (built, with evidence)
@@ -20,6 +20,9 @@ Last updated: **2026-11-16** · code at `df9d10e` (B01 Part 1) · **16 days to t
 - Sortie cap (W3.2, awaiting review): 30 runs, longest sortie **18.96 min**, 0 over `T_MAX_BATTERY`
   including the drop to 15 min; 0 flat batteries (`eval_results/w32_20261116`).
 - Batch log folders carry profile and parameters (W6.1, awaiting review).
+- Docker image for the console, tests and batch runner; builds for arm64 and amd64 (W3.0, awaiting
+  review; `eval_results/w30_20261116`). Not yet built on a clean x86-64 machine.
+- RGB-only 500 m baseline, 50 runs (`eval_results/w31_20261116`, 08 §1b): finds 9.9 / 9.8 of ≈ 10.2.
 - Console runs a live mission at 52 fps with no script errors (2026-11-15, built-in browser pane,
   about 800 × 600; not yet measured at 1080p).
 - Organiser repos unchanged since the pinned commits (`uavsim@a09359a`, `meity@d42d39e`, 2026-11-15).
@@ -30,13 +33,12 @@ Last updated: **2026-11-16** · code at `df9d10e` (B01 Part 1) · **16 days to t
 
 | Problem | Evidence | Fixed by |
 |---|---|---|
-| Nothing is Dockerised, and the organisers run a Docker container and nothing else `[S59]` | repo at `a73c4c6` | W3.0 |
 | Nothing runs in the organisers' simulator: no MAVLink or ROS 2 backend | repo at `a73c4c6` | W1, W2 |
-| Connectivity 13–17 % at `R_COMM` 50, 41–47 % at 100 | d40 batch | W3.3 |
+| Connectivity 15 % at `R_COMM` 50, 43 % at 100 (RGB-only baseline) | w31 batch | W3.3 |
 | Reports inside 10 s: 0 of 10 at `R_COMM` 50, about 3 of 10 at 100 | d40 batch | W3.3, W4 |
 | Appearance → detection 200–390 s | d40 batch | W3.3 |
 | Recovery after failures 245–400 s at `R_COMM` 50 | d40 batch | W3.3, W4 |
-| Separation below `R_SAFE` in 11 of 100 runs (worst 15.5 m); 1 of 30 in w32 (two drones landing on the apron at once, 15.9 m) | d40 batch; `eval_results/w32_20261116` | W5 |
+| Separation below `R_SAFE` in 6 of 50 runs, worst 13.7 m (RGB-only baseline); 1 of 30 in w32 (two drones landing on the apron at once, 15.9 m) | `eval_results/w31_20261116`, `w32_20261116` | W5 |
 | Bit-error rate tested only up to 1e-4; no error coding, 1 KB image chunks | `scenarios/eval_profiles.yaml`, `cdawn/comms` | W4 |
 | GCS outage, interference, relay loss, emergency never batch-tested (endurance drop: first batch 2026-11-16, w32); no packet-loss or link-cut input | same | W4, W6 |
 | Emergency response time and "all UAVs home at the end of the allotted time" are not measured `[S58]` | `cdawn/eval/metrics.py` | W4.6 |

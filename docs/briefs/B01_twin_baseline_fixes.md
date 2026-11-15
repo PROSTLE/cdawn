@@ -1,6 +1,6 @@
 # Brief B01 — make the twin honest about the scored world, then re-measure
 
-Status: **open** · written 2026-11-16 by the reviewer · plan steps **W3.2, W3.1, W3.0** in
+Status: **done, awaiting review** (worker, 2026-11-16) · written 2026-11-16 by the reviewer · plan steps **W3.2, W3.1, W3.0** in
 [05](../05_PLAN.md) · machine: any · size: about one day · do the parts **in the order below**.
 
 Read first: `CLAUDE.md`, `docs/STATUS.md`, 05 package W3, 03 entries C10, S8, S20, S22, S56, S59,
@@ -159,3 +159,140 @@ Write this at the bottom of this file under a `## Result` heading, then set Stat
 3. The comparison table against d40 (finds, in-10 s reports, connectivity, appearance → detection,
    recovery, separation violations, longest sortie), and what you think explains each change.
 4. What you could not verify, and anything you noticed that is outside this brief.
+
+---
+
+## Result
+
+Worker session, 2026-11-16, macOS arm64, Python 3.13.4 in a virtualenv from `requirements.txt`.
+Branch: `main` (the session was told to stay on `docs/winning-plan`, which exists neither locally
+nor on `origin`; `main` was checked out). Evidence folders: `eval_results/w32_20261116/` (Part 1),
+`eval_results/w31_20261116/` (Part 2), `eval_results/w30_20261116/` (Part 3).
+
+### 1. What changed, by part
+
+**Part 1 — W3.2 sortie cap** (`df9d10e` code and tests, `141808d` batch evidence; 07 D50).
+- Design: the recommended one. `RotorPowerModel.power()` (`cdawn/models/energy.py`) returns
+  `max(aerodynamic power, hover)`, so energy ÷ hover power is at most the airborne seconds left;
+  climb and a battery fault still cost more. `level()` stays the pure aerodynamic curve and is used
+  only to choose speeds, so `best_range_speed` and the return speed are unchanged. Every budget uses
+  `power()`: the twin's drain (`sim._integrate`), `return_energy_j` (cruise and landing legs now
+  `power(v, 0)` instead of `level(v)`), `GCSBrain._usable_s` and the GCS battery-fault CUSUM (its
+  expected drain must use the same rule or every drone would look faulty). `Beacon.endurance_s` and
+  the critical-landing rule already divide by hover power and are now exact.
+- Limit drop: `Battery.rescale_capacity` keeps the time already flown (left = new capacity − energy
+  drawn) instead of the state of charge. An airborne drone whose new budget is below its own return
+  trigger (k_safety × `Agent.energy_home_j`) keeps the trigger level, so it turns home at once
+  instead of running flat; its sortie is **tolerated** only if even the expected return without the
+  safety factor does not fit. The twin logs `sortie_limit_drop`.
+- Truth side: `Vehicle.sortie_start` set on leaving the pad; judge events `sortie` (every flight,
+  pad to pad, crash or mission end) and `sortie_overtime` (once per sortie, flagged `tolerated`);
+  metrics `longest_sortie_s`, `sortie_overtime`, `sortie_overtime_tolerated`
+  (`cdawn/eval/metrics.py`, rows in the batch summary).
+- `tools/sortie_duration.py`: still reads only `state` snapshots; now holds each sortie to the limit
+  in force when it ended, counts a flight still airborne at the end of the log, and lists tolerated
+  sorties apart using `judge.jsonl` next to the log.
+- W6.1 fixed first, as preferred: log folders are `<scenario>_<profile>_<params>_s<seed>_<stamp>`
+  (`cdawn/eval/batch.py::run_tag`, `make_jobs`, `make_sim`; `Simulation(run_tag=…)`).
+- Test replaced, not weakened: `test_battery_rescale_keeps_state_of_charge` asserted the old drop
+  rule (a 17.5 min sortie after a 20 → 15 min drop), which W3.2 forbids; it is now
+  `test_battery_rescale_keeps_time_already_flown` with a note.
+- New: `tests/test_sortie_cap.py` (5), two tests in `tests/test_eval.py`, `tools/compare_metrics.py`
+  (the comparison table below). Batch `logs/` folders are git-ignored (150 MB per 30 runs; runs
+  replay bit for bit, 07 D39).
+
+**Part 2 — W3.1 RGB-only mirror** (`d4a9237`; 07 D51).
+- `fleet.sensors` in both scenarios (`forest_1km`: `[camera.rgb, camera.thermal, lidar]`;
+  `uavsim_forest_500`: `[camera.rgb]`). `make_manifest` writes it into each vehicle;
+  `Manifest.sensor_kinds()`; the twin keeps each vehicle's carried kinds and `SensorSim.observe(…,
+  carried)` emits nothing for a sensor not carried (no cues, no false alarms) and canopy cells only
+  with a LiDAR. `SensorSuite.from_scenario(sc, kinds)` drops thermal (`thermal=None`) and LiDAR
+  (`has_lidar=False`, zero swath and pass probability), so lane spacing and coverage use the RGB
+  footprint only; GCS coverage masks exist only for carried sensors. With no canopy observations
+  `CanopyMap` keeps the scenario prior (8 m). `OwnState.agl_m` is unchanged.
+- `forest_1km` unchanged: its tests pass untouched, and a 900 s, 6-drone, seed-4 run gives identical
+  event and judge hashes before and after the change.
+
+**Part 3 — W3.0 Docker image** (`5e20fee`; 07 D52).
+- `Dockerfile` on `python:3.13.4-slim-bookworm`, non-root user, `requirements.txt` pins the full
+  tested set (27 packages; lower bounds moved to `requirements.in`); `scripts/entrypoint.sh` with
+  verbs `console`, `tests`, `batch`; `scripts/run.sh` runs as the host user, mounts `./out` (or
+  `$CDAWN_OUT`) at `/out`, and mounts `$CDAWN_PARAMS` read-only at `/params/params.yaml`;
+  `.dockerignore`; README "Run it" has the Docker commands. The server already binds `CDAWN_HOST`,
+  which the image sets to `0.0.0.0`. `cdawn/twin/recorder.py::code_version` falls back to the
+  build-time `CDAWN_CODE_VERSION` because the image has no git.
+- `/app` is writable in the container because `tests/test_fairplay.py` writes a probe file into the
+  source tree; the test was not changed.
+
+### 2. Gates
+
+| Gate | Result | Evidence |
+|---|---|---|
+| P1.1 new test fails before, passes after | **PASS** | `tests/test_sortie_cap.py` on the code of `e4ff719` (autonomy identical to `8f9cb4a`): 4 of 5 fail (cruise at `v_max` lasts 1812 s on a 1200 s budget; a drop to 4 min leaves a 274 s sortie); all 5 pass after. The seed-2 drop test passes on both |
+| P1.2 `pytest` | **PASS** | 89 passed at `df9d10e` |
+| P1.3 batch, sortie tool, hard constraints | **PASS** | `eval_results/w32_20261116/`: 30 runs, 30 log folders, `tools/sortie_duration.py` exit 0, longest sortie 18.96 min, 0 over the limit, 0 tolerated; flat batteries 0, collisions 0, geofence exits 0. One separation violation (see §4) |
+| P1.4 compare with d40 | done | `compare_d40.md`, `compare_d40_metrics.md` in the same folder |
+| P2.1 new tests | **PASS** | `tests/test_rgb_mirror.py` (5). The 1 km "every kind" test needed 1200 s, not 600 s: seed 3 has no thermal cue in its first 600 s on the old code either |
+| P2.2 `pytest`, `verify_all --skip-upstream` | **PASS** | 94 passed; A1, A2, A3, A5 PASS, A4 skipped as asked |
+| P2.3 baseline batch | done | `eval_results/w31_20261116/` (50 runs, code `5e20fee`), 08 §1b |
+| P3.1 native and amd64 builds | **PASS** | `eval_results/w30_20261116/build_native.txt`, `build_amd64.txt` (exit 0; 121 MB arm64, 123 MB amd64) |
+| P3.2 console from the container | **PASS** | `console_curl.txt`: HTTP 200, `<title>C-DAWN Console</title>` on the published port |
+| P3.3 tests in the container | **PASS** | `tests_native.txt`: 94 passed. amd64 image under emulation: 29-test subset passed (`tests_amd64_subset.txt`) |
+| P3.4 batch into the mounted folder | **PASS** | `batch_docker.txt`, `docker_batch_runs.jsonl`: `runs.jsonl`, `summary.md`, `logs/` written on the host |
+| P3.5 mounted `params.yaml` in provenance | **PASS** | `provenance.txt`: `R_COMM` 100.0, `params_path` `/params/params.yaml` |
+| P3.6 README | **PASS** | README "Run it" |
+
+### 3. Against d40 (500 m world, same seeds 1–5, per-run mean ± std; source `eval_results/w31_20261116/by_range.md`, `compare_d40_metrics.md`)
+
+Pooled over the five shared profiles (25 runs per cell):
+
+| Metric | `R_COMM` 50: d40 → w31 | `R_COMM` 100: d40 → w31 |
+|---|---|---|
+| Finds per run (of ≈ 10.2) | 9.6 ± 0.8 → 9.9 ± 0.3 | 9.8 ± 0.7 → 9.8 ± 0.5 |
+| Reports inside 10 s per run | 0.0 → 0.0 | 3.0 ± 1.1 → 2.8 ± 1.5 |
+| Connectivity | 15.0 ± 4.3 % → 15.3 ± 4.6 % | 44.3 ± 5.7 % → 42.9 ± 6.0 % |
+| Appearance → detection | 342 ± 83 s → 326 ± 69 s | 265 ± 103 s → 266 ± 67 s |
+| Recovery (runs with a recovery) | 262 ± 263 s (N 14) → 166 ± 167 s (N 14) | 94 ± 214 s (N 14) → 31 ± 62 s (N 8) |
+| Separation violations | 7 in 5 of 25 runs, worst 15.5 m → 5 in 5 of 25, worst 15.9 m | 2 in 2 of 25, worst 17.1 m → 1 in 1 of 25, worst **13.7 m** |
+| Longest sortie | not measured (20.8–23.8 min in the 2026-11-15 audit) → 18.86 min | same → 19.25 min |
+
+What I think explains each (explanations, not measurements):
+- **Finds** did not drop when thermal and LiDAR were removed. The organisers' plates are never under
+  canopy (`[S13]`, `sites.under_canopy_fraction` 0), so the RGB camera was already doing the finding
+  in this world. The brief expected finds and score to change with shorter sorties; within the
+  run-to-run spread they did not. I have no measured explanation for that.
+- **Reports inside 10 s, connectivity, appearance → detection**: all within one standard deviation
+  of d40. Neither change touches comms or the search pattern; W3.3 is what should move them. In the
+  W3.2-only batch appearance → detection at `R_COMM` 100 baseline rose 200 → 312 s, but in w31 it
+  is 276 s on the same profile and the spread is about ± 70 s, so I do not read it as an effect.
+- **Recovery** looks shorter, but it is averaged only over runs where a recovery was logged (N 8
+  against 14 at `R_COMM` 100), so the means are not comparable; I would not claim an improvement.
+- **Separation**: fewer violations overall (9 → 6 in 50 runs) but the worst got closer (13.7 m in
+  `combined`, `R_COMM` 100, seed not traced). The traced w32 case is two drones landing at once
+  (below). Shorter sorties mean more landings, which is where violations happen; this is W5.1.
+- **Longest sortie**: the cap works. The longest flight is 19.25 min against 20, and 15 min after the
+  drop holds in every `endurance_drop` run.
+
+### 4. Not verified, and outside this brief
+
+- **Not verified**: the full test suite on the amd64 image (only 29 tests under emulation); a build
+  on a clean x86-64 machine (the gate says "clean machine"; this was Docker Desktop on the arm64
+  Mac); the console from Docker in a browser beyond the HTTP 200 page fetch (no WebSocket session
+  was driven); the tolerated-overtime path in a full-length batch (`endurance_drop` falls at 300 s,
+  when no drone is past 15 min, so it never fired; it is covered by
+  `test_limit_below_time_flown_is_flagged_and_drone_returns_at_once` with short limits); the
+  `combined` 13.7 m violation was not traced.
+- **Separation, traced (w32, `endurance_drop` seed 4, `R_COMM` 50)**: `uav_2` was cleared to land at
+  1097.2 s; `uav_7` started a `land_critical_energy` landing at 1099.0 s although the apron was
+  busy, and they passed at 15.86 m. The critical rule requires "not busy" by beacon, so `uav_7`
+  probably did not hear `uav_2` at that moment. For W5.1.
+- **Return speed**: with flight time as the budget, the slowest-energy return speed
+  (`best_range_speed`, about 69 W at cruise) no longer saves anything; flying home faster would give
+  more time on task. Left unchanged here so W3.3 is judged against a baseline that differs only in
+  the two required fixes. Candidate for 08.
+- **Python version**: the image pins numpy 2.5.4 and scipy 1.18.1 on Python 3.13. The organisers'
+  `uavsim` container is expected to run Python 3.10 (10 §2); I did not check whether these versions
+  install there, and recent numpy releases have dropped 3.10, so the W2 backend likely needs its own
+  pin set.
+- The batch's `--keep-logs` provenance records the absolute `params_path`, which contains the local
+  user's home path; the logs are not committed, but a reviewer publishing logs should check this.

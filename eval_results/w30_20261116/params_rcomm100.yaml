@@ -1,0 +1,9 @@
+# Copy of the organisers' evaluation parameters (meity_grand_challenge/test/params.yaml @ d42d39e,
+# ledger S22). The evaluators WILL change these values. Our code reads them at start-up from
+# $CDAWN_PARAMS or this file, and the operator console can override them live.
+
+R_SAFE: 20               # meters (min. inter-UAV distance)
+
+R_COMM: 100   # evaluator override for the W3.0 gate
+
+T_MAX_BATTERY: 20        # minutes (max. battery time for UAVs)

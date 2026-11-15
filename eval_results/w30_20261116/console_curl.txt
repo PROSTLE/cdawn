@@ -1,0 +1,12 @@
+HTTP/1.1 200 OK
+date: Sun, 15 Nov 2026 19:28:01 GMT
+server: uvicorn
+content-type: text/html; charset=utf-8
+accept-ranges: bytes
+content-length: 11504
+last-modified: Sun, 15 Nov 2026 16:38:14 GMT
+etag: "9fe09e9148b1d2a8c45f5b7fc6f7dc63"
+
+<!doctype html>
+<html lang="en">
+<head>
