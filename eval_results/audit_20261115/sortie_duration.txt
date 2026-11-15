@@ -1,0 +1,9 @@
+# Sortie duration audit, 2026-11-15, code a73c4c6, twin, scenario uavsim_forest_500, baseline profile, fleet 8
+# Command: python -m cdawn.eval.batch --scenario uavsim_forest_500 --seeds <s> --profiles baseline --rcomm <r> --keep-logs; python tools/sortie_duration.py <logs>
+# Logs were written to a scratch folder and not kept; re-run to reproduce (runs replay bit for bit, 07 D39).
+sortie_r50/logs/uavsim_forest_500_s1_20261115T222842/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=22.9, uav_1=22.8, uav_2=20.9, uav_3=23.8, uav_4=23.3, uav_5=23.2, uav_6=23.2, uav_7=23.2
+  over the limit: 8 of 8
+sortie_r100/logs/uavsim_forest_500_s2_20261115T222842/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=22.7, uav_1=22.0, uav_2=21.4, uav_3=20.8, uav_4=18.1, uav_5=22.4, uav_6=21.8, uav_7=20.8
+  over the limit: 7 of 8
