@@ -1,0 +1,62 @@
+# STATUS — where the project stands
+
+Last updated: **2026-11-15** · code at `a73c4c6` plus the docs restructure · **17 days to the
+02 Dec 2026 deadline** · next checkpoint: **2026-11-18** (05 §2).
+
+## Now
+
+| | |
+|---|---|
+| **Do first (blocks everything)** | **W0**: send the organiser questions (`docs/drafts/organiser_email.md`) and name the Ubuntu x86 machine for the organisers' simulator. Neither is done. |
+| **In progress** | nothing |
+| **Next, in parallel** | **W3.0** Docker image for the twin (any machine, half a day) then **W3.1–W3.3** twin fixes and the connected sweep line · **W1** `uavsim` one drone end to end (Ubuntu machine) |
+| **Blocked** | W1, W2, W9 until an Ubuntu 22.04 x86-64 machine with Docker exists. W2 design choices wait on organiser answers Q1 and Q2 (00 §5). W8 needs the Stage 2 report template, which no session has seen since 2026-11-08 (05 W0.4). |
+
+## What works (built, with evidence)
+
+- Twin simulator, autonomy stack, comms model, console, batch harness. `python -m pytest -q`:
+  **82 passed** (2026-11-15, macOS arm64, Python 3.13).
+- Console runs a live mission at 52 fps with no script errors (2026-11-15, built-in browser pane,
+  about 800 × 600; not yet measured at 1080p).
+- Organiser repos unchanged since the pinned commits (`uavsim@a09359a`, `meity@d42d39e`, 2026-11-15).
+- 500 m world, 8 drones, 25 runs per range (`eval_results/d40_20261114/b500`): **9.6–9.8 of 10
+  sites found** under every tested disturbance; **0 collisions, 0 flat batteries, 0 geofence exits**.
+
+## What does not (measured)
+
+| Problem | Evidence | Fixed by |
+|---|---|---|
+| Nothing is Dockerised, and the organisers run a Docker container and nothing else `[S59]` | repo at `a73c4c6` | W3.0 |
+| Nothing runs in the organisers' simulator: no MAVLink or ROS 2 backend | repo at `a73c4c6` | W1, W2 |
+| Drones fly **20.8–23.8 min** per sortie against `T_MAX_BATTERY` 20 min (15 of 16 drones in 2 runs) | `eval_results/audit_20261115/sortie_duration.txt` | W3.2 |
+| The 500 m "mirror" gives every drone thermal and LiDAR; the organisers' drone has RGB only | `cdawn/twin/sim.py` manifest block | W3.1 |
+| Connectivity 13–17 % at `R_COMM` 50, 41–47 % at 100 | d40 batch | W3.3 |
+| Reports inside 10 s: 0 of 10 at `R_COMM` 50, about 3 of 10 at 100 | d40 batch | W3.3, W4 |
+| Appearance → detection 200–390 s | d40 batch | W3.3 |
+| Recovery after failures 245–400 s at `R_COMM` 50 | d40 batch | W3.3, W4 |
+| Separation below `R_SAFE` in 11 of 100 runs (worst 15.5 m) | d40 batch | W5 |
+| Bit-error rate tested only up to 1e-4; no error coding, 1 KB image chunks | `scenarios/eval_profiles.yaml`, `cdawn/comms` | W4 |
+| GCS outage, interference, endurance drop, relay loss, emergency never batch-tested; no packet-loss or link-cut input | same | W4, W6 |
+| Emergency response time and "all UAVs home at the end of the allotted time" are not measured `[S58]` | `cdawn/eval/metrics.py` | W4.6 |
+| `--keep-logs` with several `--rcomm` values writes two runs into one log folder | `cdawn/eval/batch.py`, `cdawn/twin/recorder.py` | W6.1 |
+| Report, demo video, reproducibility steps not started | — | W8 |
+
+## Open questions to the organisers (not sent)
+
+Q1 which configuration they run, and whether a kinematic simulator counts · Q2 who injects
+failures · Q3 time on the pad before relaunch · Q4 log format · Q5 what `R_COMM` and the bit-error
+slider apply to · Q6 match radius · Q7 the "10 m × 10 m" answer · Q8 allotted mission time · Q9 how
+emergency tasks arrive. Assumptions until answered and what each answer changes: 00 §5.
+
+Still owed by the organisers: the standardised log format `[S33][S58]`, and the submission link and
+instructions promised about a week before the deadline `[S53]`.
+
+## Handoff notes
+
+- 2026-11-15: docs restructured (07 D41–D47). No autonomy code was changed.
+- **Build on the existing code; do not restart.** The autonomy, comms model, console, batch
+  harness and audits are reused as they are; what is missing is a backend, a Docker image, one
+  planner mode and the fixes listed above (00 §3). The plan of record is `docs/05_PLAN.md`; the old
+  phase list and "what is left" list are folded into it.
+- The sweep-line numbers in 00 §4 are **estimates from geometry**, not results. W3.3 measures them.
+- The team's development Mac is arm64: the organisers' amd64 Gazebo image is not practical there.

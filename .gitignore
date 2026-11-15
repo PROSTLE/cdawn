@@ -10,4 +10,7 @@ build/
 
 # per-session mission logs (evidence lives in eval_results/); runs tracked before 2026-11-14 stay tracked
 runs/
-.claude/
+
+# Claude Code: local settings stay out, the shared project skills are tracked
+.claude/*
+!.claude/skills/

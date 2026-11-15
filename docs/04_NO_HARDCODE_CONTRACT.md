@@ -1,6 +1,6 @@
 # 04 · The no-hardcode contract
 
-Status: **v1 · 2026-11-08**. Enforced by `tests/test_no_hardcode.py` and `tests/test_fairplay.py`
+Status: **v1 · 2026-11-08**, one correction 2026-11-15 (§2 server row). Enforced by `tests/test_no_hardcode.py` and `tests/test_fairplay.py`
 (both run on every commit; see [06](06_VERIFICATION_CHECKLIST.md)).
 
 ## 1. The rule
@@ -31,7 +31,7 @@ Boltzmann), unit conversions, array indices, 0/1/2 used structurally, and number
 | Priority weights, score decay | scenario `scoring:` | 02 §3 |
 | Safety factors, hysteresis, tether margin, bid weights | scenario `policy:` or tuned `models/policy_theta.json` (with provenance) | M10 |
 | Report deadline `T_report` | scenario `comms.report_deadline_s` (default from S24) | S24 |
-| Server host/port for the console | env `CDAWN_HOST`, `CDAWN_PORT`, defaults in `cdawn/config/runtime.py` only | — |
+| Server host/port for the console | env `CDAWN_HOST`, `CDAWN_PORT`; defaults in `cdawn/server/app.py::main` (the file `cdawn/config/runtime.py` named here before 2026-11-15 never existed) | — |
 | Terrain shape (relief, wavelength, octaves, persistence, ridge weight) | scenario `world.terrain` | 07 D20 |
 | Holding height over the apron; canopy prior outside the search area | scenario `policy.hold_agl_m`, `forest.canopy_prior_outside_m` | S2, 07 D21 |
 | Lane spacing; sector size; report re-send period | functions of the sensor swaths at the flight height and `policy.lane_cue_loss_max`; `policy.sector_lanes`; `policy.plan_refresh_s` | 07 D27, D29 |

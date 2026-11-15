@@ -1,8 +1,15 @@
-# 08 · Roadmap — what is left, how to make the model more accurate, how to make the console better
+# 08 · Backlog — ideas not in the plan, their sources, and the frozen baseline
 
-Status: **v1 · 2026-11-13** · written at the end of the terrain / console / delivery work (07 D20–D33).
-Report due **2026-12-02** `[S39]`. Facts cited as `[S#]` are in [03](03_SOURCE_OF_TRUTH.md); decisions as
-`D#` are in [07](07_UPDATE_LOG.md); measured numbers come from [06](06_VERIFICATION_CHECKLIST.md) §D.
+Status: **v2 · 2026-11-15** (was `08_ROADMAP.md`, v1 2026-11-13). Facts cited as `[S#]` are in
+[03](03_SOURCE_OF_TRUTH.md); decisions as `D#` are in [07](07_UPDATE_LOG.md); measured numbers come
+from [06](06_VERIFICATION_CHECKLIST.md) §D.
+
+**What this file is now.** The plan of record is [05](05_PLAN.md). This file holds (§1) the baseline
+numbers every new change is compared with, (§2) where the old "what is left" items went, (§3–§5)
+proposals that are **not** in the plan, (§6) their sources, and (§7) ideas added on 2026-11-15 with
+their status. **Nothing here is built unless 05 says so.** To promote an idea: write it into 05 as
+a step with a gate and a kill criterion, log a `D#`, and mark it "promoted → W#" here. Section
+numbers and the ids `L#`, `P#`, `U#`, `R#` are cited from code comments and 07: do not renumber.
 
 How to read the grades in this file: **done** = in the code with a test or a logged run ·
 **proposal** = our idea, not built, effect not measured · **source** = an outside reference found by
@@ -12,9 +19,14 @@ text, so none of them is in the 03 ledger yet. Read the paper before quoting it 
 
 ---
 
-## 1. Where the build stands
+## 1. Baseline measured on 2026-11-14 (frozen reference)
 
-Updated 2026-11-14. Each row is 25 runs: profiles `baseline`, `fail1`, `fail3`, `ber_1e-4`,
+This table is not updated. It is the "before" for W3–W5; the live state is `docs/STATUS.md`. Two
+things are now known about these runs that the table does not show: the 500 m drones carried
+thermal and LiDAR sensors the organisers' drone does not have (05 W3.1), and sorties ran past
+`T_MAX_BATTERY` (05 W3.2, 03 C10). W3.1's batch replaces this table as the comparison baseline.
+
+Each row is 25 runs: profiles `baseline`, `fail1`, `fail3`, `ber_1e-4`,
 `combined` × seeds 1–5, twin only (not uavsim). "Before" is 74d98df (start of 2026-11-14), "now" is
 291ac00 (07 D35–D40). Same seeds and profiles in both. Values are per-run means except min
 separation (worst run) and the safety counts (totals over the 25 runs). Source:
@@ -42,9 +54,10 @@ about two thirds of the sites. The 10-second reporting rule `[S24]` is not met a
 either world (0 reports inside 10 s). Those two, separation and the 10-second rule, are the
 scored risks left in the model; the uavsim backend (L2) is the risk left in the project.
 
-## 2. What is left to do
+## 2. The old "what is left" list (superseded by 05 on 2026-11-15)
 
-Ordered by what the score and the deadline need, not by what is interesting.
+Kept because 07 and the tests cite `L#` ids. Where each item went: 05 §5. Do not work from this
+section; work from 05.
 
 ### 2.1 Must happen before the hand-in
 
@@ -351,5 +364,31 @@ landing or failing), and the record button (U4).
 | R11 | `camera-controls` for three.js: smooth-time damping, look-at transitions, fit-to-box | https://github.com/yomotsu/camera-controls |
 | R12 | Autonomous drone cinematography: smooth, occlusion-free, guideline-following trajectories in real time. Bonatti et al., 2018 | https://arxiv.org/abs/1808.09563v1 |
 
-Not everything above should be built. For the hand-in the order is: L1, L2, L3, then P15 (separation),
-P6 (the 30-minute site), P1 (false reports), and U1 with U4 for the video.
+Not everything above should be built. The order for the hand-in is 05, not this file.
+
+## 7. Ideas added 2026-11-15 and the status of every proposal
+
+`I#` ideas come from the strategy review of 2026-11-15, the team's Stage 1 report (**ST1**) and the
+superseded 18 Oct build manual (**BM**). Effects are our judgement until a batch measures them.
+
+| ID | Idea | From | Status |
+|---|---|---|---|
+| I1 | Connected sweep line: every drone both sensor and relay, the fleet sweeps as one line anchored at the forest edge nearest the GCS (the concrete form of P11) | review | **promoted → W3.3** |
+| I2 | Report first, image after: the text report is its own small priority packet | review | **promoted → W4.1** |
+| I3 | Packet size and redundancy chosen from the measured delivery ratio; simple repetition or block coding for the report | review | **promoted → W4.2** |
+| I4 | Sortie capped in time at `T_MAX_BATTERY` as well as in energy | review (03 C10) | **promoted → W3.2** |
+| I5 | Fixed-role baseline on the same seeds as the control group; "baseline is also a complete, submittable entry" | ST1 §7.1; BM §4 | **promoted → W6.2** |
+| I6 | RGB-only sensor list in the scored-world mirror | review | **promoted → W3.1** |
+| I7 | Two independent position estimates per decode (ray to ground, and a pose solve from the marker's own square) with a learned gimbal pointing bias | BM S6, F5 | not promoted. Promote only if organisers' match radius is under 2 m (00 §5 Q6) or W1.4 measures error over 2 m |
+| I8 | Failure-injection rehearsal and portability drill as a scored batch | BM S13 | **promoted → W9** |
+| I9 | Replay room: the judges scrub a timeline built from the mission log only (same as U2) | BM F7 | **promoted → W7.4**, last in W7 |
+| I10 | Height and speed chosen to maximise finds per unit energy from measured curves | BM F6 | not promoted. The sweep line fixes height and speed from W1.5; revisit only if the optimum is shown not to be flat |
+| I11 | Two-tier search: plate candidates from high up, descend to decode | BM F3 | not promoted. Plates are in the open and the line already passes at decode height |
+| I12 | Per-drone drain factor measured in flight feeds the return trigger (same as P18) | ST1 §5.1 | not promoted; W3.2's time cap bounds the risk |
+| I13 | Pivoting line (a "clock hand" about the forest-edge midpoint) to cut link relays at `R_COMM` 50 | review | not promoted. Consider only if W5.3 shows the rigid line cannot hold the area at 50 m with the chosen fleet |
+| I14 | Learned relay placement and causal link diagnosis | ST1 §5.4, §6 | dropped for Stage 2 (00 §6) |
+
+Status of the earlier proposals: P6 → **W3.4** · P11 → **W3.3** (as I1) · P15 → built (07 D36–D40),
+remainder in **W5.1** · P4 → **W1.5** · U7 → **W7.2** · U2 → **W7.4** · U4 → **W7.5** · L12/P17 → built
+(07 D35). P1, P2, P3, P5, P7–P10, P12–P14, P16, P18, U3, U5, U6, U8–U12: not promoted. P3 and P7
+concern the frozen 1 km world (00 §6).

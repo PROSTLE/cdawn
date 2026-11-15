@@ -1,7 +1,14 @@
 # 01 · The solution — what we are building
 
-Status: **plan v1 · 2026-11-08** · Owner: Team C-DAWN · Facts cited as `[S#]` refer to
-[03_SOURCE_OF_TRUTH.md](03_SOURCE_OF_TRUTH.md).
+Status: **v2 · 2026-11-15** (plan v1 2026-11-08, amended as built) · Owner: Team C-DAWN · Facts cited
+as `[S#]` refer to [03_SOURCE_OF_TRUTH.md](03_SOURCE_OF_TRUTH.md).
+
+**How to read this file.** §1–§6b describe the design and are **built** in the twin unless marked
+otherwise. §8 is the module map as it exists in the repository. §9 lists what is **planned** and
+not built, with its package in [05](05_PLAN.md). §10 is history (there is no §7). The strategy that orders the work is
+[00](00_STRATEGY.md). Since 2026-11-15 the organisers' 500 m world is the primary target and the
+1 km world, hill terrain and thermal/LiDAR sensing are frozen (00 §6): where this file describes
+them, it describes what exists, not where effort goes.
 
 ---
 
@@ -29,9 +36,11 @@ they appear, how reliably they are reported, and how resiliently the swarm behav
 
 ## 3. Two worlds, one autonomy stack
 
-The user wants a **1 km × 1 km** forest with realistic, varied tree heights and terrain relief. The
-organisers' scored world is **500 m × 500 m** with flat ground and two tree species `[S1][S2][S29]`. We
-therefore build one autonomy stack that runs against two backends:
+The organisers' scored world is **500 m × 500 m** with flat ground and two tree species
+`[S1][S2][S29]`; it is the primary target. The team also built a **1 km × 1 km** forest with varied
+tree heights and terrain relief (frozen, 00 §6). One autonomy stack is meant to run against two
+backends. **Only the left one exists today**; the right one is specified in
+[10](10_UAVSIM_BACKEND.md):
 
 ```
                     ┌───────────────────────── cdawn.autonomy ─────────────────────────┐
@@ -51,7 +60,9 @@ therefore build one autonomy stack that runs against two backends:
 - **Scenario presets** (`scenarios/*.yaml`): `forest_1km` (default, the user's request) and
   `uavsim_forest_500` (mirrors the organisers' world fact by fact from `[S1]–[S16]`).
 - **The fair-play boundary is structural.** Only `cdawn/twin/` holds ground truth. The autonomy
-  package receives observations through the `Backend` interface, and a test fails the build if
+  package receives the observation types of `cdawn/autonomy/observations.py` and returns
+  `SafeSetpoint`s; the loop that connects them is `cdawn/twin/sim.py::Simulation.step` (there is no
+  separate `Backend` class yet; 10 §3 describes the seam). A test fails the build if
   `cdawn/autonomy` imports anything from `cdawn/twin` `[S17]`.
 
 ## 4. The models we compose (our own model, built from published parts)
@@ -95,7 +106,7 @@ Transmittance follows Beer–Lambert, `τ = exp(−G·Ω·u·ℓ)`: G is the lea
   LiDAR candidates become *confirm jobs*: the drone descends through a LiDAR-verified gap column,
   or the site is reported as "type-only, unconfirmed id", marked honestly.
 
-### M3 · Time-aware belief map with a birth term (`cdawn/autonomy/belief.py`) — ours
+### M3 · Time-aware belief map with a birth term (`cdawn/autonomy/maps.py`) — ours
 State per cell: `p_present` (an unfound site is there now) and the global count of sites not yet
 spawned, `n_future(t)`. Negative update: `p ← p·(1 − P_det(sensor, τ, altitude, speed))`, using the
 **sensor-specific, occlusion-aware** likelihood from M2, not a constant. Birth update: each tick,
@@ -157,7 +168,7 @@ ceiling from the scenario's canopy prior. A geofence covers the area plus the ap
 and landing are staggered. **Every setpoint passes through `SafetyLayer.filter`**, enforced by a
 test.
 
-### M9 · Fault detection and recovery (`cdawn/autonomy/health.py`)
+### M9 · Fault detection and recovery (in `cdawn/autonomy/gcs.py` and `agent.py`; there is no `health.py`)
 Heartbeat silence measured in **sim time**. Link-outage detection from routing (no path for longer
 than X). A battery-fault detector compares actual drain with the model residual (CUSUM). Each
 recovery action is logged with its detection time and recovery time, which feeds template §7 `[S30]`.
@@ -217,9 +228,13 @@ version and scenario hash.
 
 ## 6. Honest limits (also go into the report's Known Limitations)
 
-- This Windows machine cannot run the organisers' Gazebo/ArduPilot stack. The `UavsimBackend` is
-  written against the documented interfaces `[S7][S8][S9]`, but it is **unverified until run on
-  Ubuntu/Docker** (Phase 6).
+- Nothing has run in the organisers' Gazebo/ArduPilot stack. The `uavsim` backend is **not
+  written**; it is specified against the documented interfaces `[S7][S8][S9]` in 10 and needs an
+  Ubuntu x86-64 machine with Docker (05 W1, W2).
+- The energy model lets a cruising drone stay airborne past `T_MAX_BATTERY` (03 C10); fixed by the
+  sortie cap (05 W3.2).
+- In the 500 m preset the twin's drones still carry thermal and LiDAR, which the organisers' drone
+  does not (05 W3.1).
 - Sensor models are *calibrated* to published figures, not validated in the field by us.
 - The twin's flight dynamics are kinematic with acceleration and turn-rate limits, not ArduCopter.
   Only the uavsim run proves real flight behaviour.
@@ -251,7 +266,45 @@ version and scenario hash.
 - **Return energy on hills** (D23): the ground at the hold point defaults to the pad elevation, and
   the climb the terrain-following transit needs is added from the measured map.
 
-## 7. What changes in the teammate's 18 Oct build manual
+## 8. Module map (as built, 2026-11-15)
+
+```
+cdawn/
+  config/      loader (extends, strict keys), params.yaml + LiveParams, manifest parser, geometry
+  twin/        world (terrain, forest, canopy optics, sites), sensors, sim (truth physics and the
+               reference loop), recorder, roles
+  models/      energy (rotor power, battery), detection (decode fit, thermal AOS SNR)
+  comms/       link (SNR, BER, PER), network (ETX routing, ARQ, store-and-forward)
+  autonomy/    observations, maps (canopy, belief with births), sensing, market, relay, energy,
+               safety, agent (per-drone FSM), gcs (planner, health, apron), tasks
+  eval/        metrics (log-only), batch, tune (CEM)
+  server/      app (FastAPI + WebSocket), sitrep
+scenarios/     forest_1km.yaml, uavsim_forest_500.yaml, params.yaml, eval_profiles.yaml
+web/           index.html, style.css, app.js, scene/ (core, terrain, forest, aircraft, director),
+               vendor/three (0.170.0, MIT)
+tests/         82 tests incl. hardcode and fair-play audits
+tools/         check_upstream, verify_all, verify_missions, compare_batches, diagnose_finds,
+               sortie_duration, sweep_line_estimate
+```
+
+Not present: `cdawn/backends/`, a Dockerfile, `models/policy_theta.json` (the tuner was never run
+to completion).
+
+## 9. Planned, not built
+
+| Change | Why | Package |
+|---|---|---|
+| `uavsim` backend: MAVLink, ROS 2 camera, ArUco, runner, injection | the organisers' simulator is the scored path `[S49][S59]` | W1, W2 (spec: 10) |
+| Docker image for the twin and console | the organisers run a Docker container `[S59]` | W3.0 |
+| RGB-only sensor list in the 500 m preset | the organisers' drone has one camera `[S8][S56]` | W3.1 |
+| Sortie capped in time at `T_MAX_BATTERY` | 03 C10 | W3.2 |
+| **Connected sweep line**: a planner mode in which every drone is sensor and relay, the fleet sweeps as one line, link relays join it to the GCS; replaces M4's sector market and M6's separate spine where the fleet affords it | 00 §4 | W3.3 |
+| Report first, image after; packet size and redundancy from the measured link; packet-loss and link-cut inputs | 00 B3 | W4 |
+| Emergency-region response time as a metric; end-of-mission recall | `[S58]` | W4.6 |
+| Fixed-role baseline mode | evidence (00 B4) | W6.2 |
+| Control-panel additions | `[S25][S57]` | W7 (spec: 11) |
+
+## 10. What changed from the teammate's 18 Oct build manual (history)
 
 | Manual says | Now | Why |
 |---|---|---|

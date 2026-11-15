@@ -1,7 +1,18 @@
 # 03 · Source of truth — verified facts, conflicts, and anti-hallucination rules
 
-Status: **ledger v1 · verified 2026-11-08** against organiser repos at
-`uavsim@a09359a` (2026-11-05) and `meity_grand_challenge@d42d39e` (2026-11-05).
+Status: **ledger v2 · 2026-11-15** · organiser facts verified 2026-11-08 against
+`uavsim@a09359a` (2026-11-05) and `meity_grand_challenge@d42d39e` (2026-11-05); both repos re-checked
+on 2026-11-15, no new commits. S48–S57 added 2026-11-15.
+
+**Source documents (not in this repository: it is public and they carry personal addresses).**
+The problem statement PDF (**PS**), the 29 Oct online-session Q&A PDF (**QA**), the Stage 2 report
+template (**TPL**), the Stage 2 FAQ PDF (**FAQ**), the organiser e-mails of 3 Oct, 14 Oct and 30 Oct,
+the team's Stage 1 report and the 18 Oct build manual (**BM**, superseded). PS, QA, FAQ and the
+e-mails were re-read on 2026-11-15 and the entries sourced from QA and FAQ were checked against
+them; **TPL was not available on that date** and S30 rests on the 2026-11-08 reading. Held by: the team (location to be written here, 05 W0.4).
+A session that needs the exact wording of one of them asks the user for the file. The organisers'
+manual and code are public: `github.com/NirmanJaiswal36/uavsim`,
+`github.com/TheAmanAnsari/meity_grand_challenge`.
 
 ## 0. Rules (read first)
 
@@ -26,7 +37,13 @@ Source abbreviations: **MAN** = `uavsim/docs/MANUAL.md` · **WLD** = `uavsim/uav
 **SITE** = `uavsim/uavsim/site.py` · **PAR** = `meity_grand_challenge/test/params.yaml` ·
 **QA** = "GC1 Online Session on 29 October" PDF · **FAQ** = "Stage 2 FAQs" PDF ·
 **TPL** = Stage 2 report template PDF · **BM** = teammate build manual (18 Oct) ·
-**ML30** = organiser email about time-dependent spawning (30 Oct).
+**ML30** = organiser email about time-dependent spawning (30 Oct) · **ML03** = qualification
+e-mail (3 Oct) · **WEB** = `techfest.org/competitions/uav-x` (read 2026-11-15) · **MEITY** =
+`meity_grand_challenge` README, scripts and Dockerfile · **ST1** = the team's Stage 1 report (26 Sep) ·
+**PS** = the "UAV-X: Resilient BVLOS Swarm Challenge" problem statement PDF (covers all stages).
+The e-mail of 14 Oct names `meity_grand_challenge` as the Stage 2 scenario and set-up repository
+and `uavsim` as the repository for deploying drones and flying; the e-mail of 30 Oct asks teams to
+update to the repository's time-dependent spawning (S38).
 
 ## 1. Organiser facts
 
@@ -68,11 +85,23 @@ Source abbreviations: **MAN** = `uavsim/docs/MANUAL.md` · **WLD** = `uavsim/uav
 | S34 | Fleet size is the team's decision; unnecessarily large fleets are discouraged; scalability is assessed | QA Q10, Q44, Q45 | V |
 | S35 | GPS and camera mandatory; thermal, LiDAR and others allowed if justified; no GPS-denied case, no GPS noise | QA Q14–Q16, Q36 | V |
 | S36 | POIs have predefined spawn times; spawn-to-detection time is scored; no expiry window | QA Q19–Q22 | V |
-| S37 | An alternative simulator is allowed if the UAV physics is captured and the whole thing is packaged in Docker | QA Q1, Q2, Q4 | V |
+| S37 | An alternative simulator is allowed "provided that the simulation captures the required physics of the UAV" and the complete environment is packaged in a Docker container that Team PUSHPAK can execute. Our twin is kinematic (velocity with acceleration limits, no attitude dynamics): whether that meets "required physics" is our risk (00 §1) | QA Q1, Q2, Q4 | V (rule), A (our reading of the risk) |
 | S38 | Organisers changed ROI spawning to time-dependent and asked teams to update the repo | ML30 | V |
 | S39 | Submit code, PDF report, logs, reproducibility steps and a demo video by **02 Dec 2026** to pushpak_gc2026@aero.iitb.ac.in; top 10 go to the finale on 16–18 Dec at IIT Bombay | TPL checklist; FAQ | V |
 | S47 | Judge review: a drone is "airborne" when > 1 m (`AIRBORNE_M`) above its own lowest logged point; `closest_pair` = min **3D** distance over airborne pairs at each 10 Hz sample. Pads are 6 m apart (S2), so simultaneous take-off/landing on neighbouring pads breaches R_SAFE | `uavsim/uavsim/review.py` L36, L54–56, L229–238 | V |
 | S46 | "The operational area is 10 m × 10 m" (answer to a question about the operational *centre* and transit) | FAQ Q6 (GC1) | **O**: meaning unclear |
+| S48 | **Evaluation weights:** mission completion 25 %, communication resilience 25 %, autonomous relay and role management 20 %, fault recovery and swarm reconfiguration 15 %, safety and collision avoidance 10 %, innovation and technical merit 5 %. The page says "seven weighted criteria" and lists these six (they sum to 100 %). The question it answers is "How is the final solution evaluated?"; it does not say whether Stage 2 and the finale use the same weights. The problem statement lists the same six under "Evaluation Criteria" | WEB, FAQs section; PS p. 5 | V (wording), A (applies to Stage 2) |
+| S49 | "The final run is on the organisers' machine with a layout nobody has seen before." The run log holds poses only ("no images and no telemetry"), in simulated seconds; the packed `uavsim_runs/<team>_<UTC>.tar.gz` "is what you hand in" | MAN §8 rule 4; MAN §7.1–7.3 | V |
+| S50 | Our Stage 1 report (own simulator, valley scenarios, 5–6 drones, 12–15 min clock, 24 runs): completion 97.3 %, packet delivery 96.7 %, connectivity 95.3 %, recovery 6.7 s, failover 200–300 ms, against a fixed-role baseline (87.8 %, 91.6 %, 88.6 %, 13.4 s); no collisions, geofence breaches or flat batteries. It promised for Stage 2 a bridge to an autopilot simulator and the organisers' log format | ST1 abstract, §7.2, §9 | V (what we claimed; the jury has read it) |
+| S51 | Stage 2: "advanced disaster scenarios with hidden disturbances such as UAV failures and communication outages"; teams submit final source code, a technical report, simulation logs and a demo video; top 10 go to the finale. Stage 3: finalists "execute a previously unseen disaster-response scenario before the jury"; up to 5 winners. Stage 2 results on 6 Dec 2026 | WEB, Structure and Timeline | V |
+| S52 | Support of up to ₹1,00,000: computational resources (not desktops or laptops), licences and subscriptions can be covered if justified; the budget proposal was due 18 Oct; a change after approval needs e-mail approval with justification; expenses must be made on or before 02 Dec | FAQ General Guidelines; ML03 | V |
+| S53 | "The Stage 2 technical submission link and detailed submission instructions will be shared approximately one week before the final deadline." "Delayed submissions will not be considered." | ML03 | V |
+| S54 | Organisers' container: image `theamanansari/meity-uav-challenge:latest` on `osrf/ros:humble-desktop`; Gazebo Harmonic; ArduPilot `Copter-4.7.1` SITL; PX4 `v1.17.0` SITL; MAVROS; the Dockerfile sets `LIBGL_ALWAYS_SOFTWARE=1`; `start_container.sh` runs it with `--network host --gpus all` and mounts the fork at `/workspace`; "`test/` — your controller / mission code goes here"; tested on Ubuntu 22.04; the NVIDIA container toolkit is "optional, but recommended" | MEITY README, `start_container.sh`, `.devcontainer/Dockerfile` @ d42d39e | V |
+| S55 | Reference scenario `forest_rescue.yaml`: fleet `ardupilot_iris_gimbal` count 4 by default; `ros2: {bridge: true, clock: true}`; `supervisor: tmux` or `subprocess` for headless; `uavsim spawn` adds drones to a running run; `uavsim up --seed N` replays a layout (judges' use) | `uavsim/scenarios/forest_rescue.yaml`; MAN §4.2, §10 | V |
+| S56 | The one shipped vehicle is an Iris with a 3-axis gimbal RGB camera; "the drone the challenge is built around"; advisory: use it "unless you have a strong reason not to"; a drone of our own needs a camera too and "every file it needs has to travel with your entry" | MAN §4.1, §4.4 | V |
+| S58 | **The mission brief.** The swarm must autonomously: survey all assigned disaster locations; maintain end-to-end communication with the GCS; dynamically assign relay UAVs; reconfigure the network when communication degrades or UAVs fail **or return to home for recharging**; prioritise newly emerging high-priority regions; complete the mission safely and within the allotted time. Stage 2 scenarios carry "hidden disturbances such as UAV failures, communication outages, packet loss, and new emergency tasks". The organisers "will provide mission specifications, benchmark scenarios, communication assumptions, evaluation metrics, and a standardized log format" | **PS** = "UAV-X: Resilient BVLOS Swarm Challenge" problem statement PDF, pp. 3–5 | V |
+| S59 | **What is submitted and how it is judged.** Stage 2 hand-in: final source code, technical report, simulation logs, reproducibility instructions, demonstration video (PS p. 4). The "complete simulation environment" goes in a Docker container: source and run scripts, UAV physics and simulation models, communication models, configuration and parameter files, logs (QA Q4). Team PUSHPAK runs that Docker on its own GPU hardware and generates evaluation logs with its own scripts; the result rests on "the reproducibility and performance of the submitted simulation" (QA Q3, Q43). Communication reliability is judged "using the communication model incorporated into the team's simulation", whose parameters they may vary (QA Q25, Q27). The evaluation uses "maps similar to the simulation environment already shared" (QA Q37) | PS p. 4; QA Q3, Q4, Q25, Q27, Q37, Q43 | V |
+| S57 | Evaluation machine answer in full: "I9/Ryzen 9xxxx, 16cores, 128gb ram, ubuntu. We will provide a docker and you can add you simulation into that docker." Disturbances "are dynamic and you need to add those interfaces as a panel/box, whatever graphical way you want to show" | FAQ GC1 Q1, Q3 | V |
 
 ## 2. External research facts
 
@@ -97,6 +126,8 @@ Source abbreviations: **MAN** = `uavsim/docs/MANUAL.md` · **WLD** = `uavsim/uav
 | C6 | Endurance 20 min (S20) vs the SITL battery of 5 Ah (S18), whose drain in SITL is unmeasured | The mission-level budget `T_MAX_BATTERY` governs; the SITL battery is logged, not trusted | Ledger |
 | C7 | Max speed "recommended" 10 m/s (S23) | `vehicle.v_max_mps` in the scenario, default 10; never exceeded unless the config changes | Ledger |
 | C8 | BM F1 "safe bet" vs S14 (uniform generator) | F1 dropped; the uniform prior is correct by construction | Ledger |
+| C9 | User requirements U6–U8 (1 km forest, sensing through canopy, varied terrain) vs the scored world: 500 m, flat, RGB camera only, plates never under canopy (S1, S8, S13, S29, S49, S56) and the weights (S48) | The scored world comes first. `forest_1km`, hill terrain and thermal/LiDAR sensing are frozen: kept, not extended, shown as a scalability section (00 §6, 07 D41). Supersedes the "1 km is the default" part of C1 | Strategy review 2026-11-15, under the user's instruction to change the plan to whatever wins; reversible |
+| C10 | "Max endurance 20 min, cannot be assumed higher" (S20, S22) vs our energy model: capacity = hover power × `T_MAX_BATTERY`, and cruise draws less than hover, so a cruising drone stays up 21–24 min (measured, 06 §D 2026-11-15) | A sortie is capped in **time** at `T_MAX_BATTERY` as well as in energy (05 W3.2, 07 D43) | Ledger |
 
 ## 4. User requirements (from the chat, 2026-11-08)
 
@@ -112,14 +143,12 @@ Source abbreviations: **MAN** = `uavsim/docs/MANUAL.md` · **WLD** = `uavsim/uav
 | U8 | Large variety in tree heights and terrain; drones tuned ("trained") on it |
 | U9 | Plan first as 6–7 MD files: anti-hallucination, update checker, build phases, what we build, goals, no-hardcode, verification |
 
-## 5. Questions to send to the organisers
+## 5. Questions to the organisers
 
-1. The standard log format promised before 20 Oct (S33): has it been published, and where?
-2. FAQ GC1 Q6, "operational area 10 m × 10 m": is that the landing/recharge zone? Is transit outside
-   the geofence?
-3. Is `R_COMM` in `params.yaml` the inter-UAV range for every link, or only for target-point
-   reporting? (Its comment says "for communicating target points between UAVs and GCS".)
-4. Is a recharge-and-relaunch model allowed during the 30-min mission (needed by S12 vs S20), and how
-   long does a battery swap take?
-5. Will the scored run use the uavsim 500 m world (S29), or our submitted simulator (S37)?
-6. Must the BER slider affect telemetry links (MAVLink) as well as inter-UAV data?
+**Not sent as of 2026-11-15** (05 W0.1). The current list, what we assume until each is answered
+and what each answer changes is in [00 §5](00_STRATEGY.md); the e-mail text is in
+`docs/drafts/organiser_email.md`. When an answer arrives: add it here as a new `S#`, update the
+`O`-graded facts it resolves (S33, S46), then update 00 §5.
+
+Old numbering in this section → 00 §5: 1 → Q4 · 2 → Q7 · 3 → folded into Q5 · 4 → Q3 · 5 → Q1 ·
+6 → Q5. New: Q2 (who injects failures) and Q6 (match radius).

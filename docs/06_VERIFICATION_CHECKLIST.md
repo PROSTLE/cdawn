@@ -74,17 +74,39 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | B5.3 | Tuning honesty | θ evaluated on held-out seeds; train/test seed lists in the output file |
 | B5.4 | Replay determinism | same scenario, seed, parameters in two fresh processes with different `PYTHONHASHSEED` → identical vehicle state and logs (`tests/test_truth_checks.py::test_replay_is_deterministic`, 180 sim s) |
 
-### Gate 6 — uavsim (Ubuntu/Docker only)
-| # | Check | Expected |
-|---|---|---|
-| B6.1 | One drone end-to-end | arm, climb, nadir gimbal, square, land on own pad |
-| B6.2 | Portability | changed ports / fleet size / params.yaml → zero edits |
+### Gate 6 — uavsim (Ubuntu x86-64 with Docker only; spec in [10](10_UAVSIM_BACKEND.md))
+| # | Check | Expected | Package |
+|---|---|---|---|
+| B6.1 | One drone end-to-end | arm, climb, nadir gimbal, square, land on own pad; never RTL | W1.2 |
+| B6.2 | Portability | changed ports / fleet size / params.yaml → zero edits | W2.5, W9.2 |
+| B6.3 | Marker decode and position on real frames | id decoded at 20 m; position error against `ground_truth.json` read after the run is logged | W1.4 |
+| B6.4 | Decode rate against height and speed | table for 15–35 m and 0–10 m/s from real frames | W1.5 |
+| B6.5 | Four drones, full loop | sequenced take-off, search, decode, report, land on own pads; run archive kept | W2.1 |
+| B6.6 | Comms and failures on the real fleet | out-of-range report is delayed until back in range; a drone whose SITL is stopped from outside is detected from silence | W2.2–W2.4 |
+| B6.7 | Judges' view | `uavsim review`: closest two airborne vehicles ≥ `R_SAFE`; every drone lands on its own pad | W2.6 |
+
+### Gate 7 — the plan's new gates (twin)
+| # | Check | Expected | Package |
+|---|---|---|---|
+| B7.0 | Docker image | builds on a clean machine; console opens; tests pass inside | W3.0 |
+| B7.1 | RGB-only mirror | every vehicle in the `uavsim_forest_500` manifest has exactly one sensor, the RGB camera | W3.1 |
+| B7.2 | Sortie cap | `python tools/sortie_duration.py <logs>` exits 0 on a 10-run batch; 0 flat batteries | W3.2 |
+| B7.3 | Sweep line against the RGB-only baseline, same seeds | at `R_COMM` 100: connectivity ≥ 90 %, reports inside 10 s ≥ 9 of 10, mean appearance → detection ≤ 80 s, no hard-constraint regression | W3.3 |
+| B7.4 | Report delivery against bit-error rate | curve 1e-5 … 1e-1; ≥ 95 % of text reports at 1e-3 | W4.1, W4.2 |
+| B7.5 | All 11 disturbance profiles plus `loss_20`, `link_cut` | each runs; recovery time per type; 0 hard-constraint events | W4, W6.3 |
+| B7.6 | Emergency response and end of mission | marked → first drone over the region ≤ 60 s; all drones on their pads at the end | W4.6 |
+| B7.7 | Separation | 0 violations in 100 runs | W5.1 |
+| B7.8 | Fleet curve | score, connectivity, in-deadline reports against fleet size at `R_COMM` 50, 75, 100 | W5.3 |
+| B7.9 | Final batch | 20 seeds × profiles × 2 ranges, ours and the fixed-role baseline, same seeds | W6.3 |
 
 ## C. Anti-hallucination spot checks (do weekly and before submission)
 
 - Pick 5 random numbers from code/config → find their `S#` in 03 or grade-A note. Any orphan = FAIL.
 - Pick 5 random numbers from the report draft → find the run id that produced each. Any orphan = FAIL.
 - Re-run `tools/check_upstream.py`; if organisers changed something, update 03 → code → this file.
+- Check the pose log the way the organisers will `[S27][S59]`: hop lengths against `R_COMM`,
+  separation against `R_SAFE`, longest sortie against `T_MAX_BATTERY`, positions against the
+  geofence. A rule that holds only in our own metrics does not hold.
 
 ## D. Results log
 
@@ -107,7 +129,7 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | 2026-11-12 | G2 deadline (same 10 runs) | **not met** | in-10 s reports: 0 at R_COMM 50 in both worlds; 500 m at 100: 3, 2; 1 km at 100: 0, 0, 2 |
 | 2026-11-12 | B4 console, visual | PASS | rebuilt console (07 D26) driven in a browser on the final code: new-run form (seed, R_COMM), launch, speed, selection + frame, top-down, judge view, layers, live mission with relay links; no script errors |
 | 2026-11-12 | B4.6 performance | **SKIPPED** | sustained fps not measurable in the embedded browser pane (it throttles animation). One frame of the 1 km overview, 1.8 M triangles in 68 draw calls, rendered and finished in 2.6 ms on an RTX 3050 Laptop GPU at 1228×774; measure in a normal browser tab (fps is shown on screen) |
-| 2026-11-12 | 1 km finds, cause trace (seed 2, R_COMM 50: 0/10) | diagnosed, **not fixed** | eval_results/verify_20261112/diag_1km_seed2_rcomm50.txt: search at 51–68 m AGL (above the S15 decode cliff); 3 detections, 0 delivered (second hold ring 73.5 m from the mast); 16 % canopy measured, 6 of 10 sites never overflown. See 05 §3.7 |
+| 2026-11-12 | 1 km finds, cause trace (seed 2, R_COMM 50: 0/10) | diagnosed, **not fixed** | eval_results/verify_20261112/diag_1km_seed2_rcomm50.txt: search at 51–68 m AGL (above the S15 decode cliff); 3 detections, 0 delivered (second hold ring 73.5 m from the mast); 16 % canopy measured, 6 of 10 sites never overflown. See 05 §3.7 (the old build-phases file, in git history at `a73c4c6`; the three causes are in 07 D21, D27–D29) |
 | 2026-11-14 | A1–A5 | PASS | `python -m pytest -q`: 82 passed; `tools/verify_all.py`: 30 S# cited, all in 03; upstream: no drift (uavsim@a09359a, meity@d42d39e) |
 | 2026-11-14 | B3.10 truth checks see every airborne drone, B5.4 replay determinism | PASS | `tests/test_truth_checks.py` (fails on the old twin, passes on the new); full 2400 s 1 km mission bit-identical under PYTHONHASHSEED 1 and 2 (7734 events each) |
 | 2026-11-14 | B5.4 across processes in a batch | **FAIL→fixed** | same job, 74d98df: batch 13.77 m + 1 flat battery, replay 13.65 m + none. Cause multi-threaded OpenBLAS; with one thread fresh and reused processes agree. Fixed by 07 D39; single runs of `l3_20261114` and `d36_20261114` are not replayable |
@@ -116,3 +138,11 @@ PASS/FAIL table (exit code ≠ 0 on any FAIL).
 | 2026-11-14 | same 100 jobs on 46dc3c2 (D37, D38) | **FAIL** (rejected) | `eval_results/d38_20261114/`: 0 collisions but **40 out of charge** (landers deadlocked, 07 D40), 17 separation violations |
 | 2026-11-14 | B3.1 same 100 jobs, **now**: 291ac00 (D35–D40) | **FAIL (1 item)** | `eval_results/d40_20261114/`: collisions **0**, out of charge **0**, geofence **0**; **14 separation violations in 11 of 100 runs**, worst 15.5 m (R_SAFE 20). Untraced. Table in 08 §1 |
 | 2026-11-14 | G1 finds, G2 deadline (same batch, now) | measured / **not met** | finds per run: 500 m 9.6 (R_COMM 50), 9.8 (100); 1 km 6.4, 6.9 (of ≈10.2 incl. the `combined` emergency site). In-10 s reports: **0.0 at R_COMM 50 in both worlds**; 3.0 (500 m) and 0.1 (1 km) at 100. No change from before beyond run-to-run spread |
+| 2026-11-15 | A1–A3 on macOS arm64, Python 3.13.4, numpy 2.5.4 | PASS | `python -m pytest -q`: 82 passed in 42 s, on `a73c4c6` |
+| 2026-11-15 | A4 upstream drift (by hand: fresh clones of both organiser repos) | PASS | heads still `uavsim@a09359a` and `meity_grand_challenge@d42d39e`, both dated 2026-11-05 |
+| 2026-11-15 | B4 console live, B4.6 performance | PASS (partly) | console started with `python -m cdawn.server`, mission launched at ×20 in the built-in browser pane: **52 fps, 19.2 ms**, 28 000 trees, no script errors. Viewport about 800 × 600, Apple-silicon laptop; **not measured at 1080p**, so B4.6's stated condition is still open |
+| 2026-11-15 | Sortie length against `T_MAX_BATTERY` 20 min (new check, 03 C10) | **FAIL** | `eval_results/audit_20261115/sortie_duration.txt`: 500 m world, baseline, fleet 8, seed 1 at `R_COMM` 50 and seed 2 at 100: longest sortie 20.8–23.8 min; **15 of 16 drones over the limit**. Cause: battery capacity is hover power × `T_MAX`, cruise draws less (104 W hover, 69 W at 10 m/s). Fix: 05 W3.2 |
+| 2026-11-15 | Scored-world fidelity of `uavsim_forest_500` | **FAIL** | `cdawn/twin/sim.py` builds every vehicle's manifest entry with RGB, thermal and LiDAR in both presets; the organisers' drone has RGB only `[S8][S56]`. How many of the 500 m finds depend on the extra sensors was not measured. Fix: 05 W3.1 |
+| 2026-11-15 | Batch logging | **FAIL** | `--keep-logs` with `--rcomm 50,100` and one seed wrote both runs into one folder (`<scenario>_s<seed>_<second>`, opened in append mode): the log is two runs interleaved. Fix: 05 W6.1. Batches without `--keep-logs` are unaffected |
+| 2026-11-15 | Disturbance coverage of the d40 batch | measured | 5 of the 11 profiles in `scenarios/eval_profiles.yaml` were run (`baseline`, `fail1`, `fail3`, `ber_1e-4`, `combined`); never run in a batch: `fail2`, `relay_loss`, `gcs_outage`, `interference`, `emergency`, `endurance_drop`. Highest bit-error rate tested: 1e-4 |
+| 2026-11-15 | d40 batch re-aggregated per profile (500 m, per-run means over 5 seeds) | measured | connectivity 13–17 % (`R_COMM` 50), 41–47 % (100); detect → GCS median 42–44 s (50), 21–26 s (100); recovery `fail1` 245 s, `fail3` 399 s (50), 10 s, 91 s (100); relay reassignments 14 with 0 planned (50), 119–263 (100). Source `eval_results/d40_20261114/b500/runs.jsonl` |

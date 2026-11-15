@@ -1,7 +1,13 @@
 # 02 · Goals, non-goals, and how every metric is computed
 
-Status: **v1 · 2026-11-08**. A goal is met only when the matching check in
+Status: **v2 · 2026-11-15** (v1 2026-11-08). A goal is met only when the matching check in
 [06](06_VERIFICATION_CHECKLIST.md) passes on logged runs.
+
+**Targets live in one place: [00 §2](00_STRATEGY.md)**, where each is tied to a scored criterion
+`[S48]` and a package. The G-table below is the original goal list and stays valid as the list of
+*what* we measure; where its target column and 00 §2 differ, 00 §2 wins (07 D45). Evaluate on the
+organisers' world (`uavsim_forest_500`, RGB only after W3.1); the 1 km world is reported once as a
+scalability section (00 §6).
 
 ## 1. Goals (in priority order)
 
@@ -61,6 +67,10 @@ type-only finds (no marker id) are multiplied by scoring.unconfirmed_credit (def
 | Collision count | pairs closer than physical contact radius; trees: drone inside a crown/trunk volume | `state` snapshots (twin truth, judge-side only) |
 | Min separation | min airborne pairwise 3D distance | `state` |
 | Out-of-charge / geofence | count | `state`, `energy` |
+| Longest sortie *(added 2026-11-15, 03 C10)* | longest continuous airborne time of any drone, against `T_MAX_BATTERY`; `tools/sortie_duration.py` today, a metric and a truth check after W3.2 | `state` |
+| Emergency response time *(added 2026-11-15, `[S58]`; built in W4.6)* | emergency region marked → first drone's sensor footprint over it | `disturbance`, `state` |
+| Image inside the deadline *(added 2026-11-15, QA Q24)* | report text and image arrival are logged separately; "inside 10 s" requires both | `gcs_rx` |
+| End of mission *(added 2026-11-15, `[S58]`; built in W4.6)* | every drone on its own pad at `mission.duration_s` | `state` |
 
 \* `site_spawned` and truth positions are written by the **twin's judge logger**, never visible to
 the autonomy (fair-play boundary, S17). In uavsim runs these come from `ground_truth.json` after the
@@ -71,4 +81,9 @@ run, the way the organisers score.
 - Every comparison is paired (same seeds), with mean ± std and N stated; a change that does not beat
   run-to-run spread is "not distinguishable", not "better".
 - A target missed is reported as missed, with the reason, in the report's Known Limitations.
-- The fleet size for the hand-in is chosen from the measured score-vs-fleet curve (G8).
+- The fleet size for the hand-in is chosen from the measured score-vs-fleet curve (G8, 05 W5.3).
+- Every headline comparison is against the fixed-role baseline on the same seeds (05 W6.2), with
+  at least 20 seeds per setting in the final batch (05 W6.3).
+- The organisers compute their own metrics from logs with their own scripts `[S59]`. Ours are the
+  ones we can state; anything they can check from positions alone (hop lengths against `R_COMM`,
+  separation, sortie time, geofence) must hold in the raw pose log, not only in our metrics.

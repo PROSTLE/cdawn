@@ -1,0 +1,142 @@
+# 10 · Running in the organisers' simulator — backend spec
+
+Status: **spec v1 · 2026-11-15 · nothing in this file is built.** Packages W1, W2, W9 in
+[05](05_PLAN.md) build it. Facts `[S#]` are in [03](03_SOURCE_OF_TRUTH.md). Upstream files were read
+at `uavsim@a09359a` and `meity_grand_challenge@d42d39e`; anything marked **check** was not verified
+on a running system and is the first thing to confirm in W1.1.
+
+Needs: **Ubuntu 22.04 on x86-64, Docker**, 10–20 GB disk; an NVIDIA GPU with the container toolkit
+is strongly recommended by the organisers' README (camera rendering). It does not run on the
+team's arm64 Mac.
+
+---
+
+## 1. What the organisers give us
+
+| Thing | Fact | Source |
+|---|---|---|
+| Container | Image `theamanansari/meity-uav-challenge:latest`: ROS 2 Humble, Gazebo Harmonic, ArduPilot SITL (Copter 4.7.1), PX4 SITL, MAVROS, tmux. `start_container.sh` mounts the fork at `/workspace`, `--network host`, `--gpus all` | `meity_grand_challenge/README.md`, `start_container.sh`, `.devcontainer/Dockerfile` |
+| Where our code goes | "`test/` — your controller / mission code goes here" | `meity_grand_challenge/README.md` |
+| Start and stop | `./run_sim.sh` → `uavsim up scenarios/forest_rescue.yaml`; `./stop_sim.sh` → `uavsim down`. `--seed N` replays a layout (judges' use); `--team NAME` names the log | MAN §3, §10 |
+| World | 500 m × 500 m flat forest, GCS at x = −365 m, 24 pads 6 m apart, 10 sites, time-dependent appearance | `[S1][S2][S5][S12]` |
+| Fleet | One block in the scenario file: `fleet: [{type: ardupilot_iris_gimbal, count: N}]`, up to 24. The shipped default is 4. `uavsim spawn` adds drones to a running run | MAN §4.2, `scenarios/forest_rescue.yaml` |
+| Per drone *i* | sysid *i*+1; MAVLink `udp:127.0.0.1:14650+10i` (one listener only); second output `127.0.0.1:14750+i`. **Read them from the manifest, never type them** | `[S7]` |
+| Camera | ROS 2 `/<drone>/gimbal_cam/image_raw`, 640 × 480, 2.0 rad horizontal, 10 Hz of simulation time. Nadir: `MAV_CMD_DO_MOUNT_CONTROL` pitch −90 | `[S8]` |
+| Manifest | `/tmp/uavsim/rescue/manifest.json`: world origin, extent, GCS pose, marker spec, vehicles with spawn pose, endpoints, sensor topics. No site positions | `[S9]` |
+| Frames | Gazebo ENU; MAVLink local NED with north = y, east = x, down = −z. **Home is the forest centre, not the pad: RTL flies into the forest** | `[S4][S6]` |
+| Clock | Scenario has `ros2: {bridge: true, clock: true}`; the simulation runs at roughly 0.3× real time with a full fleet; ArduPilot is in lock-step | `scenarios/forest_rescue.yaml`, `[S10]` |
+| Run log | Poses of every moving model at 10 Hz of simulation time, `ground_truth.json`, packed to `uavsim_runs/<team>_<time>.tar.gz` by `uavsim down`. **That archive is what is handed in** | `[S11][S49]` |
+| Judges' review | `uavsim review`: per-drone flight times and distance, closest two airborne vehicles (3D), closest airborne pass over each marker | `uavsim/uavsim/review.py`, `[S47]` |
+| Rules | Own camera, own telemetry, manifest only. No Gazebo world, scene or pose topics, no `ground_truth.json` during a run, no world SDF. Do not change the world, placement or logging | `[S17]` |
+
+Not provided by the simulator, so **we** provide them on top: a radio model, a battery limit of
+`T_MAX_BATTERY`, failure and disturbance injection, the control panel `[S25]`.
+
+## 2. Environment (W1.1)
+
+```bash
+git clone https://github.com/<our fork>/meity_grand_challenge && cd meity_grand_challenge
+chmod +x start_container.sh run_sim.sh stop_sim.sh
+./start_container.sh          # first run pulls the image and builds the plugins
+./run_sim.sh                  # from the host: uavsim up scenarios/forest_rescue.yaml
+./stop_sim.sh
+```
+
+Inside the container, fly one drone by hand first (MAN §3): `tmux attach -t uavsim-rescue`, then
+`mode guided`, `arm throttle`, `takeoff 20`. Then `./bin/uavsim review`.
+
+Record here once measured (all **check**):
+
+| Item | Value |
+|---|---|
+| Reference machine (CPU, RAM, GPU, OS) | |
+| Camera rendering on GPU or software (the Dockerfile sets `LIBGL_ALWAYS_SOFTWARE=1`) | |
+| Real-time factor with 1, 4, 12, 24 drones | |
+| Python version in the container; `numpy`, `scipy` versions | |
+| OpenCV version and which ArUco API it has (`cv2.aruco.ArucoDetector` or the older `detectMarkers` function) | |
+| `pymavlink` version; `rclpy` importable with `source /opt/ros/humble/setup.bash` | |
+| Camera frames per second of simulation time actually received | |
+
+## 3. The seam: what the backend replaces
+
+The autonomy does not know which simulator it flies in. `cdawn/twin/sim.py::Simulation.step` is the
+reference loop; the `uavsim` runner does the same things with real inputs.
+
+| Each tick the loop does | Twin (`cdawn/twin/sim.py`) | `uavsim` runner (to build) |
+|---|---|---|
+| Clock | `t += dt` | simulation time from the `/clock` topic (or SITL time); **never wall-clock** |
+| Drone state → `OwnState` | truth physics | MAVLink `LOCAL_POSITION_NED`, `ATTITUDE`, rangefinder or position z; NED → ENU `[S4]`; battery from **our** model (§5) |
+| Neighbour beacons → `Beacon` | positions of radio neighbours | the same: our `Network` built from telemetry positions decides who hears whom |
+| `Agent.step(t, dt, own, beacons, connected)` → `SafeSetpoint` | applied to the kinematic model | `SafeSetpoint.vel` → `SET_POSITION_TARGET_LOCAL_NED` velocity; `landing` → descend on the own pad, then `MAV_CMD_NAV_LAND` |
+| Sensor observations → `Agent.on_obs` | `cdawn/twin/sensors.py` | camera frames → ArUco → `MarkerObs` (and `CandidateObs` kind `plate` if kept) |
+| `GCSBrain.step(t)` → plan packets | same | same object, same code |
+| `Network.rebuild/send/step` | same | same object: range, bit-error rate, retries, store-and-forward |
+| Recorder | `events.jsonl`, `judge.jsonl` | `events.jsonl` only; truth comes from `ground_truth.json` **after** `uavsim down` |
+| Truth checks | `_truth_checks` | none during the run; `uavsim review` and our metrics afterwards |
+
+Types are in `cdawn/autonomy/observations.py` and `cdawn/autonomy/safety.py` (`SafeSetpoint`).
+Reuse `Agent`, `GCSBrain`, `SafetyLayer`, `Airspace` (all `cdawn/autonomy`), `Network`
+(`cdawn/comms/network.py`) and `Recorder` unchanged. If the backend needs a change in any of them,
+make the change so that the twin uses it too.
+
+`Recorder` lives in `cdawn/twin/recorder.py` today and the fair-play audit forbids
+`cdawn/backends/uavsim*` from importing `cdawn.twin` (`tests/audit_rules.py`). First step of W2.1:
+move the recorder to a neutral package (for example `cdawn/eval/recorder.py`), with its truth
+(`judge.jsonl`) writer staying twin-only. Do not weaken the audit.
+
+## 4. Modules to write
+
+`cdawn/backends/uavsim/` (the fair-play audit already lists `cdawn/backends/uavsim*`, 04 §3):
+
+| File | Does | Must never |
+|---|---|---|
+| `link.py` | One `pymavlink` connection per drone from the manifest endpoint; check the heartbeat's system id against the manifest; request message rates explicitly; telemetry cache stamped with simulation time; `pose_at(t)` interpolation; commands: GUIDED, arm, take-off, velocity setpoint, gimbal nadir, land; every command waits for its acknowledgement with a timeout | Send RTL `[S6]`; share a UDP port; use wall-clock timeouts |
+| `camera.py` | `rclpy` subscription per drone on the manifest topic; frame record = image, capture time, pose at that time; bounded queue, drops counted | Subscribe to any topic that is not a camera topic in the manifest `[S17]` (assert it) |
+| `detect.py` | ArUco decode with the dictionary and ids from the manifest; shim over both OpenCV APIs; pixel → ground position through the camera model (`cdawn/config/geometry.py`), gimbal nadir, vehicle attitude, flat ground | Contain a marker size, image size or field of view as a literal (04) |
+| `runner.py` | The loop of §3; start-up sequence; clean shutdown that lands every drone | Read `ground_truth.json`, pose topics or the run log |
+| `inject.py` | Our own disturbances on our own aircraft: land-and-silence a drone, radio off (drop its packets in `Network`), parameter changes | Touch the world or another process's simulator state |
+
+Plus `tools/uavsim_one_drone.py` (W1.2 gate), `requirements.txt`, `scripts/run_in_container.sh`.
+
+Console: `cdawn/server/app.py` gets a `--backend uavsim` option and drives the runner instead of
+the twin; the browser side does not change.
+
+## 5. What we overlay on the real simulator
+
+| Overlay | Rule | Why |
+|---|---|---|
+| Radio | A packet passes only if `cdawn/comms` says so from the real positions, the live `R_COMM` and the live bit-error rate. The GCS process only knows what arrived over this model | `[S21][S22][S24][S25]` |
+| Battery | The same `RotorPowerModel` and `Battery` as the twin, driven by measured velocity; **and** the sortie time cap (W3.2). The SITL battery is logged, not trusted (03 C6) | `[S20][S22]` |
+| Failures | From the control panel through `inject.py`. Detection is always from silence, never from the injection call | `[S25]`, 00 §5 Q2 |
+| Time | Every timeout, deadline and latency in simulation seconds | `[S10][S28]` |
+
+## 6. Known traps
+
+1. **RTL** flies into the forest `[S6]`. Return = fly to the spawn pose from the manifest, descend, land.
+2. **One listener per UDP port** `[S7]`. The runner owns every drone's link; the console reads the
+   runner's cache.
+3. **Pads are 6 m apart and the judges measure airborne pairs in 3D** `[S47]`. Take-offs and
+   landings are sequenced by the existing apron logic; verify it against `uavsim review`.
+4. **Lock-step:** one stalled ArduPilot instance freezes the whole simulation (MAN §9).
+   `uavsim verify <scenario> --live` names it.
+5. **The organisers' sample client `test/test.py` has the wrong ports** `[S19]`; `test/swarm_repl.py`
+   has the right scheme. Use neither's literals.
+6. **First start downloads tree models** and may time out; run `uavsim down` and `up` again (MAN §2.4).
+7. **Always end with `uavsim down`**: it closes and packs the run log `[S11]`.
+8. **Camera before nadir command** looks forward at the landing gear `[S8]`: command nadir before
+   using frames.
+9. **Frame rate in wall-clock terms falls with fleet size** `[S10]`: the detector budget is per
+   simulated second.
+
+## 7. Gates
+
+W1 and W2 in 05; checks B6.1–B6.6 in [06](06_VERIFICATION_CHECKLIST.md).
+
+## 8. What to measure on real frames (feeds the twin)
+
+| Measurement | Feeds |
+|---|---|
+| Decode rate against height and ground speed (W1.5) | `sensors.rgb.decode_calibration`; search height and sweep speed in W3.3 |
+| Position error of a decoded marker against truth, by height | `scoring.match_radius_m` argument; whether 08 I7 is needed |
+| Velocity-setpoint tracking: lag, overshoot, speed actually reached | `vehicle.a_max_mps2`, `vehicle.v_max_mps`; formation spacing margins |
+| Real-time factor against fleet size | fleet choice (W5.3), rehearsal time budget |
