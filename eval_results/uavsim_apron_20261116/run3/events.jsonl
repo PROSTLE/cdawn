@@ -1,0 +1,156 @@
+{"ev": "start", "fleet": 4, "order": ["ardupilot_iris_gimbal_0", "ardupilot_iris_gimbal_1", "ardupilot_iris_gimbal_2", "ardupilot_iris_gimbal_3"], "args": {"out": "/workspace/test/cdawn_runs/b03_apron3_20261116T131556Z", "scenario": "uavsim_forest_500", "manifest": null, "params": null, "out_m": 60.0, "spacing_extra": 10.0, "descend_r": 1.0, "hold_s": 5.0, "cruise": null, "gain": 0.8, "tol": 1.0, "approach": 0.5, "tick": null, "max_sim_s": 1200.0}, "r_safe_m": 20.0, "clear_m": 25.0, "descend_r_m": 1.0, "z_search": 20.0, "z_return": 45.0, "hold_points": {"ardupilot_iris_gimbal_0": [-296.0, -51.0], "ardupilot_iris_gimbal_1": [-296.0, -21.0], "ardupilot_iris_gimbal_2": [-296.0, 9.0], "ardupilot_iris_gimbal_3": [-296.0, 39.0]}, "pads": {"ardupilot_iris_gimbal_0": [-356.0, -15.0, 0.195], "ardupilot_iris_gimbal_1": [-356.0, -9.0, 0.195], "ardupilot_iris_gimbal_2": [-356.0, -3.0, 0.195], "ardupilot_iris_gimbal_3": [-356.0, 3.0, 0.195]}, "pad_pairs_beyond_clear": [], "manifest_sha256": "4b4be6bfb59db0d562952bb28d038735d2913f67b749545f7bc5739e095c1262", "guard_m": 22.5}
+{"ev": "connected", "vehicle": "ardupilot_iris_gimbal_0", "sysid": 1, "endpoint": "udp:127.0.0.1:14650", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "connected", "vehicle": "ardupilot_iris_gimbal_1", "sysid": 2, "endpoint": "udp:127.0.0.1:14660", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "connected", "vehicle": "ardupilot_iris_gimbal_2", "sysid": 3, "endpoint": "udp:127.0.0.1:14670", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "connected", "vehicle": "ardupilot_iris_gimbal_3", "sysid": 4, "endpoint": "udp:127.0.0.1:14680", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 8.421, "text": "EKF3 IMU1 tilt alignment complete", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 8.421, "text": "EKF3 IMU0 tilt alignment complete", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 8.421, "text": "EKF3 IMU0 MAG0 initial yaw alignment complete", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 8.421, "text": "EKF3 IMU1 MAG0 initial yaw alignment complete", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 8.917, "text": "EKF3 IMU1 tilt alignment complete", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 8.917, "text": "EKF3 IMU0 tilt alignment complete", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 8.917, "text": "EKF3 IMU0 MAG0 initial yaw alignment complete", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 9.022, "text": "EKF3 IMU1 MAG0 initial yaw alignment complete", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 9.533, "text": "EKF3 IMU1 tilt alignment complete", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 9.533, "text": "EKF3 IMU0 tilt alignment complete", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 9.638, "text": "EKF3 IMU1 MAG0 initial yaw alignment complete", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 9.638, "text": "EKF3 IMU0 MAG0 initial yaw alignment complete", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 10.349, "text": "EKF3 IMU1 tilt alignment complete", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 10.349, "text": "EKF3 IMU0 tilt alignment complete", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 10.449, "text": "EKF3 IMU1 MAG0 initial yaw alignment complete", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 10.454, "text": "EKF3 IMU0 MAG0 initial yaw alignment complete", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 12.341, "text": "GPS 1: probing for u-blox at 230400 baud", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 12.421, "text": "GPS 1: detected u-blox", "drone": "ardupilot_iris_gimbal_0"}
+{"t": 12.836, "ev": "drone_ready", "drone": "ardupilot_iris_gimbal_0", "pos": [-355.9989318847656, -14.994648933410645, 0.1899999976158142], "pad": [-356.0, -15.0, 0.195], "own_clock": 12.836}
+{"ev": "statustext", "t": 12.834, "text": "GPS 1: probing for u-blox at 230400 baud", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 12.917, "text": "GPS 1: detected u-blox", "drone": "ardupilot_iris_gimbal_1"}
+{"t": 13.317, "ev": "drone_ready", "drone": "ardupilot_iris_gimbal_1", "pos": [-355.9990539550781, -8.994563102722168, 0.1899999976158142], "pad": [-356.0, -9.0, 0.195], "own_clock": 13.317}
+{"ev": "statustext", "t": 13.453, "text": "GPS 1: probing for u-blox at 230400 baud", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 13.453, "text": "GPS 1: detected u-blox", "drone": "ardupilot_iris_gimbal_2"}
+{"t": 13.953, "ev": "drone_ready", "drone": "ardupilot_iris_gimbal_2", "pos": [-355.9991760253906, -2.9944770336151123, 0.1899999976158142], "pad": [-356.0, -3.0, 0.195], "own_clock": 13.953}
+{"ev": "statustext", "t": 14.267, "text": "GPS 1: probing for u-blox at 230400 baud", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 14.267, "text": "GPS 1: detected u-blox", "drone": "ardupilot_iris_gimbal_3"}
+{"t": 14.767, "ev": "drone_ready", "drone": "ardupilot_iris_gimbal_3", "pos": [-355.9992980957031, 2.9944770336151123, 0.1899999976158142], "pad": [-356.0, 3.0, 0.195], "own_clock": 14.767}
+{"t": 15.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "launch_cmd"}
+{"t": 15.267, "ev": "pilot_arming", "drone": "ardupilot_iris_gimbal_0"}
+{"t": 15.267, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "arming"}
+{"ev": "statustext", "t": 15.086, "text": "Arm: Accels inconsistent", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 17.086, "text": "Arm: Gyros inconsistent", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 19.086, "text": "Arm: Gyros inconsistent", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 21.336, "text": "Arm: Gyros inconsistent", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 22.586, "text": "EKF3 IMU0 origin set", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 22.586, "text": "EKF3 IMU1 origin set", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 23.084, "text": "EKF3 IMU0 origin set", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 23.084, "text": "EKF3 IMU1 origin set", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 23.336, "text": "Arm: Gyros inconsistent", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 23.703, "text": "EKF3 IMU0 origin set", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 23.953, "text": "EKF3 IMU1 origin set", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 24.517, "text": "EKF3 IMU0 origin set", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 24.767, "text": "EKF3 IMU1 origin set", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 25.337, "text": "Arm: Gyros inconsistent", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 27.336, "text": "Terrain: clamping offset -99 to -30", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 27.336, "text": "Arming motors", "drone": "ardupilot_iris_gimbal_0"}
+{"t": 28.517, "ev": "pilot_takeoff", "drone": "ardupilot_iris_gimbal_0", "to_m": 5.0}
+{"t": 28.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "takeoff_cmd"}
+{"ev": "statustext", "t": 33.086, "text": "EKF3 IMU1 MAG0 in-flight yaw alignment complete", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 33.086, "text": "EKF3 IMU0 MAG0 in-flight yaw alignment complete", "drone": "ardupilot_iris_gimbal_0"}
+{"t": 34.517, "ev": "pilot_air", "drone": "ardupilot_iris_gimbal_0"}
+{"t": 34.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "air"}
+{"t": 41.017, "ev": "goto", "drone": "ardupilot_iris_gimbal_0", "label": "hold", "target": [-296.0, -51.0, 20.0]}
+{"ev": "statustext", "t": 44.334, "text": "EKF3 IMU0 is using GPS", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 44.584, "text": "EKF3 IMU1 is using GPS", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 44.953, "text": "EKF3 IMU0 is using GPS", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 45.203, "text": "EKF3 IMU1 is using GPS", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 45.767, "text": "EKF3 IMU1 is using GPS", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 45.767, "text": "EKF3 IMU0 is using GPS", "drone": "ardupilot_iris_gimbal_3"}
+{"t": 46.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "launch_cmd"}
+{"t": 46.267, "ev": "pilot_arming", "drone": "ardupilot_iris_gimbal_1"}
+{"t": 46.267, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "arming"}
+{"ev": "statustext", "t": 46.084, "text": "Terrain: clamping offset -98 to -30", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 46.084, "text": "Arming motors", "drone": "ardupilot_iris_gimbal_1"}
+{"t": 47.017, "ev": "pilot_takeoff", "drone": "ardupilot_iris_gimbal_1", "to_m": 5.0}
+{"t": 47.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "takeoff_cmd"}
+{"t": 50.767, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "at_hold"}
+{"ev": "statustext", "t": 51.834, "text": "EKF3 IMU0 MAG0 in-flight yaw alignment complete", "drone": "ardupilot_iris_gimbal_1"}
+{"ev": "statustext", "t": 51.834, "text": "EKF3 IMU1 MAG0 in-flight yaw alignment complete", "drone": "ardupilot_iris_gimbal_1"}
+{"t": 53.267, "ev": "pilot_air", "drone": "ardupilot_iris_gimbal_1"}
+{"t": 53.267, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "air"}
+{"ev": "statustext", "t": 57.336, "text": "EKF3 IMU0 is using GPS", "drone": "ardupilot_iris_gimbal_0"}
+{"ev": "statustext", "t": 57.336, "text": "EKF3 IMU1 is using GPS", "drone": "ardupilot_iris_gimbal_0"}
+{"t": 60.017, "ev": "goto", "drone": "ardupilot_iris_gimbal_1", "label": "hold", "target": [-296.0, -21.0, 20.0]}
+{"t": 65.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "launch_cmd"}
+{"t": 65.267, "ev": "pilot_arming", "drone": "ardupilot_iris_gimbal_2"}
+{"t": 65.267, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "arming"}
+{"ev": "statustext", "t": 65.203, "text": "Terrain: clamping offset -97 to -30", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 65.203, "text": "Arming motors", "drone": "ardupilot_iris_gimbal_2"}
+{"t": 65.517, "ev": "pilot_takeoff", "drone": "ardupilot_iris_gimbal_2", "to_m": 5.0}
+{"t": 65.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "takeoff_cmd"}
+{"t": 69.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "at_hold"}
+{"ev": "statustext", "t": 70.703, "text": "EKF3 IMU1 MAG0 in-flight yaw alignment complete", "drone": "ardupilot_iris_gimbal_2"}
+{"ev": "statustext", "t": 70.703, "text": "EKF3 IMU0 MAG0 in-flight yaw alignment complete", "drone": "ardupilot_iris_gimbal_2"}
+{"t": 72.017, "ev": "pilot_air", "drone": "ardupilot_iris_gimbal_2"}
+{"t": 72.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "air"}
+{"t": 78.267, "ev": "goto", "drone": "ardupilot_iris_gimbal_2", "label": "hold", "target": [-296.0, 9.0, 20.0]}
+{"t": 83.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "launch_cmd"}
+{"t": 83.767, "ev": "pilot_arming", "drone": "ardupilot_iris_gimbal_3"}
+{"t": 83.767, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "arming"}
+{"ev": "statustext", "t": 83.767, "text": "Terrain: clamping offset -97 to -30", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 83.767, "text": "Arming motors", "drone": "ardupilot_iris_gimbal_3"}
+{"t": 84.268, "ev": "pilot_takeoff", "drone": "ardupilot_iris_gimbal_3", "to_m": 5.0}
+{"t": 84.268, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "takeoff_cmd"}
+{"t": 87.268, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "at_hold"}
+{"ev": "statustext", "t": 89.267, "text": "EKF3 IMU1 MAG0 in-flight yaw alignment complete", "drone": "ardupilot_iris_gimbal_3"}
+{"ev": "statustext", "t": 89.267, "text": "EKF3 IMU0 MAG0 in-flight yaw alignment complete", "drone": "ardupilot_iris_gimbal_3"}
+{"t": 90.518, "ev": "pilot_air", "drone": "ardupilot_iris_gimbal_3"}
+{"t": 90.518, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "air"}
+{"t": 96.768, "ev": "goto", "drone": "ardupilot_iris_gimbal_3", "label": "hold", "target": [-296.0, 39.0, 20.0]}
+{"t": 106.517, "ev": "all_out"}
+{"t": 106.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "at_hold"}
+{"t": 111.518, "ev": "goto", "drone": "ardupilot_iris_gimbal_0", "label": "return_layer", "target": [-296.0, -51.0, 45.0]}
+{"t": 111.518, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "home_start"}
+{"t": 121.767, "ev": "goto", "drone": "ardupilot_iris_gimbal_0", "label": "over_pad", "target": [-356.0, -15.0, 45.0]}
+{"t": 131.518, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "over_pad"}
+{"t": 131.518, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "descent_start"}
+{"t": 131.518, "ev": "goto", "drone": "ardupilot_iris_gimbal_1", "label": "return_layer", "target": [-296.0, -21.0, 45.0]}
+{"t": 131.518, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "home_start"}
+{"t": 155.018, "ev": "goto", "drone": "ardupilot_iris_gimbal_1", "label": "over_pad", "target": [-356.0, -9.0, 45.0]}
+{"t": 164.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "over_pad"}
+{"t": 164.517, "ev": "pilot_centre", "drone": "ardupilot_iris_gimbal_0", "err_m": 0.01}
+{"t": 164.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "handoff"}
+{"t": 164.768, "ev": "pilot_land", "drone": "ardupilot_iris_gimbal_0", "err_m": 0.01, "centre_s": 0.25, "timed_out": false}
+{"t": 164.768, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "land_cmd"}
+{"ev": "statustext", "t": 169.086, "text": "Disarming motors", "drone": "ardupilot_iris_gimbal_0"}
+{"t": 169.517, "ev": "sortie_end", "drone": "ardupilot_iris_gimbal_0", "how": "landed", "duration_s": 141.0, "pad_err_m": 0.01}
+{"t": 169.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_0", "key": "disarmed"}
+{"t": 169.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "descent_start"}
+{"t": 169.517, "ev": "goto", "drone": "ardupilot_iris_gimbal_2", "label": "return_layer", "target": [-296.0, 9.0, 45.0]}
+{"t": 169.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "home_start"}
+{"t": 187.267, "ev": "goto", "drone": "ardupilot_iris_gimbal_2", "label": "over_pad", "target": [-356.0, -3.0, 45.0]}
+{"t": 196.268, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "over_pad"}
+{"t": 196.768, "ev": "pilot_centre", "drone": "ardupilot_iris_gimbal_1", "err_m": 0.01}
+{"t": 196.768, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "handoff"}
+{"t": 197.018, "ev": "pilot_land", "drone": "ardupilot_iris_gimbal_1", "err_m": 0.01, "centre_s": 0.25, "timed_out": false}
+{"t": 197.018, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "land_cmd"}
+{"ev": "statustext", "t": 201.334, "text": "Disarming motors", "drone": "ardupilot_iris_gimbal_1"}
+{"t": 202.018, "ev": "sortie_end", "drone": "ardupilot_iris_gimbal_1", "how": "landed", "duration_s": 155.0, "pad_err_m": 0.01}
+{"t": 202.018, "ev": "mark", "drone": "ardupilot_iris_gimbal_1", "key": "disarmed"}
+{"t": 202.018, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "descent_start"}
+{"t": 202.018, "ev": "goto", "drone": "ardupilot_iris_gimbal_3", "label": "return_layer", "target": [-296.0, 39.0, 45.0]}
+{"t": 202.018, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "home_start"}
+{"t": 218.268, "ev": "goto", "drone": "ardupilot_iris_gimbal_3", "label": "over_pad", "target": [-356.0, 3.0, 45.0]}
+{"t": 228.017, "ev": "pilot_centre", "drone": "ardupilot_iris_gimbal_2", "err_m": 0.01}
+{"t": 228.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "handoff"}
+{"t": 228.267, "ev": "pilot_land", "drone": "ardupilot_iris_gimbal_2", "err_m": 0.01, "centre_s": 0.25, "timed_out": false}
+{"t": 228.267, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "land_cmd"}
+{"t": 228.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "over_pad"}
+{"ev": "statustext", "t": 232.703, "text": "Disarming motors", "drone": "ardupilot_iris_gimbal_2"}
+{"t": 233.517, "ev": "sortie_end", "drone": "ardupilot_iris_gimbal_2", "how": "landed", "duration_s": 168.0, "pad_err_m": 0.01}
+{"t": 233.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_2", "key": "disarmed"}
+{"t": 233.517, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "descent_start"}
+{"t": 260.017, "ev": "pilot_centre", "drone": "ardupilot_iris_gimbal_3", "err_m": 0.01}
+{"t": 260.017, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "handoff"}
+{"t": 260.267, "ev": "pilot_land", "drone": "ardupilot_iris_gimbal_3", "err_m": 0.01, "centre_s": 0.25, "timed_out": false}
+{"t": 260.267, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "land_cmd"}
+{"ev": "statustext", "t": 264.518, "text": "Disarming motors", "drone": "ardupilot_iris_gimbal_3"}
+{"t": 265.267, "ev": "sortie_end", "drone": "ardupilot_iris_gimbal_3", "how": "landed", "duration_s": 181.0, "pad_err_m": 0.01}
+{"t": 265.267, "ev": "mark", "drone": "ardupilot_iris_gimbal_3", "key": "disarmed"}

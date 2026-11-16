@@ -9,7 +9,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 | | |
 |---|---|
 | **Development Mac** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`) Part 1: **1a decode curve and 1b velocity response done** (07 D73, D74); **stopped at 1c** (lone landing 32–33 s in the twin against 57–61 s measured; two models failed, B02 Result §4–§5); 1d (calibration table, baseline batch; w31 is still the baseline) and Part 2 not started; the 1c hand-off and wander code is off in every scenario. Next: a reviewer reads the Result and decides 1c |
-| **Simulator machine** | **Brief B03** (`docs/briefs/B03_apron_and_fleet_scaling_in_uavsim.md`): real-time factor against fleet size, the apron procedure measured, install script. **Open, not started.** Campus network only; not available 00:00–06:00. Runs in parallel with B02; the two briefs own different files |
+| **Simulator machine** | **Brief B03** (`docs/briefs/B03_apron_and_fleet_scaling_in_uavsim.md`): **in progress.** Step 2 (apron) done, awaiting review; step 1 (real-time factor): 4 and 8 drones flying 2026-11-16 evening, 12 and 16 from 2026-11-17 06:00; then step 3. Campus network only; not available 00:00–06:00. Runs in parallel with B02; the two briefs own different files |
 | **Then** | B04 (disturbances) → B05 (real fleet, packaging) → B06 (evidence, console) → B07 (report, hand-in). Order, dates and checkpoints: 05 §2 |
 | **Needs the user** | (1) The **Stage 2 report template**: not in `../organiser_docs/`, no session has seen it since 2026-11-08; B07 cannot follow it without it. (2) The two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address: **not sent**. (3) Submission instructions when the organisers send them `[S53]`. (4) Whether the repository stays public (05 W0.3). (5) Being on the campus network to start simulator-machine sessions |
 
@@ -41,10 +41,10 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 | Problem | Evidence | Fixed by |
 |---|---|---|
 | **In the organisers' simulator: closest airborne pair 9.3 m (`R_SAFE` 20)**: a head-on crossing during two layer changes; a 50 m radio range gives 2.5 s of warning and ArduCopter needs 2–3 s | `eval_results/uavsim_w21_20261116/`, run 2 | B02 (structural separation, 07 D61), flown in B05 |
-| **In the organisers' simulator: last drone airborne 381–384 s on a 360 s limit**: landings take 55–114 s against 22–25 s budgeted; the apron handles one drone at a time | same | B02 Part 1, B03 step 2 (07 D62) |
+| **In the organisers' simulator: last drone airborne 381–384 s on a 360 s limit**: landings took 55–114 s against 22–25 s budgeted. With the D62 procedure, scripted: 34.25–37.0 s (`eval_results/uavsim_apron_20261116/`); the agents do not fly it yet | same | B02 (agents use the procedure and the 45 s budget), flown in B05 |
 | **The twin still lands faster than the organisers' simulator**: 32–33 s against 57–61 s for a lone landing. Decode and velocity response now match (07 D73, D74) | `eval_results/w33cal_20261117/`, `uavsim_w21_…` | B02 1c (stopped; reviewer decides) |
 | Connectivity 15 % at `R_COMM` 50, 43 % at 100; reports inside 10 s: 0.0 and 2.8 of 10; appearance → detection 326 s and 266 s; recovery 199–252 s at 50 | `eval_results/w31_20261116` | B02 Part 2 (conveyor line, 00 §4) |
-| **The apron decides how wide the conveyor line is.** Analyser, provisional 60 s landing + 25 s take-off: 11 slots, 36 % / 65 % / 75 % of the width at `R_COMM` 50 / 75 / 100. Full width needs a landing ≤ 49 s at 100, ≤ 41 s at 75; at 50, 35 + 20 s gives 92 %. Overlap on far-apart pads does not help (8 of 24 pads) | 00 §4 table; `python tools/conveyor_estimate.py --fleet 24 --needs` (estimate) | **B03 step 2** (measured landing and take-off; try a faster descent); 00 §8 row 15 |
+| **The apron decides how wide the conveyor line is.** Analyser, provisional 60 s landing + 25 s take-off: 11 slots, 36 % / 65 % / 75 % of the width at `R_COMM` 50 / 75 / 100. Full width needs a landing ≤ 49 s at 100, ≤ 41 s at 75; at 50, 35 + 20 s gives 92 %. Overlap on far-apart pads does not help (8 of 24 pads) | 00 §4 table; `python tools/conveyor_estimate.py --fleet 24 --needs` (estimate) | B03 step 2 measured 37.0 s worst (budget 45) + 19 s: B02 re-runs the analyser; 00 §8 row 15 |
 | Real-time factor with more than four drones is unknown (0.33× and 0.62× both on record for four) | R01 | B03 step 1; rule in 00 §8 row 6 |
 | 8–12 false "drone lost" alarms per `uavsim` run | `uavsim_w21_…` | B04 step 2 |
 | Bit-error rate tested only to 1e-4; 5 of 11 disturbance profiles never batch-tested; no packet-loss or link-cut input; emergency response and end-of-mission not measured | `scenarios/eval_profiles.yaml` | B04 |
@@ -70,10 +70,10 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
   shared apron, slots on board). Written by the reviewing model, so it is **unreviewed**: the
   session that reviews B02 reviews it too. B03 was in progress in this checkout at the time
   (untracked `uavsim` apron and scale-test files, one apron run): not reviewed, not touched.
-- B03 hands two measured numbers to B02 through this section: `apron.landing_budget_s` and
-  `apron.takeoff_cycle_s`. Until then B02 uses 115 s and 25 s. **Write them here when measured.**
-- The simulator machine: long runs detached inside the container; archives to `../uavsim_runs/`
-  on the Mac, never into this repository.
+- **B03 → B02, measured 2026-11-16: `apron.landing_budget_s` = 45, `apron.takeoff_cycle_s` = 19.**
+  Arrival over the pad on the 45 m return layer → disarm 34.25–37.0 s (12 landings; worst + 20 %);
+  take-off command → 25 m clear of the next climb 17.5–18.5 s. Valid for the D62 procedure at
+  `vehicle.descent_max_mps` 2 m/s. Evidence: `eval_results/uavsim_apron_20261116/README.md`.
 - **Build on the existing code; do not restart.** The frontier mode, the radio model, the console,
   the batch harness and the audits stay; the conveyor is a new mode beside them.
 - Estimates in 00 §4 (fleet sizes, pass times) are **geometry, not results**. B02 measures them.

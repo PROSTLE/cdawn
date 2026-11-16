@@ -86,6 +86,8 @@ Measured (2026-11-16 unless marked **check**):
 | Autopilot safety parameters (W1.4) | `FENCE_ENABLE 0`; if enabled, `FENCE_ACTION 1` (RTL) with `FENCE_RADIUS 150` m around the forest centre, which would RTL into the forest from the apron: read these at start-up on the organisers' machine too. `BATT_FS_LOW_ACT 0`, `FS_GCS_ENABLE 0`, `WP_YAW_BEHAVIOR 2`, `MNT1_DEFLT_MODE 3` |
 | Camera time stamp against autopilot time (W1.4) | the image header stamp is 0.07–0.17 s ahead of `time_boot_ms` at processing; pairing by stamp gives a 0.20 m along-track bias at 8 m/s. Align the clocks in `runner.py` (W2.1) |
 | Run archive contents | `run_info.json` (records the **host name**: never commit an archive to this public repo, 07 D53), `ground_truth.json`, `roi_schedule.json`, `scenario.yaml`, `bag/`, `SHA256SUMS`. `uavsim review` prints `code None`: how the `code` field is filled is **check** (W2.5) |
+| Fleets above 10 drones (B03, 2026-11-16) | The reference scenario's `backends.ardupilot.extra_out: ["127.0.0.1:1475{index}"]` gives invalid ports from drone 10 on (147510…) and MAVProxy for those drones dies. Our copies set `extra_out: []` (we do not use MAVROS; 07 D77). `uavsim up` with 16 drones took 10 wall minutes |
+| Landing on the apron with the D62 procedure (B03 step 2) | From over the pad on the return layer (45 m) to disarm: **34.25–37.0 s** (12 landings), of which descent at 2 m/s 23.75–31.0 s, centring 0.25 s, ArduCopter LAND from 1.5 m 4.75–5.5 s; take-off command → 25 m clear of the next pad's climb 17.5–18.5 s. Every drone within 0.02 m of its pad centre (`eval_results/uavsim_apron_20261116/`) |
 
 ## 3. The seam: what the backend replaces
 

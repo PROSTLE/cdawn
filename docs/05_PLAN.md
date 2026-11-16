@@ -144,7 +144,7 @@ curve. Do not build a MAC or contention model.
 | Step | What | Gate |
 |---|---|---|
 | W5.1 | Trace every remaining separation violation with `--keep-logs` and fix the cause (formation flight removes crossing paths; the apron and hand-overs remain) | 0 violations in 100 runs (2 ranges × 5 profiles × 10 seeds), worst separation ≥ `R_SAFE` |
-| W5.2 | Launch and recovery under the judges' rule `[S47]`: airborne pairs in 3D, pads 6 m apart. Time to form the line from a cold start is measured | Form-up time in 06 §D; no violation during any take-off or landing in W5.1's batch |
+| W5.2 ◐ `uavsim` side: the apron procedure (07 D62) measured 2026-11-16, awaiting review (B03 step 2, `eval_results/uavsim_apron_20261116/`); agents and form-up time: B02, B05 | Launch and recovery under the judges' rule `[S47]`: airborne pairs in 3D, pads 6 m apart. Time to form the line from a cold start is measured | Form-up time in 06 §D; no violation during any take-off or landing in W5.1's batch |
 | W5.3 | **Fleet-size sweep.** Score, connectivity, in-deadline reports and appearance → detection against fleet size, at `R_COMM` 50, 75, 100 | Curve in `eval_results/w5_fleet_<date>/`; `fleet.count` set from it with the reason in 07 `[S34]` |
 | W5.4 | Feasibility flag: for a fleet and range that cannot hold the area, the console and the log say what fraction is covered connected and why `[S32]` | Shown for `R_COMM` 50 with the chosen fleet |
 
