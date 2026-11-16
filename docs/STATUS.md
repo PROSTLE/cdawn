@@ -8,7 +8,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 
 | | |
 |---|---|
-| **Development Mac** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`) Part 1: **1a decode curve and 1b velocity response done** (07 D73, D74); **stopped at 1c** (lone landing 32–33 s in the twin against 57–61 s measured; two models failed, B02 Result §4–§5); 1d (calibration table, baseline batch) and Part 2 not started. Next: a reviewer reads the Result and decides 1c |
+| **Development Mac** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`) Part 1: **1a decode curve and 1b velocity response done** (07 D73, D74); **stopped at 1c** (lone landing 32–33 s in the twin against 57–61 s measured; two models failed, B02 Result §4–§5); 1d (calibration table, baseline batch; w31 is still the baseline) and Part 2 not started; the 1c hand-off and wander code is off in every scenario. Next: a reviewer reads the Result and decides 1c |
 | **Simulator machine** | **Brief B03** (`docs/briefs/B03_apron_and_fleet_scaling_in_uavsim.md`): real-time factor against fleet size, the apron procedure measured, install script. **Open, not started.** Campus network only; not available 00:00–06:00. Runs in parallel with B02; the two briefs own different files |
 | **Then** | B04 (disturbances) → B05 (real fleet, packaging) → B06 (evidence, console) → B07 (report, hand-in). Order, dates and checkpoints: 05 §2 |
 | **Needs the user** | (1) The **Stage 2 report template**: not in `../organiser_docs/`, no session has seen it since 2026-11-08; B07 cannot follow it without it. (2) The two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address: **not sent**. (3) Submission instructions when the organisers send them `[S53]`. (4) Whether the repository stays public (05 W0.3). (5) Being on the campus network to start simulator-machine sessions |
@@ -20,8 +20,6 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
   `uavsim`-only `pymavlink` and `opencv-contrib-python`, B02 Result §6).
 - **Conveyor geometry and sizing** (`cdawn/autonomy/formation.py`, 07 D68–D70): slots, the step,
   the apron schedule; 25 property tests (B02 Part 2 gate item 1). Geometry only: nothing flies it.
-- Awaiting review (B02 1a, 1b): twin decode fitted to our frames (07 D73); ArduCopter's velocity
-  lag in the twin and in the agents' stops, cruise at `R_COMM` 50 now 7.35 m/s (07 D74).
 - Reviewed and accepted on 2026-11-16 ([R01](briefs/R01_review_20261116.md)): the sortie cap, the
   RGB-only 500 m mirror, the Docker image of the twin (B01); the `uavsim` link, camera, decoder
   and fleet runner (W1.1–W1.5, W2.1).
@@ -31,9 +29,8 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 - **Decode rate on real frames**: reliable at 15–20 m (20 m: 86–99 % per frame for 4 of 5 markers,
   every marker seen on every pass), nearly blind at 25 m and above; speed does not matter
   (`eval_results/uavsim_w15_20261116/`).
-- Twin, RGB only, sortie cap, 8 drones, 50 runs (`eval_results/w31_20261116`): 9.9 / 9.8 finds of
-  ≈ 10.2 at `R_COMM` 50 / 100; 0 collisions, flat batteries, geofence exits, overtime sorties.
-  **This twin is not yet calibrated** (below), so treat these as optimistic.
+- Twin before calibration, 8 drones, 50 runs (`eval_results/w31_20261116`): 9.9 / 9.8 finds of ≈ 10.2
+  at `R_COMM` 50 / 100; no hard-constraint event. Optimistic: the 1d batch on the calibrated twin replaces it.
 - `tools/uavsim_bag_check.py` checks any run archive on any machine with no ROS 2: airborne time,
   closest airborne pair, landing offsets. It reproduced every pose-level number of the W2.1 report.
 - The six organiser documents are in `../organiser_docs/`; the ledger was re-checked against them
@@ -64,8 +61,6 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
 
 ## Handoff notes
 
-- 2026-11-17 (worker, B02 Part 1): 1c stopped; hand-off and wander code present, enabled by no
-  scenario; suspect `uavsim` loop latency (B02 Result §5). No 1d batch yet: w31 is still the baseline.
 - 2026-11-16 (reviewer, last session of the earlier reviewing model): review R01; decisions
   D58–D67; the search mode is now the **conveyor line** (00 §4); briefs B02–B07 written; plan and
   calendar re-ordered (05 §2); CLAUDE.md §8 rewritten for same-model worker and reviewer sessions.
