@@ -34,6 +34,10 @@ class DecodeModel:
     (lighting, plate orientation). Known misfit (docs/07): the organisers' table is not monotone
     (25 m: 26/30 vs 30 m: 30/30), so no pixel-only model passes a goodness-of-fit test; we use the
     MLE and re-fit from our own detector on uavsim frames in Phase 6.
+
+    `min_px` (`sensors.rgb.decode_min_px`, optional): no decode at or below this plate size. Our
+    own frames (03 C12, brief B02 1a) are not monotone above 25 m either, and the logistic would read
+    more there than was measured; the cap keeps the twin from being kinder than the real camera.
     """
 
     px50: float
@@ -41,9 +45,11 @@ class DecodeModel:
     lapse: float
     deviance: float
     fit_points: tuple
+    min_px: float | None = None
 
     @classmethod
-    def fit(cls, camera: CameraModel, plate_size_m: float, calibration: list) -> "DecodeModel":
+    def fit(cls, camera: CameraModel, plate_size_m: float, calibration: list,
+            min_px: float | None = None) -> "DecodeModel":
         alt = np.array([float(c[0]) for c in calibration])
         k = np.array([float(c[1]) for c in calibration])
         n = np.array([float(c[2]) for c in calibration])
@@ -67,10 +73,13 @@ class DecodeModel:
         pts = tuple((float(a_), float(p_), float(kk / nn)) for a_, p_, kk, nn in zip(alt, px, k, n))
         return cls(px50=float(x50), slope=float(math.exp(log_s)),
                    lapse=float(LAPSE_MAX * special.expit(lg)), deviance=float(2 * np.sum(a + b)),
-                   fit_points=pts)
+                   fit_points=pts, min_px=None if min_px is None else float(min_px))
 
     def p(self, plate_px) -> np.ndarray:
-        return (1.0 - self.lapse) * logistic(plate_px, self.px50, self.slope)
+        p = (1.0 - self.lapse) * logistic(plate_px, self.px50, self.slope)
+        if self.min_px is not None:
+            p = np.where(np.asarray(plate_px, float) <= self.min_px, 0.0, p)
+        return p
 
 
 def motion_blur_factor(speed_mps: float, exposure_s: float, gsd_m: float) -> float:

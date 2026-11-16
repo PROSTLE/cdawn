@@ -31,7 +31,12 @@ class SensorSim:
         self.th = CameraModel.from_fov(int(sc.get("sensors.thermal.width_px")),
                                        int(sc.get("sensors.thermal.height_px")), sc.num("sensors.thermal.hfov_rad"))
         self.plate = sc.num("sites.plate_size_m")
-        self.decode = DecodeModel.fit(self.rgb, self.plate, sc.get("sensors.rgb.decode_calibration"))
+        self.decode = DecodeModel.fit(self.rgb, self.plate, sc.get("sensors.rgb.decode_calibration"),
+                                      sc.opt("sensors.rgb.decode_min_px", None))
+        by = sc.get("sensors.rgb.plate_px_from")
+        if by not in ("height", "slant_range"):
+            raise ValueError(f"sensors.rgb.plate_px_from: {by!r}, expected height or slant_range")
+        self.px_by_height = by == "height"
         self.p50 = sc.num("sensors.rgb.plate_candidate.p50_px")
         self.pslope = sc.num("sensors.rgb.plate_candidate.slope_px")
         self.min_tau = sc.num("sensors.rgb.min_transmittance")
@@ -121,7 +126,13 @@ class SensorSim:
                 tau = 0.0
             # RGB plate / decode
             if in_rgb and tau >= self.min_tau and not site.emergency:     # emergencies carry no plate
-                px = self.rgb.object_px(self.plate, rng_m)
+                # nadir camera: a plate on the ground images at f * size / depth wherever it is in the
+                # frame, so the decode depends on height above the plate, not slant range (W1.5 run 2:
+                # 0.90-0.99 per frame out to 28 m off-centre at 20 m; 07 D68). The planner already
+                # sizes the plate this way (autonomy/sensing.py::p_rgb_pass). The frozen 1 km world
+                # keeps slant range (brief B02: it changes only through the vehicle response)
+                depth = max(p[2] - site.z, 1e-6) if self.px_by_height else rng_m
+                px = self.rgb.object_px(self.plate, depth)
                 gsd = self.rgb.ground_m_per_px(rng_m)
                 blur = motion_blur_factor(speed, self.exposure, gsd)
                 p_dec = float(self.decode.p(px)) * blur

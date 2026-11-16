@@ -52,7 +52,8 @@ class SensorSuite:
                                   int(sc.get("sensors.thermal.height_px")), sc.num("sensors.thermal.hfov_rad"))
         plate = sc.num("sites.plate_size_m")
         return cls(rgb=rgb, thermal=th if has("camera.thermal") else None, has_lidar=has("lidar"),
-                   decode=DecodeModel.fit(rgb, plate, sc.get("sensors.rgb.decode_calibration")),
+                   decode=DecodeModel.fit(rgb, plate, sc.get("sensors.rgb.decode_calibration"),
+                                          sc.opt("sensors.rgb.decode_min_px", None)),
                    plate_size_m=plate,
                    plate_p50_px=sc.num("sensors.rgb.plate_candidate.p50_px"),
                    plate_slope_px=sc.num("sensors.rgb.plate_candidate.slope_px"),

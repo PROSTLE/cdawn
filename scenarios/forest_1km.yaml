@@ -111,6 +111,8 @@ sensors:
       - [25, 26, 30]
       - [30, 30, 30]
       - [35, 12, 30]
+    plate_px_from: slant_range   # twin only: plate pixels from slant range (frozen world). The scored world uses
+                                 #   height above the plate, as measured (07 D68, uavsim_forest_500.yaml)
     plate_candidate: {p50_px: 7.0, slope_px: 1.5}   # A: plain white square, coarser than decode
     min_transmittance: 0.6       # A: plate must be mostly unoccluded to decode
     exposure_s: 0.004            # A

@@ -35,6 +35,23 @@ forest:
 sites:
   under_canopy_fraction: 0.0                  # S13: a plate is never under a tree canopy
 
+sensors:
+  rgb:
+    # 03 C12, brief B02 1a, 07 D68: our detector on the organisers' frames, not their still-camera
+    # table S15 (kept in forest_1km.yaml). [height_m, frames decoded, frames with the plate wholly in
+    # view], pooled over every marker, speed and offset (eval_results/uavsim_w15_20261116/run1-3).
+    # Printed by tools/twin_calibration.py; do not edit by hand
+    decode_calibration:
+      - [15, 902, 970]
+      - [18, 523, 568]
+      - [20, 1272, 1528]
+      - [25, 101, 1174]
+      - [30, 0, 687]
+      - [35, 24, 492]
+    decode_min_px: 24.7                       # no decode at or below the plate size at 25 m: the logistic
+                                              #   otherwise reads more than measured there (tools/twin_calibration.py)
+    plate_px_from: height                     # 07 D68: a nadir camera sizes a ground plate by depth (W1.5 run 2)
+
 policy:
   sector_lanes: 1                             # A: one swath per sector, as verified in eval_results/b500_v1
 
