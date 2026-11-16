@@ -1,6 +1,6 @@
 # Brief B01 — make the twin honest about the scored world, then re-measure
 
-Status: **done, awaiting review** (worker, 2026-11-16) · written 2026-11-16 by the reviewer · plan steps **W3.2, W3.1, W3.0** in
+Status: **reviewed 2026-11-16: accepted with follow-ups** ([R01](R01_review_20261116.md)); was done, awaiting review (worker, 2026-11-16) · written 2026-11-16 by the reviewer · plan steps **W3.2, W3.1, W3.0** in
 [05](../05_PLAN.md) · machine: any · size: about one day · do the parts **in the order below**.
 
 Read first: `CLAUDE.md`, `docs/STATUS.md`, 05 package W3, 03 entries C10, S8, S20, S22, S56, S59,
@@ -296,3 +296,21 @@ What I think explains each (explanations, not measurements):
   pin set.
 - The batch's `--keep-logs` provenance records the absolute `params_path`, which contains the local
   user's home path; the logs are not committed, but a reviewer publishing logs should check this.
+
+## Review
+
+Reviewer, 2026-11-16. Full review with method and evidence: [R01](R01_review_20261116.md).
+
+**Verdict: accepted with follow-ups.** Parts 1 and 2 accepted; Part 3 accepted with follow-ups.
+Gates re-run or re-computed independently: the suite (119 pass on `fd4239d`), the audits,
+`tools/sortie_duration.py` on the w32 logs, and both batch tables from `runs.jsonl`.
+
+Follow-ups, each now in a brief:
+1. The sortie cap holds in the twin, not yet in the organisers' simulator (real landings take
+   55–114 s): B02 Part 1, B03.
+2. `eval_results/w31_20261116` is no longer the reference for W3.3: the calibrated-twin baseline
+   replaces it (07 D58, B02 Part 1).
+3. Build and test the image on real x86-64 (B03). Strip the absolute `params_path` from provenance
+   before any log is published (B06).
+4. Return at `v_max` (07 D67, B02). A late `T_MAX_BATTERY` drop profile so the tolerated-overtime
+   path runs in a batch (B04).
