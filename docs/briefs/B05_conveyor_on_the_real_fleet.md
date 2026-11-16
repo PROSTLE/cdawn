@@ -5,6 +5,8 @@ steps **W2.3, W2.4, W2.5 (second half), W2.6, W9** in [05](../05_PLAN.md) · mac
 simulator machine** (campus network; not 00:00–06:00) · this is tier B of 00 §7 and half of what
 is handed in (07 D64).
 
+**Sketch, not yet a task (07 D91).** Written on 2026-11-16, before the conveyor had flown. It assumes the conveyor line is the mode that flies the organisers' fleet. **The reviewer who accepts B02 and B03 rewrites this brief against what they actually delivered**, or against the fallback if the kill criterion was applied, before a worker starts it. A worker handed this file unrevised stops and says so.
+
 Read first: `CLAUDE.md`, `docs/STATUS.md`, 00 §4 and §8, `docs/10_UAVSIM_BACKEND.md`, the Results
 of B02 and B03, B03's working rules for the machine (they apply here unchanged).
 Files: `cdawn/backends/uavsim/`, `tools/uavsim_*`, `scripts/`, the `uavsim:` scenario block,

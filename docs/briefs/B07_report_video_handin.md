@@ -4,6 +4,8 @@ Status: **open, starts 2026-11-26** (outline work can start earlier) · written 
 reviewer · plan steps **W8.1–W8.5** in [05](../05_PLAN.md) · outline, shot list and checklist:
 [09](../09_REPORT_AND_HANDIN.md) · due **2026-12-02**, send on **2026-12-01**.
 
+**Sketch, not yet a task (07 D91).** Written on 2026-11-16. The hand-in list and dates stand; the claims and the evidence map depend on what B02 to B06 actually deliver. **Rewrite the outline against the results in hand before drafting**, and against the organisers' report template when it arrives.
+
 Read first: `CLAUDE.md`, `docs/STATUS.md`, 09 in full, 00, 03 (S30, S39, S48, S53, S58–S61, S65,
 S66, C11), the Results of every brief.
 

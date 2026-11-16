@@ -4,6 +4,8 @@ Status: **open, starts when B04 is accepted** (step 1 can start as soon as B02 i
 2026-11-16 by the reviewer · plan steps **W5.3, W6.2–W6.4, W7.1–W7.5** in [05](../05_PLAN.md) ·
 machine: **any** · spec for the panel: [11](../11_CONTROL_PANEL.md).
 
+**Sketch, not yet a task (07 D91).** Written on 2026-11-16. The evidence and panel work stands whatever search mode flies, but the mode names, profiles and fleet sizes in it assume the conveyor line. **The reviewer who accepts B04 checks every step against what B02 and B04 actually delivered and rewrites what no longer fits** before a worker starts it.
+
 Read first: `CLAUDE.md`, `docs/STATUS.md`, 00 §2 and §8, 02 §5, 11, the Results of B02 and B04.
 Files: `cdawn/eval/`, `tools/`, `web/`, `cdawn/server/`, `scenarios/` (a `baseline_fixed` mode
 switch), `eval_results/`. Autonomy changes only to add the baseline mode.

@@ -5,6 +5,8 @@ Status: **open, starts when B02 is accepted** · written 2026-11-16 by the revie
 order, what the conveyor changes, and the decisions already taken) · machine: **any** · scores:
 communication resilience 25 %, fault recovery 15 %, relay and role management 20 % `[S48]`.
 
+**Sketch, not yet a task (07 D91).** Written on 2026-11-16, before the conveyor had flown. It assumes brief B02 ends with the conveyor line passing its gate and with a repair rule; neither exists yet (07 D88, D89). **The reviewer who accepts B02 rewrites this brief against what B02 actually delivered**, or against the fallback if the kill criterion was applied, before a worker starts it. A worker handed this file unrevised stops and says so.
+
 Read first: `CLAUDE.md`, `docs/STATUS.md`, 00 §4 and §8, B02's Result and review, 05 W4.
 Files: the same ownership as B02 (`cdawn/autonomy`, `comms`, `twin`, `eval`, scenarios,
 `scenarios/eval_profiles.yaml`). Not `cdawn/backends/uavsim/` (B05), not `web/` (B06).

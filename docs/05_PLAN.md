@@ -50,6 +50,12 @@ development Mac ("any") and the simulator machine ("ubuntu": campus network only
 | [B06](briefs/B06_evidence_and_control_panel.md) | Fixed-role baseline, fleet curve, control panel essentials, final batch, report assets by script | W5.3, W6.2–W6.4, W7.1–W7.5 | any | step 1 with B04; the rest when B04 is accepted | final batch started Wed 25 Nov |
 | [B07](briefs/B07_report_video_handin.md) | Report on the template, video, package, hand-in checklist | W8.1–W8.5 | any | Thu 26 Nov (outline earlier) | Tue 01 Dec |
 
+**B04 to B07 are sketches** (07 D91): they were written before the conveyor had flown and assume
+it works. The reviewer who accepts the brief before each one rewrites it against what was
+actually delivered; a decision taken in between (the kill criterion, a redesign) changes them.
+Brief B02 holds only its current task; its first three sessions are in
+[B02 history](briefs/B02_history_20261116_17.md).
+
 **After each brief** a second session with a fresh context reviews it (`cdawn-review`, CLAUDE.md
 §8): re-runs the gates, writes `## Review` in the brief, and only then sets ☑ here. The worker
 never marks its own brief done. Review of one brief may overlap the start of the next on the other

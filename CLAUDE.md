@@ -199,7 +199,11 @@ which one you are from the request.
   or the work?
 
 Briefs B02–B07 were written on 2026-11-16 and cover the work to the hand-in (`docs/05_PLAN.md`
-§2). If something new needs a brief, the reviewer writes it: why, required behaviour, where,
+§2). **A brief nobody has started is a sketch** (07 D91): before handing it to a worker, the
+reviewer rewrites it against what the briefs before it actually delivered. **A brief holds its
+current task only**: when a review changes the task, the reviewer moves the finished sessions,
+word for word, to a `B##_history_*.md` file beside it and leaves a short brief a new session can
+read in one go. If something new needs a brief, the reviewer writes it: why, required behaviour, where,
 gates, rules, report format. Number them on from `B08`; never reuse a number.
 
 **When the brief does not say** (there is no one above you to ask about design):
