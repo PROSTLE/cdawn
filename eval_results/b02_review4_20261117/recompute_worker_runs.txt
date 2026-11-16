@@ -1,0 +1,44 @@
+
+schedule: fleet 18, 14 slots, period 74.14 s, fill period 69.86 s, step = climb 9.7 + slide 42.4 + enter 6.8 s, R_SAFE 20 m, minimum planned separation 25 m
+== uavsim_forest_500_baseline_R_COMM100_n18_s1_20261117T020337
+closest airborne pair (1 s samples): 25.02 m at (2176.0, 'uav_11', 'uav_15', [-285.04, 0.02, 20.0], [-284.62, 1.04, 45.0]); pair-seconds below R_SAFE: 0
+connectivity: 29078 / 29622 airborne drone-seconds = 98.2 %
+   fill : 100.0 % of 7432 drone-seconds
+   after: 97.5 % of 22190 drone-seconds
+markers spawned 10, detected 10; appearance -> detection per marker (appear s: wait s): {0: 557.0, 236: 619.0, 445: 338.6, 1800: 11.6, 50: 947.6, 42: 459.8, 916: 0.0, 340: 527.6, 606: 18.2}
+   mean 382.9 s; appearing after the chain was whole (986.0): [11.6]
+sorties 34, longest 1165.4 s, over T_MAX: 0, airborne at the end: 16
+chain first whole at 986.0 s; intervals with a hole after that: [(1001.0, 1060.0), (1075.0, 1134.0), (1150.0, 1208.0), (1224.0, 1283.0), (1297.0, 1357.0), (1372.0, 1431.0), (1446.0, 1505.0), (1520.0, 1579.0), (1594.0, 1653.0), (1669.0, 1727.0), (1743.0, 1802.0), (1817.0, 1876.0), (1891.0, 1950.0), (1965.0, 2024.0), (2039.0, 2098.0), (2113.0, 2172.0), (2188.0, 2246.0), (2262.0, 2321.0), (2336.0, 2395.0)]
+distance from the scheduled point, by schedule phase (median / 95 % / max m, samples):
+   climb      1.08   5.16   5.62  186
+   descend    1.01   1.14   1.27  422
+   enter      0.94   2.05   2.12  227
+   home       2.00   2.16   2.64  1283
+   pad        1.19   1.31   1.32  116
+   station    1.20  17.92  28.93  25039
+   takeoff    0.70   3.34   5.99  569
+   wait       0.00   0.38   4.43  1754
+   worst: 28.93 m at (420.8, 'uav_2', 'station', 'WORKING', [-216.0, -134.3, 20.0], [-220.43, -162.87, 20.0])
+events: {'conveyor_turn_missed': 0, 'conveyor_early_exit': 0, 'drone_lost_detected': 8, 'out_of_contact': 19}; simulator's every-tick closest pair 25.0 m ['uav_1', 'uav_8', 1649.6]; safety layer 4354 flagged / 3218 acting; home 2 of 18
+
+schedule: fleet 18, 14 slots, period 74.14 s, fill period 69.86 s, step = climb 9.7 + slide 42.4 + enter 6.8 s, R_SAFE 20 m, minimum planned separation 25 m
+== uavsim_forest_500_fail1_R_COMM100_n18_s1_20261117T020337
+closest airborne pair (1 s samples): 25.02 m at (2176.0, 'uav_11', 'uav_15', [-285.04, 0.02, 20.0], [-284.62, 1.04, 45.0]); pair-seconds below R_SAFE: 0
+connectivity: 26982 / 27991 airborne drone-seconds = 96.4 %
+   fill : 100.0 % of 8085 drone-seconds
+   after: 94.9 % of 19906 drone-seconds
+markers spawned 10, detected 10; appearance -> detection per marker (appear s: wait s): {0: 557.0, 236: 619.0, 445: 338.6, 1800: 11.8, 50: 947.6, 42: 459.8, 916: 0.0, 340: 527.6, 606: 18.2}
+   mean 382.9 s; appearing after the chain was whole (1060.0): [11.8]
+sorties 33, longest 1165.4 s, over T_MAX: 0, airborne at the end: 16
+chain first whole at 1060.0 s; intervals with a hole after that: [(1075.0, 1134.0), (1150.0, 1208.0), (1224.0, 1283.0), (1298.0, 2395.0)]
+distance from the scheduled point, by schedule phase (median / 95 % / max m, samples):
+   climb      1.09   5.16   5.62  166
+   descend    1.01   1.14   1.27  399
+   enter      0.85   2.07   2.12  220
+   home       2.00   2.14   2.64  1160
+   pad        1.19   1.31   1.32  109
+   station    1.20  17.85  28.93  23659
+   takeoff    0.70   3.31   5.99  552
+   wait       0.00   0.37   4.43  1701
+   worst: 28.93 m at (420.8, 'uav_2', 'station', 'WORKING', [-216.0, -134.3, 20.0], [-220.43, -162.87, 20.0])
+events: {'conveyor_turn_missed': 0, 'conveyor_early_exit': 0, 'drone_lost_detected': 38, 'out_of_contact': 15}; simulator's every-tick closest pair 25.0 m ['uav_1', 'uav_8', 1649.6]; safety layer 4016 flagged / 2959 acting; home 2 of 17

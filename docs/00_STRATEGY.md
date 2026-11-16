@@ -123,8 +123,9 @@ drone at a time, so battery rotation by many independent hot-swaps overruns the 
   trigger kept as a backstop. The period can never be shorter than one landing plus one take-off
   (D69).
 - **A lost drone** (**withdrawn as written, 07 D89**: silence cannot tell a lost drone from one
-  flying with its radio off; until brief B02's ideation pass chooses a repair, the hole rides
-  outward with the rotation and leaves at the far end) was to be repaired by the same step, at once: every drone inboard of the gap moves one
+  flying with its radio off; the hole rides outward with the rotation and leaves at the far end,
+  and a spare is handed the lost drone's later launch turns by the GCS with an effect time, 07 D99,
+  planned: brief B02 fifth session) was to be repaired by the same step, at once: every drone inboard of the gap moves one
   slot outward, a spare takes off into L1. Drones outboard of the gap do nothing. Neighbours
   notice the loss from silence; no flag from the panel is needed.
 - **Start.** Launch one drone per apron cycle; run rotation steps at that rate until the chain is
@@ -207,7 +208,8 @@ alone: every hop under `R_COMM`, every pair over `R_SAFE`, every flight under `T
 
 **Gate (W3.3, brief B02).** On the calibrated twin, same seeds and profiles as its baseline, at
 `R_COMM` 100: connectivity ≥ 90 %, reports inside 10 s ≥ 9 of 10, mean appearance → detection
-≤ 80 s, and **zero** collisions, separation violations, geofence exits, flat batteries and
+≤ 80 s for sites that appear after the chain is first whole and, over all sites, no worse than the
+baseline on the same seeds (07 D100: 80 s over all sites cannot be met at any fill rate), and **zero** collisions, separation violations, geofence exits, flat batteries and
 overtime sorties in every run. At `R_COMM` 50 with the analyser's fleet: the same, or the stated
 covered share if the analyser says the fleet cannot hold it.
 

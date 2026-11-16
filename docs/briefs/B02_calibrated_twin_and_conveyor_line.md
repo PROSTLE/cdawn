@@ -1,11 +1,10 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **stopped, awaiting review** (fourth worker session, 2026-11-17: steps 1 and 2 done; step 3 flown, with the GCS grants, the
-analyser call and the end rule still owed; step 4 stopped at the ideation with a design finding; step 5 not
-started; see "Result, fourth session") · written 2026-11-16 by the reviewer, cut down to the
+Status: **open: fifth worker session to start** (fourth session reviewed 2026-11-17, **accepted with
+follow-ups**; the task below is its outcome) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
-it implements: 07 **D60–D63, D67–D70, D88, D89** · design: [00 §4](../00_STRATEGY.md).
+it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D100** · design: [00 §4](../00_STRATEGY.md).
 
 Read first: `CLAUDE.md`, `docs/STATUS.md`, 00 §4 and §8, then this file. Nothing else is needed to
 start. Use the project's virtualenv (the bare `python` command does not exist on the Mac).
@@ -18,89 +17,126 @@ and `tests/` for those. **Do not edit** `cdawn/backends/uavsim/`, `tools/uavsim_
 
 ---
 
-## Where this stands (2026-11-17)
+## Where this stands (2026-11-17, after the fourth review)
 
-- **Part 1 (calibrating the twin) is closed** (07 D84). The twin now reads markers, responds and
-  stops like the organisers' simulator; the one miss (a lone landing of 47.0 s against 55–65 s)
-  is recorded and no landing time is taken from the twin.
-- **Built for Part 2:** the geometry and sizing (`cdawn/autonomy/formation.py`, 25 property
-  tests) and a first on-board slot protocol (`cdawn/autonomy/conveyor.py`, 07 D81: one shared
-  event log, flown a flood interval late). **Nothing flies the conveyor yet.**
-- **Why three sessions did not get further:** the gate of 07 D85 asked every drone to agree on
-  the slot table at every tick. Each lost drone leaves its neighbours 1.6 × `R_COMM` apart, so
-  the line is cut and the news cannot cross; no waiting time fixes that, and the harness measured
-  slot numbers, not metres. That gate is retired. D81's event log is to be replaced (step 2).
+- **Part 1 (calibrating the twin) is closed** (07 D84). No landing time is taken from the twin.
+- **Built and reviewed:** the geometry and sizing (`cdawn/autonomy/formation.py`, 45 property tests);
+  **clock slots** (`cdawn/autonomy/conveyor.py`, 07 D92): a drone's whole flight is a function of the
+  GPS clock and its own entry step, and a roster from the manifest says who launches on each step;
+  the protocol harness in metres (`cdawn/eval/conveyor_harness.py`, `tools/conveyor_gate.py`;
+  gate item 2 passes); **the agent flies it in the twin** (`policy.mode: conveyor`).
+- **Measured in the twin** (one flight each; `eval_results/b02_review4_20261117/flights.md`):
+
+  | | `R_COMM` 100 | 75 | 50 (the organisers' default) |
+  |---|---|---|---|
+  | `baseline`: connectivity, reports inside 10 s | 98.2 %, 10 of 10 | 97.3 %, 10 of 10 | **73.1 %, 6 of 10** |
+  | `fail1` | 96.4 %, 10 of 10 | | 59.4 %, 5 of 10 |
+  | `fail3` | **77.0 %, 7 of 10** | | |
+  | `endurance_drop` | **2 separation violations (19.74 m), 0 of 10 found** | | |
+  | appearance → detection, `baseline` | 271–383 s (chain whole at 986 s) | 320 s | 418 s |
+
+  No collision, fence exit, flat battery or overtime sortie in any of the twelve flights; closest
+  pair 24.99 m in every flight with fixed parameters. No run ends with the drones home.
+- **What the fourth review decided:** rule 2 withdrawn (07 D98); repair is a hand-over of launch
+  turns by the GCS with an effect time (07 D99); gate item 4's detection figure restated (07 D100).
 - **Kill criterion: 2026-11-19** (below).
 - Everything before today, word for word: [B02 history](B02_history_20261116_17.md).
 
-## Next task, fourth session (worker)
+## Next task, fifth session (worker)
 
-One commit per step, each with its tests passing. Record as you go (CLAUDE.md §2.5).
+One commit per step, each with its tests passing. Record as you go (CLAUDE.md §2.5). The order is
+by what blocks the gate batch: hard constraints first. Steps 1 and 2 are needed before any batch;
+steps 3 to 5 are what the batch will be judged on; 6 to 8 are owed. If the session ends early, stop
+at the end of a step and write the Result there.
 
-1. **Positions and gate item 2 in the harness; no protocol change.** Give
-   `tests/test_conveyor_protocol.py` positions in metres along the chain and the checks of gate
-   item 2 (below). Run the committed protocol (D81) against it and put the scores in the Result.
-   This is the baseline: nobody has yet measured how close two drones actually come.
-2. **Clock slots, no repair** (`cdawn/autonomy/conveyor.py`): rule 1 of "The three rules". A
-   fixed-size beacon: sysid, position, entry step, and whatever step 4 later needs; no event log.
-   Two pad drones must never launch on the same step, also when they cannot hear each other or
-   the GCS: say how. Gate item 2 passes in every case at all four loss rates.
-3. **Fly it in the twin**, on clock slots:
-   - the agent's conveyor branch: fly `formation.slot_state` for the slot the clock gives, the
-     two-phase step, the exit, and the entry from the apron with the two property tests "What
-     exists already" asks for;
-   - GCS mode selection and launch grants; the `Beacon` fields; `relay.feasibility` from
-     `formation.design`; the metrics `safety_interventions`, `all_home`, `emergency_response_s`
-     and planned against unplanned steps;
-   - `policy.mode: frontier` replays bit for bit against a run made before this brief;
-   - then **two runs with logs at `R_COMM` 100, seed 1: profile `baseline` and profile `fail1`.**
-     Report for each: connectivity, reports inside 10 s, appearance → detection, closest pair,
-     longest sortie, safety interventions, every drone home, and for `fail1` the recovery time
-     with no repair. These are the first numbers the kill criterion can be judged on.
-4. **Repair, by ideation.** Do the `cdawn-ideate` pass yourself, in this session; this brief is
-   the permission CLAUDE.md §8 asks for. Options go into 08 §7 as `I#`. Include at least:
-   (i) no local repair, the hole rides out (the floor);
-   (ii) the inboard neighbour enters the empty slot only after a silence long enough for the loss
-   it measures on its other neighbour (state the probability of entering an occupied slot and
-   keep it below a stated bound), together with a drone that cannot hear, or is not acknowledged,
-   leaving its slot on a shorter timer, without a blind climb into return traffic;
-   (iii) the GCS orders the repair when it can name the lost drone, and only drones it can reach
-   act.
-   Already rejected: waiting for news to flood (07 D87); "move only into space heard to be clear"
-   (it never triggers: the next live drone beyond a gap is out of radio range).
-   Build the chosen one in the harness to gate item 2, then in the agent; re-fly `fail1` and
-   report recovery against the floor of step 3.
-5. **One holder per confirm task** (07 D86): in the old planner two drones sent to the same
-   confirm point close to 13.1 m again and again (`eval_results/b02_review2_20261116/breach_pairs.txt`).
-   Give a confirm task one holder at a time, or have frontier searchers in the RGB world skip the
-   confirm flight. Re-fly seeds 4 and 1 at `R_COMM` 100 and report the breaches left. Due before
-   any batch with frontier searchers and before fallback (b) of the kill criterion.
+1. **Leaving the schedule, and a live change, with no hard-constraint event.** Today a live drop of
+   `T_MAX_BATTERY` breaks `R_SAFE`: `endurance_drop`, `R_COMM` 100, seed 1: 2 violations, 19.74 m,
+   33 early exits, nothing found (`eval_results/b02_review4_20261117/twin/endurance_drop_s1_r100.json`;
+   review, finding 1). Two causes, both to be removed:
+   - the schedule is built once. A new `T_MAX_BATTERY`, `R_COMM` or `R_SAFE` must give a new
+     schedule through the same functions (`formation.design`, `step_timing`), taking effect so that
+     no two drones fly different schedules at once. Parameters reach a drone in the GCS's plan, so
+     this is the agreement problem of 07 D99: start from an effect time (the change applies from a
+     stated future step, and a drone that cannot have heard it in time does something safe);
+   - the early exit of 07 D94 is safe for one drone and not for several. Whatever sends a drone
+     home off its schedule (battery fault, a limit that fell, a change of spacing), its way home
+     and its landing must keep `R_SAFE + buffer` from scheduled traffic and from other early
+     leavers.
+   **Gate:** in the harness, new cases at all four loss rates: 1, 2, 5 and every chain drone leaving
+   early at one moment; a drop of `T_MAX_BATTERY` to 75 % during the fill and during rotation; a
+   change of `R_COMM` 100 → 75 and of `R_SAFE` 20 → 25: closest pair ≥ `R_SAFE + buffer` (the new
+   values from the moment they apply) at every tick, no sortie over the limit in force. In the twin:
+   `endurance_drop` at `R_COMM` 100 and 50, seed 1: 0 hard-constraint events, and markers are found
+   (report connectivity, finds and the line the analyser chose).
+2. **The end rule** (required behaviour, "End"): launches stop and the chain unwinds from the far
+   end at the apron's rate. **Gate:** `all_home` true and `python tools/sortie_duration.py <logs>`
+   exit 0 in `baseline` and `fail1` at `R_COMM` 100 and 50, seed 1; W3.4 holds (the chain is whole
+   at `sites.timing.window_s[1]`).
+3. **The link to the mast at `R_COMM` 50** (07 D96; review, finding 2): after each step the chain
+   has no route to the mast for about 25 s of the 65.6 s period, because the drone leaving slot 1
+   passes out of the mast's range before the entrant is at the gate. Write two or three options
+   and choose; the review suggests looking at the order of the movements near the gate (who moves
+   when) before a second waiting height. **Target:** `baseline`, `R_COMM` 50, seed 1: connectivity
+   ≥ 90 %, reports inside 10 s ≥ 9 of 10, with gate item 2 still passing at 50, 75 and 100. A miss
+   is written down with what limits it.
+4. **A faster fill** (08 I19; review, finding 4). The chain is whole at 986 s. Free first: no drone
+   leaves during the first `n_slots` steps, so phase 1 has nothing to wait for. Then the fill
+   period itself. **Target** (07 D100): at `R_COMM` 100, seeds 1–3, mean appearance → detection over
+   all sites no worse than the Part 1 baseline on the same seeds
+   (`eval_results/w33cal_20261116/runs.jsonl`), and ≤ 80 s for sites that appear after the chain is
+   first whole; report when it is first whole.
+5. **Repair: launch turns handed over by the GCS, with an effect time** (07 D99; review, finding 3).
+   Harness first, then the agent and the GCS. **This design has not been run.** The two rules:
+   the GCS hands step j to a spare only for steps whose take-off is at least `T_eff` after the
+   hand-over is first sent, and repeats it in every plan; a pad drone launches on step j only if
+   the last roster it heard from the GCS, at time h, names it for j and the take-off is before
+   h + `T_eff` (the manifest counts as a roster heard at mission start). `T_eff` is a scenario
+   value; choose it from the `gcs_outage` profile and the "300 s with no GCS" case, and say what a
+   longer outage costs. **Gate:** in the harness at all four loss rates, with the lost drone truly
+   lost, alive with its radio off, alive and deaf to the GCS only, and with the GCS silent from any
+   moment: never two launches on one step, closest pair ≥ `R_SAFE + buffer`. Reported, not
+   asserted: how long the chain is short of a drone. In the twin: `fail1` and `fail3` at `R_COMM`
+   100, connectivity and reports against the review's 96.4 % / 77.0 %.
+6. **The safety layer and the sweep's turns.** (a) 08 I20: a conveyor drone's safety layer changed a
+   command 2713–5317 times per flight on what it heard. Target: 0 in `baseline`, with the layer
+   still acting on a drone that is not where its schedule puts it. (b) Tracking error reaches
+   28.9–33.0 m for about 12 s after each reversal of the sweep (`recompute.py`); decide on a ramp
+   in `sweep_w` (keep it a pure function of time, re-run the property tests) and check the
+   overshoot against the fence.
+7. **Owed from step 3 of the fourth session:** GCS mode selection (it still plans frontier tasks and
+   raises `drone_lost_detected` for drones on their schedule); `relay.feasibility` from
+   `formation.design`, and `tools/sweep_line_estimate.py` calling it; `emergency_response_s`;
+   planned against unplanned steps; and **the conveyor's recovery measure in
+   `cdawn/eval/metrics.py`** (seconds until every slot is held again), replacing the old planner's
+   `recovery_mean_s`, which reads 9 s where the chain took 460 s.
+8. **One holder per confirm task** (07 D86), as step 5 of the fourth session described it. Due
+   before any batch with frontier searchers and before fallback (b) of the kill criterion.
 
-Then write `## Result, fourth session` at the bottom of this file ("Report back") and stop for
-review. The gate batch (item 4) starts after that review. If the session ends early, stop at the
-end of a step and write the Result there.
+Then write `## Result, fifth session` at the bottom of this file ("Report back") and stop for
+review. The gate batch (item 4) starts after that review.
 
 **You decide alone** (log each choice as a `D#` in 07): every detail these steps leave open; any
-fix for a failing case that keeps the three rules. Before building a fix, write two or three
-options and why you chose one; prefer the simplest that cannot break separation. Up to four
-attempts per step. After each attempt run the whole of gate item 2 and add a row to a score table
-in the Result (cases passed at each loss rate), so the trend can be seen.
+fix that keeps the rules below. Before building a fix, write two or three options and why you chose
+one; prefer the simplest that cannot break separation. Up to four attempts per step; after each,
+run the whole of gate item 2 and add a row to a score table in the Result.
 
-**You do not decide alone** (stop and report): changing or narrowing a gate; a fixed waiting time
-for news to arrive; a shared log or membership list on which separation depends; any fix that
-keeps drones apart only if a message arrives; a different design from the three rules.
+**You do not decide alone** (stop and report): changing or narrowing a gate; any rule under which
+two drones can be sent to one place if a message is lost (a lost message may cost a launch, a
+slot or time, never separation); a shared log or membership list on which separation depends; a
+different design from the rules below.
 
 **Stop when:** four attempts on one step have not passed; or two attempts in a row score the same
 or worse than the one before; or you think a gate, a rule or this design is wrong. In the last
 case say so with evidence: that is not weakening a gate (CLAUDE.md §8, 07 D90).
 
-**When you stop:** commit protocol code only if it passes gate item 2. Otherwise keep the attempts
-under `eval_results/`, commit no protocol code, and report the best score and what breaks it.
+**When you stop:** commit code for a step only if its gate passes and gate item 2 still does.
+Otherwise keep the attempts under `eval_results/`, and report the best score and what breaks it.
 
-**Open, do not solve silently:** a live change of `R_COMM`, `R_SAFE` or `T_MAX_BATTERY` changes the
-slot spacing, and two drones flying different spacings is the same agreement problem again.
-Steps 1 to 3 run with fixed parameters. Propose how a change takes effect (for example at a stated
-future step time) in step 4's ideation, or leave it for the Part 2 review; say which.
+**Useful from the review:** `eval_results/b02_review4_20261117/recompute.py` reads a kept run's logs
+and prints connectivity, the closest pair, detection per marker, the holes in the chain and the
+distance of every drone from its scheduled point; `fly_step3.py` (fourth session's folder) flies
+one run. A seed only moves the markers: with fixed parameters the flight is the same for every
+seed, so one seed per profile and range tells you about separation and connectivity.
 
 ---
 
@@ -108,8 +144,10 @@ future step time) in step 4's ideation, or leave it for the Part 2 review; say w
 
 1. **Scheduled moves come from the clock.** A drone's slot is `1 + the number of step times since
    its own entry`. Normal rotation needs no message, so a lost message cannot upset it.
-2. **A message may always make a drone hold or slow.** Hearing a drone closer than
-   `R_SAFE + buffer` ahead on the chain is a reason to wait.
+2. **Withdrawn for a chain flown on the clock (07 D93, D98).** It read "a message may always make a
+   drone hold or slow". A hold is a move off the schedule, and the drone behind does not hold with
+   it: holds on stale beacons closed pairs to 21.73 m. The protocol does not hold on what it hears;
+   the safety layer stays underneath as the last line (step 6).
 3. **A message, or a silence, may move a drone off its schedule only if the move is safe when the
    message is wrong or the silent drone is still there.** Agreement on slot numbers is needed
    only in the end, never at every instant.
@@ -127,7 +165,7 @@ at the far end; the line outboard of it is cut off until then (up to 16 × 66 s,
 
 ## The conveyor line: required behaviour (W3.3, 07 D60–D63)
 
-The design is in 00 §4. What follows is what the code must do. Steps 1 to 5 above say what to
+The design is in 00 §4. What follows is what the code must do. Steps 1 to 8 above say what to
 build first; the rest of this section is for step 3 and for the sessions after it.
 
 **Geometry (`cdawn/autonomy/formation.py`, new, pure functions, no state, no I/O).**
@@ -152,7 +190,8 @@ build first; the rest of this section is for step 3 and for the sessions after i
   step in its beacon.
 - **Entry:** one launch per step time. The entrant takes slot 1 as every chain drone moves one
   slot outward, all in the same direction at the same time.
-- **A lost drone** leaves a hole. Until step 4 chooses a repair, nobody moves for it.
+- **A lost drone** leaves a hole, and nobody on the chain moves for it (a move along the chain
+  only moves the hole, 07 D97). A spare is given the lost drone's later launch turns (step 5, 07 D99).
 - **Exit:** a drone whose slot number exceeds the number of slots leaves: over the last slot it
   climbs straight up to the return layer (first checking, by beacons, that no drone on the return
   layer is within `R_SAFE + buffer` horizontally), then flies home on the return layer at
@@ -262,7 +301,9 @@ bit-for-bit as it is today (replay hashes).
 4. **The 00 §4 gate**, on the calibrated twin: seeds 1–10, profiles `baseline, fail1, fail3,
    ber_1e-4, combined, endurance_drop`, `R_COMM` 50, 75 and 100, fleet from the analyser, into
    `eval_results/w33_<yyyymmdd>/` with `--keep-logs`. At `R_COMM` 100: connectivity ≥ 90 %,
-   reports inside 10 s ≥ 9 of 10, mean appearance → detection ≤ 80 s. In **every** run at every
+   reports inside 10 s ≥ 9 of 10; mean appearance → detection ≤ 80 s for sites that appear
+   after the chain is first whole, and over all sites no worse than the Part 1 baseline on the same
+   seeds, with the time the chain is first whole reported (07 D100). In **every** run at every
    range: 0 collisions, 0 separation violations, 0 geofence exits, 0 flat batteries, 0 overtime
    sorties, every drone home at the end. `tools/sortie_duration.py` on the logs exits 0.
 5. Recovery time after `fail1` and `fail3`: ≤ 15 s at `R_COMM` 100, ≤ 30 s at 50. These are targets:
@@ -273,9 +314,12 @@ bit-for-bit as it is today (replay hashes).
 
 ### Kill criterion (00 §4)
 
-Three working days after Part 2 started: **2026-11-19**. If gate item 4 is not met at `R_COMM`
-100, apply the fallbacks of 00 §4 in order and say so in the Result. If the gate is met at 100 but not at 50,
-that is not a kill: report the covered share at 50 and go on.
+Three working days after Part 2 started: **2026-11-19**. In the words of 00 §4: if the conveyor does
+not beat the baseline on connectivity and in-deadline reports at `R_COMM` 100, or cannot reach zero
+separation violations, stop, apply the fallbacks of 00 §4 in order and say so in the Result. A miss
+on the detection figure, or a gate met at 100 but not at 50, is not a kill: report it and go on.
+Where it stands after the fourth review: connectivity and reports are far ahead of the baseline on
+the one seed flown; **zero separation violations is not yet reached** (`endurance_drop`, step 1).
 
 ---
 
@@ -373,11 +417,11 @@ landings; not adopted).
 
 ## Report back
 
-Under `## Result, fourth session` at the bottom of this file, then set Status to **done, awaiting
+Under `## Result, fifth session` at the bottom of this file, then set Status to **done, awaiting
 review** (or **stopped**, with why):
 1. Per part: what changed (files), the design chosen where the brief left a choice, commit hashes.
 2. Per gate item: pass or fail with the evidence path.
-3. The score table of gate item 2 (one row per attempt), the two flown runs of step 3, and, once
+3. The score table of gate item 2 (one row per attempt), the flown runs of each step, and, once
    there is a batch, the comparison against the Part 1 baseline per range: finds, appearance →
    detection, connectivity, reports inside 10 s, recovery, separation, longest sortie, safety
    interventions, fleet used.
@@ -388,7 +432,7 @@ review** (or **stopped**, with why):
 ## History
 
 Moved word for word to [B02_history_20261116_17.md](B02_history_20261116_17.md) on 2026-11-17
-(07 D91). Where older documents cite a section of this brief, it is there:
+(07 D91; the fourth session by the fourth review). Where older documents cite a section of this brief, it is there:
 
 | Section | What it holds |
 |---|---|
@@ -396,149 +440,7 @@ Moved word for word to [B02_history_20261116_17.md](B02_history_20261116_17.md) 
 | "Result, second session", "Review, second session" | dead time adopted (07 D78–D80), calibration table, the baseline batch, the first slot protocol (07 D81); the confirm livelock (D86) and the every-tick finding (D85) |
 | "Result, third session" | three protocol redesigns against D85, none passing (07 D87) |
 | "Review, third session" | why D85 was the wrong gate; the re-runs (`eval_results/b02_review3_20261117/`); the text of 07 D88 and D89 as first written |
+| "Next task, fourth session", "Result, fourth session" | the harness in metres, clock slots (07 D92–D97), the first two flights in the twin, the repair ideation |
+| "Review, fourth session" | the re-runs and twelve review flights (`eval_results/b02_review4_20261117/`); the `endurance_drop` breach, the mast link at `R_COMM` 50, why the 80 s gate was restated; 07 D98–D100 |
 
 ---
-
-## Result, fourth session
-
-Worker session, 2026-11-17, Windows 11 x86-64, `.venv` (Python 3.13). Evidence:
-`eval_results/b02_worker4_20261117/` (README there). Commits: step 1 `ad75a53`, step 2 `def732d`, step 3 `2e40a14`
-and the records. **Stopped** at step 4 (item 4 below): the
-repair options the brief lists cannot fill a hole, and the one that can keeps drones apart only if a
-message arrives, which this brief says I may not decide alone. Step 5 (07 D86) not started. The
-records of steps 1 and 2 (07, 06, 08, STATUS) are in the step-3 commit, not in their own commits.
-
-### 1. What changed, per step
-
-**Step 1 (`ad75a53`).** `cdawn/eval/conveyor_harness.py`: drones are point masses in metres that track
-their setpoint at up to `v_max`, `climb_max` and `descent_max`; beacons reach drones within `R_COMM`
-(3D) and are dropped independently at the loss rate; at every 0.2 s substep the closest pair of flying
-drones is measured against `R_SAFE + separation_buffer_m`. The cases of gate item 2 (24, including a
-drone with its radio off in flight and drones with their radios off on the pad) at 0, 30, 60 and
-100 %, five seeds per lossy rate: 384 runs, `tools/conveyor_gate.py`. The committed D81 protocol runs
-through `eval_results/b02_worker4_20261117/d81_pilot.py` (its on-board logic and launch rule as the old
-test had them; only the movement in metres is added). `formation.py`: `entry_point` (where the entrant
-waits: the point nearest the gate on a 2 m grid that is `R_SAFE` + buffer + 1 m clear of every pad,
-slot and stepping drone over a whole sweep, with its paths in from every pad and on to the gate),
-`step_timing`, `leg_time` / `leg_pos` / `smoothstep`, and their property tests
-(`tests/test_formation.py`, 45 tests).
-
-**Step 2 (`def732d`), clock slots (07 D92).** `cdawn/autonomy/conveyor.py` rewritten; D81's event log is
-kept in `eval_results/b02_worker4_20261117/d81_conveyor.py`. `Clock` (the first `n_slots` steps one fill
-period apart, then the rotation period), `Roster` (step j belongs to `sysids[(j - 1) % fleet_needed]` of
-the manifest's vehicles in sysid order; the rest are spares), `Schedule.where(t, entry, pad)` (the
-drone's whole flight as a function of the clock), a fixed-size `Beacon` (sysid, position, velocity,
-entry step, phase), and `ClockPilot` for the harness. **How two pad drones never launch on one step
-with no message:** every drone computes the owner of a step from the manifest alone, and launches only
-on its own steps. Spares never launch until a repair gives them a turn. Tests:
-`tests/test_conveyor_protocol.py` (the clock, roster and schedule; six cases of gate item 2 at 0 and
-100 % in the default suite; the whole matrix as a slow test, `CDAWN_SLOW=1`).
-
-**Step 3, in the twin.** `agent.py` gains a conveyor branch (`attach_conveyor`, `_conveyor_step`). The
-drone flies `Schedule.where` for its own entry step, led by `vehicle.response_delay_s`, with velocity =
-feed-forward + 0.8/s × position error, through the safety layer. Candidates are not orbited in this
-mode (the decode is the confirmation). The backstop leaves early only if the battery cannot carry the
-rest of the drone's own schedule plus `landing_reserve_s` at hover power, and an early leaver waits
-over its pad for its own landing window (07 D94). `sim.py` builds the schedule when
-`policy.mode: conveyor` (a new key, default `frontier`, in `scenarios/forest_1km.yaml`).
-`formation._sizing` takes the flight home as `leg_time` with `vehicle.a_max_mps2` (07 D94; the period at
-`R_COMM` 100 goes from 74.4 to 74.1 s). Metrics `safety_interventions`, `safety_interventions_acting`
-and `all_home` are written in `mission_end`, read by `cdawn/eval/metrics.py` and shown in the batch
-summary (07 D95).
-
-**Design choices left to me** (07 D92–D97): the roster; the waiting point; legs that start and stop at
-`a_max` and slides on a smoothstep (with instant starts and stops the airframe overshot the waiting
-point to 22.05 m from the gate drone in the first twin flight); the next entrant may climb over its
-pad while the current one flies to the gate (fill period = climb + slide + enter + take-off − the
-take-off's climb); **no hold on what is heard** (D93, below); the schedule-based backstop (D94).
-
-**Not done in step 3** (owed by the brief's step 3): GCS mode selection and launch grants (the GCS still
-plans frontier tasks, which conveyor agents ignore; launches are on the clock only);
-`relay.feasibility` from `formation.design`; `emergency_response_s`; planned against unplanned steps;
-the end rule (unwinding the chain so every drone is home at the end). `tools/sweep_line_estimate.py`
-was not touched.
-
-### 2. Per gate item
-
-| Gate item | Result | Evidence |
-|---|---|---|
-| 1 (formation property tests) | **PASS**, 45 tests, extended for the entry point, step timing, legs and the radio condition | `tests/test_formation.py` |
-| 2 (protocol in metres) | **PASS**: 384 of 384 runs, closest pair 25.04 m at every loss rate; after settling no slot holds two drones at 0 or 30 % | `eval_results/b02_worker4_20261117/step2_attempt3c_rcomm50.md` |
-| 3 (pytest, verify_all, frontier replay) | pytest **PASS** without B03's Windows-only file (196 passed, 1 skipped); verify_all A2–A5 PASS, A1 fails only on that file; frontier replays **bit for bit** (seeds 7, 1, 4) | `frontier_hash_before.txt`, `frontier_hash_after.txt` |
-| 4 (the batch) | **not run** (after this review, as the brief says) | |
-| 5 (recovery ≤ 15 s at 100) | **missed** in the one `fail1` run: 460 s with no repair | `step3_twin_final/fail1_s1_r100.json` |
-| 6 (compare_batches) | not run (no batch) | |
-
-### 3. Scores
-
-**Gate item 2, one row per attempt** (`R_COMM` 50, 16 slots; runs passed at each loss rate):
-
-| # | What | 0 % | 30 % | 60 % | 100 % | Closest pair |
-|---|---|---|---|---|---|---|
-| baseline | D81 as committed (seed 1 only, 96 runs) | 0 / 24 | 0 / 24 | 0 / 24 | 0 / 24 | 0.00–1.53 m; never fills |
-| 1 | clock slots + a hold on what is heard (partial, 262 runs) | 17 / 17 | 75 / 85 | 52 / 80 | 80 / 80 | 21.73 m |
-| 2 | clock slots, no hold, constant-speed legs | 24 / 24 | 120 / 120 | 120 / 120 | 120 / 120 | 25.01 m |
-| 3 | + legs at `a_max`, smoothstep slides | 24 / 24 | 120 / 120 | 120 / 120 | 120 / 120 | 25.04 m |
-| 3b, 3c | the same protocol; case driver fixed (losses at slots 16, then 1, had killed nobody) | 24 / 24 | 120 / 120 | 120 / 120 | 120 / 120 | 25.04 m |
-
-Hole refill (reported, not asserted; no repair): the chain is whole again 0 s (loss at slot 16) to
-983 s (slot 1) after a single loss, the same at every loss rate; 0 s with a radio off. With two losses
-apart, and in the 300 s case, it is never whole again within the run, because a lost drone's next turn
-on the roster opens a new hole.
-
-**The two flown runs** (calibrated twin, `R_COMM` 100, seed 1, fleet 18, 14 slots, period 74.1 s;
-`step3_twin_final/`), against the Part 1 baseline on the same seed (old planner, fleet 8):
-
-| | `baseline` | `fail1` | Part 1 `baseline` / `fail1` |
-|---|---|---|---|
-| connectivity | 98.2 % | 96.4 % | 32.2 % / 37.1 % |
-| reports inside 10 s | 10 of 10 | 10 of 10 | 3 / 3 |
-| appearance → detection | 382.9 s | 382.9 s | 229.5 / 335.4 s |
-| closest pair | 25.0 m | 25.0 m | 12.65 / 17.98 m |
-| separation violations | 0 | 0 | 62 / 3 |
-| collisions, fence exits, flat batteries, overtime sorties | 0 | 0 | 0 |
-| longest sortie | 1165.4 s | 1165.4 s | 1114.2 / 1121.0 s |
-| safety-layer conflicts / changing a command | 4354 / 3218 | 4016 / 2959 | not logged |
-| every drone home at the end | **no** | **no** | |
-| recovery (no repair) | | 460 s | |
-| fleet used | 18 | 18 | 8 |
-
-On the kill criterion (00 §4) at `R_COMM` 100, from **one seed only**: the conveyor beats the baseline
-on connectivity (98 % against 32 %) and in-deadline reports (10 against 3), with zero separation
-violations. The batch decides.
-
-### 4. Could not verify, surprises, outside the brief
-
-- **Step 4 stopped with a design finding (07 D97).** The number of drones on the chain changes only at a
-  launch or an exit, so no move along the chain fills a hole; it only moves it. Option (ii) moves the
-  inboard drone outward, so the hole moves one slot **inward**, toward the mast, cutting off more of
-  the line. Repeated, it leaves through the gate and the next launch fills it: better than riding out
-  only for losses near the mast, and safe only with probability 1 − ε per move. Option (iii) has the
-  same limit and can name a drone lost only minutes later (silent past its endurance). The only option
-  that adds a drone is a spare taking the lost drone's later turns (08 I18). Its safety rests on the
-  owner not launching on the same turn, through a deaf-drone rule and a GCS hand-over, with a residual
-  risk when the owner hears its neighbours but none of the GCS's plans. That keeps drones apart only if
-  a message arrives, so it is the reviewer's call. Options and estimates: 08 §7, I15–I18. The floor
-  (I15) stays in force. Live parameter changes are left for the review; the proposal is in D97.
-- **Rule 2 of D88 is unsafe on a clock chain as written (07 D93, a challenge).** A hold is a move off the
-  schedule, and the drone behind does not hold with it. Attempt 1 shows it: false holds on stale
-  beacons at 30 and 60 % loss, pairs down to 21.73 m.
-- **Appearance → detection is set by the fill (08 I19).** Sites that appear after the chain is full are
-  found in 0–18 s; those that appear during the 14-step fill (full at 986–1060 s) wait 339–948 s.
-  Holding the sweep still during the fill would let slides run near `v_max` (estimate: a fill period of
-  25–35 s instead of 70 s). This is the highest-value change for gate item 4.
-- **Safety-layer interventions are not zero (07 D95, 08 I20):** the straight-line closest-approach test
-  meets drones 28–61 m apart on curved and stopping paths. No hard-constraint event came of it.
-- **The link to the mast drops during every entry at `R_COMM` 50 and 75 (07 D96):** no clear waiting
-  point is in range of both the mast and the drone leaving slot 1.
-- **The D81 baseline is partly the adapter's:** D81 had no apron rule, so its drones land on arrival,
-  and every first breach is at the apron. It also never fills the chain in metres, which is the
-  protocol itself.
-- The first `fail1` flight (before D94) broke `R_SAFE` once, at 19.49 m, at the apron: an early leaver
-  on the old energy trigger was landing while a scheduled take-off began 18 m away
-  (`step3_twin/logs_run1_driver_crashed/`).
-- The per-phase intervention fields in the flight JSONs are mislabelled (README); use the trace file.
-- On Windows, `tools/uavsim_scale_test.py` is excluded from pytest (B03's file, `os.sysconf`). The suite
-  takes 5–12 min here with batches running alongside.
-- Not verified: anything in the organisers' simulator; any seed but 1 in the twin; `R_COMM` 50 and 75 in
-  the twin; gate item 2 at `R_COMM` 75 and 100 in the harness.
