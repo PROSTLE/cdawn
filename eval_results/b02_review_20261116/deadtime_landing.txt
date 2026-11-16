@@ -1,0 +1,9 @@
+measured hover: {'run1': {'n': 34, 'mean_m': 1.6, 'rms_m': 1.8, 'within_1m': 0.24, 'descent_m': 8.42, 'descent_s': 33.75}, 'run2': {'n': 32, 'mean_m': 1.55, 'rms_m': 1.77, 'within_1m': 0.31, 'descent_m': 7.99, 'descent_s': 33.0}}
+adopted (tau 0.826, a 1.88)    delay 0.0 s | today's agent: [32.4, 32.4, 32.4] s, hover mean 0.53 m, within 1 m 0.86, descent 6.0 s | W2.1 agent: [33.4, 33.4, 33.4] s
+adopted (tau 0.826, a 1.88)    delay 0.4 s | today's agent: [35.0, 35.0, 35.0] s, hover mean 1.10 m, within 1 m 0.44, descent 8.0 s | W2.1 agent: [38.0, 38.0, 38.0] s
+adopted (tau 0.826, a 1.88)    delay 0.6 s | today's agent: [41.6, 41.6, 41.6] s, hover mean 1.40 m, within 1 m 0.38, descent 15.0 s | W2.1 agent: [56.0, 56.0, 56.0] s
+adopted (tau 0.826, a 1.88)    delay 0.8 s | today's agent: [64.0, 64.0, 64.0] s, hover mean 1.89 m, within 1 m 0.16, descent 37.0 s | W2.1 agent: [78.6, 78.6, 78.6] s
+delay fit (tau 0.065, a 2.25)  delay 0.0 s | today's agent: [32.0, 32.0, 32.0] s, hover mean 0.16 m, within 1 m 1.00, descent 5.0 s | W2.1 agent: [31.8, 31.8, 31.8] s
+delay fit (tau 0.065, a 2.25)  delay 0.4 s | today's agent: [32.0, 32.0, 32.0] s, hover mean 0.39 m, within 1 m 0.83, descent 5.0 s | W2.1 agent: [34.0, 34.0, 34.0] s
+delay fit (tau 0.065, a 2.25)  delay 0.6 s | today's agent: [34.4, 34.4, 34.4] s, hover mean 0.91 m, within 1 m 0.78, descent 8.0 s | W2.1 agent: [47.0, 47.0, 47.0] s
+delay fit (tau 0.065, a 2.25)  delay 0.8 s | today's agent: [48.0, 48.0, 48.0] s, hover mean 1.65 m, within 1 m 0.23, descent 21.0 s | W2.1 agent: [73.2, 73.2, 73.2] s

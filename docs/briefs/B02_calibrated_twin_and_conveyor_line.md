@@ -1,6 +1,6 @@
 # B02 · Calibrate the twin to the organisers' simulator, then build the conveyor line
 
-Status: **stopped** at Part 1 step 1c (its gate failed twice, 2026-11-17; see Result) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
+Status: **open: reviewed 2026-11-16** (1a accepted; 1b and 1c get one more attempt with a command dead time; then 1d and Part 2: see Review at the bottom) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W3.2b (new), W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (the development Mac; nothing here needs the organisers'
 simulator) · decisions it implements: 07 **D58–D63, D67** · design: [00 §4](../00_STRATEGY.md).
@@ -430,3 +430,88 @@ With only that: **32.4 s** on every seed.
   1c landing model is adopted).
 - `requirements.txt` lacks the `uavsim`-only packages that `pytest -q` needs on a clean machine
   (`tools/uavsim_marker_test.py` is collected as a test module).
+
+---
+
+## Review
+
+Reviewing session, 2026-11-16 evening, development Mac (macOS arm64, `.venv`), on `main` after
+pulling the worker's seven commits and replaying the local B03 commit on top. The worker dated its
+records 2026-11-17; its commits are from 2026-11-16 19:01–19:34 IST. The evidence folder keeps its
+name (`eval_results/w33cal_20261117/`). The commit hashes in Result §1 are from before the worker's
+rebase: on `main` they are `e5d4f59` (1a), `ef4efcc` (1b) and `0f7cbcf` (1c).
+
+**Verdict: 1a accepted. 1b accepted with one follow-up that is also the answer to 1c. 1c: stopping
+was right; the next attempt is specified below. The brief stays open; plan step W3.2b stays ◐.**
+Part 2 has not been started and should not wait for the rest of Part 1 beyond the one fix below.
+
+### What was re-run
+
+| Check | Result |
+|---|---|
+| `python tools/verify_all.py` on the pulled tree, with the B03 session's uncommitted files present | **PASS**: 156 tests, hardcode and fair-play audits, ledger citations, upstream drift |
+| 1a rows recomputed from the raw `frames.jsonl` of W1.5 runs 1–3 (5 419 frames), not from the tables the tool reads | identical to the scenario: 902/970, 523/568, 1272/1528, 101/1174, 0/687, 24/492 |
+| 1a off-centre claim, W1.5 run 2 at 20 m | confirmed: 0.985 at 21 m and 0.932 at 28 m off-centre (0.980 at the centre) |
+| `python tools/twin_calibration.py` | prints the scenario's values (cap 24.7 px, τ 0.826 s, 1.881 m/s²) |
+| 1b stopping distance and `horizon_speed` algebra | correct for the model as written (7.35 m/s at `R_COMM` 50, `R_SAFE` 20) |
+| 1b fit, repeated on the log as one record with a dead time | **differs from the Result**, below |
+
+### Finding 1 (1b and 1c): the airframe has a dead time of about half a second, and the twin has none
+
+`eval_results/b02_review_20261116/`.
+
+- In every leg of W1.2 the measured velocity starts to follow a new command 0.5–0.75 s late (the
+  log's tick is 0.25 s): a slow-down commanded at 8.50 s shows at 9.25 s, and so on for all four
+  legs. The adopted model starts moving at once.
+- Fitted as one continuous record, a dead time of 0.50 s with a short lag and 2.09 m/s² has a sum
+  of squares of 19.7; the best fit with no dead time has 37.5; the adopted values have 47.8.
+  07 D74 says a dead time "fitted no better (64–72 against 68)". That comparison is not in the tool
+  or on disk, and it holds only when each leg is fitted on its own, because a leg's first ticks
+  still answer the previous leg's command (same parameters leg by leg: 67–76).
+- **This is the missing landing time.** The W2.1 trace of the lone lander is a steady oscillation
+  of about ±2.3 m with a period of about 5 s (`uavsim_w21_20261116/run2/events.jsonl`), not a random
+  wander: the brief's own description ("wanders 1–2 m in a hover") was wrong, and the worker's
+  suspicion in Result §5 was right. With the setpoints reaching the twin's integrator 0.6 s late
+  (patched from outside, nothing else changed), the W2.1 agent configuration lands in **56.0 s** on
+  every seed (measured 57.2 and 60.7 s); today's agent takes 41.6 s. It is steep: 0.4 s gives
+  38.0 s and 0.8 s gives 78.6 s.
+- **It also matters for separation.** The agents plan a stop of 15.0 m from 7.35 m/s; with the
+  0.50 s fit it is about 16.6 m (estimate from the fit, not a flight), so two drones meeting
+  head-on at the horizon speed at `R_COMM` 50 would stop about 17 m apart, inside `R_SAFE`. The twin
+  cannot show this because it shares the agents' optimistic model: the same kind of fault 1b was
+  written to remove.
+
+**Next attempt at 1b/1c (worker, about half a day; 07 D78):**
+1. `tools/twin_calibration.py`: fit the W1.2 log as one record with a third value,
+   `vehicle.response_delay_s`; keep the leg-by-leg numbers only for the 90 % statistic.
+2. Twin: hold each setpoint for that long before `_integrate` uses it (interpolate between ticks
+   or state the rounding). Agents: `stopping_distance` adds `v × delay`; `horizon_speed` and the
+   geofence look-ahead follow. Extend the three 1b tests; they must still pass.
+3. Enable the measured hand-off (`vehicle.landing`) in `uavsim_forest_500`; **delete**
+   `vehicle.hover_wander` and `_wander` (tried, not adopted, and CLAUDE.md §3.1 allows no twin work
+   beyond the calibration).
+4. **The 1c gate is amended:** the *W2.1 agent configuration* (the tool's `twin_lone_landing_as_flown`)
+   lands in 55–65 s on the calibrated twin. Today's agent is reported as it comes out, not held to
+   55–65 s: 1b made it brake more gently, and the 57–61 s were flown by the old one.
+5. One attempt. If it misses, write the residual into the calibration table and go on to 1d and
+   Part 2; do not try a third model.
+
+### Other findings
+
+| # | Finding | Owner |
+|---|---|---|
+| 2 | `scenarios/forest_1km.yaml` still has `apron.landing_budget_s` 60 and `takeoff_cycle_s` 25. B03 measured 45 and 19 (`eval_results/uavsim_apron_20261116/`). With them the analyser gives the full width at `R_COMM` 75 and 100 (fleets 19 and 18) and 75.5 % at 50 (`python tools/conveyor_estimate.py --fleet 24 --needs --landing 45 --takeoff 19`; estimate) | B02, first step of Part 2 |
+| 3 | `cdawn/backends/uavsim/runner.py:244` builds `SafetyConfig` by position, so in the organisers' simulator the geofence look-ahead ignores the lag (and will ignore the dead time). Confirmed; the worker's one-line fix is right: `SafetyConfig.from_scenario(sc)` | B03 |
+| 4 | The vertical acceleration limit is `2 × a_max`, so it fell from 6.0 to 3.76 m/s² with 1b and nothing measured it. State it in the 1d calibration table as not calibrated | B02 1d |
+| 5 | The decode cap makes the twin read nothing at 25 m and above, where the real camera read 8.6 % and 4.9 %. Conservative and inside the gate; say so in the 1d table | B02 1d |
+| 6 | Two sessions used D73 and D74 on the same evening. The published pair (B02) stays; the B03 commit's two rows are now **D76 and D77** (07, `docs/10`, `eval_results/uavsim_apron_20261116/README.md`). The B03 session's uncommitted files cite a D75 of its own, left alone | done in the pull |
+| 7 | `plate_px_from: height` and `SafetyConfig.from_scenario` go beyond the brief's letter; both are justified by evidence and tested. Accepted | — |
+
+### Not reviewed
+
+- **The conveyor head start** (`cdawn/autonomy/formation.py`, `tests/test_formation.py`,
+  `tools/conveyor_estimate.py`). Its 25 tests pass and the estimate was re-run with B03's apron
+  values; the module itself was not read line by line. That review is still owed and belongs with
+  the review of Part 2, when something flies it.
+- Nothing here ran in the organisers' simulator. The dead time and the 56.0 s are twin-side checks
+  of a mechanism (CLAUDE.md §3.1): the landing budget that counts is B03's.

@@ -1,0 +1,18 @@
+172 ticks, 0.25 s apart, longest gap 0.251 s (the legs follow one another: one record)
+
+adopted model (tau 0.826 s, a 1.881 m/s^2, no delay): per leg SSE 68.1, one record SSE 47.8
+
+one record, best lag and limit for each dead time (multiples of the log's tick):
+| Dead time (s) | tau (s) | a (m/s^2) | SSE | rms (m/s) | same parameters, per leg SSE |
+|---|---|---|---|---|---|
+| 0.00 | 0.043 | 1.638 | 37.5 | 0.330 | 76.4 |
+| 0.25 | 0.052 | 1.845 | 23.7 | 0.262 | 67.0 |
+| 0.50 | 0.020 | 2.091 | 19.7 | 0.240 | 75.5 |
+| 0.75 | 0.021 | 2.396 | 29.6 | 0.293 | 101.2 |
+| 1.00 | 0.020 | 2.749 | 56.9 | 0.407 | 136.8 |
+
+with no model: when does the measured velocity follow a new command?
+  east : 10 % of the step 1.00 s after the new command; slow-down commanded at 8.50 s, measured speed down 0.25 m/s at 9.25 s
+  north: 10 % of the step 1.00 s after the new command; slow-down commanded at 9.00 s, measured speed down 0.25 m/s at 9.75 s
+  west : 10 % of the step 1.00 s after the new command; slow-down commanded at 8.75 s, measured speed down 0.25 m/s at 9.50 s
+  pad  : 10 % of the step 1.00 s after the new command; slow-down commanded at 8.75 s, measured speed down 0.25 m/s at 9.50 s
