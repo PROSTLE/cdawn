@@ -294,7 +294,7 @@ web/           index.html, style.css, app.js, scene/ (core, terrain, forest, air
                vendor/three (0.170.0, MIT)
 tests/         82 tests incl. hardcode and fair-play audits
 tools/         check_upstream, verify_all, verify_missions, compare_batches, diagnose_finds,
-               sortie_duration, sweep_line_estimate
+               sortie_duration, conveyor_estimate (sweep_line_estimate runs it)
 ```
 
 `cdawn/backends/uavsim/link.py` (2026-11-16, W1.2): one MAVLink link per drone from the manifest;

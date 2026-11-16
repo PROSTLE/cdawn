@@ -1,6 +1,6 @@
 # 00 · Strategy — how this entry wins
 
-Status: **v2 · 2026-11-16** (v1 2026-11-15; §1, §2, §4, §7 revised and §8 added by review R01, 07 D58–D67) · Facts cited as `[S#]` are in [03](03_SOURCE_OF_TRUTH.md); decisions as
+Status: **v2 · 2026-11-16** (v1 2026-11-15; §1, §2, §4, §7 revised and §8 added by review R01, 07 D58–D67; §4 link chain, step and size table revised the same evening, 07 D68–D70) · Facts cited as `[S#]` are in [03](03_SOURCE_OF_TRUTH.md); decisions as
 `D#` in [07](07_UPDATE_LOG.md); packages as `W#` in [05](05_PLAN.md). Numbers marked **measured**
 come from logged runs; numbers marked **estimate** come from geometry and have not been simulated.
 
@@ -105,16 +105,23 @@ drone at a time, so battery rotation by many independent hot-swaps overruns the 
 - **Search slots** lie on an east–west line across the forest, spaced so that camera footprints
   touch and neighbours are inside `policy.relay_spacing_fraction × R_COMM`. The line sweeps
   north–south and back, at the search height, and repeats. One pass covers the whole forest.
-- **Link slots** lie on the straight segment from the GCS mast to the west end of the line, at the
-  same spacing rule; the segment pivots as the line sweeps. Their number follows the longest reach.
+- **Link slots.** Slot 1 is a fixed **gate relay**, at most one radio spacing from the GCS mast and
+  `R_SAFE + buffer` clear of every pad. The rest are the **arm** between the gate and the west end
+  of the line: one smooth curve of constant length with two equal bends, nearly straight when the
+  line is farthest and folded like a Z when it is nearest, relays at equal distances along it
+  (D68). A straight segment cannot do it: its length changes by a factor of 2.4 to 3.9 over a sweep
+  and evenly spaced relays would come closer than `R_SAFE + buffer`.
 - **Every slot position is a pure function** of (slot number, GPS time, live parameters, manifest
   geometry). A drone that knows its slot number needs no message to know where to be.
 - **Rotation step (the conveyor).** A new drone takes off and enters slot L1. Every drone moves
-  one slot outward at the same moment (L1→L2 … L3→S1 … S8→S9), all in the same direction, so no
-  two paths cross. The drone in the last slot, which has always flown the longest, climbs to the
-  return layer and flies home. Steps happen on the clock, every
-  `(T_MAX_BATTERY − take-off − flight home − apron.landing_budget_s) / number of slots` seconds,
-  so the battery limit is met by schedule, with the energy trigger kept as a backstop.
+  one slot outward at the same moment (L1→L2 … L3→S1 … S8→S9), sliding along the chain, all in
+  the same direction, so no two paths cross. The drone in the last slot, which has always flown
+  the longest, climbs to the return layer **first** and flies home; only then do the others slide
+  (D68). Steps happen on the clock, every
+  `(T_MAX_BATTERY − take-off − flight home and any hold over the pad − apron.landing_budget_s −
+  reserve) / number of slots` seconds, so the battery limit is met by schedule, with the energy
+  trigger kept as a backstop. The period can never be shorter than one landing plus one take-off
+  (D69).
 - **A lost drone** is repaired by the same step, at once: every drone inboard of the gap moves one
   slot outward, a spare takes off into L1. Drones outboard of the gap do nothing. Neighbours
   notice the loss from silence; no flag from the panel is needed.
@@ -136,15 +143,30 @@ the return layer flies toward the apron in trail. A drone changes layer over the
 over its own pad, nowhere else. On the apron, one vertical movement at a time among pads closer
 than `R_SAFE + buffer`. `SafetyLayer` remains underneath and should never have to act.
 
-**Sizes. Estimates from geometry only** (`python tools/sweep_line_estimate.py`, hop spacing
-0.8 × `R_COMM`, search height 20 m, 6 m/s, 90 s swap, an assumed 210 s per sortie off station);
-**not simulated**, and the rotation overhead will change once `apron.landing_budget_s` is measured:
+**Sizes. Analyser output, not simulated** (`python tools/conveyor_estimate.py --fleet 24 --needs`,
+which runs `cdawn/autonomy/formation.py::design`, the function the autonomy will use: hop spacing
+0.8 × `R_COMM`, search height 20 m, 6 m/s, 90 s swap, `T_MAX_BATTERY` 20 min, `R_SAFE` 20 m, the
+organisers' 24 pads). One pass takes 76 s and the mean wait for a new site is about 50 s at every
+range. **The apron, not the fleet or the radio range, decides how wide the line is**: the first
+row of each range is the provisional scenario value, the others show what a faster apron buys.
 
-| `R_COMM` | search + link = airborne | fleet with a 90 s swap | one pass | mean wait for a new site |
-|---|---|---|---|---|
-| 100 m | 9 + 3 = 12 | 16 | 76 s | about 50 s |
-| 75 m | 9 + 4 = 13 | 17 | 76 s | about 50 s |
-| 50 m (the organisers' default `[S22]`) | 12 + 6 = 18 | 24 (every pad, no spare) | 76 s | about 50 s |
+| `R_COMM` | landing + take-off | link + search = airborne | width covered | rotation period | fleet |
+|---|---|---|---|---|---|
+| 100 m | 60 + 25 s (provisional `apron` values) | 4 + 7 = 11 | 75 % | 91 s | 14 |
+| | 45 + 25 s | 4 + 10 = 14 | **100 %** | 74 s | 18 |
+| | 35 + 20 s | 4 + 10 = 14 | **100 %** | 75 s | 17 |
+| 75 m | 60 + 25 s | 5 + 6 = 11 | 65 % | 91 s | 14 |
+| | 45 + 25 s | 5 + 9 = 14 | 96 % | 74 s | 18 |
+| | 35 + 20 s | 5 + 10 = 15 | **100 %** | 70 s | 19 |
+| 50 m (the organisers' default `[S22]`) | 60 + 25 s | 7 + 4 = 11 | 36 % | 91 s | 14 |
+| | 45 + 25 s | 7 + 7 = 14 | 60 % | 74 s | 18 |
+| | 35 + 20 s | 7 + 11 = 18 | 92 % | 56 s | 23 |
+
+A full-width line needs 10 search slots at `R_COMM` 75–100 and 13 at 50 (`policy.lane_overlap`
+applied). With a 25 s take-off it is held only if a landing takes at most **49 s at `R_COMM` 100,
+41 s at 75 and 9 s at 50** (so not at 50: with 30 + 20 s the 24 pads hold 12 of the 13). The first
+estimate in this section (9 + 3, 9 + 4, 12 + 6 airborne) ignored lane overlap, the arm and the
+apron (D70).
 
 **Why it should score.** Connectivity: every drone has a path to the GCS by construction `[S60]`.
 10 s rule: a detection is already connected. Appearance → detection: one pass every 76 s against
@@ -158,15 +180,18 @@ alone: every hop under `R_COMM`, every pair over `R_SAFE`, every flight under `T
 - Fleet size. `[S34]` discourages unnecessarily large fleets, so the report argues the number from
   geometry (a 500 m forest cannot be spanned at 50 m range with fewer than about a dozen nodes) and
   from the measured score-against-fleet curve. Only as many launch as the live `R_COMM` needs (D63).
-- At `R_COMM` 50 the estimate uses every pad. If the fleet cannot hold the full line, the analyser
-  shortens it, states the share of the area held connected, and the rest is searched by the
-  existing store-and-forward mode `[S32]`. Never claim coverage that is not held.
-- **The apron limits the chain, whatever the scheme.** Every airborne drone lands once per
-  `T_MAX_BATTERY`, so 18 airborne drones on a 20-minute battery mean a landing and a take-off
-  about every 55 s. With pads 6 m apart and `R_SAFE` 20 m that is close to what one apron can do.
-  The analyser applies this limit (brief B02); the landing time is measured in B03; pads farther
-  apart than `R_SAFE + buffer` may be used at the same moment. If the apron cannot keep up, the
-  line is shortened and the covered share is stated.
+- At `R_COMM` 50 the full line is out of reach of this apron (table above). The analyser shortens
+  the line and states the share of the width held connected; the rest is searched by the existing
+  store-and-forward mode `[S32]` or left unsearched and reported. Never claim coverage that is not
+  held.
+- **The apron limits every scheme, not only this one.** Every airborne drone lands once per
+  `T_MAX_BATTERY`, and with pads 6 m apart and `R_SAFE` 20 m in 3D the apron does one landing and
+  one take-off at a time: at 60 + 25 s that is about 11 drones kept in the air, whatever they are
+  doing. Frontier searchers use the same apron, so "whatever drones are left" is only what the
+  apron can still rotate. A take-off may overlap a landing only on pads `R_SAFE + buffer` clear of
+  each other's tracks, and only 8 of the organisers' 24 pads qualify, so overlap does not help
+  here (D69). **The landing and take-off times measured in B03 step 2 decide the width of the
+  line**; the analyser applies them.
 - Simulation speed in the organisers' simulator falls with fleet size `[S10]`: the full-fleet run
   may take many hours. Measured in B03; the rule is in §8.
 - The whole fleet depends on the step being right. It is one movement, so it is tested hard:
@@ -263,3 +288,4 @@ this table: choose the option that cannot break a hard constraint, then the simp
 | 12 | The report follows the organisers' template | The template has not reached a session by 2026-11-24 | Draft on the five hand-in items and the metric list `[S30]` in the topic order of 09 §2; ask the user again |
 | 13 | `apron.landing_budget_s` starts at the worst landing measured | A new measurement in `uavsim` after the apron protocol | Set it to the worst new value plus 20 %; never from the twin alone |
 | 14 | If behind schedule, cut in this order | A calendar checkpoint in 05 §2 is missed | Console steps W7.6–W7.8, then policy tuning W6.5, then the fleet curve reduced to three sizes, then block coding in W4.2, then the 1 km appendix. **Never cut:** zero hard-constraint events, the one-command Docker run, the clean-machine rehearsal, Known Limitations |
+| 15 | The line is as wide as the measured landing and take-off times allow (D69); the analyser decides, per `R_COMM` | B03's times give less than the full width at the range in force | Fly the shortened line and state the covered share. Split what the apron can rotate between the line and frontier searchers by a twin batch (B02 Part 2), never by feel, and never launch more drones than the apron can rotate. A faster descent is worth more than any other change: try it in B03 before accepting a short line |

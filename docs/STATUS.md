@@ -15,8 +15,10 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 
 ## What works (built, with evidence)
 
-- `python tools/verify_all.py`: **119 tests pass**, hardcode and fair-play audits pass, every cited
-  `S#` is in the ledger, no upstream drift (2026-11-16, macOS arm64, `.venv`).
+- `python tools/verify_all.py`: **144 tests pass** (148 with the four of B03's uncommitted test file), hardcode and fair-play audits pass, every cited
+  `S#` is in the ledger, no upstream drift (2026-11-16 evening, macOS arm64, `.venv`).
+- **Conveyor geometry and sizing** (`cdawn/autonomy/formation.py`, 07 D68–D70): slots, the step,
+  the apron schedule; 25 property tests (B02 Part 2 gate item 1). Geometry only: nothing flies it.
 - Reviewed and accepted on 2026-11-16 ([R01](briefs/R01_review_20261116.md)): the sortie cap, the
   RGB-only 500 m mirror, the Docker image of the twin (B01); the `uavsim` link, camera, decoder
   and fleet runner (W1.1–W1.5, W2.1).
@@ -42,6 +44,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 | **In the organisers' simulator: last drone airborne 381–384 s on a 360 s limit**: landings take 55–114 s against 22–25 s budgeted; the apron handles one drone at a time | same | B02 Part 1, B03 step 2 (07 D62) |
 | **The twin is kinder than the organisers' simulator**: reads markers to 30 m, responds in under a second, lands in 25 s | `eval_results/uavsim_w15_20261116/`, `uavsim_w12_…`, `uavsim_w21_…` | B02 Part 1 (07 D58) |
 | Connectivity 15 % at `R_COMM` 50, 43 % at 100; reports inside 10 s: 0.0 and 2.8 of 10; appearance → detection 326 s and 266 s; recovery 199–252 s at 50 | `eval_results/w31_20261116` | B02 Part 2 (conveyor line, 00 §4) |
+| **The apron decides how wide the conveyor line is.** Analyser, provisional 60 s landing + 25 s take-off: 11 slots, 36 % / 65 % / 75 % of the width at `R_COMM` 50 / 75 / 100. Full width needs a landing ≤ 49 s at 100, ≤ 41 s at 75; at 50, 35 + 20 s gives 92 %. Overlap on far-apart pads does not help (8 of 24 pads) | 00 §4 table; `python tools/conveyor_estimate.py --fleet 24 --needs` (estimate) | **B03 step 2** (measured landing and take-off; try a faster descent); 00 §8 row 15 |
 | Real-time factor with more than four drones is unknown (0.33× and 0.62× both on record for four) | R01 | B03 step 1; rule in 00 §8 row 6 |
 | 8–12 false "drone lost" alarms per `uavsim` run | `uavsim_w21_…` | B04 step 2 |
 | Bit-error rate tested only to 1e-4; 5 of 11 disturbance profiles never batch-tested; no packet-loss or link-cut input; emergency response and end-of-mission not measured | `scenarios/eval_profiles.yaml` | B04 |
@@ -61,9 +64,12 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
 - 2026-11-16 (reviewer, last session of the earlier reviewing model): review R01; decisions
   D58–D67; the search mode is now the **conveyor line** (00 §4); briefs B02–B07 written; plan and
   calendar re-ordered (05 §2); CLAUDE.md §8 rewritten for same-model worker and reviewer sessions.
-  No existing autonomy code was changed. Added, unfinished and unused: `cdawn/autonomy/formation.py`
-  and `tools/conveyor_estimate.py` (B02, "Head start": two known defects, one finding that the
-  **apron's landing time decides whether the full line can exist**). Nothing flown since W1.5 run 3.
+  No existing autonomy code was changed. Nothing flown since W1.5 run 3.
+- 2026-11-16 evening (reviewer, user request): the head start on the conveyor was repaired and
+  tested (07 D68–D70; B02 "Head start" says what the worker still owes: entry at the gate, the
+  shared apron, slots on board). Written by the reviewing model, so it is **unreviewed**: the
+  session that reviews B02 reviews it too. B03 was in progress in this checkout at the time
+  (untracked `uavsim` apron and scale-test files, one apron run): not reviewed, not touched.
 - B03 hands two measured numbers to B02 through this section: `apron.landing_budget_s` and
   `apron.takeoff_cycle_s`. Until then B02 uses 115 s and 25 s. **Write them here when measured.**
 - The simulator machine: long runs detached inside the container; archives to `../uavsim_runs/`

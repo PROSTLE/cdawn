@@ -58,7 +58,7 @@ python -m cdawn.eval.batch --scenario uavsim_forest_500 --seeds 1-5 \
        --profiles baseline,fail1,fail3,ber_1e-4,combined --rcomm 50,100   # evidence batch
 python tools/compare_batches.py <before>/runs.jsonl <after>/runs.jsonl --by-world
 python tools/sortie_duration.py <log dir>            # longest flight per drone vs the battery limit
-python tools/sweep_line_estimate.py                  # geometry estimate for the sweep line (not a result)
+python tools/conveyor_estimate.py --fleet 24 --needs # what the conveyor line needs, from the analyser (not a result)
 python -m cdawn.eval.tune --scenario uavsim_forest_500                    # CEM policy tuning (frozen)
 ```
 

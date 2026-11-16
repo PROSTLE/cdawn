@@ -210,7 +210,9 @@ bit-for-bit as it is today (replay hashes).
 
 ### Gate, Part 2
 
-1. **Unit tests on `formation.py`** (property style, many random times and parameters):
+1. **Unit tests on `formation.py`** (property style, many random times and parameters; written by
+   the reviewer as `tests/test_formation.py`, see "Head start": keep them passing and extend them
+   for anything you add):
    neighbour distance ≤ `relay_spacing_fraction × R_COMM` and ≥ `R_SAFE + buffer` for every pair
    of slots at every time; every slot inside the geofence; the union of search footprints covers
    the forest width; a step keeps all of that true while drones are in motion; the rotation period
@@ -260,33 +262,69 @@ that is not a kill: report the covered share at 50 and go on.
   the reduced line and report the covered share.
 - The calibrated twin makes the old planner look terrible: expected. Do not spend time on it.
 
-## Head start left by the reviewer (2026-11-16, unfinished: check it before relying on it)
+## Head start left by the reviewer (2026-11-16; revised the same evening, 07 D68–D70)
 
-`cdawn/autonomy/formation.py` (geometry and sizing as pure functions), `tools/conveyor_estimate.py`
-(prints what it derives) and a provisional `apron` block in `scenarios/forest_1km.yaml` are
-committed. **Nothing imports the module yet and it has no tests.** It differs from the text above
-in two ways, both deliberate: slot 1 is a fixed **gate relay** one hop from the GCS and clear of
-every pad (a relay any closer is inside `R_SAFE + buffer` of a drone taking off), and the rest of
-the link chain is a **folding arm** with a constant hop length and one elbow, because the distance
-from the gate to the line changes by a factor of about 2.4 over a sweep and evenly spaced relays
-would come closer than `R_SAFE + buffer`. `design` checks every pair of slots over a whole sweep.
+`cdawn/autonomy/formation.py` (geometry, the step, sizing and the apron schedule as pure
+functions), `tests/test_formation.py` (**gate item 1: 25 property tests, passing**),
+`tools/conveyor_estimate.py` (prints what the analyser derives; `--needs`, `--landing`,
+`--takeoff`, `--r-comm`, `--manifest`) and a provisional `apron` block in
+`scenarios/forest_1km.yaml` are committed. **Nothing flown imports the module yet.** It was written
+by the reviewing model, so the session that reviews this brief reviews the module and its tests
+too. Read the module's docstring first: it is the contract.
 
-Known defects and first findings (run `python tools/conveyor_estimate.py --fleet 24`):
-1. **At `R_COMM` 100 it reports "the arm cannot fold short enough".** With an odd number of arm
-   hops the elbow splits the arm unevenly and the shortest reach is one hop, longer than the
-   closest approach. Fix: when the arm cannot fold, add one hop (one more relay, shorter hops) or
-   choose the elbow so the shortest reach is below the closest approach; re-check pairs.
-2. **The apron, not the fleet, limits the line with the provisional values** (60 s landing, 25 s
-   take-off): 12 slots at most, so 44 % of the width at `R_COMM` 50 and 75 % at 75. With 35 s and
-   20 s the full width is held at `R_COMM` 50 with 19 slots and a fleet of 23, and at 75 with 15
-   slots and 19. So the landing time measured in B03 step 2 decides whether the full line exists:
-   **a landing of about 35 s or a take-off overlapping a landing on far-apart pads is required**,
-   and the analyser does not yet model that overlap.
-3. At `T_MAX_BATTERY` 15 min the apron limit leaves 8 slots: the same lever.
-4. A full line needs 13 search slots at `R_COMM` 50 and 10 at 75–100 here, one more than
-   `tools/sweep_line_estimate.py`, because this applies `policy.lane_overlap`.
-5. Not done: property tests (gate item 1), the emergency offset beyond the `offset_m` hook, use of
-   the real manifest's pad positions in the tool (it builds the twin's).
+**Where the module differs from "Required behaviour" above. The module is right; build on it.**
+1. Slot 1 is a fixed **gate relay**, at most one radio spacing from the GCS and `R_SAFE + buffer`
+   clear of every pad. The rest of the link chain is an **arm**: one smooth curve of constant
+   length with two equal bends (07 D68), not relays on a straight segment and not the single elbow
+   of the first head start. That elbow could not fold at `R_COMM` 100, needed a relay to move at
+   up to 59 m/s near full stretch, and let the two drones either side of it pass at 13.4–17.9 m
+   during a step (computed from the old module; `R_SAFE` is 20).
+2. **A step is two phases.** First the drone in the last slot climbs straight up to the return
+   layer; nobody else moves. Then every other drone slides one slot outward along the chain at
+   the same fraction of the way: `slot_point(ch, w, slot + f)`, or `slot_state(..., slot + f, t)`
+   for position and velocity. Do not fly straight lines between slot positions and do not start
+   phase 2 early: with no wait, the drone arriving under the leaver comes within 17.9 m of it in
+   3D at 6 m/s at `R_COMM` 50 (estimate from the slot spacing and `vehicle.climb_max_mps`; the
+   climb takes 8.3 s).
+3. **The rotation period** is not the one-line formula above. `design` returns `period_s`,
+   `landing_start_s` (how long after the step at which it left the line a drone starts its
+   descent: it may hold over its own pad on the return layer), `sortie_s`, `apron_mode` and
+   `fleet_needed` (07 D69). Take-offs end at step times. Fly exactly this schedule, or change the
+   analyser and its tests in the same commit.
+4. `covered_fraction` is the share of the width under the footprints, and `reason` says what
+   stopped the line being wider: `apron`, `fleet` or `battery…`.
+
+**What the module does not cover and you must build and test (gate item 2 and the batch).**
+- **Entry.** The new drone must reach slot 1 as the gate drone leaves it. Flown naively (the last
+  leg of `departure_track` at the same fraction as the gate drone's slide) the two pass at 5.7 m
+  at `R_COMM` 50, 17.9 m at 75 and 23.8 m at 100 (estimate from the geometry, all pads, a whole
+  sweep). At `R_COMM` 50 the gate is 31 m from the nearest pad, so there is nowhere on the direct
+  line that is `R_SAFE + buffer` from both the pads and the gate drone: the entrant waits at the
+  search layer over the front of the apron (that is still its take-off: the apron stays busy),
+  then follows the leaving drone in, never closer than `R_SAFE + buffer`. It must be in radio
+  range of the leaving drone before that drone passes `R_COMM` from the mast (slot 2 is up to
+  77 m from the mast at `R_COMM` 50): add a property test for both conditions.
+- **The apron is shared.** Frontier searchers land on the same apron. When `reason` is `apron`
+  there is no apron time left for extra drones, so "the uncovered share is searched by the frontier
+  mode with whatever drones are left" (above) means: only as many as the apron can still rotate.
+  Choose the split between a wider line and frontier searchers from a twin batch (00 §8 row 15).
+- The sweep reverses instantly at its edges (`sweep_w`): every slot's velocity flips. Decide,
+  with the calibrated vehicle response of Part 1, whether a short ramp is needed; if you add one,
+  keep `sweep_w` a pure function of time and re-run the property tests.
+- The emergency offset beyond the `offset_m` hook; slots and steps on board; the GCS grants.
+
+**What the analyser says now** (`python tools/conveyor_estimate.py --fleet 24 --needs`; table in
+00 §4; estimates, not results):
+- With the provisional 60 s landing and 25 s take-off the **apron limits the line at every range**:
+  11 slots, 36 % / 65 % / 75 % of the width at `R_COMM` 50 / 75 / 100. The full width needs a
+  landing of at most 49 s at 100, 41 s at 75, 9 s at 50 (take-off 25 s). With 35 + 20 s: full
+  width at 75 and 100, 92 % at 50 with a fleet of 23.
+- **Overlapping a take-off with a landing on far-apart pads does not help on the organisers'
+  apron**: 8 of the 24 pads qualify, too few for a rotation, so `apron_mode` is always
+  `sequential` there. The model is in and tested on a made-up split apron.
+- So the 00 §4 gate at `R_COMM` 100 (connectivity ≥ 90 % over the **whole** forest) can only be
+  met if the landing budget is 49 s or less. Use B03's measured values as soon as they are in
+  `docs/STATUS.md`; until then run with the scenario's values and report the covered share.
 
 ## Report back
 
