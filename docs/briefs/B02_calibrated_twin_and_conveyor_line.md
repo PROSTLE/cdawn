@@ -260,6 +260,34 @@ that is not a kill: report the covered share at 50 and go on.
   the reduced line and report the covered share.
 - The calibrated twin makes the old planner look terrible: expected. Do not spend time on it.
 
+## Head start left by the reviewer (2026-11-16, unfinished: check it before relying on it)
+
+`cdawn/autonomy/formation.py` (geometry and sizing as pure functions), `tools/conveyor_estimate.py`
+(prints what it derives) and a provisional `apron` block in `scenarios/forest_1km.yaml` are
+committed. **Nothing imports the module yet and it has no tests.** It differs from the text above
+in two ways, both deliberate: slot 1 is a fixed **gate relay** one hop from the GCS and clear of
+every pad (a relay any closer is inside `R_SAFE + buffer` of a drone taking off), and the rest of
+the link chain is a **folding arm** with a constant hop length and one elbow, because the distance
+from the gate to the line changes by a factor of about 2.4 over a sweep and evenly spaced relays
+would come closer than `R_SAFE + buffer`. `design` checks every pair of slots over a whole sweep.
+
+Known defects and first findings (run `python tools/conveyor_estimate.py --fleet 24`):
+1. **At `R_COMM` 100 it reports "the arm cannot fold short enough".** With an odd number of arm
+   hops the elbow splits the arm unevenly and the shortest reach is one hop, longer than the
+   closest approach. Fix: when the arm cannot fold, add one hop (one more relay, shorter hops) or
+   choose the elbow so the shortest reach is below the closest approach; re-check pairs.
+2. **The apron, not the fleet, limits the line with the provisional values** (60 s landing, 25 s
+   take-off): 12 slots at most, so 44 % of the width at `R_COMM` 50 and 75 % at 75. With 35 s and
+   20 s the full width is held at `R_COMM` 50 with 19 slots and a fleet of 23, and at 75 with 15
+   slots and 19. So the landing time measured in B03 step 2 decides whether the full line exists:
+   **a landing of about 35 s or a take-off overlapping a landing on far-apart pads is required**,
+   and the analyser does not yet model that overlap.
+3. At `T_MAX_BATTERY` 15 min the apron limit leaves 8 slots: the same lever.
+4. A full line needs 13 search slots at `R_COMM` 50 and 10 at 75–100 here, one more than
+   `tools/sweep_line_estimate.py`, because this applies `policy.lane_overlap`.
+5. Not done: property tests (gate item 1), the emergency offset beyond the `offset_m` hook, use of
+   the real manifest's pad positions in the tool (it builds the twin's).
+
 ## Report back
 
 Under `## Result` at the bottom of this file, then set Status to **done, awaiting review** (or

@@ -61,7 +61,9 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
 - 2026-11-16 (reviewer, last session of the earlier reviewing model): review R01; decisions
   D58–D67; the search mode is now the **conveyor line** (00 §4); briefs B02–B07 written; plan and
   calendar re-ordered (05 §2); CLAUDE.md §8 rewritten for same-model worker and reviewer sessions.
-  **No autonomy code was changed in this session.** Nothing has been flown since W1.5 run 3.
+  No existing autonomy code was changed. Added, unfinished and unused: `cdawn/autonomy/formation.py`
+  and `tools/conveyor_estimate.py` (B02, "Head start": two known defects, one finding that the
+  **apron's landing time decides whether the full line can exist**). Nothing flown since W1.5 run 3.
 - B03 hands two measured numbers to B02 through this section: `apron.landing_budget_s` and
   `apron.takeoff_cycle_s`. Until then B02 uses 115 s and 25 s. **Write them here when measured.**
 - The simulator machine: long runs detached inside the container; archives to `../uavsim_runs/`

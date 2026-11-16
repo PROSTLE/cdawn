@@ -94,6 +94,11 @@ vehicle:
     fuselage_flat_plate_m2: 0.015
     climb_efficiency: 0.75
 
+apron:                           # 07 D62: what the apron can do. PROVISIONAL (A) until measured with the new
+                                 # procedure: brief B02 (calibrated twin), then B03 (organisers' simulator)
+  landing_budget_s: 60.0         # arrival over the own pad -> on the ground. W2.1 lone landing, old procedure: 57-61 s
+  takeoff_cycle_s: 25.0          # take-off command -> clear of the apron. W2.1 take-off interval: 24.5-26.5 s
+
 sensors:
   rgb:
     width_px: 640                # S8 (shipped gimbal camera)
