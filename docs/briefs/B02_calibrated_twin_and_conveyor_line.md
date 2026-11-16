@@ -1,6 +1,6 @@
 # B02 · Calibrate the twin to the organisers' simulator, then build the conveyor line
 
-Status: **stopped: out of session during Part 2** (second worker session, 2026-11-16: dead time in; 1c missed at 47.0 s, residual recorded; apron values set; 1d done; Part 2 slot protocol built and tested, nothing flies it yet; see "Result, second session") · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
+Status: **open: second review 2026-11-16** (Part 1 closed: 1a, 1b, 1d accepted, 1c missed at 47.0 s and closed; Part 2 in progress: slot protocol built, two follow-ups due before anything flies it; see "Review, second session") · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W3.2b (new), W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (the development Mac; nothing here needs the organisers'
 simulator) · decisions it implements: 07 **D58–D63, D67** · design: [00 §4](../00_STRATEGY.md).
@@ -607,3 +607,118 @@ As the brief expected, the old planner breaks `R_SAFE` on an honest twin. It is 
      unplanned steps;
   6. the replay-hash check that `policy.mode: frontier` is unchanged;
   7. then the gate batch (seeds 1–10, six profiles, `R_COMM` 50, 75 and 100).
+
+## Review, second session
+
+Reviewer session, 2026-11-16 21:50–23:00 IST, development Mac (macOS arm64, `.venv`), on the five
+commits `e71494e` … `1fdb6b2`. Evidence: `eval_results/b02_review2_20261116/`.
+
+**Verdict: accepted with follow-ups. Part 1 (W3.2b) is closed; the brief stays open for Part 2.**
+
+- **1b: accepted.** The dead time is in the twin and in the agents' stop, cruise cap and approach.
+- **1c: missed, closed** (07 D84). 47.0 s against 55–65 s, reproduced here. No third attempt: D78
+  allowed one, the W2.1 agent is no longer flown, and no landing time is taken from the twin (D72).
+- **1d: accepted.** The table recomputes from `runs.jsonl`. Its explanation of the breaches is
+  corrected in finding 1.
+- **D79 and D80: accepted** as twin results. Not flown in the organisers' simulator.
+- **D81 (slot protocol): accepted as a start; gate item 2 is not passed yet** (finding 2).
+- `tests/test_sortie_cap.py` has no diff: the worker's statement that no test was weakened holds.
+
+### What was re-run
+
+| Check | Result |
+|---|---|
+| `python tools/verify_all.py` | pass: 187 tests (186 on the worker's machine + one of B03's), audits, ledger, upstream |
+| 1d table from `eval_results/w33cal_20261116/runs.jsonl` | identical: worst pair 4.71 m and 10.86 m; breaches 575 in 21 runs and 38 in 13 runs; no other hard-constraint event. (The spread of finds at `R_COMM` 100 is 1.1 as a population figure, 1.2 as the worker's sample figure) |
+| `python tools/twin_calibration.py --landing` | identical: W2.1 agent 47.0 s on six seeds, today's agent 31.6 s, the same seven sensitivity rows |
+| The fit | `test_dead_time_is_the_one_record_fit` re-fits W1.2 here and the scenario values equal it |
+| One run of the 1d batch re-flown with logs (seed 4, baseline, `R_COMM` 100) | identical to its `runs.jsonl` row (97 breaches, 10.27 m); see finding 1 |
+| The approach with a dead time the agents do not know (`approach_margin.py`) | finding 3 |
+| The slot protocol checked at every tick (`protocol_every_tick.py`) | finding 2 |
+
+### Finding 1: most of the baseline's breaches are one livelock, and it is not the one `uavsim` showed
+
+The Result puts the 575 breaches at `R_COMM` 100 down to avoidance acting 0.55 s late. In the
+re-flown run **all 97 breaches are pairs of drones in CONFIRM on the same task**
+(`breach_pairs.txt`): five drones were sent to `confirm:C15_329` over 1 500 s, two at a time flew at
+it from opposite sides, came within 13.1 m, backed off to 43 m and came again every 10.4 s. One
+drone spent 804 s in that state and another 611 s.
+
+- Seeds 4 and 1 hold 547 of the 575 breaches. I checked the mechanism in one run of seed 4 only.
+- The other 28 breaches are spread over the remaining runs, and 21 of 25 runs have at least one,
+  so late avoidance is real too. The pairwise avoidance (`SafetyLayer._conflict`, `_avoid`) was not
+  changed: it still predicts as if a command acted at once. Only the cruise cap and the geofence
+  look-ahead know the dead time.
+- The commit message says the planner breaks `R_SAFE` "as the organisers' simulator did". The
+  breach there (9.3 m, W2.1) was a head-on crossing during two layer changes. This one is two
+  drones given one point to fly to. Do not cite the baseline as a reproduction of W2.1.
+
+The conveyor has no confirm flight, so it is not affected. **Frontier searchers are**: they are
+planned for the uncovered width at `R_COMM` 50 (00 §8 row 15) and they are fallback (b) of the kill
+criterion. Follow-up 2 below.
+
+### Finding 2: with lost beacons two drones fly the same slot for seconds at a time
+
+The suite checks the chain half a period after a step. Checked at every tick instead (same harness,
+one drone killed at the middle slot, 20 seeds per loss rate):
+
+| Beacons lost | End-of-run check | Runs with two drones flying one slot | Seconds per run | Longest stretch |
+|---|---|---|---|---|
+| 0 % (3 cases) | pass | 0 | 0 | 0 |
+| 30 % (the gate's level) | pass, 20 of 20 | **20 of 20** | 2–11 | **5 s** |
+| 50 % (beyond the gate) | **fails in 6 of 20** | 14 of the 14 that pass | 26–65 | 9 s |
+
+- At 30 % it happens at the far end (slots 9–16). Likely cause, not isolated: news travels one slot
+  per beacon, so 16 slots at 1 Hz with 30 % lost take about 23 s on average, and `flood_s` is 19 s
+  (it is `apron.takeoff_cycle_s`, a value that happens to be near, not one derived from the chain).
+  A drone that has heard moves into the slot of one that has not.
+- It matters because the analyser's closest pair during a step is 26.8 m at `R_COMM` 50 against
+  `R_SAFE` 20 (`conveyor_estimate_45_19.txt`), and that figure assumes every drone steps together.
+  One second of a drone stepping alone at the 7.07 m/s cruise cap uses the whole margin.
+- The harness already counts these (`Harness.clashes`, 6–26 per run at 30 %) and never asserts it.
+- `SlotBook._replay` lines 180–181 cannot run (the loop above leaves no more than `n` entries).
+
+### Finding 3: the new approach (D79) tolerates about twice the dead time it plans with
+
+`stop_speed` is the exact inverse of `stopping_distance` in both branches (checked by hand at the
+boundary `d = a τ (τ + delay)`). Near the target it is a proportional approach with gain
+`1 / (τ + delay)`, so it depends on the dead time being right. Agents planning with 0.55 s, the
+twin's airframe given more (`approach_margin.txt`, lone landing, today's agent):
+
+| Airframe dead time (s) | 0.55 | 0.70 | 0.80 | 0.90 | 1.00 | 1.20 | 1.50 |
+|---|---|---|---|---|---|---|---|
+| Landing (s) | 31.6 | 32.8 | 32.4 | 33.6 | 35.8 | 40.6 | **never (600 s limit)** |
+
+The worker suspects a few tenths of a second of extra latency in the four-drone W2.1 run. That is
+inside the margin. Nobody has measured the dead time with 16–23 drones at a real-time factor of
+0.3–0.45. Follow-up 4.
+
+### Other findings
+
+| # | Finding | Goes to |
+|---|---|---|
+| 4 | `cdawn/backends/uavsim/runner.py:244` still builds `SafetyConfig` by position (first Review, finding 3). It now leaves out two fields: in the organisers' simulator the geofence look-ahead has neither the lag nor the 0.55 s dead time, about 4 m short at 7 m/s (estimate) | B03, before its next flight of our agents |
+| 5 | `tools/compare_batches.py` is not broken: it takes `name=path` arguments, and CLAUDE.md §5 showed bare paths. **Fixed by the reviewer** (CLAUDE.md §5). The committed `compare_w31.md` is an empty table; the real one is `eval_results/b02_review2_20261116/compare_w31_by_world.md` | done |
+| 6 | `tools/twin_calibration.py --landing` returns before `--json` is written, so one call cannot do both | B02 worker, when next in the file; not urgent |
+| 7 | D80 adds the hand-off (9.85 s) to the agents' landing reserve, landing slot and loss deadline. B03's 45 s apron budget already runs to disarm, so the conveyor's period must not add the hand-off a second time | B02 Part 2 worker, when the agent's conveyor branch is written |
+| 8 | The 1d batch's provenance reads `1ff73b7-dirty`. The only uncommitted change at the time was `tools/twin_calibration.py` (commit `06a684b`), so the flown code is `1ff73b7`. My re-flight at the committed code gives the same row | none |
+| 9 | Carried from the first Review: the vertical acceleration limit is not calibrated; the decode cap reads 0 at 25 m and above | recorded in `calibration.md` |
+
+### Follow-ups
+
+| # | What | Who | When |
+|---|---|---|---|
+| 1 | **Gate item 2 gains an assertion at every tick (07 D85):** at 30 % beacon loss no two drones fly the same slot at any tick, and `Harness.clashes` is asserted zero. How is the worker's choice. Two candidates: derive `flood_s` from the number of slots, the beacon interval and the loss rate (about 33 s for 16 slots at 30 %, estimate, which lengthens every repair); or a drone moves outward only once its outer neighbour's beacon shows it has the event | B02 Part 2 worker | **before** the agent's conveyor branch |
+| 2 | **A confirm task has one holder at a time (07 D86)**, or frontier searchers in the RGB world skip the confirm flight as the conveyor does. Re-fly seed 4 and seed 1 at `R_COMM` 100 afterwards and report the breaches left | B02 Part 2 worker | before any batch with frontier searchers, and before fallback (b) is applied |
+| 3 | If the gate batch's zero-breach item fails with the structure alone: give the pairwise avoidance the dead time (predict from where the drone will be when the command acts) | B02 Part 2 worker | only if needed |
+| 4 | Measure the command dead time under load from the scale-test logs (command to first response, per fleet size). Above 1.0 s at the fleet we will fly, `vehicle.response_delay_s` must rise | B03 | with step 1's table |
+| 5 | Finding 4 (`SafetyConfig.from_scenario(sc)` in the runner) | B03 | before its next flight of our agents |
+| 6 | D79 and D80 fly in the organisers' simulator at the first flight of our agents after this commit; report the landing times against B03's 34.25–37.0 s | B03 or B05, whichever flies first | — |
+
+### Not reviewed
+
+- `cdawn/autonomy/formation.py` (the head start, 719 lines) has still not been read line by line.
+  Its 25 property tests pass and the analyser's output matches the Result. The Part 2 review owes it.
+- Nothing ran in the organisers' simulator.
+- The worker's explanation of the 1c residual (extra loop latency in W2.1) was not checked.
+- Finding 1's mechanism was checked in one run of the fifty.

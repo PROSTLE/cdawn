@@ -113,7 +113,7 @@ python -m cdawn.server                    # console at http://127.0.0.1:8765
 python -m cdawn.eval.batch --scenario uavsim_forest_500 --seeds 1-5 \
        --profiles baseline,fail1,fail3,ber_1e-4,combined --rcomm 50,100 \
        --out eval_results/<package>_<yyyymmdd>          # evidence batch (about 2–4 min per run)
-python tools/compare_batches.py <before>/runs.jsonl <after>/runs.jsonl --by-world
+python tools/compare_batches.py before=<before>/runs.jsonl after=<after>/runs.jsonl --by-world
 python tools/sortie_duration.py <log dir>             # longest continuous flight per drone
 ```
 

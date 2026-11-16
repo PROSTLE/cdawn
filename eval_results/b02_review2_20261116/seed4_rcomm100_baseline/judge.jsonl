@@ -1,0 +1,138 @@
+{"ev": "site_layout", "index": 0, "marker_id": 0, "type": "survivor", "xy": [-87.72, -147.18], "appear_s": 1800.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 1, "marker_id": 1, "type": "wreckage", "xy": [-119.87, 22.68], "appear_s": 0.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 2, "marker_id": 2, "type": "tent", "xy": [-121.83, 71.25], "appear_s": 442.8, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 3, "marker_id": 3, "type": "crate", "xy": [100.48, 47.87], "appear_s": 0.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 4, "marker_id": 4, "type": "signal_fire", "xy": [241.74, 44.57], "appear_s": 0.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 5, "marker_id": 5, "type": "survivor", "xy": [-100.17, 178.86], "appear_s": 1600.3, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 6, "marker_id": 6, "type": "wreckage", "xy": [60.63, 182.15], "appear_s": 920.5, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 7, "marker_id": 7, "type": "tent", "xy": [176.49, -2.4], "appear_s": 1629.0, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 8, "marker_id": 8, "type": "crate", "xy": [112.35, 223.03], "appear_s": 1087.9, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_layout", "index": 9, "marker_id": 9, "type": "signal_fire", "xy": [-37.34, 18.56], "appear_s": 766.7, "under_canopy": false, "vertical_tau": 1.0}
+{"ev": "site_spawned", "t": 0.2, "index": 1, "marker_id": 1, "type": "wreckage", "xy": [-119.87, 22.68], "emergency": false}
+{"ev": "site_spawned", "t": 0.2, "index": 3, "marker_id": 3, "type": "crate", "xy": [100.48, 47.87], "emergency": false}
+{"ev": "site_spawned", "t": 0.2, "index": 4, "marker_id": 4, "type": "signal_fire", "xy": [241.74, 44.57], "emergency": false}
+{"ev": "site_spawned", "t": 442.8, "index": 2, "marker_id": 2, "type": "tent", "xy": [-121.83, 71.25], "emergency": false}
+{"ev": "sortie", "t": 594.4, "drone": "uav_3", "start": 41.4, "duration_s": 553.0, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 627.4, "drone": "uav_4", "start": 57.4, "duration_s": 570.0, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 659.6, "drone": "uav_5", "start": 69.6, "duration_s": 590.0, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 698.4, "drone": "uav_6", "start": 85.6, "duration_s": 612.8, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "separation_violation", "t": 712.4, "pair": ["uav_2", "uav_7"], "d": 19.54, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 721.4, "pair": ["uav_2", "uav_7"], "d": 19.93, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 729.8, "pair": ["uav_2", "uav_7"], "d": 19.34, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 740.2, "pair": ["uav_2", "uav_7"], "d": 18.9, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 750.6, "pair": ["uav_2", "uav_7"], "d": 18.9, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 761.0, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "site_spawned", "t": 766.8, "index": 9, "marker_id": 9, "type": "signal_fire", "xy": [-37.34, 18.56], "emergency": false}
+{"ev": "separation_violation", "t": 771.4, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 781.8, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 792.2, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 802.6, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 813.0, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 823.4, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 833.8, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 844.2, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 854.6, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 865.0, "pair": ["uav_2", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 875.4, "pair": ["uav_2", "uav_7"], "d": 18.9, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 877.2, "pair": ["uav_0", "uav_2"], "d": 19.91, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 889.2, "pair": ["uav_0", "uav_2"], "d": 19.63, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 890.8, "pair": ["uav_2", "uav_7"], "d": 19.28, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 903.0, "pair": ["uav_0", "uav_2"], "d": 19.8, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 911.8, "pair": ["uav_0", "uav_2"], "d": 19.91, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 920.0, "pair": ["uav_0", "uav_2"], "d": 18.75, "r_safe": 20.0}
+{"ev": "site_spawned", "t": 920.6, "index": 6, "marker_id": 6, "type": "wreckage", "xy": [60.63, 182.15], "emergency": false}
+{"ev": "separation_violation", "t": 930.2, "pair": ["uav_0", "uav_2"], "d": 19.63, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 940.6, "pair": ["uav_0", "uav_2"], "d": 18.84, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 951.0, "pair": ["uav_0", "uav_2"], "d": 19.56, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 961.4, "pair": ["uav_0", "uav_2"], "d": 18.9, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 971.6, "pair": ["uav_0", "uav_2"], "d": 18.78, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 981.8, "pair": ["uav_0", "uav_2"], "d": 18.8, "r_safe": 20.0}
+{"ev": "sortie", "t": 1011.0, "drone": "uav_7", "start": 103.6, "duration_s": 907.4, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "site_spawned", "t": 1088.0, "index": 8, "marker_id": 8, "type": "crate", "xy": [112.35, 223.03], "emergency": false}
+{"ev": "sortie", "t": 1090.2, "drone": "uav_6", "start": 791.8, "duration_s": 298.4, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 1121.8, "drone": "uav_0", "start": 3.0, "duration_s": 1118.8, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 1152.2, "drone": "uav_1", "start": 13.2, "duration_s": 1139.0, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 1174.2, "drone": "uav_2", "start": 29.4, "duration_s": 1144.8, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 1500.8, "drone": "uav_3", "start": 701.8, "duration_s": 799.0, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 1599.4, "drone": "uav_4", "start": 719.8, "duration_s": 879.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "site_spawned", "t": 1600.4, "index": 5, "marker_id": 5, "type": "survivor", "xy": [-100.17, 178.86], "emergency": false}
+{"ev": "separation_violation", "t": 1623.6, "pair": ["uav_1", "uav_7"], "d": 19.47, "r_safe": 20.0}
+{"ev": "site_spawned", "t": 1629.0, "index": 7, "marker_id": 7, "type": "tent", "xy": [176.49, -2.4], "emergency": false}
+{"ev": "separation_violation", "t": 1633.2, "pair": ["uav_1", "uav_7"], "d": 19.74, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1641.2, "pair": ["uav_1", "uav_7"], "d": 19.06, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1651.4, "pair": ["uav_1", "uav_7"], "d": 19.44, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1661.8, "pair": ["uav_1", "uav_7"], "d": 18.8, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1672.2, "pair": ["uav_1", "uav_7"], "d": 18.92, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1682.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1693.0, "pair": ["uav_1", "uav_7"], "d": 18.9, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1703.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1713.8, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1724.2, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1734.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1745.0, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1755.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1765.8, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1776.2, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1786.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1797.0, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "site_spawned", "t": 1800.0, "index": 0, "marker_id": 0, "type": "survivor", "xy": [-87.72, -147.18], "emergency": false}
+{"ev": "separation_violation", "t": 1807.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1817.8, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1828.2, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1838.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1849.0, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "sortie", "t": 1850.0, "drone": "uav_5", "start": 751.8, "duration_s": 1098.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "separation_violation", "t": 1859.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1869.8, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1880.2, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1890.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1901.0, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1911.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1921.8, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1932.2, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1942.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1953.0, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1963.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1973.8, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1984.2, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 1994.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2005.0, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2015.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2025.8, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2036.2, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2046.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2057.0, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2067.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2077.8, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2088.2, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2098.6, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2109.0, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "sortie", "t": 2113.2, "drone": "uav_4", "start": 1691.8, "duration_s": 421.4, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "separation_violation", "t": 2119.4, "pair": ["uav_1", "uav_7"], "d": 18.89, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2123.8, "pair": ["uav_0", "uav_7"], "d": 19.19, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2128.6, "pair": ["uav_1", "uav_7"], "d": 19.92, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2133.8, "pair": ["uav_0", "uav_7"], "d": 19.77, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2138.6, "pair": ["uav_1", "uav_7"], "d": 19.3, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2143.0, "pair": ["uav_0", "uav_7"], "d": 19.79, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2147.4, "pair": ["uav_1", "uav_7"], "d": 19.28, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2152.8, "pair": ["uav_0", "uav_7"], "d": 19.52, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2157.8, "pair": ["uav_1", "uav_7"], "d": 19.93, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2163.0, "pair": ["uav_0", "uav_7"], "d": 18.65, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2168.0, "pair": ["uav_1", "uav_7"], "d": 18.64, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2173.2, "pair": ["uav_0", "uav_7"], "d": 19.93, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2178.0, "pair": ["uav_1", "uav_7"], "d": 19.1, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2182.6, "pair": ["uav_0", "uav_7"], "d": 18.42, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2187.0, "pair": ["uav_1", "uav_7"], "d": 18.96, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2195.0, "pair": ["uav_0", "uav_1"], "d": 19.1, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2221.2, "pair": ["uav_1", "uav_5"], "d": 19.4, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2232.4, "pair": ["uav_1", "uav_5"], "d": 19.73, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2241.2, "pair": ["uav_1", "uav_5"], "d": 19.5, "r_safe": 20.0}
+{"ev": "separation_violation", "t": 2249.8, "pair": ["uav_1", "uav_5"], "d": 18.98, "r_safe": 20.0}
+{"ev": "sortie", "t": 2290.2, "drone": "uav_6", "start": 1195.8, "duration_s": 1094.4, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 2310.6, "drone": "uav_7", "start": 1177.8, "duration_s": 1132.8, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 2342.6, "drone": "uav_0", "start": 1213.8, "duration_s": 1128.8, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 2372.8, "drone": "uav_1", "start": 1245.8, "duration_s": 1127.0, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 2400.0, "drone": "uav_2", "start": 1267.8, "duration_s": 1132.2, "end": "airborne_at_end", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 2400.0, "drone": "uav_3", "start": 1601.8, "duration_s": 798.2, "end": "airborne_at_end", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 2400.0, "drone": "uav_4", "start": 2205.8, "duration_s": 194.2, "end": "airborne_at_end", "t_max_s": 1200.0, "tolerated": false}
+{"ev": "sortie", "t": 2400.0, "drone": "uav_5", "start": 1943.8, "duration_s": 456.2, "end": "airborne_at_end", "t_max_s": 1200.0, "tolerated": false}

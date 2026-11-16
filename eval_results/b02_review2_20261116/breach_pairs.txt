@@ -1,0 +1,35 @@
+breaches: 97 (a pair counts again each time it comes back under R_SAFE after 1.1 R_SAFE)
+pair | breaches | first s | last s | median gap s | states and tasks at the first breach
+uav_1, uav_7 | 56 | 1623.6 | 2187.0 | 10.4 | uav_1 CONFIRM confirm:C15_329; uav_7 CONFIRM confirm:C15_329
+uav_2, uav_7 | 18 | 712.4 | 890.8 | 10.4 | uav_2 CONFIRM confirm:C15_329; uav_7 CONFIRM confirm:C15_329
+uav_0, uav_2 | 11 | 877.2 | 981.8 | 10.4 | uav_0 CONFIRM confirm:C15_329; uav_2 CONFIRM confirm:C15_329
+uav_0, uav_7 | 7 | 2123.8 | 2182.6 | 10.0 | uav_0 CONFIRM confirm:C15_329; uav_7 CONFIRM confirm:C15_329
+uav_1, uav_5 | 4 | 2221.2 | 2249.8 | 8.8 | uav_1 CONFIRM confirm:C15_329; uav_5 CONFIRM confirm:C15_329
+uav_0, uav_1 | 1 | 2195.0 | 2195.0 | - | uav_0 CONFIRM confirm:C15_329; uav_1 CONFIRM confirm:C15_329
+breaches with both drones in CONFIRM on the same task: 97 of 97
+
+time in CONFIRM per drone, s (longest three):
+  uav_0: [183, 118, 103] of 16 confirm flights
+  uav_1: [804, 54, 54] of 12 confirm flights
+  uav_2: [324, 83, 57] of 14 confirm flights
+  uav_3: [66, 56, 56] of 21 confirm flights
+  uav_4: [66, 52, 45] of 16 confirm flights
+  uav_5: [72, 57, 54] of 15 confirm flights
+  uav_6: [55, 52, 51] of 13 confirm flights
+  uav_7: [611, 365, 52] of 7 confirm flights
+
+uav_1 and uav_7 around t = 1672 s (position x, y, z; distance):
+   1671.0  confirm:C15_329 [74.9, -254.0, 21.5]   confirm:C15_329 [44.8, -254.0, 21.5]   30.1 m
+   1672.0  confirm:C15_329 [70.1, -254.0, 21.5]   confirm:C15_329 [49.6, -254.0, 21.5]   20.5 m
+   1673.0  confirm:C15_329 [67.2, -254.0, 21.5]   confirm:C15_329 [52.6, -254.0, 21.5]   14.5 m
+   1674.0  confirm:C15_329 [66.5, -254.0, 21.5]   confirm:C15_329 [53.4, -254.0, 21.5]   13.1 m
+   1675.0  confirm:C15_329 [68.0, -254.0, 21.5]   confirm:C15_329 [51.9, -254.0, 21.5]   16.1 m
+   1676.0  confirm:C15_329 [71.8, -254.0, 21.5]   confirm:C15_329 [48.1, -254.0, 21.5]   23.6 m
+   1677.0  confirm:C15_329 [76.9, -254.0, 21.5]   confirm:C15_329 [43.0, -254.0, 21.5]   33.9 m
+   1678.0  confirm:C15_329 [80.3, -254.0, 21.5]   confirm:C15_329 [39.6, -254.0, 21.5]   40.7 m
+   1679.0  confirm:C15_329 [81.4, -254.0, 21.5]   confirm:C15_329 [38.5, -254.0, 21.5]   42.9 m
+   1680.0  confirm:C15_329 [80.3, -254.0, 21.5]   confirm:C15_329 [39.6, -254.0, 21.5]   40.7 m
+   1681.0  confirm:C15_329 [77.0, -254.0, 21.5]   confirm:C15_329 [43.0, -254.0, 21.5]   34.0 m
+   1682.0  confirm:C15_329 [72.0, -254.0, 21.5]   confirm:C15_329 [48.0, -254.0, 21.5]   24.0 m
+   1683.0  confirm:C15_329 [68.1, -254.0, 21.5]   confirm:C15_329 [51.8, -254.0, 21.5]   16.3 m
+   1684.0  confirm:C15_329 [66.5, -254.0, 21.5]   confirm:C15_329 [53.4, -254.0, 21.5]   13.1 m
