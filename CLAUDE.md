@@ -182,6 +182,9 @@ which one you are from the request.
   its gates, inside the files it owns. Commit per step. Do not start work the brief excludes.
   Finish by writing the `## Result` section the brief asks for and setting its Status line to
   **done, awaiting review**. Mark plan steps ◐, never ☑. Then stop.
+  **If you think a gate, a rule or the brief's design is wrong**, or that two gates cannot both be
+  met, stop and say so in the Result with the evidence. That is not weakening a gate; trying fix
+  after fix for a gate you no longer believe in is the failure (07 D90).
 - **Reviewer** (asked to review, or starting a session after a brief was finished): use the
   `cdawn-review` skill. Check the result against the brief and §3 by **re-running the gates and
   reading the diff**, not by trusting the report; recompute at least one table from the raw
@@ -189,6 +192,11 @@ which one you are from the request.
   **accepted**, **accepted with follow-ups** (each assigned to a brief), or **rejected** (what
   must change). Only the reviewer marks a plan step ☑ in `docs/05_PLAN.md`. The reviewer may make
   small, important fixes directly and must say so. A session never reviews its own work.
+  **A gate you add or change** (07 D90) is stated on the quantity that is scored or constrained
+  (metres, seconds, counts in a log), not on an internal stand-in for it; is checked against the
+  brief's other gates for contradiction; and does not prescribe the mechanism. If you prescribe a
+  design with it, say whether that design has been run. Ask of every finding: is the gate wrong,
+  or the work?
 
 Briefs B02–B07 were written on 2026-11-16 and cover the work to the hand-in (`docs/05_PLAN.md`
 §2). If something new needs a brief, the reviewer writes it: why, required behaviour, where,
@@ -199,7 +207,8 @@ gates, rules, report format. Number them on from `B08`; never reuse a number.
 2. Otherwise take the option that cannot break a hard constraint (§3 rule 6); between two such
    options take the simpler one; write a `D#` row in `docs/07` saying what you chose and why.
 3. If a gate fails twice, stop and use `cdawn-ideate`; if a kill criterion is met, apply its
-   fallback without debate.
+   fallback without debate. A brief may let the worker do that ideation pass itself and go on,
+   inside limits the brief states (what may be decided alone, how many attempts, when to stop).
 4. Ask the **user** only for what only they can give: organiser mail, the report template, access
    to the simulator machine, a decision to cut scope, the act of submitting.
 

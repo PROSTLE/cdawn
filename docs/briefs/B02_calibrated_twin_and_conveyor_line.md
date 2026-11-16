@@ -1,6 +1,6 @@
 # B02 · Calibrate the twin to the organisers' simulator, then build the conveyor line
 
-Status: **stopped at Part 2 follow-up 1** (third worker session, 2026-11-16: three slot-protocol designs fail the every-tick gate of 07 D85; best 29 of 30 cases; no code changed; ideation pass due; see "Result, third session") · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
+Status: **open, Part 2: third review 2026-11-17** (gate item 2 replaced, 07 D88; repair to be redesigned, 07 D89; the next worker task is "Next task, fourth session" at the end of this file) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W3.2b (new), W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (the development Mac; nothing here needs the organisers'
 simulator) · decisions it implements: 07 **D58–D63, D67** · design: [00 §4](../00_STRATEGY.md).
@@ -775,3 +775,143 @@ weakened form.
 - Since Part 2 cannot fly before follow-up 1 holds (D85: "before the agent's conveyor branch"), the
   kill criterion of 2026-11-19 is now close. Fallbacks of 00 §4 apply if item 4 is not met at
   `R_COMM` 100 by then.
+
+---
+
+## Review, third session
+
+Reviewer session, 2026-11-17, development Mac (macOS arm64, `.venv`), on `c864b92`. Evidence:
+`eval_results/b02_review3_20261117/`.
+
+**Verdict: stopping was right, and the worker's numbers are real. The gate it was chasing (07 D85)
+was the wrong gate and is replaced (07 D88). The repair rule of this brief and of 00 §4 is
+withdrawn for redesign (07 D89). Part 2 goes on with "Next task, fourth session" below.**
+
+### What was re-run
+
+| Check | Result |
+|---|---|
+| Attempt 2b, reproduced as the worker's README says | **6 failed, 24 passed**: the count and the six cases the worker reported |
+| The second review's every-tick count on the committed protocol | identical, line for line |
+| `tests/test_conveyor_protocol.py`, `tests/test_formation.py` as committed | 55 passed |
+| Attempts 1 and 2a | not re-run (no harness kept for 1; the saved files are 2b). Unverified |
+
+### Finding 1: D85 asked every drone to agree, and here that cannot be guaranteed
+
+- **Every loss cuts the line in two.** Slots are 0.8 × `R_COMM` apart, so the two neighbours of a
+  lost drone are 1.6 × `R_COMM` apart (80 m at `R_COMM` 50; the analyser's longest hop is 40.0 m).
+  News cannot cross until the gap closes, and in D81 the gap closes only when the news has
+  crossed. The worker's 2a and 2b failures are both this.
+- **30 % is not a bound.** The evaluators' bit-error slider runs from 0 to 1 `[S25]`. By the
+  repository's own formula (03 S44) a 64-byte beacon is lost 5 % of the time at 1e-4, 40 % at 1e-3
+  and 99 % at 1e-2. A design that keeps drones apart only if news arrives within some time fails
+  somewhere on that slider, whatever the time.
+- **It contradicts gate item 5.** The wait that passed 29 of 30 cases is 48 s; item 5 asks for
+  recovery within 15 s and 30 s.
+- **The harness has no positions.** A drone's "position" there is its slot number. Three sessions
+  worked on a stand-in for separation; `R_SAFE` is a distance.
+- D85 was added by the second review and was never shown to be achievable. The worker could not
+  question it: this brief and CLAUDE.md said only "do not weaken a gate". Both now say what to do
+  when a gate looks wrong (CLAUDE.md §8, 07 D90).
+- The D81 beacon carries the whole event log. With about 40 events on board a beacon grows from 64
+  bytes to roughly 600 (estimate, 14 bytes an event), which turns 5 % loss at 1e-4 into about 39 %.
+
+### Finding 2: "repair at once on silence" is unsafe as written, whatever the protocol
+
+No attempt so far has dealt with this. A neighbour that hears nothing cannot tell a drone that is
+**gone** from one that is **flying with its radio off or jammed** (the control panel has a
+radio-off switch and interference zones; "communication outages" are a stated disturbance
+`[S58]`). The second kind still holds its slot. So does a live drone whose beacons were simply
+lost: with independent losses a live neighbour is silent for a whole 5 s timeout with probability
+0.24 % at 30 % loss, 7.8 % at 60 % and 33 % at 80 % (arithmetic). "Every drone inboard of the gap
+moves one slot outward" then flies a drone into an occupied slot. This needs a design, not a
+patch: step 4 below.
+
+### What replaces it
+
+**Three rules for anything on the conveyor (07 D88).**
+1. **Scheduled moves come from the clock.** A drone's slot is `1 + the number of step times since
+   its own entry`. Normal rotation needs no message, so it cannot be upset by a lost one.
+2. **A message may always make a drone hold or slow.** Hearing a drone closer than
+   `R_SAFE + buffer` ahead on the chain is a reason to wait.
+3. **A message, or a silence, may make a drone move off its schedule only if the move is safe when
+   the message is wrong or the silent drone is still there.** Agreement on slot numbers is needed
+   only in the end, never at every instant.
+
+With these and no repair at all, a hole left by a lost drone rides outward one slot per step and
+leaves at the far end; the line outboard of it is cut off until then (up to 16 × 66 s, about
+17 min, at `R_COMM` 50: estimate). That is safe at every loss rate and poor for recovery. It is
+the floor a repair design has to beat.
+
+**Gate item 2 is now (replaces the text under "Gate, Part 2" item 2 and 07 D85):**
+- The protocol harness carries **positions in metres** along the chain (`formation.slot_point`;
+  height as well for a drone that is leaving).
+- **At every tick the closest pair of flying drones is at least `R_SAFE + policy.separation_buffer_m`
+  apart.** Cases: filling the chain, three rotations, a drone lost at each slot, one lost during a
+  step, two lost at once (adjacent, and apart), **one drone flying with its radio off**, 300 s
+  with no GCS. Each at beacon loss **0 %, 30 %, 60 % and 100 %**, at least five seeds per lossy
+  case.
+- After the chain has settled, at 0 % and 30 %: no slot holds two drones.
+- Whether and how fast a hole is refilled is **reported** per case and loss rate, not asserted
+  here. Gate item 5 keeps its targets; a miss is written down as a miss (it is not part of the
+  kill criterion, which is item 4). Estimate: 15 s at `R_COMM` 100 leaves no room for any wait,
+  since the 5 s timeout plus 80 m at `vehicle.v_max_mps` is already about 14 s.
+
+The "Slots and steps" bullets "Repair step" and "Catch-up", and the sentence "Two drones must
+never hold the same slot: resolve a clash by sysid", are superseded by the three rules above.
+
+## Next task, fourth session (worker)
+
+One commit per step, each with its tests passing. Record as you go (CLAUDE.md §2.5).
+
+1. **Positions and the new gate in the harness; no protocol change.** Run the committed protocol
+   (D81) against the new gate item 2 and put the scores in the Result. This is the baseline.
+2. **Clock slots, no repair** (`cdawn/autonomy/conveyor.py`): rule 1 above. A fixed-size beacon:
+   sysid, position, entry step, and whatever step 4 later needs; no event log. Two pad drones must
+   never launch on the same step, also when they cannot hear each other or the GCS: say how.
+   Gate item 2 passes in every case at all four loss rates.
+3. **Fly it in the twin** (items 1 to 6 of "Result, second session" §5, on clock slots): the
+   agent's conveyor branch, the two-phase step, exit, entry from the apron with the two property
+   tests the head start asks for, launch grants, the metrics, and `policy.mode: frontier` replaying
+   bit for bit. Then two runs with logs at `R_COMM` 100, seed 1: profile `baseline` and profile
+   `fail1`. Report for each: connectivity, reports inside 10 s, appearance → detection, closest
+   pair, longest sortie, safety interventions, every drone home, and for `fail1` the recovery time
+   with no repair. These are the first numbers the kill criterion can be judged on.
+4. **Repair, by ideation.** Do the `cdawn-ideate` pass yourself, in this session; this brief is the
+   permission CLAUDE.md §4 asks for. Options go into 08 §7 as `I#`. Include at least: (i) no local
+   repair, the hole rides out (the floor); (ii) the inboard neighbour enters only after a silence
+   long enough for the loss it measures on its other neighbour (state the probability of entering
+   an occupied slot and keep it below a stated bound), together with a drone that cannot hear or is
+   not acknowledged leaving its slot on a shorter timer, without a blind climb into return traffic;
+   (iii) the GCS orders the repair when it can name the lost drone, and only drones it can reach
+   act. Already rejected: waiting for news to flood (07 D87); "move only into space heard to be
+   clear" (it never triggers: the next live drone beyond a gap is out of range). Build the chosen
+   one in the harness to gate item 2, then in the agent; re-fly `fail1` and report recovery
+   against the floor of step 3.
+5. **One holder per confirm task** (07 D86): before any batch with frontier searchers. Unchanged.
+
+Then write "Result, fourth session" and stop for review. The gate batch (item 4) starts after that
+review. If the session ends early, stop at the end of a step and write the Result there.
+
+**You decide alone** (log each choice as a `D#` in 07): every detail these steps leave open; any
+fix for a failing case that keeps the three rules. Before building a fix, write two or three
+options and why you chose one; prefer the simplest that cannot break separation. Up to four
+attempts per step. After each attempt run the whole of gate item 2 and add a row to a score table
+in the Result (cases passed at each loss rate), so the trend can be seen.
+
+**You do not decide alone** (stop and report): changing or narrowing a gate; a fixed waiting time
+for news to arrive; a shared log or membership list on which separation depends; any fix that
+keeps drones apart only if a message arrives; a different design from the three rules.
+
+**Stop when:** four attempts on one step have not passed; or two attempts in a row score the same
+or worse than the one before; or you think a gate, a rule or this design is wrong. In the last
+case say so with evidence: that is not weakening a gate, it is what this review should have been
+told two sessions earlier.
+
+**When you stop:** commit protocol code only if it passes gate item 2. Otherwise keep the attempts
+under `eval_results/`, commit no protocol code, and report the best score and what breaks it.
+
+**Open, do not solve silently:** a live change of `R_COMM`, `R_SAFE` or `T_MAX_BATTERY` changes the
+slot spacing, and two drones flying different spacings is the same agreement problem again.
+Steps 1 to 3 run with fixed parameters. Propose how a change takes effect (for example at a stated
+future step time) in step 4's ideation, or leave it for the Part 2 review; say which.

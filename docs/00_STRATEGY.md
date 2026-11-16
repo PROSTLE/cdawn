@@ -122,7 +122,9 @@ drone at a time, so battery rotation by many independent hot-swaps overruns the 
   reserve) / number of slots` seconds, so the battery limit is met by schedule, with the energy
   trigger kept as a backstop. The period can never be shorter than one landing plus one take-off
   (D69).
-- **A lost drone** is repaired by the same step, at once: every drone inboard of the gap moves one
+- **A lost drone** (**withdrawn as written, 07 D89**: silence cannot tell a lost drone from one
+  flying with its radio off; until brief B02's ideation pass chooses a repair, the hole rides
+  outward with the rotation and leaves at the far end) was to be repaired by the same step, at once: every drone inboard of the gap moves one
   slot outward, a spare takes off into L1. Drones outboard of the gap do nothing. Neighbours
   notice the loss from silence; no flag from the panel is needed.
 - **Start.** Launch one drone per apron cycle; run rotation steps at that rate until the chain is

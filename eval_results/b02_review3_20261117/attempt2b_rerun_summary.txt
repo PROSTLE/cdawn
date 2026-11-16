@@ -1,0 +1,7 @@
+FAILED tests/test_conveyor_protocol.py::test_two_lost_at_once - AssertionErro...
+FAILED tests/test_conveyor_protocol.py::test_thirty_percent_of_beacons_dropped[20]
+FAILED tests/test_conveyor_protocol.py::test_thirty_percent_of_beacons_dropped[21]
+FAILED tests/test_conveyor_protocol.py::test_thirty_percent_of_beacons_dropped[22]
+FAILED tests/test_conveyor_protocol.py::test_thirty_percent_of_beacons_dropped[24]
+FAILED tests/test_conveyor_protocol.py::test_three_hundred_seconds_without_gcs_and_with_losses
+6 failed, 24 passed in 77.16s (0:01:17)

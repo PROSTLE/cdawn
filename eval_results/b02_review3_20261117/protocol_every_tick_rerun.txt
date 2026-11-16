@@ -1,0 +1,45 @@
+slots 16 period 65.6 timeout 5.0 beacon 1.0 flood 19.0 reach 1.25
+lost at slot 1, no drops           ticks   1478 same-slot ticks    0 longest   0.0 s  refutes    0  beacon clashes    0  slots {}
+lost at slot 8, no drops           ticks   1478 same-slot ticks    0 longest   0.0 s  refutes    0  beacon clashes    0  slots {}
+lost at slot 16, no drops          ticks   1478 same-slot ticks    0 longest   0.0 s  refutes    0  beacon clashes    0  slots {}
+drop 0.3 seed 20                   ticks   1543 same-slot ticks    6 longest   3.0 s  refutes   17  beacon clashes   16  slots {13: 1, 15: 1, 16: 3, 14: 1}
+drop 0.3 seed 21                   ticks   1543 same-slot ticks    6 longest   2.0 s  refutes   16  beacon clashes   16  slots {16: 3, 15: 2, 14: 1}
+drop 0.3 seed 22                   ticks   1543 same-slot ticks   11 longest   4.0 s  refutes   18  beacon clashes   22  slots {13: 2, 15: 5, 16: 1, 11: 1, 14: 2}
+drop 0.3 seed 23                   ticks   1543 same-slot ticks    9 longest   3.0 s  refutes   13  beacon clashes   26  slots {15: 3, 16: 2, 12: 1, 13: 2, 14: 1}
+drop 0.3 seed 24                   ticks   1543 same-slot ticks    5 longest   2.0 s  refutes    8  beacon clashes   14  slots {15: 1, 16: 3, 14: 1}
+drop 0.3 seed 25                   ticks   1543 same-slot ticks   11 longest   4.0 s  refutes   13  beacon clashes   22  slots {13: 3, 14: 3, 15: 1, 12: 1, 16: 3}
+drop 0.3 seed 26                   ticks   1543 same-slot ticks   11 longest   5.0 s  refutes    8  beacon clashes   23  slots {15: 2, 16: 4, 11: 2, 9: 1, 13: 2, 14: 2}
+drop 0.3 seed 27                   ticks   1543 same-slot ticks    2 longest   1.0 s  refutes   12  beacon clashes   11  slots {16: 2}
+drop 0.3 seed 28                   ticks   1543 same-slot ticks    3 longest   1.0 s  refutes   11  beacon clashes    7  slots {15: 3}
+drop 0.3 seed 29                   ticks   1543 same-slot ticks    3 longest   2.0 s  refutes   15  beacon clashes    6  slots {15: 2, 16: 1}
+drop 0.3 seed 30                   ticks   1543 same-slot ticks    5 longest   2.0 s  refutes   20  beacon clashes   15  slots {16: 3, 14: 2, 15: 1}
+drop 0.3 seed 31                   ticks   1543 same-slot ticks    9 longest   3.0 s  refutes    9  beacon clashes   22  slots {13: 1, 16: 5, 14: 2, 15: 2}
+drop 0.3 seed 32                   ticks   1543 same-slot ticks    3 longest   1.0 s  refutes   13  beacon clashes   11  slots {15: 2, 16: 1}
+drop 0.3 seed 33                   ticks   1543 same-slot ticks    6 longest   3.0 s  refutes   13  beacon clashes   17  slots {13: 2, 15: 2, 16: 2}
+drop 0.3 seed 34                   ticks   1543 same-slot ticks    7 longest   2.0 s  refutes   12  beacon clashes   16  slots {15: 2, 13: 1, 16: 3, 14: 2}
+drop 0.3 seed 35                   ticks   1543 same-slot ticks    8 longest   3.0 s  refutes   16  beacon clashes   18  slots {11: 1, 13: 2, 15: 2, 14: 1, 16: 2}
+drop 0.3 seed 36                   ticks   1543 same-slot ticks    9 longest   3.0 s  refutes   11  beacon clashes   22  slots {13: 2, 15: 3, 16: 3, 12: 2, 14: 1}
+drop 0.3 seed 37                   ticks   1543 same-slot ticks   11 longest   5.0 s  refutes   11  beacon clashes   20  slots {11: 3, 12: 1, 14: 1, 15: 2, 16: 2, 9: 1, 13: 1}
+drop 0.3 seed 38                   ticks   1543 same-slot ticks    5 longest   2.0 s  refutes   26  beacon clashes   16  slots {14: 2, 15: 3}
+drop 0.3 seed 39                   ticks   1543 same-slot ticks    7 longest   3.0 s  refutes   12  beacon clashes   21  slots {13: 3, 14: 2, 15: 1, 16: 2}
+drop 0.5 seed 20                   ticks   1543 same-slot ticks   39 longest   7.0 s  refutes  210  beacon clashes   65  slots {10: 2, 12: 4, 13: 14, 14: 8, 7: 1, 4: 2, 3: 2, 2: 2, 15: 8, 11: 6, 16: 2}
+drop 0.5 seed 21: CHECK FAILED drones fly different chains: {(None, None, (117, 18), (116, 17), (114, 15), (113, 14), (11
+drop 0.5 seed 22                   ticks   1543 same-slot ticks   60 longest   9.0 s  refutes  208  beacon clashes   87  slots {10: 7, 9: 1, 11: 3, 12: 10, 8: 3, 13: 9, 14: 9, 2: 7, 16: 8, 4: 2, 7: 1, 5: 3, 3: 1, 15: 1, 6: 1}
+drop 0.5 seed 23                   ticks   1543 same-slot ticks   50 longest   6.0 s  refutes  189  beacon clashes   81  slots {10: 5, 7: 1, 9: 4, 11: 7, 12: 7, 13: 6, 4: 2, 5: 1, 3: 4, 2: 6, 14: 5, 16: 5, 15: 4, 6: 1}
+drop 0.5 seed 24                   ticks   1543 same-slot ticks   41 longest   7.0 s  refutes  199  beacon clashes   67  slots {11: 8, 4: 1, 2: 6, 12: 5, 14: 6, 5: 1, 13: 7, 15: 4, 16: 3, 3: 1, 9: 3}
+drop 0.5 seed 25: CHECK FAILED drones fly different chains: {((102, 23), (119, 22), (101, 21), (100, 20), (118, 19), (117
+drop 0.5 seed 26                   ticks   1543 same-slot ticks   32 longest   4.0 s  refutes  204  beacon clashes   53  slots {8: 1, 6: 1, 7: 2, 9: 1, 11: 3, 12: 2, 2: 4, 14: 4, 15: 8, 3: 1, 5: 1, 13: 3, 16: 1}
+drop 0.5 seed 27                   ticks   1543 same-slot ticks   39 longest   7.0 s  refutes  207  beacon clashes   55  slots {12: 4, 13: 9, 14: 6, 2: 6, 9: 1, 11: 2, 15: 7, 16: 6, 8: 2, 6: 1, 3: 1}
+drop 0.5 seed 28                   ticks   1543 same-slot ticks   47 longest   7.0 s  refutes  213  beacon clashes   81  slots {5: 3, 2: 6, 10: 6, 3: 3, 12: 10, 13: 4, 14: 9, 15: 2, 6: 2, 16: 5, 9: 3, 7: 1, 4: 2, 11: 1}
+drop 0.5 seed 29: CHECK FAILED drones fly different chains: {(None, (117, 18), (116, 17), (115, 16), (114, 15), (112, 13)
+drop 0.5 seed 30: CHECK FAILED drones fly different chains: {((102, 23), (119, 22), (101, 21), (100, 20), (118, 19), (117
+drop 0.5 seed 31                   ticks   1543 same-slot ticks   34 longest   5.0 s  refutes  211  beacon clashes   67  slots {12: 6, 10: 2, 14: 7, 11: 3, 8: 1, 6: 1, 3: 2, 16: 6, 9: 2, 2: 6, 13: 3, 15: 2}
+drop 0.5 seed 32                   ticks   1543 same-slot ticks   49 longest   7.0 s  refutes  193  beacon clashes   76  slots {2: 5, 9: 3, 7: 1, 10: 3, 11: 6, 12: 7, 4: 2, 3: 4, 14: 8, 13: 4, 15: 3, 16: 10, 5: 1}
+drop 0.5 seed 33                   ticks   1543 same-slot ticks   39 longest   6.0 s  refutes  189  beacon clashes   82  slots {4: 2, 2: 6, 11: 4, 12: 5, 13: 6, 15: 3, 3: 2, 14: 5, 16: 10, 6: 1, 5: 1}
+drop 0.5 seed 34                   ticks   1543 same-slot ticks   40 longest   8.0 s  refutes  198  beacon clashes   58  slots {10: 4, 11: 4, 14: 8, 13: 5, 3: 3, 4: 1, 2: 2, 12: 4, 15: 5, 16: 5, 5: 1, 9: 1}
+drop 0.5 seed 35                   ticks   1543 same-slot ticks   37 longest   7.0 s  refutes  175  beacon clashes   57  slots {9: 2, 11: 2, 12: 4, 8: 2, 10: 3, 13: 4, 14: 8, 16: 6, 7: 1, 6: 2, 4: 1, 2: 2, 5: 1, 3: 1, 15: 2}
+drop 0.5 seed 36: CHECK FAILED drones fly different chains: {(None, (102, 23), (119, 22), (101, 21), (100, 20), (117, 18)
+drop 0.5 seed 37                   ticks   1543 same-slot ticks   26 longest   4.0 s  refutes  205  beacon clashes   45  slots {12: 5, 9: 1, 10: 1, 14: 4, 13: 4, 15: 5, 16: 5, 2: 1, 11: 1}
+drop 0.5 seed 38                   ticks   1543 same-slot ticks   65 longest   8.0 s  refutes  211  beacon clashes   86  slots {7: 1, 10: 4, 8: 6, 11: 6, 4: 3, 3: 6, 12: 5, 13: 12, 6: 5, 9: 2, 14: 6, 15: 6, 2: 6, 16: 4, 5: 1}
+drop 0.5 seed 39: CHECK FAILED drones fly different chains: {(None, (102, 23), (101, 21), (100, 20), (118, 19), (117, 18)
+failed checks 6
