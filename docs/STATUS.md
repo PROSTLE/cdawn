@@ -28,6 +28,7 @@ Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to th
 - The organisers' container runs on our simulator machine, headless: real-time factor 1.00 with one drone, camera ≈ 9.8 Hz (W1.1, `eval_results/uavsim_w11_20261116/`).
 - **Our code flies in the organisers' simulator** (W1.2, awaiting review): `cdawn/backends/uavsim/link.py` flew one drone round a 40 m square and landed it 0.25 m from its spawn point (pad radius 1.6 m) by the judges' own pose log; autopilot position within 0.22 m of truth (`eval_results/uavsim_w12_20261116/`).
 - **Our swarm flies the organisers' fleet** (W2.1, awaiting review): 4 drones, our unchanged agents, GCS and radio model; sequenced take-offs, search, a report delivered over the radio model, all 4 back on their own pads within 0.07 m (`eval_results/uavsim_w21_20261116/`, run 2).
+- **Decode rate measured on real frames** (W1.5 run 1, awaiting review): 15 m 92–99 % per frame, 20 m 59–68 %, 25 m 2–8 %, 30 m 0 %; speed does not matter (`eval_results/uavsim_w15_20261116/`). **The twin's decode model is optimistic at 20–30 m** (0.967): re-fit is the reviewer's call.
 - **It finds and locates markers on real frames** (W1.3–W1.4, awaiting review): searching with no site knowledge, one drone decoded 3 of the 3 markers it flew over, 0 wrong ids, hover estimate 0.06–0.07 m from the true plate, every decode median 0.20 m (`eval_results/uavsim_w14_20261116/`).
 - Organiser repos unchanged since the pinned commits (`uavsim@a09359a`, `meity@d42d39e`, 2026-11-15).
 - 500 m world, 8 drones, 25 runs per range (`eval_results/d40_20261114/b500`): **9.6–9.8 of 10
@@ -59,6 +60,13 @@ Still owed by the organisers to every team: that log format, and the submission 
 instructions promised about a week before the deadline `[S53]`.
 
 ## Handoff notes
+
+- 2026-11-16 (Opus, while the reviewer was out): the ubuntu track from 05 and docs/10, no brief:
+  W1.1–W1.4, W2.1, a landing-time analysis and W1.5 run 1, all **awaiting review**; evidence in
+  `eval_results/uavsim_w1*_20261116/`, `uavsim_w21_20261116/`. Open: the W2.1 hard-constraint
+  findings, the decode re-fit decision, W1.5 run 2 (interrupted). The simulator machine is reachable
+  only from the campus network; long runs there go through one SSH session, so the Mac must not
+  sleep or change network during a run.
 
 - 2026-11-15: docs restructured (07 D41–D47). No autonomy code was changed.
 - **Build on the existing code; do not restart.** The autonomy, comms model, console, batch
