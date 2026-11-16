@@ -8,7 +8,7 @@ window (all drones airborne, every camera decoded) in simulated and wall seconds
 factor, Gazebo server CPU, camera frames per drone, the wall time a 2400 s mission would take at
 that factor, and the judged separation and longest airborne time.
 
-A second table gives the measured factor by number of drones on their pads (07 D80: a drone on a pad
+A second table gives the measured factor by number of drones on their pads (07 D83: a drone on a pad
 slows the simulator more than one in the air), from the once-per-simulated-second `clock` rows.
 With `--fit`, an **estimate** below the tables: wall seconds per simulated second fitted as
 a + b × airborne + c × on pads over every interval of every run given, and the prediction for each

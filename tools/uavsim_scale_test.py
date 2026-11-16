@@ -116,8 +116,8 @@ def main() -> int:
     ap.add_argument("--cols", type=int, default=6, help="hold points per row")
     ap.add_argument("--row-spacing", type=float, help="between rows of hold points along the track, m "
                     "(default: twice the hold spacing; at one spacing, 8 drones came within 20.06 m when one "
-                    "overshot its hold point toward the row beyond, 07 D79)")
-    ap.add_argument("--brake", type=float, default=1.0, help="slow-down toward a target, m/s² (07 D79)")
+                    "overshot its hold point toward the row beyond, 07 D82)")
+    ap.add_argument("--brake", type=float, default=1.0, help="slow-down toward a target, m/s² (07 D82)")
     ap.add_argument("--cruise", type=float, help="horizontal speed cap, m/s (default vehicle.v_max_mps)")
     ap.add_argument("--gain", type=float, default=0.8, help="position error -> velocity, 1/s")
     ap.add_argument("--tol", type=float, default=1.0, help="a target is reached within this, m")

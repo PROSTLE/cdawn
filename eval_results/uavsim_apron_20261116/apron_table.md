@@ -4,6 +4,7 @@
 | run2 | capture (3.0 m) | True | 25.72 | 164.7 |
 | run3 | stall (1.0 m) | True | 25.73 | 172.2 |
 | run4 | capture (3.0 m) | True | 25.73 | 163.1 |
+| run5_descent3 | capture at 3.0 m/s (trial) (3.0 m) | True | 25.73 | 143.5 |
 
 | Run | Drone | Descent | Arrival → disarm (s) | Wait over pad (s) | Descent to hand-off (s) | Centring (s) | ArduCopter LAND (s) | Max wander in descent (m) | Pad error, telemetry (m) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -23,6 +24,10 @@
 | run4 | 1 | capture | 35.75 | 6.25 | 24.25 | 0.25 | 5.0 | 3.048 | 0.02 |
 | run4 | 2 | capture | 35.75 | 6.25 | 24.0 | 0.25 | 5.25 | 1.029 | 0.01 |
 | run4 | 3 | capture | 36.75 | 5.75 | 25.25 | 0.25 | 5.5 | 3.5 | 0.01 |
+| run5_descent3 | 0 | capture at 3.0 m/s (trial) | 29.5 | 0.0 | 24.25 | 0.25 | 5.0 | 10.304 | 0.01 |
+| run5_descent3 | 1 | capture at 3.0 m/s (trial) | 28.25 | 2.75 | 20.25 | 0.25 | 5.0 | 10.304 | 0.01 |
+| run5_descent3 | 2 | capture at 3.0 m/s (trial) | 27.25 | 2.75 | 19.0 | 0.25 | 5.25 | 9.026 | 0.02 |
+| run5_descent3 | 3 | capture at 3.0 m/s (trial) | 28.0 | 2.25 | 20.0 | 0.25 | 5.5 | 8.446 | 0.02 |
 
 | Run | Previous → next | Previous take-off command → clear (s) | Launch → next launch (s) |
 |---|---|---|---|
@@ -38,6 +43,9 @@
 | run4 | 0 → 1 | 17.5 | 31.0 |
 | run4 | 1 → 2 | 17.75 | 18.75 |
 | run4 | 2 → 3 | 17.75 | 18.5 |
+| run5_descent3 | 0 → 1 | 17.75 | 31.25 |
+| run5_descent3 | 1 → 2 | 18.5 | 19.25 |
+| run5_descent3 | 2 → 3 | 17.5 | 18.5 |
 
 {
  "capture_arrival_to_disarm_s": {
@@ -51,6 +59,12 @@
   "min": 37.25,
   "max": 38.0,
   "mean": 37.62
+ },
+ "capture at 3.0 m/s (trial): arrival_to_disarm_s": {
+  "n": 4,
+  "min": 27.25,
+  "max": 29.5,
+  "mean": 28.25
  },
  "apron.landing_budget_s": 45,
  "apron.takeoff_cycle_s": 19

@@ -107,3 +107,24 @@ A lower return layer or a faster descent changes them and must be measured again
 `run1/` … `run4/`: `events.jsonl` (every command, phase mark and status text), `summary.json`
 (marks, per-landing breakdown, descent tracks), `bag_check.json`, `pad_check.json`, `tracks.png`
 (`uavsim review`). `apron_table.md`, `apron_table.json`: the tables above, recomputed from the runs.
+
+## Addendum 2026-11-16: a faster descent (run 5, trial)
+
+`run5_descent3/`: the same procedure with the descent at 3 m/s instead of `vehicle.descent_max_mps`
+2 m/s (`tools/uavsim_apron_test.py --descent 3.0`), flown as decision 07 D83 asked. Archive
+`cdawn_20261116T152701Z`, SHA-256 `2410b947c2bad9caf540cdc2b867b6afa9260b7c5c1c36ced0614683556d704b`;
+`uavsim_bag_check.py --r-safe 20 --t-max-s 1200` exit 0: closest airborne pair 25.73 m, airborne
+124.7–143.5 s, every drone within 0.03 m of its pad centre.
+
+| Descent | Landings | Arrival → disarm (s): min / mean / max | Wait over the pad (s) | Descent (s) | ArduCopter LAND (s) | Take-off command → clear (s) |
+|---|---|---|---|---|---|---|
+| 3 m/s within 3 m (trial) | 4 | **27.25 / 28.25 / 29.5** | 0, 2.25–2.75 | 19.0–24.25 | 5.0–5.5 | 17.5–18.5 |
+
+ArduCopter follows the faster descent setpoint (19–20.25 s for 43.5 m after a wait, against
+23.75–25.5 s at 2 m/s), and the wait behind the previous drone shrinks with it. Worst 29.5 s + 20 %
+= 35.4 → **36 s**, with the take-off cycle unchanged at 19 s. This holds **only** if the agents
+descend at 3 m/s, which needs `vehicle.descent_max_mps` raised to 3.0 in the scenario (B02's block),
+and it rests on 4 landings, not the 8 the brief asks for a budget. With 36 + 19 s the analyser
+(estimate) asks for 23 drones at `R_COMM` 50 (18 airborne, 91.5 % of the width), 19 at 75 and 17
+at 100: `python tools/conveyor_estimate.py --fleet 24 --landing 36 --takeoff 19 --r-comm 50,75,100`.
+Per D83 the last scale run (B03 step 1) flies 23 drones.

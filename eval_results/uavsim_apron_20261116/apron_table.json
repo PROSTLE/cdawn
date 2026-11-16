@@ -27,6 +27,13 @@
    "pass": true,
    "closest_airborne_m": 25.73,
    "longest_airborne_s": 163.1
+  },
+  {
+   "run": "run5_descent3",
+   "mode": "capture at 3.0 m/s (trial) (3.0 m)",
+   "pass": true,
+   "closest_airborne_m": 25.73,
+   "longest_airborne_s": 143.5
   }
  ],
  "landings": [
@@ -253,6 +260,62 @@
    "max_wander_during_descent_m": 3.5,
    "home_start_to_disarm_s": 60.5,
    "pad_err_m_telemetry": 0.01
+  },
+  {
+   "run": "run5_descent3",
+   "mode": "capture at 3.0 m/s (trial)",
+   "drone": "ardupilot_iris_gimbal_0",
+   "arrival_to_disarm_s": 29.5,
+   "wait_over_pad_s": 0.0,
+   "descent_s": 24.25,
+   "centring_s": 0.25,
+   "ardupilot_land_s": 5.0,
+   "descent_start_to_disarm_s": 29.5,
+   "max_wander_during_descent_m": 10.304,
+   "home_start_to_disarm_s": 49.5,
+   "pad_err_m_telemetry": 0.01
+  },
+  {
+   "run": "run5_descent3",
+   "mode": "capture at 3.0 m/s (trial)",
+   "drone": "ardupilot_iris_gimbal_1",
+   "arrival_to_disarm_s": 28.25,
+   "wait_over_pad_s": 2.75,
+   "descent_s": 20.25,
+   "centring_s": 0.25,
+   "ardupilot_land_s": 5.0,
+   "descent_start_to_disarm_s": 25.5,
+   "max_wander_during_descent_m": 10.304,
+   "home_start_to_disarm_s": 55.0,
+   "pad_err_m_telemetry": 0.01
+  },
+  {
+   "run": "run5_descent3",
+   "mode": "capture at 3.0 m/s (trial)",
+   "drone": "ardupilot_iris_gimbal_2",
+   "arrival_to_disarm_s": 27.25,
+   "wait_over_pad_s": 2.75,
+   "descent_s": 19.0,
+   "centring_s": 0.25,
+   "ardupilot_land_s": 5.25,
+   "descent_start_to_disarm_s": 24.5,
+   "max_wander_during_descent_m": 9.026,
+   "home_start_to_disarm_s": 50.0,
+   "pad_err_m_telemetry": 0.02
+  },
+  {
+   "run": "run5_descent3",
+   "mode": "capture at 3.0 m/s (trial)",
+   "drone": "ardupilot_iris_gimbal_3",
+   "arrival_to_disarm_s": 28.0,
+   "wait_over_pad_s": 2.25,
+   "descent_s": 20.0,
+   "centring_s": 0.25,
+   "ardupilot_land_s": 5.5,
+   "descent_start_to_disarm_s": 25.75,
+   "max_wander_during_descent_m": 8.446,
+   "home_start_to_disarm_s": 50.25,
+   "pad_err_m_telemetry": 0.02
   }
  ],
  "takeoffs": [
@@ -339,6 +402,27 @@
    "next": "ardupilot_iris_gimbal_3",
    "prev_takeoff_to_clear_s": 17.75,
    "prev_launch_to_next_launch_s": 18.5
+  },
+  {
+   "run": "run5_descent3",
+   "prev": "ardupilot_iris_gimbal_0",
+   "next": "ardupilot_iris_gimbal_1",
+   "prev_takeoff_to_clear_s": 17.75,
+   "prev_launch_to_next_launch_s": 31.25
+  },
+  {
+   "run": "run5_descent3",
+   "prev": "ardupilot_iris_gimbal_1",
+   "next": "ardupilot_iris_gimbal_2",
+   "prev_takeoff_to_clear_s": 18.5,
+   "prev_launch_to_next_launch_s": 19.25
+  },
+  {
+   "run": "run5_descent3",
+   "prev": "ardupilot_iris_gimbal_2",
+   "next": "ardupilot_iris_gimbal_3",
+   "prev_takeoff_to_clear_s": 17.5,
+   "prev_launch_to_next_launch_s": 18.5
   }
  ],
  "capture_arrival_to_disarm_s": {
@@ -352,6 +436,12 @@
   "min": 37.25,
   "max": 38.0,
   "mean": 37.62
+ },
+ "capture at 3.0 m/s (trial): arrival_to_disarm_s": {
+  "n": 4,
+  "min": 27.25,
+  "max": 29.5,
+  "mean": 28.25
  },
  "apron.landing_budget_s": 45,
  "apron.takeoff_cycle_s": 19
