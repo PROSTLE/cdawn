@@ -47,7 +47,15 @@ class Mav:
         self.d.command(cmd, p)
 
     def set_position_target_local_ned_send(self, tb, sysid, comp, frame, mask, x, y, z, vx, vy, vz, *rest):
-        self.d.vel_sp = np.array([vy, vx, -vz])             # NED → ENU
+        if mask & ML.POSITION_TARGET_TYPEMASK_VX_IGNORE:   # position target: fly to it (P-controller, 2 m/s cap)
+            err = np.array([y, x, -z]) - self.d.pos
+            v = 0.8 * err
+            h = float(np.hypot(v[0], v[1]))
+            if h > 2.0:
+                v[:2] *= 2.0 / h
+            self.d.vel_sp = v
+        else:
+            self.d.vel_sp = np.array([vy, vx, -vz])         # NED → ENU
         self.d.t_sp = self.d.w.t
 
     def param_request_read_send(self, *a):
@@ -95,8 +103,8 @@ class FakeCopter:
     def physics(self):
         if not self.armed:
             self.vel[:] = 0
-        elif self.landing:
-            self.vel = np.array([0.0, 0.0, -1.0])
+        elif self.landing:                                  # LAND: brake sideways, then descend
+            self.vel = np.array([self.vel[0] * 0.7, self.vel[1] * 0.7, -1.0])
             if self.pos[2] <= 0.2:
                 self.pos[2], self.armed, self.landing, self.vel = 0.195, False, False, np.zeros(3)
                 self.landed_at.append(tuple(self.pos[:2]))
@@ -189,7 +197,7 @@ def test_runner_launches_flies_returns_and_lands_on_own_pads(short_battery, tmp_
         assert c.max_alt > 10.0, f"{name} never climbed"
         assert c.landed_at, f"{name} never landed"
         x, y = c.landed_at[-1]
-        assert math.dist((x, y), m.vehicle(name).spawn_enu[:2]) < 1.6, f"{name} landed off its pad at {x, y}"
+        assert math.dist((x, y), m.vehicle(name).spawn_enu[:2]) < 0.5, f"{name} landed off centre at {x, y}"
         assert ML.MAV_CMD_NAV_RETURN_TO_LAUNCH not in c.commands
     ends = [e for e in r.rec.events if e.get("ev") == "sortie_end"]
     assert len(ends) >= len(copters) and all(e["how"] == "landed" for e in ends)

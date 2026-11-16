@@ -29,7 +29,7 @@ from typing import Any
 
 import numpy as np
 
-from cdawn.autonomy.agent import AIRBORNE_STATES, Agent, AgentConfig
+from cdawn.autonomy.agent import Agent, AgentConfig
 from cdawn.autonomy.gcs import GCSBrain
 from cdawn.autonomy.maps import CellGrid
 from cdawn.autonomy.observations import Beacon, OwnState
@@ -58,7 +58,10 @@ class RunnerConfig:
     command_retry_s: float
     takeoff_handoff_m: float
     land_handoff_m: float
-    pad_handoff_r_m: float
+    land_capture_r_m: float
+    land_center_tol_m: float
+    land_center_speed_mps: float
+    land_center_timeout_s: float
     hold_after_s: float
     yaw_follow_speed_mps: float
     ground_z_m: float
@@ -72,13 +75,14 @@ class RunnerConfig:
         u = "uavsim."
         return cls(int(sc.get(u + "source_system")), dict(sc.get(u + "telemetry_rates_hz")),
                    sc.num(u + "ready_timeout_s"), sc.num(u + "arm_retry_s"), sc.num(u + "command_retry_s"),
-                   sc.num(u + "takeoff_handoff_m"), sc.num(u + "land_handoff_m"), sc.num(u + "pad_handoff_r_m"),
-                   sc.num(u + "hold_after_s"), sc.num(u + "yaw_follow_speed_mps"), sc.num(u + "ground_z_m"),
+                   sc.num(u + "takeoff_handoff_m"), sc.num(u + "land_handoff_m"), sc.num(u + "land_capture_r_m"),
+                   sc.num(u + "land_center_tol_m"), sc.num(u + "land_center_speed_mps"),
+                   sc.num(u + "land_center_timeout_s"), sc.num(u + "hold_after_s"), sc.num(u + "yaw_follow_speed_mps"), sc.num(u + "ground_z_m"),
                    int(sc.get(u + "camera_queue")), sc.num(u + "marker_px_sigma"), sc.num(u + "pose_sigma_m"),
                    sc.num(u + "stall_wall_s"))
 
 
-GROUND, ARMING, TAKEOFF_CMD, AIR, LAND_CMD = "GROUND", "ARMING", "TAKEOFF_CMD", "AIR", "LAND_CMD"
+GROUND, ARMING, TAKEOFF_CMD, AIR, CENTRE, LAND_CMD = "GROUND", "ARMING", "TAKEOFF_CMD", "AIR", "CENTRE", "LAND_CMD"
 
 
 @dataclass
@@ -99,6 +103,7 @@ class Pilot:
     t_last_sp: float = -math.inf
     t_sortie: float | None = None
     yaw: float | None = None
+    centre_z: float = 0.0
     gimbal_sent: bool = False
     withheld: bool = False
     events: list = field(default_factory=list)
@@ -109,7 +114,7 @@ class Pilot:
 
     @property
     def airborne(self) -> bool:
-        return self.phase in (TAKEOFF_CMD, AIR, LAND_CMD)
+        return self.phase in (TAKEOFF_CMD, AIR, CENTRE, LAND_CMD)
 
     def _ev(self, t: float, ev: str, **kw) -> None:
         self.events.append({"t": t, "ev": ev, "drone": self.link.vehicle.name, **kw})
@@ -169,11 +174,12 @@ class Pilot:
                 self._land_done(t, "disarmed_in_air_phase")
                 return
             p = tel.pos
-            over_pad = math.dist(p[:2], self.pad[:2]) <= c.pad_handoff_r_m
-            if agent_state == "LANDING" and over_pad and self._height() <= c.land_handoff_m:
-                self._land()
-                self.phase, self.t_cmd = LAND_CMD, t
-                self._ev(t, "pilot_land", err_m=round(math.dist(p[:2], self.pad[:2]), 2))
+            near_pad = math.dist(p[:2], self.pad[:2]) <= c.land_capture_r_m
+            if agent_state == "LANDING" and near_pad and self._height() <= c.land_handoff_m:
+                # W2.1 run 1: handing straight to LAND while still moving sideways put drones 1.4–2.5 m
+                # off a 1.6 m pad. Hold a position target over the pad until centred and slow, then land.
+                self.phase, self.t_cmd, self.centre_z = CENTRE, t, p[2]
+                self._ev(t, "pilot_centre", err_m=round(math.dist(p[:2], self.pad[:2]), 2))
                 return
             if sp is not None:
                 v = np.asarray(sp.vel, float)
@@ -184,6 +190,22 @@ class Pilot:
             elif t - self.t_last_sp >= c.hold_after_s:
                 L.velocity_enu(0.0, 0.0, 0.0, self.yaw)
                 self.t_last_sp = t
+            return
+        if self.phase == CENTRE:
+            if not tel.armed:
+                self._land_done(t, "disarmed_while_centring")
+                return
+            p, v = tel.pos, tel.vel or (0.0, 0.0, 0.0)
+            err = math.dist(p[:2], self.pad[:2])
+            slow = math.hypot(v[0], v[1]) <= c.land_center_speed_mps
+            timed_out = t - self.t_cmd >= c.land_center_timeout_s
+            if (err <= c.land_center_tol_m and slow) or timed_out:
+                self._land()
+                self._ev(t, "pilot_land", err_m=round(err, 2), centre_s=round(t - self.t_cmd, 2),
+                         timed_out=timed_out)
+                self.phase, self.t_cmd = LAND_CMD, t
+            else:
+                L.position_enu(self.pad[0], self.pad[1], self.centre_z)
             return
         if self.phase == LAND_CMD:
             if not tel.armed:
@@ -399,8 +421,9 @@ class Runner:
                         "found": len(self.gcs.found)})
 
     def all_home(self) -> bool:
-        return all(p.phase == GROUND for p in self.pilots.values()) and \
-            not any(a.state in AIRBORNE_STATES for a in self.agents.values())
+        """Every drone on its pad and disarmed. An agent that wants to launch after `--launch-until`
+        stays in TAKEOFF on the pad (W2.1 run 1), so the pilots' phase decides, not the agents' state."""
+        return all(p.phase == GROUND for p in self.pilots.values())
 
     def finish(self, why: str) -> dict:
         summary = {"t": self.t, "ev": "mission_end", "why": why, "network": self.net.summary(),

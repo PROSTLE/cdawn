@@ -51,8 +51,11 @@ uavsim:
   arm_retry_s: 2.0                   # sim s between arming attempts while pre-arm checks settle (W1.2: one refusal)
   command_retry_s: 3.0               # sim s before a take-off or land command without acknowledgement is re-sent
   takeoff_handoff_m: 5.0             # ArduCopter takes off to this height above the pad, then our velocity setpoints climb on
-  land_handoff_m: 1.5                # below this height over the own pad (within pad_handoff_r_m), MAV_CMD_NAV_LAND finishes
-  pad_handoff_r_m: 1.0
+  land_handoff_m: 1.5                # below this height, near the own pad, the runner takes over the landing
+  land_capture_r_m: 3.0              # ... if within this of the pad centre: position target over the pad, then
+  land_center_tol_m: 0.3             #     MAV_CMD_NAV_LAND once within this of the centre
+  land_center_speed_mps: 0.2         #     and slower than this (W2.1 run 1: straight hand-off landed 1.4-2.5 m off)
+  land_center_timeout_s: 20.0        #     or after this long centring, whatever the error (logged as timed_out)
   hold_after_s: 1.0                  # sim s without a setpoint before the runner sends a zero-velocity hold
   yaw_follow_speed_mps: 1.0          # above this commanded ground speed the nose (and camera) points along the track
   ground_z_m: 0.0                    # flat ground at the home elevation (MAN §1): ENU z of the ground
