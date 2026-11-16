@@ -113,3 +113,59 @@ change-log rows, 05 marks as ◐. The reviewing session sets ☑.
 3. Packaging: what a fresh container needs, command by command.
 4. Every archive made, with its SHA-256, and its `uavsim_bag_check.py` output.
 5. What you could not do and why.
+
+## Worker progress and handoff (2026-11-17 02:10 IST; the brief is not finished)
+
+The first worker session hands over here because its context is full. A new worker session continues
+this brief from this section; it does not need the old conversation.
+
+**Done, committed and pushed.**
+- Step 2: `eval_results/uavsim_apron_20261116/` (5 runs: 12 landings at 2 m/s, 34.25–37.0 s; 4 with
+  the agents' 1 m rule; 4 at 3 m/s, 27.25–29.5 s). `apron.landing_budget_s` 45 and
+  `apron.takeoff_cycle_s` 19 are in STATUS for B02 (36 s if the scenario's descent becomes 3 m/s).
+  Decisions D76, D77.
+- Step 1 gate: `eval_results/uavsim_scale_20261116/` (4, 8, 12, 16 drones; README applies 00 §8
+  row 6: does not trigger). Decisions D82 (hold rows 60 m apart after the 8-drone 20.06 m near
+  miss), D83 (no 24-drone run; last run at the analyser's `R_COMM` 50 fleet, 23 with the 3 m/s
+  trial values).
+- B02 review follow-up 5: the runner builds `SafetyConfig.from_scenario` (`9a13cb8`).
+- Step 3, W2.2 check: `eval_results/uavsim_w22_check_20261116/`, `tools/uavsim_report_route.py`.
+
+**Flying on the simulator machine (detached, queue `test/b03_chain8.sh` in the organisers' repo,
+log `test/cdawn_runs/b03_chain8.log`).** 23 drones (`b03_scale23`, started 17:50 UTC 2026-11-16,
+expected done about 23:00 UTC), then a 4-drone baseline (`b03_dead4`, about 20 min). Both log
+command responses (`"ev": "response"`, B02 review follow-up 4). When `b03_chain8.log` says
+`ALL_DONE`:
+1. Copy each output folder (`test/cdawn_runs/b03_scale23_20261116T175037Z/`, the newest
+   `b03_dead4_*`) into `eval_results/uavsim_scale_20261116/fleet23/` and `dead4/`, and each
+   archive (its `ARCHIVE=` line in `test/cdawn_runs/b03_scale23.log`, `b03_dead4.log`) into
+   `../uavsim_runs/`. Ignore `b03_scale23_20261116T174536Z/`: an aborted start, nothing flew
+   (already listed in the README).
+2. On the Mac: `shasum -a 256` and `python tools/uavsim_bag_check.py <archive> --r-safe 20
+   --t-max-s 1200` for both; `python tools/uavsim_scale_table.py
+   eval_results/uavsim_scale_20261116/fleet{4,8,12,16,23} eval_results/uavsim_scale_20261116/dead4
+   --fit --predict 16,4 --predict 18,5 --json …/scale_table.json > …/scale_table.md`.
+3. Add a 23-drone addendum to the scale README: the measured factor against the fit (D83 trigger:
+   more than 25 % slower than predicted reopens D83), row 6 at 23 drones, and the response table.
+   Follow-up 4: if the median response at the flown fleet exceeds 1.0 s, say that
+   `vehicle.response_delay_s` must rise (B02 owns the scenario's `vehicle` block; tell it in STATUS).
+4. 06 §D row, 07 change-log row, STATUS; commit (fetch first: other sessions rebase and push here).
+
+**Then step 3 on the machine (nothing else may run during a scale run; the queue is then idle).**
+- Packaging: `requirements-uavsim.txt` and `scripts/install_in_container.sh` are written but
+  **untested and uncommitted**. Test from a fresh container of the organisers' image
+  (`theamanansari/meity-uav-challenge`, digest in docs/10 §2), e.g. `docker run -d --name
+  cdawn_fresh … sleep infinity` with the repo mounted, then `bash scripts/install_in_container.sh
+  /tmp/deps` and `PYTHONPATH=/tmp/deps:$PYTHONPATH python3 -m pytest -q tests/test_uavsim_*.py`.
+  The image's pytest is 6.2.5 and PyYAML 5.4.1: check the tests run on them. Remove the container
+  afterwards. Mark 05 W2.5 ◐.
+- Twin image on x86-64: `docker build` of the repository's `Dockerfile` on the machine, then
+  `scripts/run.sh tests` and `scripts/run.sh batch --seeds 1 --profiles baseline`; evidence in
+  `eval_results/w30_x86_<date>/`. Install nothing on the host.
+- Optional step 4 (detector tuning on the saved frames in `../uavsim_runs/w15c_*`).
+- Then `## Result` below in the brief's report format, Status **done, awaiting review**.
+
+Machine rules learnt here: `pkill -f` inside `docker exec … bash -c` kills its own shell; kill by
+PID (`docker exec <ctr> ps -eo pid,args`). Files the container writes belong to another user:
+the host account cannot rename them. With more than 10 drones only the B03 scenario copies work
+(D77).
