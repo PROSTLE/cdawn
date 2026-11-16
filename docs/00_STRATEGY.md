@@ -208,8 +208,8 @@ alone: every hop under `R_COMM`, every pair over `R_SAFE`, every flight under `T
 
 **Gate (W3.3, brief B02).** On the calibrated twin, same seeds and profiles as its baseline, at
 `R_COMM` 100: connectivity ≥ 90 %, reports inside 10 s ≥ 9 of 10, mean appearance → detection
-≤ 80 s for sites that appear after the chain is first whole and, over all sites, no worse than the
-baseline on the same seeds (07 D100: 80 s over all sites cannot be met at any fill rate), and **zero** collisions, separation violations, geofence exits, flat batteries and
+≤ 80 s for sites that appear after the chain is first whole, with the mean over all sites reported
+beside the baseline's (07 D100, D101: 80 s over all sites cannot be met at any fill rate), and **zero** collisions, separation violations, geofence exits, flat batteries and
 overtime sorties in every run. At `R_COMM` 50 with the analyser's fleet: the same, or the stated
 covered share if the analyser says the fleet cannot hold it.
 

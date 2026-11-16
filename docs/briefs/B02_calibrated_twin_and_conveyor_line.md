@@ -4,7 +4,7 @@ Status: **open: fifth worker session to start** (fourth session reviewed 2026-11
 follow-ups**; the task below is its outcome) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
-it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D100** · design: [00 §4](../00_STRATEGY.md).
+it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
 
 Read first: `CLAUDE.md`, `docs/STATUS.md`, 00 §4 and §8, then this file. Nothing else is needed to
 start. Use the project's virtualenv (the bare `python` command does not exist on the Mac).
@@ -38,7 +38,8 @@ and `tests/` for those. **Do not edit** `cdawn/backends/uavsim/`, `tools/uavsim_
   No collision, fence exit, flat battery or overtime sortie in any of the twelve flights; closest
   pair 24.99 m in every flight with fixed parameters. No run ends with the drones home.
 - **What the fourth review decided:** rule 2 withdrawn (07 D98); repair is a hand-over of launch
-  turns by the GCS with an effect time (07 D99); gate item 4's detection figure restated (07 D100).
+  turns by the GCS with an effect time (07 D99); gate item 4's detection figure restated (07 D100);
+  the review's own new gates checked for reach and contradiction, four corrected (07 D101).
 - **Kill criterion: 2026-11-19** (below).
 - Everything before today, word for word: [B02 history](B02_history_20261116_17.md).
 
@@ -65,13 +66,27 @@ at the end of a step and write the Result there.
    **Gate:** in the harness, new cases at all four loss rates: 1, 2, 5 and every chain drone leaving
    early at one moment; a drop of `T_MAX_BATTERY` to 75 % during the fill and during rotation; a
    change of `R_COMM` 100 → 75 and of `R_SAFE` 20 → 25: closest pair ≥ `R_SAFE + buffer` (the new
-   values from the moment they apply) at every tick, no sortie over the limit in force. In the twin:
-   `endurance_drop` at `R_COMM` 100 and 50, seed 1: 0 hard-constraint events, and markers are found
-   (report connectivity, finds and the line the analyser chose).
+   values from the moment they apply) at every tick; no sortie over the limit in force except those
+   the drop itself made impossible to honour (the twin's `tolerated` rule, `Simulation.set_param`),
+   which are counted and reported. The harness has no battery: for the "every chain drone" case say
+   how long the last one waits to land. In the twin: `endurance_drop` at `R_COMM` 100 and 50, seed 1:
+   0 hard-constraint events. Reported, not asserted: the line the analyser chose, connectivity,
+   finds.
+   **Known before you start** (`eval_results/b02_review4_20261117/gate_check.txt`): with the limit at
+   900 s, at `R_COMM` 100 `formation.design` gives 11 slots at a 68.0 s period while `step_timing`
+   needs 70.3 s for a step, so no schedule can be built: the analyser has to take the step time
+   into account (fewer slots, or a faster step). At `R_COMM` 50 the new line covers 35.5 % of the
+   width, so few markers will be found; that is the limit's cost, not a failure of this step.
 2. **The end rule** (required behaviour, "End"): launches stop and the chain unwinds from the far
-   end at the apron's rate. **Gate:** `all_home` true and `python tools/sortie_duration.py <logs>`
-   exit 0 in `baseline` and `fail1` at `R_COMM` 100 and 50, seed 1; W3.4 holds (the chain is whole
-   at `sites.timing.window_s[1]`).
+   end at the apron's rate. **Gate:** W3.4 holds (the chain is whole at
+   `sites.timing.window_s[1]` and stays until the line has passed once more); after that every
+   drone lands on its own pad with no hard-constraint event and `python tools/sortie_duration.py
+   <logs>` exits 0, in `baseline` and `fail1` at `R_COMM` 100 and 50, seed 1. **Report the time the
+   last drone is down; it is not asserted against `mission.duration_s`** (07 D101): unwinding 14 to
+   16 drones at one landing per `apron.landing_budget_s` takes 709–787 s, so it would have to start
+   at 1613–1691 s to end by 2400 s, before the last site appears at 1800 s (`gate_check.txt`). The
+   two cannot both hold and the 2400 s is our own assumption, so finding the last site wins. Let
+   the driver run until the last drone lands and say by how much it passes 2400 s.
 3. **The link to the mast at `R_COMM` 50** (07 D96; review, finding 2): after each step the chain
    has no route to the mast for about 25 s of the 65.6 s period, because the drone leaving slot 1
    passes out of the mast's range before the entrant is at the gate. Write two or three options
@@ -81,20 +96,23 @@ at the end of a step and write the Result there.
    is written down with what limits it.
 4. **A faster fill** (08 I19; review, finding 4). The chain is whole at 986 s. Free first: no drone
    leaves during the first `n_slots` steps, so phase 1 has nothing to wait for. Then the fill
-   period itself. **Target** (07 D100): at `R_COMM` 100, seeds 1–3, mean appearance → detection over
-   all sites no worse than the Part 1 baseline on the same seeds
-   (`eval_results/w33cal_20261116/runs.jsonl`), and ≤ 80 s for sites that appear after the chain is
-   first whole; report when it is first whole.
+   period itself. **Gate** (07 D100, D101): at `R_COMM` 100, seeds 1–3, mean appearance → detection
+   ≤ 80 s for sites that appear after the chain is first whole (measured today: 0–18 s). **Reported,
+   not asserted:** when the chain is first whole, and the mean over all sites beside the Part 1
+   baseline on the same seeds (229.5, 237.0, 204.4 s; today 382.9, 270.7, 309.3 s). Nobody has
+   shown the baseline's figure can be beaten with a chain that takes at least 266 s to fill, so it
+   is a number to push down, not a pass mark.
 5. **Repair: launch turns handed over by the GCS, with an effect time** (07 D99; review, finding 3).
    Harness first, then the agent and the GCS. **This design has not been run.** The two rules:
-   the GCS hands step j to a spare only for steps whose take-off is at least `T_eff` after the
-   hand-over is first sent, and repeats it in every plan; a pad drone launches on step j only if
+   the GCS changes the owner of step j (to a spare, back again, or after a restart of the GCS:
+   every change) only for steps whose take-off is at least `T_eff` after the change is first sent,
+   and repeats the roster in every plan; a pad drone launches on step j only if
    the last roster it heard from the GCS, at time h, names it for j and the take-off is before
    h + `T_eff` (the manifest counts as a roster heard at mission start). `T_eff` is a scenario
    value; choose it from the `gcs_outage` profile and the "300 s with no GCS" case, and say what a
    longer outage costs. **Gate:** in the harness at all four loss rates, with the lost drone truly
-   lost, alive with its radio off, alive and deaf to the GCS only, and with the GCS silent from any
-   moment: never two launches on one step, closest pair ≥ `R_SAFE + buffer`. Reported, not
+   lost, alive with its radio off, alive and deaf to the GCS only, handed back its turns after it
+   reappears, and with the GCS silent from any moment: never two launches on one step, closest pair ≥ `R_SAFE + buffer`. Reported, not
    asserted: how long the chain is short of a drone. In the twin: `fail1` and `fail3` at `R_COMM`
    100, connectivity and reports against the review's 96.4 % / 77.0 %.
 6. **The safety layer and the sweep's turns.** (a) 08 I20: a conveyor drone's safety layer changed a
@@ -302,10 +320,11 @@ bit-for-bit as it is today (replay hashes).
    ber_1e-4, combined, endurance_drop`, `R_COMM` 50, 75 and 100, fleet from the analyser, into
    `eval_results/w33_<yyyymmdd>/` with `--keep-logs`. At `R_COMM` 100: connectivity ≥ 90 %,
    reports inside 10 s ≥ 9 of 10; mean appearance → detection ≤ 80 s for sites that appear
-   after the chain is first whole, and over all sites no worse than the Part 1 baseline on the same
-   seeds, with the time the chain is first whole reported (07 D100). In **every** run at every
+   after the chain is first whole; the mean over all sites and the Part 1 baseline's on the same
+   seeds reported beside it, with the time the chain is first whole (07 D100, D101). In **every** run at every
    range: 0 collisions, 0 separation violations, 0 geofence exits, 0 flat batteries, 0 overtime
-   sorties, every drone home at the end. `tools/sortie_duration.py` on the logs exits 0.
+   sorties, every drone landed on its own pad once the chain has unwound (the time is reported, not
+   held to `mission.duration_s`: 07 D101). `tools/sortie_duration.py` on the logs exits 0.
 5. Recovery time after `fail1` and `fail3`: ≤ 15 s at `R_COMM` 100, ≤ 30 s at 50. These are targets:
    a miss is written down as a miss and is not part of the kill criterion. Estimate: 15 s at
    `R_COMM` 100 leaves no room for any wait (the 5 s timeout plus 80 m at `vehicle.v_max_mps`

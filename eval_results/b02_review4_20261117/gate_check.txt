@@ -1,0 +1,19 @@
+mission.duration_s 2400, last site appears at 1800 s, apron.landing_budget_s 45
+
+1. The end rule against W3.4: unwinding the whole chain, one landing per landing budget
+   R_COMM 50: 16 slots, 787 s at 45 s a landing (the budget): must start by 1613 s; the chain must be whole at 1800 s -> short by 187 s
+   R_COMM 50: 16 slots, 659 s at 37 s a landing (the slowest landing B03 measured): must start by 1741 s; the chain must be whole at 1800 s -> short by 59 s
+   R_COMM 75: 15 slots, 754 s at 45 s a landing (the budget): must start by 1646 s; the chain must be whole at 1800 s -> short by 154 s
+   R_COMM 75: 15 slots, 634 s at 37 s a landing (the slowest landing B03 measured): must start by 1766 s; the chain must be whole at 1800 s -> short by 34 s
+   R_COMM 100: 14 slots, 709 s at 45 s a landing (the budget): must start by 1691 s; the chain must be whole at 1800 s -> short by 109 s
+   R_COMM 100: 14 slots, 597 s at 37 s a landing (the slowest landing B03 measured): must start by 1803 s; the chain must be whole at 1800 s -> fits
+
+2. The schedule after endurance_drop (T_MAX_BATTERY 900 s)
+   R_COMM 50: design feasible True, 11 slots, covered 35.5 %, period 68.0 s; step_timing ok True
+   R_COMM 75: design feasible True, 11 slots, covered 64.5 %, period 68.0 s; step_timing ok True
+   R_COMM 100: design feasible True, 11 slots, covered 75.1 %, period 68.0 s; step_timing ok False: a step needs 70.3 s, longer than the rotation period 68.0 s
+
+3. Part 1 baseline, appearance -> detection at R_COMM 100 (eval_results/w33cal_20261116/runs.jsonl)
+   seed 2: 237.0 s over the 10 of 10 found
+   seed 3: 204.4 s over the 10 of 10 found
+   seed 1: 229.5 s over the 9 of 10 found
