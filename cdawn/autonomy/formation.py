@@ -1,25 +1,51 @@
-"""Conveyor line: geometry and sizing (docs/00 §4, 07 D60-D63, brief B02). Pure functions.
+"""Conveyor line: geometry and sizing (docs/00 §4, 07 D60-D63, D68-D70, brief B02). Pure functions.
 
 One ordered chain of slots runs from the GCS to the far side of the search area:
 
-    slot 1            the gate relay: fixed, one hop from the GCS mast, clear of every pad
-    slots 2 .. L      the folding arm: relays between the gate and the near end of the search line
+    slot 1            the gate relay: fixed, at most one radio spacing from the GCS mast, clear of every pad
+    slots 2 .. L      the arm: relays between the gate and the near end of the search line
     slots L+1 .. N    the search line: across the area, footprints touching, sweeping back and forth
 
 Every slot position is a function of (slot number, mission time, live parameters, manifest
 geometry) and of nothing else, so a drone that knows its slot number knows where to be with no
 message from anyone. Rotation, repair and re-spacing are all "move one slot outward" (00 §4); this
-module only says where the slots are and how many the fleet, the battery and the apron can sustain.
+module says where the slots are, how a drone gets from one slot to the next, and how many slots the
+fleet, the battery and the apron can sustain.
 
 Frame. The line lies along the area axis that points away from the GCS ("u": 0 at the near edge,
 growing away from the GCS); it sweeps along the other axis ("w"). For the organisers' world (S1,
 S2) u is east and w is north, but nothing here assumes that.
 
-The arm. Its ends move apart and together as the line sweeps, and neighbours must stay between
-R_SAFE + buffer and the radio spacing, so the arm cannot simply stretch. It keeps a constant hop
-length and folds at one elbow instead (two straight segments, a triangle with the gate-to-line
-distance as its third side). `design` checks every pair of slots over a whole sweep and reports a
-configuration it cannot hold instead of returning one that breaks a rule (S32).
+The arm (07 D68). Its ends move apart and together as the line sweeps (by a factor of 2.4 to 3.9 in
+the organisers' world) and neighbours must stay between R_SAFE + buffer and the radio spacing, so
+it cannot simply stretch. It is one smooth curve of constant length: a straight leg, a bend, a
+middle leg, an equal bend the other way, a straight leg. The bends open and close together, so the
+curve leaves the gate and arrives at the line in the same direction, and is nearly straight at the
+longest reach and folded like a Z at the shortest. Relays sit at equal distances along the curve.
+Because the chain is one curve with no sharp corner, a rotation step is every drone sliding along
+it to the next slot at the same moment, and two drones never pass each other. (The first version
+folded at one sharp elbow: it could not fold at all with an odd number of hops, and where it could,
+two drones in a step passed within 13 to 15 m of each other at the elbow.)
+
+A step, as `design` checks it:
+  1. the drone in the last slot climbs straight up to the return layer; nobody else moves;
+  2. every other drone slides one slot outward along the chain, all at the same fraction of the way
+     (`slot_point(ch, w, slot + f)`), while the line keeps sweeping.
+`design` checks every pair of drones at rest and during phase 2 over a whole sweep, the hop
+lengths, the distance to every pad, the geofence and the speed the slots themselves move at, and
+reports a configuration it cannot hold instead of returning one that breaks a rule (S32).
+NOT covered here, and owed by the code that flies it (brief B02): the entry of the new drone from
+its pad to slot 1 (it must stay R_SAFE + buffer from the drone leaving the gate, yet be in radio
+range of it before that drone passes R_COMM from the mast), and phase 1 finishing before phase 2.
+
+The apron (07 D62, D69). Take-offs end at step times. A returning drone starts its descent
+`landing_start_s` after the step at which it left the line: on arrival if the landing then ends
+before the next take-off must begin, otherwise at the next step time (it holds over its pad on the
+return layer). With one landing and one take-off after the other the period must be at least
+landing + take-off ("sequential"). A take-off may overlap a landing ("overlap", period at least the
+longer of the two) only if the lander's pad is R_SAFE + buffer clear of the whole departure track
+of the launching pad, at every step, which needs a launch order (`launch_order`) and is rarely
+possible on a compact apron.
 
 Nothing here is a result: sizes come out of the stated inputs. Units: metres, seconds.
 """
@@ -29,8 +55,19 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass, field, replace
 
-SWEEP_SAMPLES = 96        # sweep positions checked by `design` (a resolution, not a world value)
-MEAN_WAIT_FACTOR = 2.0 / 3.0   # mean wait for a uniformly placed site under a back-and-forth sweep, in pass times
+import numpy as np
+
+# Resolutions and shape choices of this algorithm (not world values, docs/04). Everything about the
+# world, the fleet, the vehicle and the evaluators' parameters arrives in ChainInputs.
+SWEEP_SAMPLES = 97                      # sweep positions checked by `design`
+STEP_SAMPLES = 16                       # a step is checked at f = 0, 1/16, ..., 1
+ARM_SLACK = (0.04, 0.08, 0.15, 0.25)    # arm length beyond the longest reach, as a fraction of it, tried in turn
+ARM_RADIUS = (0.55, 0.7, 0.9)           # bend radius as a fraction of R_SAFE + buffer, tried in turn
+ARM_FOLD_MARGIN = 0.97                  # the arm can fold down to this fraction of the shortest reach
+GATE_FRACTIONS = (1.0, 0.85, 0.7)       # gate distance from the mast as a fraction of the radio spacing, tried in turn
+ORDER_SEARCH_NODES = 20000              # give up looking for a launch order after this many tries
+MEAN_WAIT_FACTOR = 2.0 / 3.0            # mean wait for a uniformly placed site under a back-and-forth sweep, in pass times
+TOL_M = 1e-6
 
 
 @dataclass(frozen=True)
@@ -69,6 +106,16 @@ class ChainInputs:
         """The return layer: one separation above the search layer (07 D61)."""
         return self.search_agl_m + self.min_sep_m
 
+    @property
+    def fence(self) -> tuple[float, float, float, float]:
+        """The box every slot must stay inside: the search area and the apron with one separation
+        around the pads. It lies inside `Airspace.fence_box` (07 D18), which adds the hold rings."""
+        x0, x1, y0, y1 = self.extent
+        pts = list(self.pads_xy) + [self.gcs_xy]
+        m = self.min_sep_m
+        return (min(x0, min(p[0] for p in pts) - m), max(x1, max(p[0] for p in pts) + m),
+                min(y0, min(p[1] for p in pts) - m), max(y1, max(p[1] for p in pts) + m))
+
 
 @dataclass(frozen=True)
 class Chain:
@@ -86,16 +133,27 @@ class Chain:
     n_search_full: int = 0         # search slots a full-width line needs
     search_u: tuple[float, ...] = field(default_factory=tuple)   # distance of each search slot from the near edge
     arm_hops: int = 0              # hops between the gate and the first search slot
-    arm_hop_m: float = 0.0
-    arm_side: float = 1.0          # which side of the gate-to-line segment the elbow folds to
+    arm_hop_m: float = 0.0         # distance between neighbours along the arm (their straight-line distance is no more)
+    arm_len_m: float = 0.0         # length of the arm curve (0 with fewer than two hops: a straight segment)
+    arm_mid_m: float = 0.0         # length of its middle leg
+    arm_radius_m: float = 0.0      # radius of its two bends
+    arm_side: float = 1.0          # which side of the gate-to-line segment the first bend turns to
     period_s: float = 0.0          # rotation period: one launch and one landing per period
+    landing_start_s: float = 0.0   # a returning drone starts its descent this long after the step at which it left
+    sortie_s: float = 0.0          # planned airborne time of every drone, take-off command to on the ground
+    apron_mode: str = ""           # "sequential": landing then take-off; "overlap": at the same time on far-apart pads
+    launch_order: tuple[int, ...] = field(default_factory=tuple)   # overlap only: pad index (into pads_xy) per step, cyclic
+    overlap_pads: int = 0          # pads that could take part in an overlapping rotation at all
     fleet_needed: int = 0
     covered_fraction: float = 0.0  # share of the area width under the search footprints
     pass_s: float = 0.0
     mean_wait_s: float = 0.0
-    time_home_s: float = 0.0
+    time_home_s: float = 0.0       # longest flight from the last slot to above a pad, climb included
     min_pair_m: float = 0.0        # closest two slots over a whole sweep
-    max_hop_m: float = 0.0         # longest hop in the chain over a whole sweep
+    min_pair_step_m: float = 0.0   # closest two drones during a step, over a whole sweep
+    max_hop_m: float = 0.0         # longest hop in the chain over a whole sweep, at rest and during a step
+    min_pad_m: float = 0.0         # closest a slot or a stepping drone comes to a pad (horizontal)
+    max_slot_speed_mps: float = 0.0   # fastest any slot moves as the line sweeps
 
     @property
     def n_slots(self) -> int:
@@ -139,57 +197,242 @@ def sweep_w(ch: Chain, inp: ChainInputs, t: float, offset_m: float = 0.0) -> tup
     return (ch.w_lo + s, inp.search_speed_mps) if s <= span else (ch.w_lo + 2.0 * span - s, -inp.search_speed_mps)
 
 
-def _arm_points(ch: Chain, w: float) -> list[tuple[float, float]]:
-    """Positions of the arm relays (slots 2 .. n_link) for the line at sweep coordinate `w`."""
-    m = ch.arm_hops
-    if m <= 1:
-        return []
-    ax, ay = ch.gate_xy
-    px, py = _xy(ch, ch.search_u[0], w)
-    dist = math.hypot(px - ax, py - ay)
-    k = m // 2                                   # the elbow is a relay, so every hop is exactly arm_hop_m
-    a, b = k * ch.arm_hop_m, (m - k) * ch.arm_hop_m
-    dist_c = min(max(dist, abs(a - b)), a + b)   # triangle inequality (design() guarantees it over the sweep)
-    ux, uy = ((px - ax) / dist, (py - ay) / dist) if dist > 0.0 else (1.0, 0.0)
-    cos_a = (a * a + dist_c * dist_c - b * b) / (2.0 * a * dist_c) if dist_c > 0.0 else 1.0
-    cos_a = min(max(cos_a, -1.0), 1.0)
-    sin_a = math.sqrt(1.0 - cos_a * cos_a)
-    ex = ax + a * (cos_a * ux - ch.arm_side * sin_a * uy)
-    ey = ay + a * (cos_a * uy + ch.arm_side * sin_a * ux)
-    pts = []
-    for j in range(1, m):
-        if j <= k:
-            f = j / k
-            pts.append((ax + f * (ex - ax), ay + f * (ey - ay)))
+# ------------------------------------------------------------------ the arm
+def _arm_end(lam: float, b: float, rho: float, alpha: float) -> tuple[float, float]:
+    """End of the arm curve in its own frame (start at the origin heading along +x), for bend angle
+    `alpha`: legs of (lam - b) / 2 - rho * alpha, two bends of radius rho, a middle leg b."""
+    return (lam - b - 2.0 * rho * alpha + 2.0 * rho * math.sin(alpha) + b * math.cos(alpha),
+            2.0 * rho * (1.0 - math.cos(alpha)) + b * math.sin(alpha))
+
+
+def _arm_alpha(lam: float, b: float, rho: float, d: float) -> float:
+    """Bend angle at which the arm's ends are `d` apart (the reach falls as the bends close)."""
+    lo, hi = 0.0, math.pi
+    for _ in range(48):
+        mid = (lo + hi) / 2.0
+        if math.hypot(*_arm_end(lam, b, rho, mid)) > d:
+            lo = mid
         else:
-            f = (j - k) / (m - k)
-            pts.append((ex + f * (px - ex), ey + f * (py - ey)))
-    return pts
+            hi = mid
+    return (lo + hi) / 2.0
+
+
+def _arm_local(lam: float, b: float, rho: float, alpha: float, s: float) -> tuple[float, float]:
+    """Point at distance `s` along the arm curve, in its own frame."""
+    a = (lam - b) / 2.0 - rho * alpha
+    arc = rho * alpha
+    if s <= a:
+        return s, 0.0
+    s -= a
+    sa, ca = math.sin(alpha), math.cos(alpha)
+    if s <= arc:
+        th = s / rho
+        return a + rho * math.sin(th), rho * (1.0 - math.cos(th))
+    s -= arc
+    p1x, p1y = a + rho * sa, rho * (1.0 - ca)
+    if s <= b:
+        return p1x + s * ca, p1y + s * sa
+    s -= b
+    p2x, p2y = p1x + b * ca, p1y + b * sa
+    if s <= arc:
+        th = s / rho
+        return p2x + rho * sa - rho * math.sin(alpha - th), p2y - rho * ca + rho * math.cos(alpha - th)
+    s -= arc
+    return p2x + rho * sa + s, p2y + rho * (1.0 - ca)
+
+
+def _arm_world(ch: Chain, w: float):
+    """A function arc length -> world (x, y) for the arm with the line at sweep coordinate `w`."""
+    gx, gy = ch.gate_xy
+    fx, fy = _xy(ch, ch.search_u[0], w)
+    dx, dy = fx - gx, fy - gy
+    if ch.arm_hops < 2:                                     # one hop: the straight segment gate -> line
+        length = math.hypot(dx, dy)
+        return (lambda s: (gx + dx * s / length, gy + dy * s / length) if length > 0.0 else (gx, gy)), length
+    lam, b, rho = ch.arm_len_m, ch.arm_mid_m, ch.arm_radius_m
+    alpha = _arm_alpha(lam, b, rho, math.hypot(dx, dy))
+    ex, ey = _arm_end(lam, b, rho, alpha)
+    psi = math.atan2(dy, dx) - math.atan2(ch.arm_side * ey, ex)
+    c, s_ = math.cos(psi), math.sin(psi)
+
+    def point(s: float) -> tuple[float, float]:
+        lx, ly = _arm_local(lam, b, rho, alpha, s)
+        ly *= ch.arm_side
+        return gx + c * lx - s_ * ly, gy + s_ * lx + c * ly
+    return point, lam
+
+
+def _points(ch: Chain, w: float, qs) -> list[tuple[float, float]]:
+    """(x, y) at each slot coordinate in `qs` (1 = slot 1; a whole number is a slot, a fraction is
+    that far along the chain toward the next slot), for the line at sweep coordinate `w`."""
+    arm = None
+    out = []
+    for q in qs:
+        if ch.n_link >= 1 and q < ch.n_link + 1:
+            if arm is None:
+                arm = _arm_world(ch, w)
+            point, length = arm
+            out.append(point((q - 1.0) / ch.arm_hops * length))
+        else:
+            k = q - ch.n_link - 1.0                         # position along the search line, in slots
+            i = min(max(int(math.floor(k)), 0), len(ch.search_u) - 1)
+            j = min(i + 1, len(ch.search_u) - 1)
+            u = ch.search_u[i] + (k - i) * (ch.search_u[j] - ch.search_u[i])
+            out.append(_xy(ch, u, w))
+    return out
+
+
+def slot_point(ch: Chain, w: float, q: float) -> tuple[float, float]:
+    """(x, y) at slot coordinate `q` (1 .. n_slots) for the line at sweep coordinate `w`. A drone
+    stepping from slot i to slot i + 1 is at `q = i + f` when it is the fraction f of the way."""
+    return _points(ch, w, [q])[0]
 
 
 def slots_at(ch: Chain, w: float) -> list[tuple[float, float]]:
     """(x, y) of every slot, slot 1 first, for the line at sweep coordinate `w`."""
     if not ch.feasible:
         return []
-    out = [ch.gate_xy] if ch.n_link >= 1 else []
-    out += _arm_points(ch, w)
-    out += [_xy(ch, u, w) for u in ch.search_u]
-    return out
+    return _points(ch, w, range(1, ch.n_slots + 1))
 
 
-def slot_state(ch: Chain, inp: ChainInputs, slot: int, t: float, offset_m: float = 0.0,
+def step_points(ch: Chain, w: float, f: float) -> list[tuple[float, float]]:
+    """(x, y) of the drones from slots 1 .. n_slots - 1 when each is the fraction `f` of the way to
+    the next slot (phase 2 of a step; the drone from the last slot is on the return layer by then)."""
+    if not ch.feasible:
+        return []
+    return _points(ch, w, [i + f for i in range(1, ch.n_slots)])
+
+
+def slot_state(ch: Chain, inp: ChainInputs, slot: float, t: float, offset_m: float = 0.0,
                dt: float = 0.5) -> tuple[tuple[float, float], tuple[float, float]]:
-    """Position and velocity (x, y) of slot `slot` (1-based) at mission time `t`. All chain slots
-    are on the search layer (`inp.search_agl_m`); velocity is a central difference of the position."""
+    """Position and velocity (x, y) at slot coordinate `slot` (1-based; a fraction is a drone part
+    of the way through a step) at mission time `t`. All chain slots are on the search layer
+    (`inp.search_agl_m`); velocity is a central difference of the position."""
     def pos(tt: float) -> tuple[float, float]:
-        return slots_at(ch, sweep_w(ch, inp, tt, offset_m)[0])[slot - 1]
+        return slot_point(ch, sweep_w(ch, inp, tt, offset_m)[0], slot)
     p, p0, p1 = pos(t), pos(t - dt), pos(t + dt)
     return p, ((p1[0] - p0[0]) / (2.0 * dt), (p1[1] - p0[1]) / (2.0 * dt))
 
 
-# ------------------------------------------------------------------ sizing
+# ------------------------------------------------------------------ geometry checks
+def _sweep_samples(ch: Chain) -> list[float]:
+    return [ch.w_lo + (ch.w_hi - ch.w_lo) * i / (SWEEP_SAMPLES - 1) for i in range(SWEEP_SAMPLES)]
+
+
+def _line_grid(ch: Chain, ws: np.ndarray, u: np.ndarray) -> np.ndarray:
+    """(len(ws), ..., 2): world points `u` metres beyond the near edge, for each sweep coordinate."""
+    along = np.broadcast_to(ch.u_near + ch.sign * u, (len(ws),) + u.shape)
+    across = np.broadcast_to(ws.reshape((-1,) + (1,) * u.ndim), along.shape)
+    return np.stack((along, across) if ch.axis == 0 else (across, along), axis=-1)
+
+
+def _arm_grid(ch: Chain, ws: np.ndarray, t: np.ndarray) -> np.ndarray:
+    """(len(ws), len(t), 2): the arm point at each fraction `t` of its length, for each sweep
+    coordinate. The same curve as `_arm_world`, for arrays (tests hold the two together)."""
+    gate = np.array(ch.gate_xy)
+    d = _line_grid(ch, ws, np.array(ch.search_u[0])) - gate              # (W, 2)
+    dist = np.linalg.norm(d, axis=-1)
+    if ch.arm_hops < 2:
+        return gate + d[:, None, :] * t[None, :, None]
+    lam, b, rho = ch.arm_len_m, ch.arm_mid_m, ch.arm_radius_m
+
+    def end(al):
+        return (lam - b - 2.0 * rho * al + 2.0 * rho * np.sin(al) + b * np.cos(al),
+                2.0 * rho * (1.0 - np.cos(al)) + b * np.sin(al))
+    lo, hi = np.zeros_like(dist), np.full_like(dist, math.pi)
+    for _ in range(48):
+        mid = (lo + hi) / 2.0
+        far = np.hypot(*end(mid)) > dist
+        lo, hi = np.where(far, mid, lo), np.where(far, hi, mid)
+    al = ((lo + hi) / 2.0)[:, None]                                       # (W, 1)
+    ex, ey = end(al[:, 0])
+    psi = (np.arctan2(d[:, 1], d[:, 0]) - np.arctan2(ch.arm_side * ey, ex))[:, None]
+    sa, ca = np.sin(al), np.cos(al)
+    a, arc = (lam - b) / 2.0 - rho * al, rho * al
+    s = t[None, :] * lam
+    s1 = s - a
+    s2 = s1 - arc
+    s3 = s2 - b
+    s4 = s3 - arc
+    th1, th2 = np.clip(s1 / rho, 0.0, al), np.clip(s3 / rho, 0.0, al)
+    p1x, p1y = a + rho * sa, rho * (1.0 - ca)
+    p2x, p2y = p1x + b * ca, p1y + b * sa
+    lx = np.where(s <= a, s, np.where(s1 <= arc, a + rho * np.sin(th1), np.where(
+        s2 <= b, p1x + s2 * ca, np.where(s3 <= arc, p2x + rho * sa - rho * np.sin(al - th2), p2x + rho * sa + s4))))
+    ly = ch.arm_side * np.where(s <= a, 0.0, np.where(s1 <= arc, rho * (1.0 - np.cos(th1)), np.where(
+        s2 <= b, p1y + s2 * sa, np.where(s3 <= arc, p2y - rho * ca + rho * np.cos(al - th2), p2y + rho * (1.0 - ca)))))
+    c, s_ = np.cos(psi), np.sin(psi)
+    return np.stack((gate[0] + c * lx - s_ * ly, gate[1] + s_ * lx + c * ly), axis=-1)
+
+
+def _grid(ch: Chain, ws: np.ndarray, fracs: np.ndarray) -> np.ndarray:
+    """(len(ws), len(fracs), n_slots, 2): where the drone from each slot is at each fraction of a
+    step, for each sweep coordinate. The drone from the last slot does not move along the chain."""
+    w_n, f_n, n_s = len(ws), len(fracs), len(ch.search_u)
+    u = np.array(ch.search_u)
+    du = np.append(np.diff(u), 0.0)
+    line = _line_grid(ch, ws, u[None, :] + fracs[:, None] * du[None, :])   # (W, F, n_s, 2)
+    if ch.n_link < 1:
+        return line
+    t = ((np.arange(ch.n_link)[None, :] + fracs[:, None]) / ch.arm_hops).reshape(-1)
+    arm = _arm_grid(ch, ws, t).reshape(w_n, f_n, ch.n_link, 2)
+    return np.concatenate((arm, line), axis=2)
+
+
+def _min_pair(pts: np.ndarray) -> float:
+    """Smallest distance between two different points in each row of a (rows, n, 2) array."""
+    if pts.size == 0 or pts.shape[1] < 2:
+        return math.inf
+    d = np.linalg.norm(pts[:, :, None, :] - pts[:, None, :, :], axis=-1)
+    d[:, np.arange(pts.shape[1]), np.arange(pts.shape[1])] = np.inf
+    return float(d.min())
+
+
+def _check(ch: Chain, inp: ChainInputs) -> Chain | str:
+    """`ch` with its measured clearances, or the rule it breaks somewhere in a sweep."""
+    hop, sep = inp.hop_m, inp.min_sep_m
+    ws = np.array(_sweep_samples(ch))
+    n = ch.n_slots
+    grid = _grid(ch, ws, np.arange(STEP_SAMPLES) / STEP_SAMPLES)          # f = 0 is the chain at rest
+    rest = grid[:, 0]                                                     # (W, n, 2)
+    move = grid[:, 1:, :n - 1].reshape(-1, n - 1, 2)                      # the last drone is on the return layer
+    if ch.arm_hops >= 2:                                                  # the arm must reach the line everywhere
+        reach = _arm_grid(ch, ws, np.array([1.0]))[:, 0] - _line_grid(ch, ws, np.array(ch.search_u[0]))
+        if float(np.abs(reach).max()) > 1e-3:
+            return "the arm cannot fold short enough"
+    min_pair, min_step = _min_pair(rest), _min_pair(move)
+    if min(min_pair, min_step) < sep - TOL_M:
+        return f"two drones come within {min(min_pair, min_step):.1f} m, below R_SAFE + buffer"
+    max_hop = float(np.linalg.norm(rest[:, 0, :] - np.array(inp.gcs_xy), axis=-1).max())
+    for arr in (rest, move):
+        if arr.size and arr.shape[1] > 1:
+            max_hop = max(max_hop, float(np.linalg.norm(arr[:, 1:, :] - arr[:, :-1, :], axis=-1).max()))
+    if max_hop > hop + TOL_M:
+        return f"a hop reaches {max_hop:.1f} m, above the radio spacing"
+    every = np.concatenate([rest.reshape(-1, 2), move.reshape(-1, 2)])
+    min_pad = math.inf
+    if inp.pads_xy:
+        pads = np.array(inp.pads_xy)
+        min_pad = float(np.linalg.norm(every[:, None, :] - pads[None, :, :], axis=-1).min())
+        if min_pad < sep - TOL_M:
+            return f"a slot comes within {min_pad:.1f} m of a pad, below R_SAFE + buffer"
+    x0, x1, y0, y1 = inp.fence
+    if (every[:, 0].min() < x0 - TOL_M or every[:, 0].max() > x1 + TOL_M
+            or every[:, 1].min() < y0 - TOL_M or every[:, 1].max() > y1 + TOL_M):
+        return "a slot leaves the geofence"
+    speed = 0.0
+    if len(ws) > 1 and ws[1] > ws[0]:
+        speed = float(np.linalg.norm(rest[1:] - rest[:-1], axis=-1).max()) / float(ws[1] - ws[0]) * inp.search_speed_mps
+    if speed > inp.v_max_mps + TOL_M:
+        return f"a slot would have to move at {speed:.1f} m/s, above the vehicle's top speed"
+    return replace(ch, min_pair_m=min_pair if math.isfinite(min_pair) else 0.0,
+                   min_pair_step_m=min_step if math.isfinite(min_step) else 0.0, max_hop_m=max_hop,
+                   min_pad_m=min_pad if math.isfinite(min_pad) else 0.0, max_slot_speed_mps=speed)
+
+
 def _geometry(inp: ChainInputs, n_search: int, n_full: int, spacing: float, edge: float) -> Chain | str:
-    axis, sign, u_near, width, gap, w_min, w_max = _frame(inp)
+    """The chain for `n_search` search slots, with the simplest gate and arm that pass every check."""
+    axis, sign, u_near, _width, _gap, w_min, w_max = _frame(inp)
     hop, sep = inp.hop_m, inp.min_sep_m
     half_along = inp.footprint_along_m / 2.0
     w_lo, w_hi = w_min + half_along, w_max - half_along
@@ -200,50 +443,229 @@ def _geometry(inp: ChainInputs, n_search: int, n_full: int, spacing: float, edge
     search_u = tuple(edge + k * spacing for k in range(n_search))
     base = Chain(feasible=True, reason="", axis=axis, sign=sign, u_near=u_near, w_lo=w_lo, w_hi=w_hi,
                  w_start=w_start, n_search=n_search, n_search_full=n_full, search_u=search_u)
-    first = lambda w: _xy(base, search_u[0], w)                       # noqa: E731
-    ws = [w_lo + (w_hi - w_lo) * i / (SWEEP_SAMPLES - 1) for i in range(SWEEP_SAMPLES)]
-    d_gcs = [math.dist(inp.gcs_xy, first(w)) for w in ws]
-    if max(d_gcs) <= hop:                                             # the line itself is in range of the mast
-        gate, n_link, arm_hops, arm_hop = inp.gcs_xy, 0, 0, 0.0
-    else:
-        ga = (inp.gcs_xy[0] + sign * hop, inp.gcs_xy[1]) if axis == 0 else (inp.gcs_xy[0], inp.gcs_xy[1] + sign * hop)
+    ws = _sweep_samples(base)
+    firsts = [_xy(base, search_u[0], w) for w in ws]
+    if max(math.dist(inp.gcs_xy, p) for p in firsts) <= hop:          # the line itself is in range of the mast
+        return _check(replace(base, gate_xy=inp.gcs_xy), inp)
+    candidates = []                                                   # (hops, order tried, chain)
+    reason = "gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing"
+    for gi, gf in enumerate(GATE_FRACTIONS):
+        ga = ((inp.gcs_xy[0] + sign * gf * hop, inp.gcs_xy[1]) if axis == 0
+              else (inp.gcs_xy[0], inp.gcs_xy[1] + sign * gf * hop))
         if inp.pads_xy and min(math.dist(ga, p) for p in inp.pads_xy) < sep:
-            return "gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing"
-        d_arm = [math.dist(ga, first(w)) for w in ws]
-        arm_hops = max(math.ceil(max(d_arm) / hop), 1)
-        arm_hop = max(d_arm) / arm_hops
-        if arm_hops == 1 and min(d_arm) < sep:
-            return "the first search slot comes closer to the gate relay than R_SAFE + buffer"
-        k = arm_hops // 2
-        if arm_hops >= 2 and min(d_arm) < abs(arm_hops - 2 * k) * arm_hop:
-            return "the arm cannot fold short enough"
-        gate, n_link = ga, arm_hops
-    ch = replace(base, gate_xy=gate, n_link=n_link, arm_hops=arm_hops, arm_hop_m=arm_hop)
-    best = None
-    for side in (1.0, -1.0):                                          # fold to the side that keeps slots apart
-        cand = replace(ch, arm_side=side)
-        min_pair, max_hop = math.inf, 0.0
-        for w in ws:
-            pts = slots_at(cand, w)
-            for i in range(len(pts)):
-                for j in range(i + 1, len(pts)):
-                    min_pair = min(min_pair, math.dist(pts[i], pts[j]))
-            chain_pts = [inp.gcs_xy] + pts
-            max_hop = max(max_hop, max(math.dist(chain_pts[i], chain_pts[i + 1]) for i in range(len(chain_pts) - 1)))
-        if best is None or min_pair > best[0]:
-            best = (min_pair, max_hop, side)
-    min_pair, max_hop, side = best
-    tol = 1e-6
-    if len(search_u) + n_link > 1 and min_pair < sep - tol:
-        return f"two slots come within {min_pair:.1f} m, below R_SAFE + buffer"
-    if max_hop > hop + tol:
-        return f"a hop reaches {max_hop:.1f} m, above the radio spacing"
-    return replace(ch, arm_side=side, min_pair_m=min_pair if math.isfinite(min_pair) else 0.0, max_hop_m=max_hop)
+            continue
+        d_arm = [math.dist(ga, p) for p in firsts]
+        d_min, d_max = min(d_arm), max(d_arm)
+        if d_max <= hop:
+            if d_min >= sep:
+                candidates.append((1, (gi, 0, 0), replace(base, gate_xy=ga, n_link=1, arm_hops=1, arm_hop_m=d_max)))
+            else:
+                reason = "the first search slot comes closer to the gate relay than R_SAFE + buffer"
+            continue
+        for si, slack in enumerate(ARM_SLACK):
+            for ri, rf in enumerate(ARM_RADIUS):
+                lam, rho = d_max * (1.0 + slack), rf * sep
+                fold = ARM_FOLD_MARGIN * d_min
+                if fold <= 4.0 * rho:                                 # the folded arm is 4 radii wide
+                    reason = "the arm cannot fold short enough"
+                    continue
+                b = max((lam - 2.0 * math.pi * rho - math.sqrt(fold * fold - 16.0 * rho * rho)) / 2.0, 0.0)
+                if (lam - b) / 2.0 - math.pi * rho < 0.0:
+                    reason = "the arm cannot fold short enough"
+                    continue
+                for extra in (0, 1):
+                    m = max(math.ceil(lam / hop - TOL_M), 2) + extra
+                    if lam / m < sep:
+                        continue
+                    candidates.append((m, (gi, si, ri, extra), replace(
+                        base, gate_xy=ga, n_link=m, arm_hops=m, arm_hop_m=lam / m, arm_len_m=lam, arm_mid_m=b,
+                        arm_radius_m=rho)))
+    for _m, _order, cand in sorted(candidates, key=lambda c: (c[0], c[1])):   # fewest relays first
+        best = None
+        for side in ((1.0,) if cand.arm_hops < 2 else (1.0, -1.0)):
+            got = _check(replace(cand, arm_side=side), inp)
+            if isinstance(got, str):
+                reason = got
+            elif best is None or got.min_pair_step_m > best.min_pair_step_m:
+                best = got
+        if best is not None:
+            return best
+    return reason
+
+
+# ------------------------------------------------------------------ the apron
+def _seg_dist(p, a, b) -> float:
+    ax, ay, bx, by = a[0], a[1], b[0], b[1]
+    dx, dy = bx - ax, by - ay
+    den = dx * dx + dy * dy
+    t = 0.0 if den <= 0.0 else min(max(((p[0] - ax) * dx + (p[1] - ay) * dy) / den, 0.0), 1.0)
+    return math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
+
+
+def departure_track(ch: Chain, inp: ChainInputs, pad: int, w: float | None = None) -> list[tuple[float, float]]:
+    """Horizontal track of a take-off from pad `pad` (index into `pads_xy`), flown at the search
+    height after a vertical climb: straight out along the chain's axis until R_SAFE + buffer beyond
+    the last pad, then to slot 1. Leaving parallel keeps every departure on its own pad's line
+    while it is still over the apron."""
+    sep = inp.min_sep_m
+    ax = ch.axis
+    p = inp.pads_xy[pad]
+    entry = ch.gate_xy if ch.n_link >= 1 else _xy(ch, ch.search_u[0], ch.w_start if w is None else w)
+    clear = max(ch.sign * q[ax] for q in inp.pads_xy) + sep
+    u = max(ch.sign * p[ax], min(clear, ch.sign * entry[ax]))
+    mid = (ch.sign * u, p[1]) if ax == 0 else (p[0], ch.sign * u)
+    return [(p[0], p[1]), mid, (entry[0], entry[1])]
+
+
+def overlap_matrix(ch: Chain, inp: ChainInputs) -> list[list[bool]]:
+    """m[a][b]: a take-off from pad a may be in progress while a drone lands on pad b, because b is
+    R_SAFE + buffer (horizontally) from the whole departure track of a. The lander's approach is on
+    the return layer, one separation above anything a take-off reaches, so only its descent counts."""
+    sep = inp.min_sep_m
+    n = len(inp.pads_xy)
+    ws = (None,) if ch.n_link >= 1 else (ch.w_lo, ch.w_start, ch.w_hi)
+    tracks = [[departure_track(ch, inp, a, w) for w in ws] for a in range(n)]
+    return [[a != b and all(min(_seg_dist(inp.pads_xy[b], t[i], t[i + 1]) for i in range(len(t) - 1)) >= sep
+                            for t in tracks[a]) for b in range(n)] for a in range(n)]
+
+
+def _overlap_core(m: list[list[bool]]) -> list[int]:
+    """Pads that could be in an overlapping rotation at all: each must be able to take off during
+    some other member's landing and to land during some other member's take-off."""
+    keep = set(range(len(m)))
+    while True:
+        drop = {a for a in keep if not any(m[a][b] for b in keep) or not any(m[b][a] for b in keep)}
+        if not drop:
+            return sorted(keep)
+        keep -= drop
+
+
+def _launch_order(m: list[list[bool]], pads: list[int], size: int, lag: int) -> tuple[int, ...] | None:
+    """A cyclic launch order of `size` pads in which the pad launching at step j may overlap the
+    landing of the pad that launched `lag` steps earlier, for every j; None if none is found."""
+    if size < 2 or len(pads) < size or lag % size == 0:
+        return None
+    order: list[int | None] = [None] * size
+    seq = []                                    # positions in the order they are filled: j, j - lag, j - 2 lag, ...
+    seen = set()
+    for start in range(size):
+        j = start
+        while j not in seen:
+            seen.add(j)
+            seq.append(j)
+            j = (j - lag) % size
+    used: set[int] = set()
+    budget = [ORDER_SEARCH_NODES]
+
+    def fill(i: int) -> bool:
+        if i == size:
+            return True
+        budget[0] -= 1
+        if budget[0] < 0:
+            return False
+        j = seq[i]
+        before, after = order[(j + lag) % size], order[(j - lag) % size]   # launches during j's landing; lands during j's launch
+        for p in pads:
+            if p in used or (before is not None and not m[before][p]) or (after is not None and not m[p][after]):
+                continue
+            order[j] = p
+            used.add(p)
+            if fill(i + 1):
+                return True
+            used.discard(p)
+            order[j] = None
+        return False
+
+    return tuple(order) if fill(0) else None      # type: ignore[arg-type]
+
+
+def _period(n_slots: int, budget_s: float, t_home: float, landing: float, takeoff: float,
+            overlap: bool) -> tuple[float, float] | None:
+    """Longest rotation period (and the landing start it implies) that fits `n_slots` periods on
+    station into the battery, with the apron working one period at a time: a landing starts on
+    arrival if it then ends before the next take-off must begin (or, when they may overlap, before
+    the next step), otherwise it waits for the next step time."""
+    busy = landing if overlap else landing + takeoff          # a landing must start this long before a step
+    p_min = max(landing, takeoff) if overlap else landing + takeoff
+    top = (budget_s - t_home) / n_slots                       # no waiting at all
+    if top <= 0.0:
+        return None
+    best: tuple[float, float] | None = None
+    j = 0
+    while j <= n_slots:                                       # land on arrival, j whole periods after leaving
+        lo = (t_home + busy) / (j + 1)
+        hi = math.inf if j == 0 else t_home / j
+        p = min(hi, top)
+        if p >= max(lo, p_min) - TOL_M and (best is None or p > best[0]):
+            best = (p, t_home)
+        if hi < p_min:
+            break
+        j += 1
+    for n in range(1, n_slots + 2):                           # wait for step n after leaving
+        p = budget_s / (n_slots + n)
+        if n * p >= t_home:
+            if p >= p_min - TOL_M and (best is None or p > best[0]):
+                best = (p, n * p)
+            break
+    return best
+
+
+def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
+    """Rotation period, apron mode and fleet for chain `g`, or what stops it: battery, apron, fleet."""
+    sep = inp.min_sep_m
+    n = g.n_slots
+    pads = inp.pads_xy or (inp.gcs_xy,)
+    far = max(math.dist(p, _xy(g, g.search_u[-1], w)) for p in pads for w in (g.w_lo, g.w_hi))
+    t_home = far / inp.v_max_mps + sep / inp.climb_max_mps
+    landing, takeoff = inp.landing_budget_s, inp.takeoff_cycle_s
+    budget = inp.t_max_s - takeoff - landing - inp.landing_reserve_s
+    if budget - t_home <= 0.0:
+        return "battery: no time on station after take-off, flight home and landing"
+    matrix = overlap_matrix(g, inp) if inp.pads_xy else []
+    core = _overlap_core(matrix)
+    short_of_fleet = False
+    for overlap in (False, True):
+        got = _period(n, budget, t_home, landing, takeoff, overlap)
+        if got is None:
+            continue
+        period, start = got
+        need = n + math.ceil((start + landing + inp.swap_s + takeoff) / period - TOL_M)
+        order: tuple[int, ...] = ()
+        if need > inp.fleet:
+            short_of_fleet = True
+            continue
+        if overlap:
+            lag = n + int(math.floor(start / period + TOL_M)) + 1      # steps between a drone's entry and the
+            found = None                                               # take-off that overlaps its landing
+            for size in range(need, min(inp.fleet, len(core)) + 1):
+                found = _launch_order(matrix, core, size, lag)
+                if found is not None:
+                    need = size
+                    break
+            if found is None:
+                continue
+            order = found
+        return dict(period_s=period, landing_start_s=start, sortie_s=takeoff + n * period + start + landing,
+                    apron_mode="overlap" if overlap else "sequential", launch_order=order, overlap_pads=len(core),
+                    fleet_needed=need, time_home_s=t_home)
+    return "fleet" if short_of_fleet else "apron"
+
+
+def _covered(inp: ChainInputs, search_u: tuple[float, ...], width: float) -> float:
+    if width <= 0.0:
+        return 1.0
+    half, reach, total = inp.footprint_across_m / 2.0, 0.0, 0.0
+    for u in search_u:
+        lo, hi = max(u - half, reach, 0.0), min(u + half, width)
+        if hi > lo:
+            total += hi - lo
+            reach = hi
+    return min(total / width, 1.0)
 
 
 def design(inp: ChainInputs) -> Chain:
     """The longest conveyor line these inputs can sustain, or `feasible=False` with the reason."""
-    _axis, _sign, _u_near, width, _gap, w_min, w_max = _frame(inp)
+    _axis, _sign, _u_near, width, _gap, _w_min, _w_max = _frame(inp)
     hop, sep = inp.hop_m, inp.min_sep_m
     lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)
     edge = lane / 2.0
@@ -256,33 +678,23 @@ def design(inp: ChainInputs) -> Chain:
         n_full = max(int(span // sep) + 1, 1)
         spacing_full = span / (n_full - 1) if n_full > 1 else 0.0
     last_reason = "no line fits"
+    shapes: dict[bool, Chain | str] = {}                              # the arm does not depend on the line's length
     for n in range(n_full, 0, -1):
-        spacing = spacing_full if n == n_full else min(hop, lane)
-        g = _geometry(inp, n, n_full, spacing, edge)
+        full = n == n_full
+        if full not in shapes:
+            shapes[full] = _geometry(inp, n, n_full, spacing_full if full else min(hop, lane), edge)
+        g = shapes[full]
         if isinstance(g, str):
             last_reason = g
             continue
-        far = max(math.dist(inp.gcs_xy, _xy(g, g.search_u[-1], w)) for w in (g.w_lo, g.w_hi))
-        t_home = far / inp.v_max_mps + sep / inp.climb_max_mps
-        usable = inp.t_max_s - inp.takeoff_cycle_s - t_home - inp.landing_budget_s - inp.landing_reserve_s
-        if usable <= 0.0:
-            last_reason = "battery: no time on station after take-off, flight home and landing"
+        g = replace(g, n_search=n, search_u=g.search_u[:n])
+        size = _sizing(inp, g)
+        if isinstance(size, str):
+            last_reason = size
             continue
-        period = usable / g.n_slots
-        if period < inp.landing_budget_s + inp.takeoff_cycle_s:
-            last_reason = "apron"                                      # one landing and one take-off per period
-            continue
-        fleet_needed = g.n_slots + math.ceil((t_home + inp.landing_budget_s + inp.swap_s + inp.takeoff_cycle_s) / period)
-        if fleet_needed > inp.fleet:
-            last_reason = "fleet"
-            continue
-        covered = min((g.search_u[-1] + inp.footprint_across_m / 2.0) / width, 1.0) if width > 0 else 1.0
-        if n == n_full:
-            covered = 1.0
         pass_s = (g.w_hi - g.w_lo) / inp.search_speed_mps if inp.search_speed_mps > 0 else math.inf
-        return replace(g, reason="" if n == n_full else last_reason, period_s=period, fleet_needed=fleet_needed,
-                       covered_fraction=covered, pass_s=pass_s, mean_wait_s=MEAN_WAIT_FACTOR * pass_s,
-                       time_home_s=t_home)
+        return replace(g, reason="" if full else last_reason, covered_fraction=_covered(inp, g.search_u, width),
+                       pass_s=pass_s, mean_wait_s=MEAN_WAIT_FACTOR * pass_s, **size)
     return Chain(False, last_reason, n_search_full=n_full)
 
 
