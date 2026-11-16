@@ -105,6 +105,9 @@ class Flyer:
     marks: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
     guard_since: float | None = None
+    resp: dict | None = None                              # a pending command-response measurement
+    resp_threshold_mps: float = 0.3                       # response = velocity moved this far toward the command
+    resp_timeout_s: float = 10.0
     descent_track: list = field(default_factory=list)    # (t, horizontal error, height) while descending
     pad_err_m: float | None = None                        # own telemetry at disarm (judge from the pose bag)
 
@@ -145,13 +148,38 @@ class Flyer:
         self.state, self.target = LAUNCH, (self.pad[0], self.pad[1], hover_z)
         self.mark(t, "launch_cmd")
 
+    def _arm_response(self, label: str) -> None:
+        """Measure the next command's dead time: from the first setpoint sent for it to the first
+        telemetry sample whose velocity has moved `resp_threshold_mps` toward it, both on this drone's
+        own clock (B02 review, follow-up 4: the command dead time under load)."""
+        self.resp = {"label": label, "t0": None, "dir": None, "v0": None}
+
+    def response_check(self, vel_cmd) -> None:
+        r, tel = self.resp, self.link.tel
+        if r is None or tel.t is None or tel.vel is None:
+            return
+        if r["t0"] is None:
+            n = math.sqrt(sum(c * c for c in vel_cmd))
+            if n < self.resp_threshold_mps:
+                return                                    # nothing commanded yet (e.g. a guard hold)
+            r.update(t0=tel.t, dir=tuple(c / n for c in vel_cmd), v0=tuple(tel.vel), n_cmd=n)
+            return
+        dv = sum((tel.vel[i] - r["v0"][i]) * r["dir"][i] for i in range(3))
+        if dv >= self.resp_threshold_mps or tel.t - r["t0"] >= self.resp_timeout_s:
+            ok = dv >= self.resp_threshold_mps
+            self._ev(tel.t, "response", label=r["label"], delay_s=round(tel.t - r["t0"], 3) if ok else None,
+                     cmd_mps=round(r["n_cmd"], 2), timed_out=not ok)
+            self.resp = None
+
     def goto(self, t: float, target: tuple[float, float, float], label: str) -> None:
+        self._arm_response(label)
         self.state, self.target = GOTO, tuple(target)
         self._ev(t, "goto", label=label, target=[round(c, 2) for c in target])
 
     def descend(self, t: float, descend_r_m: float) -> None:
         """Straight down over the own pad, correcting sideways, at the descent rate; descend only
         while within `descend_r_m` of the centre. The Pilot takes over at `land_handoff_m`."""
+        self._arm_response("descend")
         self.state, self.descend_r_m = DESCEND, descend_r_m
         self.target = (self.pad[0], self.pad[1], self.pad[2])
         self.mark(t, "descent_start")
@@ -197,6 +225,8 @@ class Flyer:
         if self.state == DESCEND and self.pilot.phase == AIR:
             e = math.hypot(tel.pos[0] - self.pad[0], tel.pos[1] - self.pad[1])
             self.descent_track.append((round(t, 2), round(e, 3), round(self.height(), 2)))
+        if self.pilot.phase == AIR:
+            self.response_check(vel)
         self.pilot.update(t, agent_state, SimpleNamespace(vel=vel), True)
         self._phase_marks(t, before)
 
@@ -301,9 +331,12 @@ class Fleet:
                 for fr in frames:
                     self.frames_decoded[n] += 1
                     self.decodes[n] += len(self.decoder.decode(fr.gray))
+        n_air = sum(f.airborne for f in self.flyers.values())
         for n, f in self.flyers.items():
             f.update(t, self.airborne_positions(but=n))
             for e in f.events:
+                if e.get("ev") == "response":
+                    e["airborne"], e["fleet"] = n_air, len(self.flyers)
                 self.log(e)
             f.events.clear()
         air = self.airborne_positions()

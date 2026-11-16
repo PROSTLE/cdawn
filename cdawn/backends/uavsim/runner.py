@@ -241,11 +241,8 @@ class Runner:
         self.net.delivered_cb = self._delivered
         self.air = Airspace.derive(self.m, self.live.r_safe_m, sc.num("policy.separation_buffer_m"),
                                    sc.num("world.gcs.pads.spacing_m"))
-        self.safety = SafetyLayer(SafetyConfig(sc.num("vehicle.v_max_mps"), sc.num("vehicle.climb_max_mps"),
-                                               sc.num("vehicle.descent_max_mps"), sc.num("policy.cpa_horizon_s"),
-                                               sc.num("vehicle.a_max_mps2"), int(sc.num("policy.avoid_headings")),
-                                               int(sc.num("policy.avoid_speed_steps")),
-                                               sc.num("policy.avoid_right_bias")), self.air)
+        # From the scenario, so the look-ahead carries the airframe's lag and dead time (B02 review, finding 4)
+        self.safety = SafetyLayer(SafetyConfig.from_scenario(sc), self.air)
         self.gcs = GCSBrain(self.m, sc, self.live, self.suite, self.power, self.air, GCS_ID)
         acfg = AgentConfig.from_scenario(sc)
         self.agents: dict[str, Agent] = {}

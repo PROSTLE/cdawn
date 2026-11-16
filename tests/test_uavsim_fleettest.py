@@ -57,3 +57,17 @@ def test_an_overshoot_toward_the_next_row_keeps_clear():
     xs = sorted({p[0] for p in pts})
     assert all(b - a == 60.0 for a, b in zip(xs, xs[1:]))
     assert min(b - a for a, b in zip(xs, xs[1:])) - 10.0 >= 25.0
+
+
+def test_response_delay_is_timed_on_the_drones_own_clock():
+    from types import SimpleNamespace
+    from cdawn.backends.uavsim.fleettest import Flyer
+    tel = SimpleNamespace(t=10.0, vel=(0.0, 0.0, 0.0), pos=(0.0, 0.0, 20.0))
+    f = Flyer("d0", SimpleNamespace(tel=tel), pilot=None, lim=LIM, pad=(0.0, 0.0, 0.0))
+    f._arm_response("hold")
+    f.response_check((5.0, 0.0, 0.0))                     # first setpoint sent at t = 10.0
+    for t, vx in ((10.25, 0.0), (10.5, 0.1), (10.75, 0.35)):
+        tel.t, tel.vel = t, (vx, 0.0, 0.0)
+        f.response_check((5.0, 0.0, 0.0))
+    ev = [e for e in f.events if e["ev"] == "response"]
+    assert len(ev) == 1 and ev[0]["delay_s"] == 0.75 and not ev[0]["timed_out"] and f.resp is None

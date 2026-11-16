@@ -152,7 +152,27 @@ def main() -> int:
             g = by_pad[fl].get(p)
             cells.append(f"{g[0] / g[1]:.3f} ({g[0]:.0f} s)" if g and g[0] >= 5 else "")
         print(f"| {fl} | " + " | ".join(cells) + " |")
-    out = {"fleets": rows, "by_pads": {fl: {p: {"sim_s": round(g[0], 2), "wall_s": round(g[1], 2),
+    resp = {}
+    for d in args.runs:
+        if (d / "events.jsonl").exists():
+            s = json.loads((d / "summary.json").read_text())
+            for e in map(json.loads, (d / "events.jsonl").open(encoding="utf-8")):
+                if e.get("ev") == "response":
+                    resp.setdefault(s["fleet"], []).append(e)
+    if resp:
+        print()
+        print("Command → first response (dead time, B02 review follow-up 4; measured, simulated s on each drone's")
+        print("own clock, from the first setpoint of a new command to velocity 0.3 m/s toward it):")
+        print()
+        print("| Fleet | Commands | Median (s) | 90th percentile (s) | Max (s) | No response in 10 s | Median with ≥ 3/4 of the fleet airborne (s) |")
+        print("|---|---|---|---|---|---|---|")
+        for fl in sorted(resp):
+            ds = sorted(e["delay_s"] for e in resp[fl] if e.get("delay_s") is not None)
+            hi = sorted(e["delay_s"] for e in resp[fl] if e.get("delay_s") is not None and e["airborne"] * 4 >= fl * 3)
+            q = lambda v, f: v[min(len(v) - 1, int(f * len(v)))] if v else None
+            print(f"| {fl} | {len(resp[fl])} | {q(ds, 0.5)} | {q(ds, 0.9)} | {ds[-1] if ds else None} "
+                  f"| {sum(1 for e in resp[fl] if e.get('timed_out'))} | {q(hi, 0.5)} |")
+    out = {"fleets": rows, "responses": {fl: v for fl, v in resp.items()}, "by_pads": {fl: {p: {"sim_s": round(g[0], 2), "wall_s": round(g[1], 2),
                                                  "rtf": round(g[0] / g[1], 4)} for p, g in v.items()}
                                        for fl, v in by_pad.items()}}
     if args.fit and samples:
