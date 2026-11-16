@@ -1,0 +1,244 @@
+{
+ "decode": {
+  "px50": 27.797198608626893,
+  "slope": 1.6218102605907463,
+  "lapse": 0.06146495101845392,
+  "deviance": 147.10695665153338,
+  "min_px": 24.7,
+  "table": [
+   {
+    "h": 15.0,
+    "plate_px": 41.1,
+    "decoded": 902,
+    "frames": 970,
+    "pooled": 0.93,
+    "row_min": 0.547,
+    "row_max": 1.0,
+    "fit_p": 0.9383,
+    "capped_p": 0.9383,
+    "gate_ok": true
+   },
+   {
+    "h": 18.0,
+    "plate_px": 34.2,
+    "decoded": 523,
+    "frames": 568,
+    "pooled": 0.921,
+    "row_min": 0.898,
+    "row_max": 0.95,
+    "fit_p": 0.9212,
+    "capped_p": 0.9212,
+    "gate_ok": true
+   },
+   {
+    "h": 20.0,
+    "plate_px": 30.8,
+    "decoded": 1272,
+    "frames": 1528,
+    "pooled": 0.832,
+    "row_min": 0.588,
+    "row_max": 0.992,
+    "fit_p": 0.8126,
+    "capped_p": 0.8126,
+    "gate_ok": true
+   },
+   {
+    "h": 25.0,
+    "plate_px": 24.7,
+    "decoded": 101,
+    "frames": 1174,
+    "pooled": 0.086,
+    "row_min": 0.0,
+    "row_max": 0.381,
+    "fit_p": 0.1183,
+    "capped_p": 0.0,
+    "gate_ok": true
+   },
+   {
+    "h": 30.0,
+    "plate_px": 20.5,
+    "decoded": 0,
+    "frames": 687,
+    "pooled": 0.0,
+    "row_min": 0.0,
+    "row_max": 0.0,
+    "fit_p": 0.0106,
+    "capped_p": 0.0,
+    "gate_ok": true
+   },
+   {
+    "h": 35.0,
+    "plate_px": 17.6,
+    "decoded": 24,
+    "frames": 492,
+    "pooled": 0.049,
+    "row_min": 0.04,
+    "row_max": 0.061,
+    "fit_p": 0.0018,
+    "capped_p": 0.0,
+    "gate_ok": true
+   }
+  ]
+ },
+ "velocity": {
+  "tau_s": 0.06464699227218161,
+  "a_max_mps2": 2.2534485889872613,
+  "delay_s": 0.55,
+  "sse": 15.945373347865495,
+  "rms_mps": 0.215297072668462,
+  "ticks": 172,
+  "longest_gap_s": 0.2510000000000048,
+  "no_delay": {
+   "tau_s": 0.04288000546628596,
+   "a_max_mps2": 1.638467138819396,
+   "sse": 37.48552392815147
+  },
+  "resolution_s": 0.01,
+  "profile": [
+   {
+    "delay_s": 0.0,
+    "tau_s": 0.04293728181544479,
+    "a_max_mps2": 1.6384644555809234,
+    "sse": 37.48552301439613
+   },
+   {
+    "delay_s": 0.25,
+    "tau_s": 0.052509988746888656,
+    "a_max_mps2": 1.8734458490881236,
+    "sse": 22.927678682052324
+   },
+   {
+    "delay_s": 0.4,
+    "tau_s": 0.09614565121416169,
+    "a_max_mps2": 2.0456826174795224,
+    "sse": 17.78410969831042
+   },
+   {
+    "delay_s": 0.5,
+    "tau_s": 0.07506536932913863,
+    "a_max_mps2": 2.180245411739414,
+    "sse": 16.12832873719549
+   },
+   {
+    "delay_s": 0.55,
+    "tau_s": 0.06464699227218161,
+    "a_max_mps2": 2.2534485889872613,
+    "sse": 15.945373347865495
+   },
+   {
+    "delay_s": 0.6,
+    "tau_s": 0.05420287155094603,
+    "a_max_mps2": 2.3318685271903083,
+    "sse": 16.17045742060233
+   },
+   {
+    "delay_s": 0.7,
+    "tau_s": 0.030932409391963973,
+    "a_max_mps2": 2.4987019859889985,
+    "sse": 18.35514475395929
+   },
+   {
+    "delay_s": 0.75,
+    "tau_s": 0.008160862889155476,
+    "a_max_mps2": 2.6170956046237848,
+    "sse": 20.63767835149056
+   },
+   {
+    "delay_s": 1.0,
+    "tau_s": 0.0005245858584456399,
+    "a_max_mps2": 3.139733708339649,
+    "sse": 41.38707659728553
+   }
+  ],
+  "legs": [
+   {
+    "leg": "east",
+    "v_cmd": 5.0,
+    "t90_s": 2.25,
+    "peak": 5.054,
+    "overshoot": 0.011
+   },
+   {
+    "leg": "north",
+    "v_cmd": 5.0,
+    "t90_s": 3.0,
+    "peak": 5.038,
+    "overshoot": 0.008
+   },
+   {
+    "leg": "west",
+    "v_cmd": 5.0,
+    "t90_s": 3.0,
+    "peak": 5.035,
+    "overshoot": 0.007
+   },
+   {
+    "leg": "pad",
+    "v_cmd": 5.0,
+    "t90_s": 3.0,
+    "peak": 5.035,
+    "overshoot": 0.007
+   }
+  ],
+  "v_step": 5.0,
+  "t90_model_s": 2.6
+ },
+ "landing": {
+  "lone": [
+   {
+    "run": "run1",
+    "drone": "ardupilot_iris_gimbal_0",
+    "sortie_s": 204.0,
+    "t_max_s": 360.0,
+    "over_s": -156.0,
+    "landing_why": "land_decentralised",
+    "pad_err_m": 2.19,
+    "return_s": 43.2,
+    "wait_s": 25.0,
+    "landing_to_disarm_s": 57.2,
+    "budget_s": 25.3,
+    "hold_height_m": 9.8,
+    "touch_s": 5.5
+   },
+   {
+    "run": "run2",
+    "drone": "ardupilot_iris_gimbal_0",
+    "sortie_s": 207.0,
+    "t_max_s": 360.0,
+    "over_s": -153.0,
+    "landing_why": "land_decentralised",
+    "pad_err_m": 0.06,
+    "return_s": 42.0,
+    "wait_s": 25.0,
+    "landing_to_disarm_s": 60.7,
+    "budget_s": 25.3,
+    "hold_height_m": 9.8,
+    "cross_s": 51.5,
+    "centre_s": 3.5,
+    "touch_s": 5.8
+   }
+  ],
+  "centre_s": [
+   3.5,
+   4.8,
+   4.2,
+   4.2
+  ],
+  "touch_s": [
+   5.8,
+   6.2,
+   5.2,
+   5.5
+  ],
+  "touch_s_all": [
+   5.5,
+   5.2,
+   4.8,
+   6.0,
+   5.8,
+   6.2,
+   5.2,
+   5.5
+  ]
+ }
+}

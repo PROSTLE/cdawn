@@ -1,6 +1,6 @@
 # STATUS — where the project stands
 
-Last updated: **2026-11-17** · code at the commit that carries this file · **16 days to
+Last updated: **2026-11-16** (evening) · code at the commit that carries this file · **16 days to
 the 02 Dec 2026 deadline** · next checkpoint: **Tue 2026-11-17** (05 §2) · from 2026-11-17 13:00
 IST every session is the same model: read CLAUDE.md §8 before anything else.
 
@@ -8,16 +8,16 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 
 | | |
 |---|---|
-| **Development Mac** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`), **open, reviewed 2026-11-16** (its Review section): 1a decode curve accepted (07 D73); 1b velocity response accepted but **the airframe's 0.5 s dead time is missing** from the twin and from the agents' stopping distance (07 D78); it also explains the 1c landing gap (56.0 s with it against 57–61 s measured). **Next, worker:** the dead time (one attempt, half a day), set the apron values to 45 s and 19 s, 1d, then Part 2 |
+| **Development machine** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`), **open**: 1a accepted (07 D73); 1b accepted, and its dead time is now in the twin and the agents: **0.55 s**, fitted on W1.2 as one record (07 D78–D80); 1c second attempt **missed**: the W2.1 agent lands in 47.0 s on the calibrated twin against 55–65 s (residual recorded, `eval_results/w33cal_20261116/`). **Next, worker:** apron values 45 s and 19 s, 1d, then Part 2 |
 | **Simulator machine** | **Brief B03** (`docs/briefs/B03_apron_and_fleet_scaling_in_uavsim.md`): **in progress.** Step 2 (apron) done, awaiting review; step 1 (real-time factor): 4 and 8 drones flying 2026-11-16 evening, 12 and 16 from 2026-11-17 06:00; then step 3. Campus network only; not available 00:00–06:00. Runs in parallel with B02; the two briefs own different files |
 | **Then** | B04 (disturbances) → B05 (real fleet, packaging) → B06 (evidence, console) → B07 (report, hand-in). Order, dates and checkpoints: 05 §2 |
 | **Needs the user** | (1) The **Stage 2 report template**: not in `../organiser_docs/`, no session has seen it since 2026-11-08; B07 cannot follow it without it. (2) The two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address: **not sent**. (3) Submission instructions when the organisers send them `[S53]`. (4) Whether the repository stays public (05 W0.3). (5) Being on the campus network to start simulator-machine sessions |
 
 ## What works (built, with evidence)
 
-- `python tools/verify_all.py`: **156 tests pass** with the B03 session's uncommitted files present, hardcode and
-  fair-play audits pass, every cited `S#` is in the ledger, no upstream drift (2026-11-16 evening, macOS
-  arm64, `.venv`, after merging B02 Part 1 and B03 step 2).
+- `python tools/verify_all.py`: **156 tests pass**, hardcode and fair-play audits pass, every cited
+  `S#` is in the ledger, no upstream drift (2026-11-16 evening, Windows 11 x86-64, `.venv`, after
+  B02's dead time, 07 D78–D80).
 - **Conveyor geometry and sizing** (`cdawn/autonomy/formation.py`, 07 D68–D70): slots, the step,
   the apron schedule; 25 property tests (B02 Part 2 gate item 1). Geometry only: nothing flies it.
 - Reviewed and accepted on 2026-11-16 ([R01](briefs/R01_review_20261116.md)): the sortie cap, the
@@ -42,7 +42,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 |---|---|---|
 | **In the organisers' simulator: closest airborne pair 9.3 m (`R_SAFE` 20)**: a head-on crossing during two layer changes; a 50 m radio range gives 2.5 s of warning and ArduCopter needs 2–3 s | `eval_results/uavsim_w21_20261116/`, run 2 | B02 (structural separation, 07 D61), flown in B05 |
 | **In the organisers' simulator: last drone airborne 381–384 s on a 360 s limit**: landings took 55–114 s against 22–25 s budgeted. With the D62 procedure, scripted: 34.25–37.0 s (`eval_results/uavsim_apron_20261116/`); the agents do not fly it yet | same | B02 (agents use the procedure and the 45 s budget), flown in B05 |
-| **The twin has no command dead time**: the airframe answers a new velocity command 0.5–0.75 s late (W1.2). Without it the twin lands in 32–33 s against 57–61 s, and the agents plan a stop about 1.6 m short at 7.35 m/s (estimate) | `eval_results/b02_review_20261116/`, `w33cal_20261117/` | B02 1b/1c, next attempt (07 D78) |
+| **The twin lands the W2.1 agent in 47.0 s against 57.2 and 60.7 s measured**, with the fitted 0.55 s dead time and the measured hand-off. The time is steep in the dead time (0.7 s gives 55.0 s); the fit's minimum is flat from 0.50 to 0.60 s. Today's agent lands in 31.6 s at any dead time (07 D79) | `eval_results/w33cal_20261116/` | Not fixed (one attempt, 07 D78); B03's measured landing budget is what counts |
 | Connectivity 15 % at `R_COMM` 50, 43 % at 100; reports inside 10 s: 0.0 and 2.8 of 10; appearance → detection 326 s and 266 s; recovery 199–252 s at 50 | `eval_results/w31_20261116` | B02 Part 2 (conveyor line, 00 §4) |
 | **The apron decides how wide the conveyor line is.** Analyser, provisional 60 s landing + 25 s take-off: 11 slots, 36 % / 65 % / 75 % of the width at `R_COMM` 50 / 75 / 100. Full width needs a landing ≤ 49 s at 100, ≤ 41 s at 75; at 50, 35 + 20 s gives 92 %. Overlap on far-apart pads does not help (8 of 24 pads) | 00 §4 table; `python tools/conveyor_estimate.py --fleet 24 --needs` (estimate) | B03 step 2 measured 37.0 s worst (budget 45) + 19 s: B02 re-runs the analyser; 00 §8 row 15 |
 | Real-time factor with more than four drones is unknown (0.33× and 0.62× both on record for four) | R01 | B03 step 1; rule in 00 §8 row 6 |

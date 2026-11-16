@@ -22,10 +22,10 @@ import numpy as np
 
 from ..config.geometry import CameraModel
 from ..models.energy import RotorPowerModel
-from .energy import return_energy_j
+from .energy import handoff_s, return_energy_j
 from .maps import CanopyMap, CellGrid
 from .observations import Beacon, CandidateObs, CanopyObs, MarkerObs, OwnState, Packet
-from .safety import Airspace, SafeSetpoint, SafetyLayer, horizon_speed
+from .safety import Airspace, SafeSetpoint, SafetyLayer, horizon_speed, stop_speed
 from .tasks import Plan, Task
 
 AIRBORNE_STATES = {"TAKEOFF", "ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING", "LANDING"}
@@ -38,6 +38,7 @@ class AgentConfig:
     v_max: float
     a_max: float
     response_tau: float              # vehicle.response_tau_s: the airframe's velocity lag (07 D74)
+    response_delay: float            # vehicle.response_delay_s: the airframe's command dead time (07 D78)
     climb_max: float
     descent_max: float
     search_speed: float
@@ -65,6 +66,7 @@ class AgentConfig:
     hold_speed: float
     hold_agl: float
     report_resend_s: float
+    handoff_s: float = 0.0           # vehicle.landing: the autopilot's centring and LAND (07 D80)
 
     @classmethod
     def from_scenario(cls, sc) -> "AgentConfig":
@@ -76,6 +78,7 @@ class AgentConfig:
         confirm_agl = max(sc.num("policy.confirm_agl_m"), orbit_r / (0.5 * min(th.footprint_m(1.0))))
         return cls(v_max=sc.num("vehicle.v_max_mps"), a_max=sc.num("vehicle.a_max_mps2"),
                    response_tau=sc.num("vehicle.response_tau_s"),
+                   response_delay=sc.num("vehicle.response_delay_s"),
                    climb_max=sc.num("vehicle.climb_max_mps"), descent_max=sc.num("vehicle.descent_max_mps"),
                    search_speed=sc.num("policy.search_speed_mps"), clearance=sc.num("policy.canopy_clearance_m"),
                    confirm_agl=confirm_agl, confirm_orbit_r=orbit_r,
@@ -96,7 +99,7 @@ class AgentConfig:
                    mule_settle_s=sc.num("health.mule_settle_s"),
                    land_speed=sc.num("vehicle.land_speed_mps"), hold_speed=sc.num("vehicle.hold_speed_mps"),
                    hold_agl=sc.num("policy.hold_agl_m"),
-                   report_resend_s=sc.num("policy.plan_refresh_s"))
+                   report_resend_s=sc.num("policy.plan_refresh_s"), handoff_s=handoff_s(sc))
 
 
 class Agent:
@@ -156,7 +159,7 @@ class Agent:
             self.air.sep = self.sep
         if "r_safe_m" in self.params and "r_comm_m" in self.params:
             self.v_cruise = horizon_speed(self.cfg.v_max, self.cfg.a_max, self.params["r_comm_m"],
-                                          self.params["r_safe_m"], self.cfg.response_tau)
+                                          self.params["r_safe_m"], self.cfg.response_tau, self.cfg.response_delay)
             self.v_ret = self.power.best_range_speed(self.v_cruise)
         new = plan.task
         same = (new is not None and self.task is not None and new.kind == self.task.kind
@@ -343,7 +346,7 @@ class Agent:
         z_in = max(self._band_z(pos[0], pos[1], "inbound", None, r), self._hold_z(pos, hx, hy, "inbound", r))
         z_hold = self._hold_z(pos, hx, hy, "hold", r)
         # queue-aware: the GCS tells every drone the expected apron wait (queue x landing slot)
-        reserve = self.cfg.landing_reserve_s + float(self.params.get("apron_wait_s", 0.0))
+        reserve = self.cfg.landing_reserve_s + self.cfg.handoff_s + float(self.params.get("apron_wait_s", 0.0))
         extra = max(self._path_climb_m(pos, hx, hy, r) - max(z_in - float(pos[2]), 0.0), 0.0)
         return return_energy_j(self.power, pos, self.home, (hx, hy), z_in, z_hold, self.v_ret,
                                self.cfg.descent_max, self.cfg.land_speed, reserve, extra_climb_m=extra)
@@ -353,7 +356,9 @@ class Agent:
         dh = float(np.linalg.norm(d[:2]))
         v = np.zeros(3)
         if dh > 0.3:
-            s = min(speed, math.sqrt(2 * self.cfg.a_max * dh))
+            # arrive at a speed it can stop from in the distance left, with the airframe's dead time
+            # and lag (07 D79; sqrt(2 a d) before: a limit cycle over the pad with the dead time)
+            s = min(speed, stop_speed(dh, self.cfg.a_max, self.cfg.response_tau, self.cfg.response_delay))
             v[:2] = d[:2] / dh * s
         v[2] = max(-self.cfg.descent_max, min(self.cfg.climb_max, 0.8 * d[2]))
         return v
@@ -460,7 +465,8 @@ class Agent:
                 # sysid among the drones I can hear holding (deterministic, needs no GCS)
                 lowest = all(self.sysid < b.sysid for b in beacons if b.state == "HOLDING")
                 # holders that cannot hear each other are still staggered: one landing slot per sysid
-                land_slot = max(z - self.home[2], 0.0) / self.cfg.descent_max + self.cfg.fallback_land_s
+                land_slot = (max(z - self.home[2], 0.0) / self.cfg.descent_max + self.cfg.fallback_land_s
+                             + self.cfg.handoff_s)
                 stagger = self.cfg.fallback_land_s + (self.sysid % 24) * land_slot
                 # critical energy: less than two landing slots of hover left -> land as soon as the
                 # apron is free, ahead of everyone (the state is broadcast, so others yield)
@@ -513,7 +519,7 @@ class Agent:
     def _land_time_s(self, pos, z_hold: float) -> float:
         """Time from the current position to touchdown on the own pad (the LANDING branch)."""
         return (math.dist(pos[:2], self.home[:2]) / self.cfg.land_speed
-                + max(z_hold - self.home[2], 0.0) / self.cfg.descent_max + 6.0)
+                + max(z_hold - self.home[2], 0.0) / self.cfg.descent_max + 6.0 + self.cfg.handoff_s)
 
     def _departure_z(self, pos, z_task: float, look_r: float) -> float:
         """Inside the apron airspace (hold rings), leave on the outbound layer above every holder;

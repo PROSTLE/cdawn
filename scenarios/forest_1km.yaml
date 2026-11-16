@@ -76,10 +76,12 @@ fleet:
 vehicle:
   mass_kg: 1.6                   # S18: 1.5 kg base + 4 x 0.025 kg rotors
   v_max_mps: 10.0                # S23 recommended
-  a_max_mps2: 1.88               # W1.2 fit (brief B02 1b, 07 D74): per-axis acceleration limit of the twin's
-                                 #   airframe AND what the agents plan with. Was 3.0 (A). tools/twin_calibration.py
-  response_tau_s: 0.826          # W1.2 fit: first-order lag of horizontal velocity toward the setpoint (ArduCopter
-                                 #   GUIDED: 90 % of a 5 m/s step after 2.25-3.0 s measured, 2.80 s modelled)
+  # W1.2 fitted as one record (brief B02 1b, 07 D74, D78), printed by tools/twin_calibration.py: the twin's
+  # airframe AND what the agents plan with (safety.stopping_distance). 90 % of a 5 m/s step after 2.25-3.0 s
+  # measured, 2.60 s modelled. Before D78: 1.88 m/s^2, tau 0.826 s, no dead time; before D74: 3.0 (A)
+  a_max_mps2: 2.25               # per-axis acceleration limit
+  response_tau_s: 0.065          # first-order lag of horizontal velocity toward the setpoint (ArduCopter GUIDED)
+  response_delay_s: 0.55         # command dead time: a setpoint reaches the autopilot this late (all axes)
   climb_max_mps: 3.0             # A
   descent_max_mps: 2.0           # A
   battery_swap_s: 90.0           # A, open question 03 §5 Q4

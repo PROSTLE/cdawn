@@ -35,3 +35,11 @@ def return_energy_j(power: RotorPowerModel, pos, pad, hold_xy, z_inbound: float,
     t_desc = max(dz - 2 * descent, 0.0) / descent + 2.0 * math.log(max(min(dz, 2 * descent), 0.6) / 0.6) + 2.0
     e += power.hover * (t_desc + reserve_s)
     return e
+
+
+def handoff_s(sc) -> float:
+    """How long the autopilot's hand-off at the bottom of a landing takes (`vehicle.landing`: centring
+    over the pad, then ArduCopter LAND; the uavsim runner flies it and the twin mirrors it, B02 1c).
+    0 when the scenario has none. Every landing budget adds it (07 D80)."""
+    lp = sc.opt("vehicle.landing", None)
+    return 0.0 if not lp else float(lp["centre_s"]) + float(lp["autoland_s"])

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ..models.energy import RotorPowerModel
-from .energy import return_energy_j
+from .energy import handoff_s, return_energy_j
 from .maps import CanopyMap, CellGrid, IntensityMap
 from .market import (DroneView, Sector, assign, lawnmower, make_sectors, path_length, select,
                      untethered_fill, value_sectors)
@@ -108,6 +108,8 @@ class GCSBrain:
         self.v_max = sc.num("vehicle.v_max_mps")
         self.a_max = sc.num("vehicle.a_max_mps2")
         self.response_tau = sc.num("vehicle.response_tau_s")       # 07 D74
+        self.response_delay = sc.num("vehicle.response_delay_s")   # 07 D78
+        self.handoff = handoff_s(sc)                                # 07 D80: the autopilot's centring and LAND
         self.climb = sc.num("vehicle.climb_max_mps")
         self.descent = sc.num("vehicle.descent_max_mps")
         self.land_speed = sc.num("vehicle.land_speed_mps")
@@ -292,7 +294,7 @@ class GCSBrain:
         z_hold = f.spawn[2] + max(self.hold_agl, self.canopy.prior_outside_m + self.clearance)
         z_in = max(pos[2], z_hold + self.air.sep)
         e_home = return_energy_j(self.power, pos, f.spawn, (hx, hy), z_in, z_hold, v_ret,
-                                 self.descent, self.land_speed, self.landing_reserve + wait)
+                                 self.descent, self.land_speed, self.landing_reserve + self.handoff + wait)
         spare = tel["battery_j"] - self.k_safety * e_home
         return max(0.0, spare / self.power.power(self.search_speed, 0.0))
 
@@ -315,7 +317,8 @@ class GCSBrain:
             silence = t - f.t_tel
             if silence <= self.hb_timeout:
                 continue
-            exhausted_by = f.usable_at_tel + math.dist(f.tel["pos"][:2], f.spawn[:2]) / v_ret + self.landing_reserve
+            exhausted_by = (f.usable_at_tel + math.dist(f.tel["pos"][:2], f.spawn[:2]) / v_ret + self.landing_reserve
+                            + self.handoff)
             why = None
             if f.name in predicted:
                 why = "silent_while_route_expected"
@@ -447,7 +450,8 @@ class GCSBrain:
         # ones later in a bunch carry a larger reserve, so they turn for home earlier: returns are
         # staggered by the schedule instead of piling up over the pads.
         z_hold = max(self.hold_agl, self.canopy.prior_outside_m + self.clearance)
-        land_slot = (self.air.hold_ring_r + self.air.apron_r) / self.land_speed + z_hold / self.descent + self.fallback_land
+        land_slot = ((self.air.hold_ring_r + self.air.apron_r) / self.land_speed + z_hold / self.descent + self.fallback_land
+                     + self.handoff)
         order = sorted(((self._usable_s(f, apron_wait=0.0), f.sysid, f.name) for f in self.fleet.values()
                         if f.tel is not None and not f.lost and not f.tel["on_ground"]))
         waits: dict[str, float] = {}
@@ -594,7 +598,8 @@ class GCSBrain:
         """Cruise speed the drones fly at under the live R_COMM / R_SAFE (07 D36): planning, return
         energy and the tether band use the speed the safety layer will actually allow."""
         lp = self.live.snapshot()
-        return horizon_speed(self.v_max, self.a_max, lp["r_comm_m"], lp["r_safe_m"], self.response_tau)
+        return horizon_speed(self.v_max, self.a_max, lp["r_comm_m"], lp["r_safe_m"], self.response_tau,
+                             self.response_delay)
 
     def feasibility(self, fleet_size: int) -> dict:
         lp = self.live.snapshot()

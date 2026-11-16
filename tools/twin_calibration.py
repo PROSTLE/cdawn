@@ -11,11 +11,13 @@ Nothing here is typed by hand: every value it prints is computed from the files 
   1b  velocity       eval_results/uavsim_w12_20261116/link.jsonl (per-tick commanded and measured
                      velocity) -> vehicle.response_tau_s, vehicle.a_max_mps2 (first-order lag plus
                      the per-axis acceleration limit of cdawn/twin/sim.py::_integrate)
-  1c  landing        eval_results/uavsim_w21_20261116/landing_times.json -> vehicle.landing.*
+  1c  landing        eval_results/uavsim_w21_20261116/landing_times.json -> vehicle.landing.* (the
+                     runner's hand-off); --landing flies the amended 1c check (07 D78)
 
 Usage:
     python tools/twin_calibration.py                 # prints the YAML rows and the comparison tables
     python tools/twin_calibration.py --json out.json # also writes everything it computed
+    python tools/twin_calibration.py --landing out.json  # the 1c lone landing in the twin
 """
 
 from __future__ import annotations
@@ -124,13 +126,93 @@ def lag_response(v0, cmds, times, tau: float, a_max: float, dt: float) -> np.nda
     return np.array(out)
 
 
-def step_time(tau: float, a_max: float, v_step: float, dt: float, frac: float = STEP_FRACTION) -> float:
-    """Time for the model to reach `frac` of a 0 -> v_step step, integrated at `dt`."""
+def step_time(tau: float, a_max: float, v_step: float, dt: float, frac: float = STEP_FRACTION,
+              delay: float = 0.0) -> float:
+    """Time for the model to reach `frac` of a 0 -> v_step step, integrated at `dt`; the command
+    reaches the airframe `delay` after it is sent (07 D78)."""
     v, t, gain = 0.0, 0.0, (1.0 - math.exp(-dt / tau) if tau > 0 else 1.0)
     while v < frac * v_step and t < 60.0:
-        v += float(np.clip((v_step - v) * gain, -a_max * dt, a_max * dt))
+        c = v_step if t >= delay - 1e-9 else 0.0
+        v += float(np.clip((c - v) * gain, -a_max * dt, a_max * dt))
         t += dt
     return t
+
+
+def velocity_record(legs: dict[str, list[dict]]) -> dict:
+    """The W1.2 flight as ONE continuous record (07 D78): the legs follow one another with no gap
+    (longest 0.25 s, the log's tick), so a leg's first ticks still answer the previous leg's command.
+    Fitting leg by leg, each restarted from its own first velocity, hides a dead time."""
+    rows = sorted((r for leg in legs.values() for r in leg), key=lambda r: r["t"])
+    t = [float(r["t"]) for r in rows]
+    return {"t": t, "cmd": [tuple(map(float, r["cmd_vel"][:2])) for r in rows],
+            "vel": [tuple(map(float, r["vel"][:2])) for r in rows],
+            "longest_gap_s": max(b - a for a, b in zip(t, t[1:]))}
+
+
+def delayed_response(v0, cmds, times, tau: float, a_max: float, delay: float, dt: float) -> list[tuple]:
+    """`lag_response` with a command dead time: `cmds[i]`, sent at `times[i]` and held until the next
+    one, reaches the airframe `delay` later. Until the first command arrives the airframe holds its
+    initial velocity `v0` (W1.2 starts from a hover). Two horizontal axes, in plain floats (fast
+    enough to fit). Returns the velocity at each time."""
+    gain = 1.0 - math.exp(-dt / tau) if tau > 0 else 1.0
+    lim = a_max * dt
+    vx, vy = float(v0[0]), float(v0[1])
+    out = [(vx, vy)]
+    j = -1                                   # index of the command in effect at the airframe
+    n_cmd = len(cmds)
+    for i in range(1, len(times)):
+        t_prev = times[i - 1]
+        steps = int(round((times[i] - t_prev) / dt))
+        for m in range(steps):
+            u = t_prev + m * dt - delay       # the send time of what the airframe sees now
+            while j + 1 < n_cmd and times[j + 1] <= u + 1e-9:
+                j += 1
+            cx, cy = cmds[j] if j >= 0 else (float(v0[0]), float(v0[1]))
+            dx, dy = (cx - vx) * gain, (cy - vy) * gain
+            vx += -lim if dx < -lim else (lim if dx > lim else dx)
+            vy += -lim if dy < -lim else (lim if dy > lim else dy)
+        out.append((vx, vy))
+    return out
+
+
+def record_sse(rec: dict, tau: float, a_max: float, delay: float, dt: float = 0.01) -> float:
+    pred = delayed_response(rec["vel"][0], rec["cmd"], rec["t"], tau, a_max, delay, dt)
+    return float(sum((mx - px) ** 2 + (my - py) ** 2 for (mx, my), (px, py) in zip(rec["vel"], pred)))
+
+
+DELAY_STARTS = (0.0, 0.25, 0.5, 0.75)     # Nelder-Mead starts for the dead time (s); the log's tick is 0.25 s
+TAU_STARTS = (0.05, 0.8)
+DELAY_PROFILE = (0.0, 0.25, 0.4, 0.5, 0.55, 0.6, 0.7, 0.75, 1.0)   # s, reported beside the fit
+
+
+def velocity_fit_record(legs: dict[str, list[dict]], dt_fit: float = 0.01) -> dict:
+    """Least squares over the whole W1.2 record of three values: the lag `tau`, the per-axis limit
+    `a_max` and the dead time `delay` (07 D78). The dead time is resolved to `dt_fit` (the model holds
+    each command for whole substeps). Also returns the best fit with no dead time, for comparison."""
+    rec = velocity_record(legs)
+
+    def sse(theta, delay=None):
+        tau, a = theta[0], theta[1]
+        d = theta[2] if delay is None else delay
+        if tau < 0.0 or a < 0.1 or d < 0.0 or d > 2.0:
+            return 1e12
+        return record_sse(rec, tau, a, d, dt_fit)
+
+    opts = {"xatol": 1e-4, "fatol": 1e-4, "maxfev": 600}
+    best = min((optimize.minimize(sse, [t0, 2.0, d0], method="Nelder-Mead", options=opts)
+                for d0 in DELAY_STARTS for t0 in TAU_STARTS), key=lambda r: r.fun)
+    nodelay = min((optimize.minimize(lambda th: sse(th, 0.0), [t0, 2.0], method="Nelder-Mead", options=opts)
+                   for t0 in TAU_STARTS), key=lambda r: r.fun)
+    tau, a, d = (float(x) for x in best.x)
+    n = len(rec["t"])
+    profile = []                              # how flat the optimum is: the best lag and limit at fixed dead times
+    for dp in DELAY_PROFILE:
+        r = optimize.minimize(lambda th: sse(th, dp), [tau, a], method="Nelder-Mead", options=opts)
+        profile.append({"delay_s": dp, "tau_s": float(r.x[0]), "a_max_mps2": float(r.x[1]), "sse": float(r.fun)})
+    return {"tau_s": max(tau, 0.0), "a_max_mps2": a, "delay_s": round(d / dt_fit) * dt_fit, "sse": float(best.fun),
+            "rms_mps": math.sqrt(best.fun / (2 * n)), "ticks": n, "longest_gap_s": rec["longest_gap_s"],
+            "no_delay": {"tau_s": float(nodelay.x[0]), "a_max_mps2": float(nodelay.x[1]), "sse": float(nodelay.fun)},
+            "resolution_s": dt_fit, "profile": profile}
 
 
 def velocity_fit(legs: dict[str, list[dict]], dt_fit: float = 0.01) -> dict:
@@ -254,42 +336,8 @@ def landing_block(sc, land: dict) -> dict:
             "autoland_s": round(statistics.median(land["touch_s"]), 2)}
 
 
-WANDER_SIGMAS = [0.25, 0.5, 0.75, 1.0, 1.125, 1.25, 1.375, 1.5, 2.0]
-WANDER_TAUS = [0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0]
-WANDER_SEEDS = (1, 2, 3, 4, 5, 6)
-
-
-def wander_fit(sc, land: dict, hover: dict, seeds=WANDER_SEEDS, sigmas=None, taus=None) -> dict:
-    """Grid fit of `vehicle.hover_wander` (sigma_mps, tau_s): match, averaged over seeds, the three
-    things the W2.1 lone lander shows over its pad (pooled over both runs): the mean distance to the
-    pad, the share of samples within the agent's 1 m descent radius, and the time from first arrival
-    to the hand-off (the stall). Each term is normalised by its measured value."""
-    sigmas = sigmas or WANDER_SIGMAS
-    taus = taus or WANDER_TAUS
-    target_mean = statistics.mean(h["mean_m"] for h in hover.values())
-    target_in = statistics.mean(h["within_1m"] for h in hover.values())
-    target_desc = statistics.mean(h["descent_s"] for h in hover.values())
-    lb = landing_block(sc, land)
-    grid = []
-    for s in sigmas:
-        for tau in taus:
-            ov = {"vehicle": {"hover_wander": {"sigma_mps": s, "tau_s": tau}, "landing": lb}}
-            runs = [twin_lone_landing(ov, seed) for seed in seeds]
-            ok = [r for r in runs if r["landed"] and "mean_m" in r]
-            if len(ok) < len(runs):
-                grid.append({"sigma_mps": s, "tau_s": tau, "cost": math.inf})
-                continue
-            m = statistics.mean(r["mean_m"] for r in ok)
-            w = statistics.mean(r["within_1m"] for r in ok)
-            dsc = statistics.mean(r["descent_s"] for r in ok)
-            cost = (((m - target_mean) / target_mean) ** 2 + ((w - target_in) / target_in) ** 2
-                    + ((dsc - target_desc) / target_desc) ** 2)
-            grid.append({"sigma_mps": s, "tau_s": tau, "mean_m": m, "within_1m": w, "descent_s": dsc,
-                         "cost": cost, "landing_s": statistics.mean(r["landing_s"] for r in ok),
-                         "landing_s_range": [min(r["landing_s"] for r in ok), max(r["landing_s"] for r in ok)]})
-    best = min(grid, key=lambda g: g["cost"])
-    return {"best": best, "grid": grid, "target_mean_m": target_mean, "target_within_1m": target_in,
-            "target_descent_s": target_desc, "seeds": list(seeds)}
+LANDING_SEEDS = (1, 2, 3, 4, 5, 6)
+DELAY_SENSITIVITY = (0.0, 0.4, 0.5, 0.55, 0.6, 0.7, 0.8)   # s; reported beside the 1c check, never adopted
 
 
 def flown_scenario(run: str = "run2"):
@@ -316,14 +364,14 @@ def flown_scenario(run: str = "run2"):
     raise LookupError(f"no commit's scenario hashes to {want}")
 
 
-def twin_lone_landing_as_flown(seed: int, overrides: dict, run: str = "run2") -> dict:
+def twin_lone_landing_as_flown(seed: int, overrides: dict | None = None, run: str = "run2") -> dict:
     """The calibrated airframe flown by the agent configuration of the W2.1 run (its scenario from
-    git, matched by hash). That scenario predates vehicle.response_tau_s: the agent then planned with
-    no lag, so it is set to 0 for the agent only."""
+    git, matched by hash). That scenario predates vehicle.response_tau_s and vehicle.response_delay_s:
+    the agent then planned with no lag and no dead time, so both are 0 for the agent only."""
     from cdawn.autonomy.agent import AgentConfig
     from cdawn.twin.sim import Simulation
     commit, old = flown_scenario(run)
-    old = old.with_overrides({"vehicle": {"response_tau_s": 0.0}})
+    old = old.with_overrides({"vehicle": {"response_tau_s": 0.0, "response_delay_s": 0.0}})
     sim = Simulation(SCENARIO, seed=seed, fleet=1, log_dir=False, overrides=overrides)
     name = next(iter(sim.vehicles))
     v, ag = sim.vehicles[name], sim.agents[name]
@@ -339,24 +387,24 @@ def twin_lone_landing_as_flown(seed: int, overrides: dict, run: str = "run2") ->
             "agent_a_max_mps2": ag.cfg.a_max}
 
 
-def landing_attempts(sc) -> dict:
-    """Brief B02 1c, the two models tried for the missing landing time (target: a lone landing of
-    55-65 s, measured 57.2 and 60.7 s). Written to eval_results/w33cal_<date>/landing_attempts.json."""
+def landing_check(sc, seeds=LANDING_SEEDS) -> dict:
+    """Brief B02 1c as amended by the review (07 D78): the W2.1 agent configuration
+    (`twin_lone_landing_as_flown`) must land in 55-65 s on the calibrated twin (the scenario as it is:
+    dead time, lag, limit and the measured hand-off `vehicle.landing`); today's agent is reported as
+    it comes out. Measured: 57.2 and 60.7 s (W2.1, drone 0). The models tried before (a random hover
+    wander; the agent as flown without a dead time) are in eval_results/w33cal_20261117/."""
     land, hover = landing_evidence(), hover_evidence()
-    lb = landing_block(sc, land)
-    only_handoff = [twin_lone_landing({"vehicle": {"landing": lb}}, s) for s in WANDER_SEEDS]
-    fit = wander_fit(sc, land, hover)
-    best = fit["best"]
-    best_runs = [twin_lone_landing({"vehicle": {"landing": lb, "hover_wander":
-                                                {"sigma_mps": best["sigma_mps"], "tau_s": best["tau_s"]}}}, s)
-                 for s in WANDER_SEEDS]
-    as_flown = [twin_lone_landing_as_flown(s, {"vehicle": {"landing": lb}}) for s in WANDER_SEEDS]
     return {"measured": {"lone_landing_s": [r["landing_to_disarm_s"] for r in land["lone"]], "hover": hover,
                          "centre_s": land["centre_s"], "autoland_s": land["touch_s"]},
-            "landing_block": lb,
-            "attempt_0_handoff_only": only_handoff,
-            "attempt_1_ou_wander": {"fit": fit, "best_runs": best_runs},
-            "attempt_2_agent_as_flown": as_flown}
+            "vehicle": {k: sc.get(f"vehicle.{k}") for k in ("response_delay_s", "response_tau_s", "a_max_mps2",
+                                                             "landing")},
+            "w21_agent": [twin_lone_landing_as_flown(s) for s in seeds],
+            "todays_agent": [twin_lone_landing(None, s) for s in seeds],
+            # how steep the landing time is in the dead time (same airframe otherwise; not a fit)
+            "delay_sensitivity": [{"response_delay_s": d,
+                                   "w21_agent_s": twin_lone_landing_as_flown(seeds[0], ov)["landing_s"],
+                                   "todays_agent_s": twin_lone_landing(ov, seeds[0])["landing_s"]}
+                                  for d in DELAY_SENSITIVITY for ov in [{"vehicle": {"response_delay_s": d}}]]}
 
 
 # ---------------------------------------------------------------------------------------- output
@@ -374,28 +422,29 @@ def yaml_block(dec: dict, vel: dict, land: dict | None) -> str:
         "vehicle:",
         f"  a_max_mps2: {vel['a_max_mps2']:.2f}",
         f"  response_tau_s: {vel['tau_s']:.3f}",
+        f"  response_delay_s: {vel['delay_s']:.2f}",
     ]
     if land:
-        out += [f"  landing: {json.dumps(land)}"]
+        out += ["", "# uavsim_forest_500.yaml vehicle block (brief B02 1c)", "vehicle:", f"  landing: {json.dumps(land)}"]
     return "\n".join(out)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", type=Path, help="write everything computed to this file")
-    ap.add_argument("--landing-attempts", type=Path,
-                    help="run the 1c landing models in the twin (a few minutes) and write them to this file")
+    ap.add_argument("--landing", type=Path,
+                    help="fly the 1c lone landing in the twin (about a minute) and write it to this file")
     a = ap.parse_args(argv)
-    if a.landing_attempts:
-        res = landing_attempts(load_scenario(SCENARIO))
-        a.landing_attempts.parent.mkdir(parents=True, exist_ok=True)
-        a.landing_attempts.write_text(json.dumps(res, indent=1, default=float))
-        for key in ("attempt_0_handoff_only", "attempt_2_agent_as_flown"):
-            print(key, [round(r["landing_s"], 1) for r in res[key]])
-        b = res["attempt_1_ou_wander"]
-        print("attempt_1_ou_wander best", {k: b["fit"]["best"][k] for k in ("sigma_mps", "tau_s", "mean_m",
-                                                                           "within_1m", "descent_s")},
-              [round(r["landing_s"], 1) for r in b["best_runs"]])
+    if a.landing:
+        res = landing_check(load_scenario(SCENARIO))
+        a.landing.parent.mkdir(parents=True, exist_ok=True)
+        a.landing.write_text(json.dumps(res, indent=1, default=float))
+        print("measured lone landing (W2.1):", res["measured"]["lone_landing_s"], "s")
+        for key in ("w21_agent", "todays_agent"):
+            print(f"twin, {key}:", [round(r["landing_s"], 1) for r in res[key]], "s")
+        for r in res["delay_sensitivity"]:
+            print(f"  dead time {r['response_delay_s']:.2f} s: W2.1 agent {r['w21_agent_s']:.1f} s, "
+                  f"today's agent {r['todays_agent_s']:.1f} s")
         return 0
     sc = load_scenario(SCENARIO)
     dt_twin = sc.num("mission.sim_dt_s")
@@ -412,11 +461,19 @@ def main(argv=None) -> int:
         print(f"    | {r['h']:g} | {r['plate_px']} | {r['decoded']} / {r['frames']} | {r['pooled']} | "
               f"{r['row_min']}-{r['row_max']} | {r['fit_p']} | {r['capped_p']} | {'ok' if r['gate_ok'] else 'FAIL'} |")
 
-    vel = velocity_fit(velocity_evidence())
-    t90_model = step_time(vel["tau_s"], vel["a_max_mps2"], vel["v_step"], dt_twin)
-    print("\n1b  velocity response (W1.2, ArduCopter GUIDED velocity setpoints)")
-    print(f"    fit over {vel['ticks']} ticks: tau {vel['tau_s']:.3f} s, a_max {vel['a_max_mps2']:.3f} m/s^2, "
-          f"rms error {vel['rms_mps']:.3f} m/s")
+    legs = velocity_evidence()
+    per_leg = velocity_fit(legs)                 # kept only for the measured 90 % statistic (07 D78)
+    vel = {**velocity_fit_record(legs), "legs": per_leg["legs"], "v_step": per_leg["v_step"]}
+    t90_model = step_time(vel["tau_s"], vel["a_max_mps2"], vel["v_step"], dt_twin, delay=vel["delay_s"])
+    nd = vel["no_delay"]
+    print("\n1b  velocity response (W1.2, ArduCopter GUIDED velocity setpoints), the flight as one record")
+    print(f"    {vel['ticks']} ticks, longest gap {vel['longest_gap_s']:.3f} s; dead time {vel['delay_s']:.2f} s "
+          f"(resolved to {vel['resolution_s']} s), tau {vel['tau_s']:.3f} s, a_max {vel['a_max_mps2']:.3f} m/s^2: "
+          f"sum of squares {vel['sse']:.1f}, rms error {vel['rms_mps']:.3f} m/s")
+    print(f"    best with no dead time: tau {nd['tau_s']:.3f} s, a_max {nd['a_max_mps2']:.3f} m/s^2, "
+          f"sum of squares {nd['sse']:.1f}")
+    print("    best lag and limit at fixed dead times: " + ", ".join(
+        f"{r['delay_s']:.2f} s -> {r['sse']:.2f}" for r in vel["profile"]))
     for s in vel["legs"]:
         print(f"    leg {s['leg']:6s}: {s['v_cmd']} m/s step, 90 % after {s['t90_s']} s, overshoot {s['overshoot'] * 100:.1f} %")
     print(f"    model at the twin's dt ({dt_twin} s): 90 % of {vel['v_step']} m/s after {t90_model:.2f} s")
@@ -428,7 +485,7 @@ def main(argv=None) -> int:
     print(f"    centring {min(land['centre_s'])}-{max(land['centre_s'])} s, ArduCopter LAND "
           f"{min(land['touch_s'])}-{max(land['touch_s'])} s")
 
-    print("\n" + yaml_block(dec, vel, None))
+    print("\n" + yaml_block(dec, vel, landing_block(sc, land)))
     if a.json:
         a.json.write_text(json.dumps({"decode": dec, "velocity": {**vel, "t90_model_s": t90_model},
                                       "landing": {k: v for k, v in land.items() if k != "rows"}}, indent=1))

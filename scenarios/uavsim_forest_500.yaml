@@ -52,6 +52,14 @@ sensors:
                                               #   otherwise reads more than measured there (tools/twin_calibration.py)
     plate_px_from: height                     # 07 D73: a nadir camera sizes a ground plate by depth (W1.5 run 2)
 
+vehicle:
+  # brief B02 1c, 07 D78: the bottom of a landing as the uavsim runner flies it. Within capture_r_m of the
+  # pad and handoff_m above it the autopilot centres the drone (centre_s), then ArduCopter LAND takes it
+  # down (autoland_s). Geometry mirrored from the uavsim: block (the twin may not read it); times are the
+  # medians of W2.1 run 2 (eval_results/uavsim_w21_20261116/landing_times.json). Printed by
+  # tools/twin_calibration.py; do not edit by hand
+  landing: {handoff_m: 1.5, capture_r_m: 3.0, centre_s: 4.2, autoland_s: 5.65}
+
 policy:
   sector_lanes: 1                             # A: one swath per sector, as verified in eval_results/b500_v1
 

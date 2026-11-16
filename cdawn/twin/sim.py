@@ -10,6 +10,7 @@ import math
 import os
 import secrets
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -143,10 +144,12 @@ class Simulation:
         self.wind = np.zeros(3)
         self.gcs_up = True
         self.collision_r = sc.num("vehicle.collision_radius_m")
-        # brief B02 1c (unfinished): off unless the scenario sets them; absent in every scenario today
-        self.wander = sc.opt("vehicle.hover_wander", None)
+        # the bottom of a landing as the uavsim runner flies it (brief B02 1c); off unless the scenario sets it
         self.landing_handoff = sc.opt("vehicle.landing", None)
-        self.wander_rng = np.random.default_rng([self.seed, 2])    # own stream: sensing draws unchanged
+        # the airframe's command dead time (B02 1b/1c, 07 D78): whole ticks and the fraction of the next
+        self.response_delay = sc.num("vehicle.response_delay_s")
+        k = int(math.floor(self.response_delay / self.dt + 1e-9))
+        self.delay_ticks, self.delay_frac = k, self.response_delay / self.dt - k
         self.min_sep = math.inf
         self.min_sep_pair = None
         self.sep_violations: dict[tuple, bool] = {}
@@ -421,20 +424,17 @@ class Simulation:
                 v.swap_until = None
             sp = self.setpoints.get(n)
             if sp is None:
+                v.extra.pop("sp_hist", None)
                 if not v.on_ground:          # no command while airborne: hold (autopilot GUIDED hold)
                     v.vel = v.vel * 0.8
                     v.pos = v.pos + v.vel * dt
                 continue
+            arrived = self._delayed(v, sp.vel)  # what reaches the autopilot this tick (dead time, 07 D78)
             hand = self._handoff(v, sp, tau)   # below the hand-off height the autopilot lands it (as uavsim)
-            target = sp.vel if hand is None else hand
-            w = v.extra.get("wander", np.zeros(3))
-            v_ctrl = v.vel - w                 # the part the velocity controller produces
-            dv = (target - v_ctrl) * gain
             lim = np.array([a_max, a_max, 2 * a_max]) * dt
-            v_ctrl = v_ctrl + np.clip(dv, -lim, lim)
-            w = self._wander(w, dt) if (self.wander is not None and not v.on_ground and hand is None) else np.zeros(3)
-            v.extra["wander"] = w
-            v.vel = v_ctrl + w
+            if hand is not None:
+                arrived = ((1.0, hand),)
+            v.vel = v.vel + sum(w * np.clip((target - v.vel) * gain, -lim, lim) for w, target in arrived)
             old = v.pos.copy()
             v.pos = v.pos + v.vel * dt
             if v.on_ground and v.pos[2] > v.pad[2] + 0.2:
@@ -449,7 +449,7 @@ class Simulation:
                     v.pos = np.array(v.pad, float)
                     v.vel[:] = 0
                     v.extra.pop("handoff_t", None)
-                    v.extra["wander"] = np.zeros(3)
+                    v.extra.pop("sp_hist", None)         # disarmed: commands still in flight are void
                     v.on_ground = True
                     v.swap_until = self.t + self.sc.num("vehicle.battery_swap_s")
                     self._end_sortie(n, v, "landed")
@@ -459,14 +459,22 @@ class Simulation:
                     self.rec.truth({"ev": "out_of_charge", "t": self.t, "drone": n, "xy": v.pos[:2].round(1)})
                     self._end_sortie(n, v, "out_of_charge")
 
-    def _wander(self, w: np.ndarray, dt: float) -> np.ndarray:
-        """Horizontal hover wander of an airframe flown on velocity setpoints: an Ornstein-Uhlenbeck
-        velocity disturbance (`vehicle.hover_wander`: stationary sigma_mps, correlation tau_s). Tried
-        for brief B02 1c and NOT adopted: fitted to the W2.1 hover statistics it gives lone landings of
-        36-71 s, not the steady 57-61 s measured (B02 Result). Its own random stream."""
-        a = math.exp(-dt / self.wander["tau_s"])
-        noise = self.wander_rng.normal(size=2) * self.wander["sigma_mps"] * math.sqrt(1.0 - a * a)
-        return np.array([w[0] * a + noise[0], w[1] * a + noise[1], 0.0])
+    def _delayed(self, v: Vehicle, vel) -> tuple:
+        """The velocity setpoints the autopilot works on during this tick: sent `vehicle.response_delay_s`
+        earlier (ArduCopter in the organisers' simulator answers a GUIDED command 0.5-0.75 s late,
+        W1.2; fitted by tools/twin_calibration.py, 07 D78). With delay = (k + f) dt the tick is spent
+        a fraction f on the setpoint sent k + 1 ticks ago and 1 - f on the one sent k ticks ago, so
+        `_integrate` applies the two updates with those weights: a time-weighted mix of the dynamics
+        within the tick, not of the targets (a mixed target would be undone by the acceleration
+        limit and round the dead time down to whole ticks). Until the first command arrives the
+        airframe holds the velocity it had. Returns ((weight, setpoint), ...)."""
+        k, f = self.delay_ticks, self.delay_frac
+        hist = v.extra.get("sp_hist")
+        if hist is None:
+            hist = v.extra["sp_hist"] = deque([v.vel.copy()], maxlen=k + 2)
+        hist.append(np.asarray(vel, float).copy())
+        n = len(hist)
+        return ((1.0 - f, hist[max(n - 1 - k, 0)]), (f, hist[max(n - 2 - k, 0)]))
 
     def _handoff(self, v: Vehicle, sp, tau: float) -> np.ndarray | None:
         """The bottom of a landing as the uavsim runner flies it (`vehicle.landing`, mirroring the
@@ -474,9 +482,11 @@ class Simulation:
         `capture_r_m` of its pad and `handoff_m` above it, the autopilot centres it over the pad for
         `centre_s` (position hold), then ArduCopter's LAND takes it down from `handoff_m` in
         `autoland_s`. The agent's setpoints are ignored meanwhile. Returns the velocity target, or
-        None when the agent is flying."""
+        None when the agent is flying. Only an agent in LANDING is handed off, as the runner does
+        (`sp.landing` is also set during TAKEOFF, where it lifts the floor: keyed on it, the hand-off
+        put every drone straight back on its pad 5 s after take-off)."""
         lp = self.landing_handoff
-        if lp is None or v.on_ground or not sp.landing:
+        if lp is None or v.on_ground or not sp.landing or self.agents[v.name].state != "LANDING":
             v.extra.pop("handoff_t", None)
             return None
         err = np.asarray(v.pad[:2], float) - v.pos[:2]
