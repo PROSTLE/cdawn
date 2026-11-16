@@ -67,7 +67,44 @@ by a reviewer without them being planned):
 - **Speed**: 0.33× real time with 4 drones; GPU camera rendering gave no gain (memory note,
   docs/10 §2).
 
+## Landing time against the agents' budget (added after the runs, `tools/uavsim_landing_times.py`)
+
+`landing_times.json`, from both runs' `events.jsonl`. "Budget" is what `return_energy_j` allows
+from the hold point to touchdown (crossing at `vehicle.land_speed_mps`, the agent's descent
+profile at `vehicle.descent_max_mps`); `policy.landing_reserve_s` (20 s) comes on top.
+
+| Run, drone | Sortie (s), limit 360 | Over (s) | Return to hold (s) | Wait at hold (s) | LANDING → disarm (s) | Budget (s) | of which centring / ArduCopter LAND (s) | Landing cleared by |
+|---|---|---|---|---|---|---|---|---|
+| 1, 0 | 204 | — | 43 | 25 | 57 | 25 | — / 5.5 | decentralised |
+| 1, 1 | 348 | — | 60 | 0 | 55 | 25 | — / 5.2 | critical energy |
+| 1, 2 | 364 | **4** | 65 | 6 | 79 | 23 | — / 4.8 | critical energy |
+| 1, 3 | 393 | **33** | 32 | 17 | 82 | 23 | — / 6.0 | emergency |
+| 2, 0 | 207 | — | 42 | 25 | 61 | 25 | 3.5 / 5.8 | decentralised |
+| 2, 1 | 350 | — | 65 | 2 | 63 | 23 | 4.8 / 6.2 | critical energy |
+| 2, 2 | 363 | **3** | 58 | 2 | 114 | 22 | 4.2 / 5.2 | GCS clearance |
+| 2, 3 | 389 | **29** | 29 | 46 | 102 | 23 | 4.2 / 5.5 | critical energy |
+
+(Runner's clock, take-off command to disarm; the judges' airborne times are a few seconds shorter.)
+
+**Real landings take 55–114 s against a 22–25 s budget.** Centring (3.5–4.8 s) and ArduCopter's
+LAND from 1.5 m (4.8–6.2 s) are small. The time goes into getting from the hold point to low over
+the pad, for two reasons, both visible in `run2/events.jsonl`:
+
+1. **Landings on neighbouring pads push each other away.** Run 2, drone 2: over its pad 15–20 s
+   into LANDING, then drone 1 (critical energy, landing on the pad 6 m away) came within 26–44 m
+   and the safety layer, holding `R_SAFE` 20 m between airborne drones as the judges' rule
+   requires `[S47]`, moved drone 2 out to 37 m for about 60 s until drone 1 was down. With pads
+   6 m apart and `R_SAFE` 20 m, **only one drone can be landing near the apron at a time**, and the
+   energy budget does not include waiting for the others.
+2. **The final descent is slow on ArduCopter.** The agent descends only while within 1 m of its
+   pad (`agent.py`, LANDING branch); the real drone wanders 1–2 m, so the descent from about 8 m
+   took about 20 s (run 2, drone 2, 86–106 s after LANDING), against about 10 s budgeted.
+
+Consequence: the apron lands about **one drone per minute**. That bounds how many drones can
+rotate through battery swaps (fleet size, W5.3), and every return trigger must include the
+expected wait for the drones ahead of it, not only the drone's own landing.
+
 ## Files
 
-`run1/`, `run2/`: `events.jsonl` (everything the runner, agents and GCS logged), `pad_check.json`,
+`landing_times.json` (table above). `run1/`, `run2/`: `events.jsonl` (everything the runner, agents and GCS logged), `pad_check.json`,
 `tracks.png`. Archives, frames and the full output folders are kept outside the repo.

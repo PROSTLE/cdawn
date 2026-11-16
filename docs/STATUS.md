@@ -37,7 +37,7 @@ Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to th
 
 | Problem | Evidence | Fixed by |
 |---|---|---|
-| **In the organisers' simulator: separation 9.3 m (< `R_SAFE` 20) and the last drone airborne 381–384 s against a 360 s `T_MAX_BATTERY`** (4 drones, `R_COMM` 50). Transit layers at 66–90 m, too high to decode. A report took 28 s. 0.33× real time | `eval_results/uavsim_w21_20261116/` | W5.1, W3.2 follow-up, W3.3 |
+| **In the organisers' simulator: separation 9.3 m (< `R_SAFE` 20) and the last drone airborne 381–384 s against a 360 s `T_MAX_BATTERY`** (4 drones, `R_COMM` 50). Real landings take 55–114 s against a 22–25 s budget: concurrent landings on neighbouring pads push each other away (`R_SAFE` 20 m, pads 6 m), so the apron lands about one drone a minute. Transit layers at 66–90 m, too high to decode. A report took 28 s. 0.33× real time | `eval_results/uavsim_w21_20261116/` | W5.1, W3.2 follow-up, W3.3 |
 | No failure injection or control panel on the real fleet; the scipy fix is not yet in a hand-in script | — | W2.2–W2.5 |
 | Connectivity 15 % at `R_COMM` 50, 43 % at 100 (RGB-only baseline) | w31 batch | W3.3 |
 | Reports inside 10 s: 0 of 10 at `R_COMM` 50, about 3 of 10 at 100 | d40 batch | W3.3, W4 |
