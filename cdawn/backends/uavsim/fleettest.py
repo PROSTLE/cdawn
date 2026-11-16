@@ -43,11 +43,14 @@ class FlightLimits:
 
     @classmethod
     def from_scenario(cls, sc, r_safe_m: float, *, cruise_mps: float | None = None, gain: float,
-                      tol_m: float, approach_mps: float) -> "FlightLimits":
+                      tol_m: float, approach_mps: float, brake_mps2: float | None = None) -> "FlightLimits":
+        """`brake_mps2` (default `vehicle.a_max_mps2`) shapes the slow-down toward a target. B03 step 1,
+        8 drones: braking at 3 m/s² from 10 m/s, ArduCopter carried a drone 10 m past its hold point."""
         buf = sc.num("policy.separation_buffer_m")
         return cls(cruise_mps if cruise_mps is not None else sc.num("vehicle.v_max_mps"),
                    sc.num("vehicle.climb_max_mps"), sc.num("vehicle.descent_max_mps"),
-                   sc.num("vehicle.a_max_mps2"), gain, tol_m, r_safe_m + buf / 2.0, approach_mps)
+                   brake_mps2 if brake_mps2 is not None else sc.num("vehicle.a_max_mps2"), gain, tol_m,
+                   r_safe_m + buf / 2.0, approach_mps)
 
 
 def velocity_toward(pos, target, lim: FlightLimits) -> tuple[float, float, float]:
@@ -70,9 +73,10 @@ def closing_on(pos, vel, others, guard_m: float) -> str | None:
     return None
 
 
-def hold_grid(n: int, *, x0: float, y_centre: float, spacing_m: float, cols: int) -> list[tuple[float, float]]:
-    """`n` hold points in rows of `cols`, `spacing_m` apart, nearest row at `x0`, centred on
-    `y_centre`. Returned in fill order: farthest row first, and in each row the outer columns
+def hold_grid(n: int, *, x0: float, y_centre: float, spacing_m: float, cols: int,
+              row_spacing_m: float | None = None) -> list[tuple[float, float]]:
+    """`n` hold points in rows of `cols`, `spacing_m` apart across the track and `row_spacing_m`
+    (default `spacing_m`) between rows along it, nearest row at `x0`, centred on `y_centre`. Returned in fill order: farthest row first, and in each row the outer columns
     before the inner ones, so a drone flying out at hold height never passes a drone already holding
     (the rows nearer the apron are still empty, and its own row's holders are farther out)."""
     rows = math.ceil(n / cols)
@@ -81,7 +85,7 @@ def hold_grid(n: int, *, x0: float, y_centre: float, spacing_m: float, cols: int
         k = min(cols, n - len(pts))
         ys = [y_centre + (c - (k - 1) / 2.0) * spacing_m for c in range(k)]
         order = sorted(range(k), key=lambda c: -abs(ys[c] - y_centre))
-        pts += [(x0 + r * spacing_m, ys[c]) for c in order]
+        pts += [(x0 + r * (row_spacing_m or spacing_m), ys[c]) for c in order]
     return pts[:n]
 
 
@@ -115,6 +119,11 @@ class Flyer:
 
     def height(self) -> float:
         return self.pos[2] - self.pad[2]
+
+    def settled(self) -> bool:
+        """At the target and slower than `tol_m` per second: an overshoot is over."""
+        v = self.link.tel.vel or (0.0, 0.0, 0.0)
+        return self.at_target() and math.sqrt(sum(c * c for c in v)) <= self.lim.tol_m
 
     def at_target(self) -> bool:
         if self.target is None or self.pos is None:

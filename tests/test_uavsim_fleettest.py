@@ -24,7 +24,7 @@ def test_route_out_never_passes_a_holder():
     """A drone flying straight from any front-row pad to its hold point stays R_SAFE + buffer (25 m)
     from every drone already holding, with the default first-row gap of two spacings."""
     pads = [(-356.0, y) for y in (-15.0, -9.0, -3.0, 3.0, 9.0, 15.0)]
-    pts = hold_grid(24, x0=-356.0 + 60.0, y_centre=0.0, spacing_m=30.0, cols=6)
+    pts = hold_grid(24, x0=-356.0 + 60.0, y_centre=0.0, spacing_m=30.0, cols=6, row_spacing_m=60.0)
     for k, p in enumerate(pts):
         for pad in pads:
             for h in pts[:k]:
@@ -47,3 +47,13 @@ def test_guard_only_when_closing_inside_the_radius():
     assert closing_on(me, (1.0, 0, 0), [("a", (20.0, 0, 20.0))], 22.5) == "a"
     assert closing_on(me, (-1.0, 0, 0), [("a", (20.0, 0, 20.0))], 22.5) is None
     assert closing_on(me, (1.0, 0, 0), [("a", (30.0, 0, 20.0))], 22.5) is None
+
+
+def test_an_overshoot_toward_the_next_row_keeps_clear():
+    """8 drones, 2026-11-16: a drone arriving at 10 m/s overshot its hold point by 10 m toward the
+    row beyond (20.06 m). With rows two spacings apart, the same overshoot leaves 50 m along the
+    track; across the track neighbours stay 30 m apart."""
+    pts = hold_grid(24, x0=-296.0, y_centre=0.0, spacing_m=30.0, cols=6, row_spacing_m=60.0)
+    xs = sorted({p[0] for p in pts})
+    assert all(b - a == 60.0 for a, b in zip(xs, xs[1:]))
+    assert min(b - a for a, b in zip(xs, xs[1:])) - 10.0 >= 25.0
