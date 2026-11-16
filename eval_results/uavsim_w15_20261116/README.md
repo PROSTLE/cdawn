@@ -68,28 +68,57 @@ plate is in view only at 20 m):
 edge of the image. Across-track position matters much less than run 1's along-track breakdown
 suggested.
 
-## The two markers disagree: what is and is not known
+## Run 3 — three more markers at 20 and 25 m (`run3/`)
 
-At 20 m, marker 1 (run 2) decodes in 93–99 % of frames; marker 0 (run 1) in 59–68 %. Same
-detector, same height, same camera settings; different marker id, plate rotation, prop and
-surroundings, and a different layout. Two markers are not enough to say why. What holds for both:
+Same tool, extended to measure several markers in one flight (`--markers 8`: after its passes over
+one marker it resumes the lanes until it decodes an id it has not visited), heights 20 and 25 m,
+hover and one 6 m/s pass each. Run **detached inside the container** so a dropped SSH session
+cannot stop it. Run log `cdawn_20261116T100120Z`, archive sha256
+`aa7a61a44bf80f5d2c1b54981b0991e36731d58787d3843388afe328d385c582` (not committed). Markers 4, 5,
+8; estimates 0.114, 0.147, 0.122 m from the true plates. Landed 0.22 m from its start, on its pad.
+In-view frames at 20 and 25 m were saved as grey PNGs (276 files, 47 MB) for offline detector
+tuning; they are kept outside the repo, with `run3/frames.jsonl` naming each file.
 
-- **15 m reads reliably** (run 1: 0.92–0.99; run 2: 0.96–1.00 except the image edge).
-- **20 m reads on every pass** (16 / 16 passes across both runs), with 30–130 in-view frames per
-  pass, but the per-frame rate varies 0.59–0.99 by marker.
-- **Above 20 m is unproven**: only marker 0 was flown there, and it collapsed (25 m 0.02–0.08,
-  30 m 0). Marker 1 was not tested above 20 m.
+**This test flight broke the battery limit**: airborne 1225 s against 1200 s (judges' view). The
+tool stopped passes at a fixed 1080 s, and the third marker was about 500 m from the pad. The
+tool now heads home when flight time + time to fly back + a landing margin reaches the limit.
+
+| Marker | 20 m per frame (hover / 6 m/s) | 25 m per frame (hover / 6 m/s) | Passes seen at 25 m |
+|---|---|---|---|
+| 4 | 0.99 / 0.95 | **0.00** / 0.10 | 1 / 2 |
+| 5 | 0.98 / 0.98 | 0.25 / 0.38 | 2 / 2 |
+| 8 | 0.86 / 0.93 | 0.04 / 0.10 | 2 / 2 |
+
+## Five markers together: what is known
+
+| Marker (run) | 15 m | 20 m | 25 m | 30 m | 35 m |
+|---|---|---|---|---|---|
+| 0 (1) | 0.92–0.99 | 0.59–0.68 | 0.02–0.08 | 0.00 | 0.04–0.06 |
+| 1 (2) | 0.96–1.00 | 0.92–0.99 | — | — | — |
+| 4 (3) | — | 0.95–0.99 | 0.00–0.10 | — | — |
+| 5 (3) | — | 0.98 | 0.25–0.38 | — | — |
+| 8 (3) | — | 0.86–0.93 | 0.04–0.10 | — | — |
+
+(Per-frame decode rate, our detector with OpenCV's default parameters, plate wholly in view.)
+
+- **15 m and 20 m read reliably.** At 20 m four of five markers decode in 86–99 % of frames; marker
+  0 in 59–68 %. Every marker was seen on every pass at 20 m (23 / 23 passes).
+- **25 m does not.** All four markers flown there decode in at most 38 % of frames, three of them
+  in at most 10 %; one hover saw nothing. 30 m: 0 (marker 0).
+- **Speed does not matter** (0–10 m/s, no motion blur); **across-track position barely matters**
+  at 18–20 m (marker 1), and drops near the image edge at 15 m.
 
 ## What this means (for the reviewer; nothing in the code or twin was changed)
 
-- **Search height.** 20 m (the twin's `policy.search_agl_m`) saw the marker on every pass in both
-  runs; its full footprint width (62 m) worked for marker 1. Above 20 m the camera may be nearly
-  blind (marker 0). Until more markers are measured, plan the search at or below 20 m. The W2.1
-  finding that transit layers sit at 66–90 m means nothing is read in transit.
-- **Measure more markers before any re-fit**: 20 m and 25 m over 4–5 different markers (one more
-  flight of about 20 minutes each with `tools/uavsim_decode_rate.py --heights 20,25`).
-- **The twin's decode model is optimistic above 20 m** and should be re-fitted from `run*/frames.jsonl` (per-frame outcomes
-  with plate pixels and image position) before W3.3 is judged. That changes the B01 baseline, so it
-  is the reviewer's call (05 W1.5 says "re-fit `sensors.rgb.decode_calibration`").
-- **Detector tuning** (`ArucoDecoder(params=…)`: e.g. `minMarkerPerimeterRate`,
-  `adaptiveThreshWinSize*`, corner refinement) is a cheap experiment that could lift 20–25 m.
+- **Search at about 20 m, not higher.** 20 m (the twin's `policy.search_agl_m`) sees a marker on
+  every pass with the full 62 m footprint; 25 m and above is nearly blind with this detector. The
+  W2.1 finding that transit layers sit at 66–90 m means nothing is read in transit.
+- **The twin's decode model is wrong above 20 m**: it gives 0.967 per frame up to 30 m, the real
+  frames give 0.0–0.38 at 25 m and 0 at 30 m. Re-fit it from `run*/frames.jsonl` before W3.3 is
+  judged. That changes the B01 baseline, so it is the reviewer's call (05 W1.5 says "re-fit
+  `sensors.rgb.decode_calibration`"). The twin's batches after B01 overstate how much a drone
+  above 20 m finds.
+- **Detector tuning** (`ArucoDecoder(params=…)`: `minMarkerPerimeterRate`,
+  `adaptiveThreshWinSize*`, corner refinement, the organisers' "parameters tuned for small
+  markers", MAN §6) can now be tried offline on the 276 saved frames at 20 and 25 m, with no
+  simulator time. If it lifts 25 m, the search footprint grows by 56 %.

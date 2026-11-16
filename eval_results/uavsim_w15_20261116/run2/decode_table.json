@@ -6,6 +6,7 @@
  ],
  "rows": [
   {
+   "id": 1,
    "h": 15.0,
    "v": 0.0,
    "off": 0.0,
@@ -20,6 +21,7 @@
    "speed_measured_median": 0.08
   },
   {
+   "id": 1,
    "h": 15.0,
    "v": 6.0,
    "off": 0.0,
@@ -34,6 +36,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 15.0,
    "v": 6.0,
    "off": 7.0,
@@ -48,6 +51,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 15.0,
    "v": 6.0,
    "off": 14.0,
@@ -62,6 +66,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 15.0,
    "v": 6.0,
    "off": 21.0,
@@ -76,6 +81,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 15.0,
    "v": 6.0,
    "off": 28.0,
@@ -90,6 +96,7 @@
    "speed_measured_median": null
   },
   {
+   "id": 1,
    "h": 18.0,
    "v": 0.0,
    "off": 0.0,
@@ -104,6 +111,7 @@
    "speed_measured_median": 0.08
   },
   {
+   "id": 1,
    "h": 18.0,
    "v": 6.0,
    "off": 0.0,
@@ -118,6 +126,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 18.0,
    "v": 6.0,
    "off": 7.0,
@@ -132,6 +141,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 18.0,
    "v": 6.0,
    "off": 14.0,
@@ -146,6 +156,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 18.0,
    "v": 6.0,
    "off": 21.0,
@@ -160,6 +171,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 18.0,
    "v": 6.0,
    "off": 28.0,
@@ -174,6 +186,7 @@
    "speed_measured_median": null
   },
   {
+   "id": 1,
    "h": 20.0,
    "v": 0.0,
    "off": 0.0,
@@ -188,6 +201,7 @@
    "speed_measured_median": 0.08
   },
   {
+   "id": 1,
    "h": 20.0,
    "v": 6.0,
    "off": 0.0,
@@ -202,6 +216,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 20.0,
    "v": 6.0,
    "off": 7.0,
@@ -216,6 +231,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 20.0,
    "v": 6.0,
    "off": 14.0,
@@ -230,6 +246,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 20.0,
    "v": 6.0,
    "off": 21.0,
@@ -244,6 +261,7 @@
    "speed_measured_median": 6.0
   },
   {
+   "id": 1,
    "h": 20.0,
    "v": 6.0,
    "off": 28.0,
@@ -263,5 +281,6 @@
   "slope": 0.09906391452175412,
   "lapse": 0.03333332988838234
  },
- "estimate_error_m": 0.066
+ "estimate_error_m": 0.066,
+ "estimate_errors_m": {}
 }

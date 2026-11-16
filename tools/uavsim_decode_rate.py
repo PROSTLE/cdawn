@@ -59,13 +59,20 @@ def main() -> int:
     ap.add_argument("--offsets", default="0", help="across-track offsets of the pass line from the marker, m "
                     "(east of it; the marker then crosses the image off-centre: lane spacing)")
     ap.add_argument("--repeats", type=int, default=2)
+    ap.add_argument("--markers", type=int, default=1, help="measure this many different markers, one after another")
+    ap.add_argument("--save-heights", default="", help="save in-view frames (grey PNG) at these heights, for offline "
+                    "detector tuning")
+    ap.add_argument("--save-every", type=int, default=3, help="every n-th in-view frame at a save height")
     ap.add_argument("--run-in", type=float, default=40.0, help="metres of straight line before and after the marker")
     ap.add_argument("--hover-s", type=float, default=8.0)
     ap.add_argument("--search-speed", type=float, default=8.0)
     ap.add_argument("--transit-speed", type=float, default=6.0)
     ap.add_argument("--gain", type=float, default=0.8)
     ap.add_argument("--tol", type=float, default=1.5)
-    ap.add_argument("--max-flight-s", type=float, default=1080.0, help="go home at this flight time, sim s")
+    ap.add_argument("--max-flight-s", type=float, default=1200.0,
+                    help="the battery limit, sim s: the drone heads home when flight time + time to fly back at "
+                         "--transit-speed + --land-margin-s reaches it (run 3 overran a fixed 1080 s cut-off)")
+    ap.add_argument("--land-margin-s", type=float, default=120.0, help="landing time allowed (W2.1: 55-114 s)")
     ap.add_argument("--ground-z", type=float, default=0.0)
     ap.add_argument("--tick", type=float, default=0.1)
     ap.add_argument("--source-system", type=int, default=250)
@@ -88,6 +95,10 @@ def main() -> int:
     heights = [float(x) for x in args.heights.split(",")]
     speeds = [float(x) for x in args.speeds.split(",")]
     offsets = [float(x) for x in args.offsets.split(",")]
+    save_h = {float(x) for x in args.save_heights.split(",") if x}
+    if save_h:
+        (out / "frames").mkdir(exist_ok=True)
+    import cv2
     decoder = ArucoDecoder(manifest.marker_dictionary, manifest.marker_ids)
     pad = veh.spawn_enu
     link = MavLink(veh, source_system=args.source_system, log=log)
@@ -96,6 +107,8 @@ def main() -> int:
                "repeats": args.repeats, "passes": 0}
     cam = None
     state = {"target": None, "id": None, "pass": None, "est": []}
+    visited: set[int] = set()
+    S["markers"] = []
     last = [-math.inf]
     yaw_cmd = [math.pi / 2]
 
@@ -123,7 +136,7 @@ def main() -> int:
                 continue
             dets = decoder.decode(fr.gray)
             if state["id"] is None:
-                for d in dets:
+                for d in [d for d in dets if d.marker_id not in visited]:
                     o = marker_obs(veh.name, fr.t, d, cam, pose.pos, att.yaw, args.ground_z, 1.0, 0.2)
                     state["id"], state["target"] = d.marker_id, o.est_xy
                     log({"ev": "found", "t": fr.t, "id": d.marker_id, "est": o.est_xy})
@@ -142,12 +155,22 @@ def main() -> int:
                 ps["in_view"] += 1
                 hit = bool(mine)
                 ps["decoded"] += hit
-                f_frm.write(json.dumps({"t": fr.t, "h": ps["h"], "v": ps["v"], "off": ps["off"], "rep": ps["rep"],
+                fname = None
+                if ps["h"] in save_h and ps["in_view"] % args.save_every == 0:
+                    fname = f"m{state['id']}_h{ps['h']:.0f}_v{ps['v']:.0f}_{fr.seq:06d}.png"
+                    cv2.imwrite(str(out / "frames" / fname), fr.gray)
+                f_frm.write(json.dumps({"t": fr.t, "id": state["id"], "file": fname,
+                                        "h": ps["h"], "v": ps["v"], "off": ps["off"], "rep": ps["rep"],
                                         "agl": round(pose.pos[2] - args.ground_z, 2),
                                         "speed": round(math.hypot(pose.vel[0], pose.vel[1]), 2),
                                         "u": round(u, 1), "v_px": round(v, 1), "plate_px": round(2 * half, 1),
                                         "decoded": hit,
                                         "side_px": round(mine[0].side_px, 1) if mine else None}) + "\n")
+
+    def time_up() -> bool:
+        p = link.tel.pos
+        back = math.hypot(p[0] - pad[0], p[1] - pad[1]) / args.transit_speed
+        return link.t - t_up + back + args.land_margin_s >= args.max_flight_s
 
     def run_until(done, tick_fn, timeout, what):
         def tick():
@@ -190,75 +213,90 @@ def main() -> int:
                 yaw = math.atan2(ty - p[1], tx - p[0]) if math.hypot(tx - p[0], ty - p[1]) > 5 else None
                 if steer(tx, ty, h0, args.search_speed, yaw)[0] <= args.tol:
                     wi[0] += 1
-        run_until(lambda: state["id"] is not None or wi[0] >= len(wps) or link.t - t_up > args.max_flight_s,
-                  search_tick, args.max_flight_s, "a marker")
-        if state["id"] is None:
-            raise RuntimeError("no marker decoded during the search")
-        S["marker_id"], S["t_found"] = state["id"], link.t
-
-        # ---- refine: hover over the first estimate at h0
-        state["refine"] = True
-        tx, ty = state["target"]
-        run_until(lambda: math.hypot(link.tel.pos[0] - tx, link.tel.pos[1] - ty) < 0.5
-                  and math.hypot(*link.tel.vel[:2]) < 0.2, lambda: steer(tx, ty, h0, args.transit_speed), 60, "over marker")
-        t_r = link.t
-        run_until(lambda: link.t - t_r >= args.hover_s, lambda: steer(tx, ty, h0, args.transit_speed), 30, "refine")
-        state["refine"] = False
-        if state["est"]:
-            state["target"] = (sum(e[0] for e in state["est"]) / len(state["est"]),
-                               sum(e[1] for e in state["est"]) / len(state["est"]))
-        S["estimate"], S["estimate_n"] = state["target"], len(state["est"])
-        mx, my = state["target"]
-        log({"ev": "estimate", "t": link.t, "est": state["target"], "n": len(state["est"])})
-
-        # ---- 2. passes
-        direction = 1.0
         stop = False
-        for rep in range(args.repeats):
-            for h in heights:
-                for v, off in [(v, o) for v in speeds for o in (offsets if v > 0 else [0.0])]:
-                    if link.t - t_up > args.max_flight_s:
-                        stop = True
-                        break
-                    ps = {"rep": rep, "h": h, "v": v, "off": off, "in_view": 0, "decoded": 0, "t0": None}
-                    lx = mx + off
-                    if v == 0:
-                        run_until(lambda: math.hypot(link.tel.pos[0] - mx, link.tel.pos[1] - my) < 0.7
-                                  and abs(link.tel.pos[2] - h) < 0.7 and math.hypot(*link.tel.vel[:2]) < 0.2,
-                                  lambda: steer(mx, my, h, args.transit_speed), 90, "hover point")
-                        ps["t0"] = link.t
-                        state["pass"] = ps
-                        run_until(lambda: link.t - ps["t0"] >= args.hover_s,
-                                  lambda: steer(mx, my, h, args.transit_speed), 30, "hover")
-                    else:
-                        y0, y1 = my - direction * args.run_in, my + direction * args.run_in
-                        yaw = math.pi / 2 if direction > 0 else -math.pi / 2
-                        run_until(lambda: math.hypot(link.tel.pos[0] - lx, link.tel.pos[1] - y0) < args.tol
-                                  and abs(link.tel.pos[2] - h) < 0.7 and math.hypot(*link.tel.vel[:2]) < 0.3,
-                                  lambda: steer(lx, y0, h, args.transit_speed, yaw), 120, "pass start")
-                        ps["t0"] = link.t
-                        state["pass"] = ps
+        for k in range(args.markers):
+          state.update(id=None, target=None, est=[])
+          state["pass"] = None
+          run_until(lambda: state["id"] is not None or wi[0] >= len(wps) or time_up(),
+                    search_tick, args.max_flight_s, "a marker")
+          if state["id"] is None:
+              if k == 0:
+                  raise RuntimeError("no marker decoded during the search")
+              break
+          if k == 0:
+              S["marker_id"], S["t_found"] = state["id"], link.t
+          rec = {"id": state["id"], "t_found": link.t, "passes": 0}
 
-                        def pass_tick(y1=y1, lx=lx):
-                            p = link.tel.pos
-                            ex, ez = lx - p[0], h - p[2]
-                            vy = direction * v
-                            vx = max(-1.0, min(1.0, args.gain * ex))
-                            link.velocity_enu(vx, vy, max(-1.0, min(1.0, args.gain * ez)), yaw)
-                        run_until(lambda y1=y1: direction * (link.tel.pos[1] - y1) >= 0, pass_tick,
-                                  2 * args.run_in / v + 30, "pass end")
-                        direction = -direction
-                    state["pass"] = None
-                    ps["t1"] = link.t
-                    ps["rate"] = ps["decoded"] / ps["in_view"] if ps["in_view"] else None
-                    f_pass.write(json.dumps(ps) + "\n")
-                    f_pass.flush()
-                    S["passes"] += 1
-                    log({"ev": "pass", **ps})
-                if stop:
-                    break
-            if stop:
-                break
+          # ---- refine: hover over the first estimate at h0
+          state["refine"] = True
+          tx, ty = state["target"]
+          run_until(lambda: math.hypot(link.tel.pos[0] - tx, link.tel.pos[1] - ty) < 0.5
+                    and math.hypot(*link.tel.vel[:2]) < 0.2, lambda: steer(tx, ty, h0, args.transit_speed), 60, "over marker")
+          t_r = link.t
+          run_until(lambda: link.t - t_r >= args.hover_s, lambda: steer(tx, ty, h0, args.transit_speed), 30, "refine")
+          state["refine"] = False
+          if state["est"]:
+              state["target"] = (sum(e[0] for e in state["est"]) / len(state["est"]),
+                                 sum(e[1] for e in state["est"]) / len(state["est"]))
+          rec["estimate"], rec["estimate_n"] = state["target"], len(state["est"])
+          if k == 0:
+              S["estimate"], S["estimate_n"] = state["target"], len(state["est"])
+          mx, my = state["target"]
+          log({"ev": "estimate", "t": link.t, "est": state["target"], "n": len(state["est"])})
+
+          # ---- 2. passes
+          direction = 1.0
+          for rep in range(args.repeats):
+              for h in heights:
+                  for v, off in [(v, o) for v in speeds for o in (offsets if v > 0 else [0.0])]:
+                      if time_up():
+                          stop = True
+                          break
+                      ps = {"id": state["id"], "rep": rep, "h": h, "v": v, "off": off, "in_view": 0, "decoded": 0,
+                            "t0": None}
+                      lx = mx + off
+                      if v == 0:
+                          run_until(lambda: math.hypot(link.tel.pos[0] - mx, link.tel.pos[1] - my) < 0.7
+                                    and abs(link.tel.pos[2] - h) < 0.7 and math.hypot(*link.tel.vel[:2]) < 0.2,
+                                    lambda: steer(mx, my, h, args.transit_speed), 90, "hover point")
+                          ps["t0"] = link.t
+                          state["pass"] = ps
+                          run_until(lambda: link.t - ps["t0"] >= args.hover_s,
+                                    lambda: steer(mx, my, h, args.transit_speed), 30, "hover")
+                      else:
+                          y0, y1 = my - direction * args.run_in, my + direction * args.run_in
+                          yaw = math.pi / 2 if direction > 0 else -math.pi / 2
+                          run_until(lambda: math.hypot(link.tel.pos[0] - lx, link.tel.pos[1] - y0) < args.tol
+                                    and abs(link.tel.pos[2] - h) < 0.7 and math.hypot(*link.tel.vel[:2]) < 0.3,
+                                    lambda: steer(lx, y0, h, args.transit_speed, yaw), 120, "pass start")
+                          ps["t0"] = link.t
+                          state["pass"] = ps
+
+                          def pass_tick(y1=y1, lx=lx):
+                              p = link.tel.pos
+                              ex, ez = lx - p[0], h - p[2]
+                              vy = direction * v
+                              vx = max(-1.0, min(1.0, args.gain * ex))
+                              link.velocity_enu(vx, vy, max(-1.0, min(1.0, args.gain * ez)), yaw)
+                          run_until(lambda y1=y1: direction * (link.tel.pos[1] - y1) >= 0, pass_tick,
+                                    2 * args.run_in / v + 30, "pass end")
+                          direction = -direction
+                      state["pass"] = None
+                      ps["t1"] = link.t
+                      ps["rate"] = ps["decoded"] / ps["in_view"] if ps["in_view"] else None
+                      f_pass.write(json.dumps(ps) + "\n")
+                      f_pass.flush()
+                      S["passes"] += 1
+                      rec["passes"] += 1
+                      log({"ev": "pass", **ps})
+                  if stop:
+                      break
+              if stop:
+                  break
+          visited.add(state["id"])
+          S["markers"].append(rec)
+          if stop:
+              break
         S["stopped_early"] = stop
 
         # ---- 3. home and land on the own pad
@@ -288,7 +326,7 @@ def main() -> int:
             f.close()
         feed.stop()
         link.close()
-    print(json.dumps({k: S.get(k) for k in ("marker_id", "estimate", "passes", "stopped_early", "flight_s",
+    print(json.dumps({k: S.get(k) for k in ("marker_id", "markers", "estimate", "passes", "stopped_early", "flight_s",
                                             "landing_error_m", "error")}, default=float))
     return 0 if ok else 1
 

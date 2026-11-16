@@ -47,7 +47,7 @@ def main() -> int:
 
     by = defaultdict(lambda: {"frames": 0, "decoded": 0, "passes": 0, "seen": 0, "looks": []})
     for p in passes:
-        k = (p["h"], p["v"], p.get("off", 0.0))
+        k = (p.get("id", summ.get("marker_id")), p["h"], p["v"], p.get("off", 0.0))
         b = by[k]
         b["frames"] += p["in_view"]
         b["decoded"] += p["decoded"]
@@ -55,18 +55,18 @@ def main() -> int:
         b["seen"] += 1 if p["decoded"] > 0 else 0
         b["looks"].append(p["in_view"])
     rows = []
-    for (h, v, off), b in sorted(by.items()):
+    for (mid, h, v, off), b in sorted(by.items()):
         px = suite.rgb.object_px(plate, h)
-        rows.append({"h": h, "v": v, "off": off, "frames": b["frames"], "decoded": b["decoded"],
+        rows.append({"id": mid, "h": h, "v": v, "off": off, "frames": b["frames"], "decoded": b["decoded"],
                      "rate": round(b["decoded"] / b["frames"], 3) if b["frames"] else None,
                      "passes": b["passes"], "seen": b["seen"],
                      "looks_median": statistics.median(b["looks"]) if b["looks"] else None,
                      "plate_px": round(px, 1), "twin_p_frame": round(float(suite.decode.p(px)), 3)})
     speeds_meas = defaultdict(list)
     for f in frames:
-        speeds_meas[(f["h"], f["v"], f.get("off", 0.0))].append(f["speed"])
+        speeds_meas[(f.get("id", summ.get("marker_id")), f["h"], f["v"], f.get("off", 0.0))].append(f["speed"])
     for r in rows:
-        s = speeds_meas.get((r["h"], r["v"], r["off"]))
+        s = speeds_meas.get((r["id"], r["h"], r["v"], r["off"]))
         r["speed_measured_median"] = round(statistics.median(s), 2) if s else None
 
     res = {"marker_id": summ.get("marker_id"), "estimate": summ.get("estimate"), "rows": rows,
@@ -75,19 +75,22 @@ def main() -> int:
         with tarfile.open(args.archive) as tar:
             m = next(x for x in tar.getmembers() if x.name.endswith("/ground_truth.json"))
             truth = json.load(tar.extractfile(m))
-        t = next(r for r in truth["rois"] if r["marker"]["aruco_id"] == summ.get("marker_id"))
-        tx, ty = t["marker"]["enu"][:2]
+        plates = {r["marker"]["aruco_id"]: r["marker"]["enu"][:2] for r in truth["rois"]}
+        tx, ty = plates[summ.get("marker_id")]
         ex, ey = summ["estimate"]
         res["estimate_error_m"] = round(math.hypot(ex - tx, ey - ty), 3)
+        res["estimate_errors_m"] = {m["id"]: round(math.dist(m["estimate"], plates[m["id"]]), 3)
+                                    for m in summ.get("markers", []) if m.get("estimate")}
     (out / "decode_table.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-    lines = ["| Height (m) | Speed (m/s), measured | Across-track offset (m) | Plate (px) | In-view frames | Decoded | Per-frame rate | Twin's per-frame p | Passes seen / flown | Looks per pass (median) |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["| Marker | Height (m) | Speed (m/s), measured | Across-track offset (m) | Plate (px) | In-view frames | Decoded | Per-frame rate | Twin's per-frame p | Passes seen / flown | Looks per pass (median) |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['h']:.0f} | {r['v']:.0f} ({r['speed_measured_median']}) | {r['off']:.0f} | {r['plate_px']} | {r['frames']} | "
+        lines.append(f"| {r['id']} | {r['h']:.0f} | {r['v']:.0f} ({r['speed_measured_median']}) | {r['off']:.0f} | {r['plate_px']} | {r['frames']} | "
                      f"{r['decoded']} | {r['rate']} | {r['twin_p_frame']} | {r['seen']} / {r['passes']} | {r['looks_median']} |")
     (out / "decode_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
-    print(json.dumps({k: res.get(k) for k in ("marker_id", "estimate", "estimate_error_m", "twin_decode_fit")}))
+    print(json.dumps({k: res.get(k) for k in ("marker_id", "estimate", "estimate_error_m", "estimate_errors_m",
+                                              "twin_decode_fit")}))
     return 0
 
 
