@@ -50,6 +50,14 @@ or that it does not.
    `S29`, `S49`, `S59`). Their Gazebo + ArduPilot stack is the primary path; our twin, Dockerised,
    is the fallback (`S37`). A result in the twin is a claim about the twin until the same
    behaviour runs in `uavsim`.
+   **How the two are used (07 D72).** The organisers' simulator is the main path: a behaviour is
+   not done until it has flown there, and separation, flight time, take-off and landing are proven
+   **only** there (the twin showed no breach where `uavsim` showed 9.3 m and an overlong flight).
+   The twin is a filter, used only where a fix made in it carries over: code that is the same in
+   both (swarm logic, roles, the radio model, reporting, failure handling) and statistics over
+   many seeds. It never signs off a safety or timing result. No new work on the twin itself beyond
+   the calibration of brief B02 Part 1. Fly in `uavsim` as soon as a behaviour survives the twin,
+   half-finished if need be, not at the end; runs go detached on the university machine (§5).
 2. **Fair play** (`S17`). Autonomy code sees only its own camera, its own telemetry, the radio and
    the manifest. Nothing under `cdawn/autonomy`, `cdawn/comms` or `cdawn/backends` imports
    `cdawn.twin` or reads ground truth. Never issue RTL (`S6`).
