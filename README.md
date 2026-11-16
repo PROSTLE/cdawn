@@ -80,6 +80,6 @@ cdawn/autonomy   belief with births, tasking, relays, energy, safety, per-drone 
 cdawn/eval       log-only metrics, batch runner, CEM tuner
 cdawn/server     console backend (FastAPI + WebSocket);  web/  the Three.js console
 scenarios/       worlds, evaluator parameters, disturbance profiles
-tests/           82 tests incl. audits;  tools/  checkers and analysis scripts
+tests/           unit tests incl. audits (`python -m pytest -q`);  tools/  checkers and analysis scripts
 eval_results/    logged evidence (append-only)
 ```

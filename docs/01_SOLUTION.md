@@ -235,9 +235,10 @@ version and scenario hash.
 
 ## 6. Honest limits (also go into the report's Known Limitations)
 
-- Nothing has run in the organisers' Gazebo/ArduPilot stack. The `uavsim` backend is **not
-  written**; it is specified against the documented interfaces `[S7][S8][S9]` in 10 and needs an
-  Ubuntu x86-64 machine with Docker (05 W1, W2).
+- Only one piece of our code has run in the organisers' Gazebo/ArduPilot stack: the MAVLink link
+  (`cdawn/backends/uavsim/link.py`) flew one drone round a square and back onto its own pad
+  (2026-11-16, `eval_results/uavsim_w12_20261116/`). The camera, decoder, runner and injection
+  parts of the backend are **not written** (10 §4; 05 W1.3–W2).
 - The energy model lets a cruising drone stay airborne past `T_MAX_BATTERY` (03 C10); fixed by the
   sortie cap (05 W3.2).
 - In the 500 m preset the twin's drones still carry thermal and LiDAR, which the organisers' drone
@@ -294,14 +295,19 @@ tools/         check_upstream, verify_all, verify_missions, compare_batches, dia
                sortie_duration, sweep_line_estimate
 ```
 
-Not present: `cdawn/backends/`, a Dockerfile, `models/policy_theta.json` (the tuner was never run
-to completion).
+`cdawn/backends/uavsim/link.py` (2026-11-16, W1.2): one MAVLink link per drone from the manifest;
+ENU telemetry stamped with simulation time; GUIDED, arm, take-off, velocity and position setpoints,
+gimbal, land; RTL refused (07 D54). Runs inside the organisers' container (Python 3.10).
+Tools added with it: `uavsim_one_drone`, `uavsim_pad_check`, `uavsim_ekf_vs_truth`.
+
+Not present: `models/policy_theta.json` (the tuner was never run to completion). The test count
+above is from 2026-11-15; `python -m pytest -q` gives the current one.
 
 ## 9. Planned, not built
 
 | Change | Why | Package |
 |---|---|---|
-| `uavsim` backend: MAVLink, ROS 2 camera, ArUco, runner, injection | the organisers' simulator is the scored path `[S49][S59]` | W1, W2 (spec: 10) |
+| `uavsim` backend: ROS 2 camera, ArUco, runner, injection (the MAVLink link is built, W1.2) | the organisers' simulator is the scored path `[S49][S59]` | W1.3–W2 (spec: 10) |
 | Docker image for the twin and console | the organisers run a Docker container `[S59]` | W3.0 |
 | **Connected sweep line**: a planner mode in which every drone is sensor and relay, the fleet sweeps as one line, link relays join it to the GCS; replaces M4's sector market and M6's separate spine where the fleet affords it | 00 §4 | W3.3 |
 | Report first, image after; packet size and redundancy from the measured link; packet-loss and link-cut inputs | 00 B3 | W4 |

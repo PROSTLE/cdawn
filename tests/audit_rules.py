@@ -29,6 +29,7 @@ BAD_STRINGS = (re.compile(r"udp:"), re.compile(r"/gimbal_cam/"))
 # A reviewed exemption: (relative file, literal repr, reason). An exemption that matches nothing fails.
 HARDCODE_EXEMPTIONS: list[tuple[str, str, str]] = [
     ("cdawn/comms/network.py", "1000", "seconds -> milliseconds unit conversion in summary()"),
+    ("cdawn/backends/uavsim/link.py", "1000.0", "MS_PER_S: MAVLink time_boot_ms <-> seconds (and relative_alt mm -> m)"),
 ]
 
 

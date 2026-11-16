@@ -1,6 +1,6 @@
 # 10 · Running in the organisers' simulator — backend spec
 
-Status: **spec v1 · 2026-11-15 · no backend code is built; the environment ran on 2026-11-16 (§2).** Packages W1, W2, W9 in
+Status: **spec v1 · 2026-11-15 · the environment ran on 2026-11-16 (§2); `link.py` is built and flew one drone (W1.2, §8); the rest of §4 is not built.** Packages W1, W2, W9 in
 [05](05_PLAN.md) build it. Facts `[S#]` are in [03](03_SOURCE_OF_TRUTH.md). Upstream files were read
 at `uavsim@a09359a` and `meity_grand_challenge@d42d39e`; anything marked **check** was not verified
 on a running system and is the first thing to confirm in W1.1.
@@ -166,5 +166,6 @@ W1 and W2 in 05; checks B6.1–B6.6 in [06](06_VERIFICATION_CHECKLIST.md).
 |---|---|
 | Decode rate against height and ground speed (W1.5) | `sensors.rgb.decode_calibration`; search height and sweep speed in W3.3 |
 | Position error of a decoded marker against truth, by height | `scoring.match_radius_m` argument; whether 08 I7 is needed |
-| Velocity-setpoint tracking: lag, overshoot, speed actually reached | `vehicle.a_max_mps2`, `vehicle.v_max_mps`; formation spacing margins |
+| Velocity-setpoint tracking: lag, overshoot, speed actually reached | `vehicle.a_max_mps2`, `vehicle.v_max_mps`; formation spacing margins. **First measurement** (W1.2, 5 m/s cap, 20 m): 90 % of 5 m/s in 2.25–3.0 s, peak 5.05 m/s (`eval_results/uavsim_w12_20261116/`). Not yet at 10 m/s or with turns under load |
+| Autopilot position estimate against truth | geolocation error budget (W1.4); `scoring.match_radius_m`. **First measurement** (W1.2): horizontal mean 0.16 m, max 0.22 m; vertical 0.01 m; `time_boot_ms` within 0.2 s of the judges' log time |
 | Real-time factor against fleet size | fleet choice (W5.3), rehearsal time budget |

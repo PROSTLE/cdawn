@@ -9,13 +9,13 @@ Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to th
 |---|---|
 | **Do first** | **W0.1**: send the two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address. **Not sent.** The simulator machine is **connected and verified** (2026-11-16): a GPU workstation (x86-64, 24 cores, 64 GB RAM, RTX A4000 16 GB, Ubuntu 24.04 host, Docker only, no host installs, campus network only, no display so Gazebo runs headless). Connection details are with the user, not in this repo. |
 | **In progress** | **Brief B01** (`docs/briefs/B01_twin_baseline_fixes.md`): Gates run 2026-11-16 for W3.2 sortie cap (`eval_results/w32_20261116`), W3.1 RGB-only mirror and its baseline (`eval_results/w31_20261116`, 08 §1b), W3.0 Docker image (`eval_results/w30_20261116`). **Done, awaiting review** |
-| **Next, in parallel** | Review of B01, then **W3.3** the connected sweep line against the RGB-only baseline (08 §1b) · **W1.2–W1.4** on the simulator machine: one drone flown by our code over MAVLink, camera frames with pose, ArUco decode (W1.1 ran 2026-11-16: `eval_results/uavsim_w11_20261116/`, versions in 10 §2) |
+| **Next, in parallel** | Review of B01 and of W1.1–W1.2, then **W3.3** the connected sweep line against the RGB-only baseline (08 §1b) · **W1.3–W1.4** on the simulator machine: camera frames paired with pose, ArUco decode and position error (W1.2 done 2026-11-16: our link flew one drone and landed it on its pad, `eval_results/uavsim_w12_20261116/`) |
 | **Blocked** | W8 needs the Stage 2 report template, which no session has seen since 2026-11-08 (05 W0.4). W1, W2, W9 are no longer blocked: the machine runs the organisers' container. |
 
 ## What works (built, with evidence)
 
 - Twin simulator, autonomy stack, comms model, console, batch harness. `python -m pytest -q`:
-  **94 passed** (2026-11-16, macOS arm64, Python 3.13.4).
+  **104 passed** (2026-11-16, macOS arm64, Python 3.13.4; the 10 link tests also pass in the organisers' container).
 - The 500 m mirror carries the RGB camera only, like the organisers' drone (W3.1, awaiting review).
 - Sortie cap (W3.2, awaiting review): 30 runs, longest sortie **18.96 min**, 0 over `T_MAX_BATTERY`
   including the drop to 15 min; 0 flat batteries (`eval_results/w32_20261116`).
@@ -25,7 +25,8 @@ Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to th
 - RGB-only 500 m baseline, 50 runs (`eval_results/w31_20261116`, 08 §1b): finds 9.9 / 9.8 of ≈ 10.2.
 - Console runs a live mission at 52 fps with no script errors (2026-11-15, built-in browser pane,
   about 800 × 600; not yet measured at 1080p).
-- The organisers' container runs on our simulator machine: one drone took off to 20 m and landed on its own pad, headless, real-time factor 1.00, camera ≈ 9.8 Hz (W1.1, `eval_results/uavsim_w11_20261116/`).
+- The organisers' container runs on our simulator machine, headless: real-time factor 1.00 with one drone, camera ≈ 9.8 Hz (W1.1, `eval_results/uavsim_w11_20261116/`).
+- **Our code flies in the organisers' simulator** (W1.2, awaiting review): `cdawn/backends/uavsim/link.py` flew one drone round a 40 m square and landed it 0.25 m from its spawn point (pad radius 1.6 m) by the judges' own pose log; autopilot position within 0.22 m of truth (`eval_results/uavsim_w12_20261116/`).
 - Organiser repos unchanged since the pinned commits (`uavsim@a09359a`, `meity@d42d39e`, 2026-11-15).
 - 500 m world, 8 drones, 25 runs per range (`eval_results/d40_20261114/b500`): **9.6–9.8 of 10
   sites found** under every tested disturbance; **0 collisions, 0 flat batteries, 0 geofence exits**.
@@ -34,7 +35,7 @@ Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to th
 
 | Problem | Evidence | Fixed by |
 |---|---|---|
-| None of our code runs in the organisers' simulator yet: their stack runs on our machine (one drone by hand, RTF 1.00, 2026-11-16) but there is no MAVLink or ROS 2 backend | `eval_results/uavsim_w11_20261116/` | W1.2–W2 |
+| In the organisers' simulator only the MAVLink link exists: no camera pipeline, marker decoder, runner or failure injection, and nothing beyond one drone | `eval_results/uavsim_w12_20261116/` | W1.3–W2 |
 | Connectivity 15 % at `R_COMM` 50, 43 % at 100 (RGB-only baseline) | w31 batch | W3.3 |
 | Reports inside 10 s: 0 of 10 at `R_COMM` 50, about 3 of 10 at 100 | d40 batch | W3.3, W4 |
 | Appearance → detection 200–390 s | d40 batch | W3.3 |

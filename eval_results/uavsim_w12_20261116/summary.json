@@ -1,0 +1,108 @@
+{
+ "vehicle": "ardupilot_iris_gimbal_0",
+ "sysid": 1,
+ "spawn_enu": [
+  -356.0,
+  -15.0,
+  0.195,
+  0.04210992338048885
+ ],
+ "legs": [
+  {
+   "leg": "east",
+   "target": [
+    -316.0,
+    -15.0,
+    20.0
+   ],
+   "t_start": 40.879,
+   "t_end": 50.129,
+   "duration_s": 9.25,
+   "err_h_m": 0.5403402175423353,
+   "err_z_m": -0.020000457763671875
+  },
+  {
+   "leg": "north",
+   "target": [
+    -316.0,
+    25.0,
+    20.0
+   ],
+   "t_start": 50.129,
+   "t_end": 60.129,
+   "duration_s": 10.0,
+   "err_h_m": 0.14305543776118484,
+   "err_z_m": -0.020000457763671875
+  },
+  {
+   "leg": "west",
+   "target": [
+    -356.0,
+    25.0,
+    20.0
+   ],
+   "t_start": 60.129,
+   "t_end": 69.879,
+   "duration_s": 9.750000000000007,
+   "err_h_m": 0.5919969111198785,
+   "err_z_m": -0.020000457763671875
+  },
+  {
+   "leg": "pad",
+   "target": [
+    -356.0,
+    -15.0,
+    20.0
+   ],
+   "t_start": 69.879,
+   "t_end": 79.629,
+   "duration_s": 9.75,
+   "err_h_m": 0.5630521925354268,
+   "err_z_m": -0.020000457763671875
+  },
+  {
+   "leg": "settle",
+   "target": [
+    -356.0,
+    -15.0,
+    20.0
+   ],
+   "t_start": 79.629,
+   "t_end": 83.629,
+   "duration_s": 4.0,
+   "err_h_m": 0.11957272700898319,
+   "err_z_m": -0.020000457763671875
+  }
+ ],
+ "t_connected": 6.379,
+ "start_pos_enu": [
+  -355.9989318847656,
+  -14.994648933410645,
+  0.1899999976158142
+ ],
+ "t_armed": 27.379,
+ "t_airborne": 38.879,
+ "gimbal_pitch_deg_reported": -89.95923272953033,
+ "t_land_cmd": 83.629,
+ "t_disarmed": 127.379,
+ "landed_enu": [
+  -356.0171203613281,
+  -14.749747276306152,
+  0.1899999976158142
+ ],
+ "landing_error_m": 0.25083766162240234,
+ "rel_alt_m_after": 0.0,
+ "pass": true,
+ "statustext_tail": [
+  "EKF3 IMU0 origin set",
+  "EKF3 IMU1 origin set",
+  "Arm: Gyros inconsistent",
+  "Terrain: clamping offset -99 to -30",
+  "Arming motors",
+  "EKF3 IMU0 MAG0 in-flight yaw alignment complete",
+  "EKF3 IMU1 MAG0 in-flight yaw alignment complete",
+  "EKF3 IMU0 is using GPS",
+  "EKF3 IMU1 is using GPS",
+  "Disarming motors"
+ ]
+}
