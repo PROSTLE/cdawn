@@ -37,6 +37,7 @@ BAND_LAYER = {"search": 0.0, "hold": 0.0, "inbound": 1.0, "relay": 2.0, "outboun
 class AgentConfig:
     v_max: float
     a_max: float
+    response_tau: float              # vehicle.response_tau_s: the airframe's velocity lag (07 D69)
     climb_max: float
     descent_max: float
     search_speed: float
@@ -74,6 +75,7 @@ class AgentConfig:
         orbit_r = sc.num("policy.confirm_orbit_radius_m")
         confirm_agl = max(sc.num("policy.confirm_agl_m"), orbit_r / (0.5 * min(th.footprint_m(1.0))))
         return cls(v_max=sc.num("vehicle.v_max_mps"), a_max=sc.num("vehicle.a_max_mps2"),
+                   response_tau=sc.num("vehicle.response_tau_s"),
                    climb_max=sc.num("vehicle.climb_max_mps"), descent_max=sc.num("vehicle.descent_max_mps"),
                    search_speed=sc.num("policy.search_speed_mps"), clearance=sc.num("policy.canopy_clearance_m"),
                    confirm_agl=confirm_agl, confirm_orbit_r=orbit_r,
@@ -154,7 +156,7 @@ class Agent:
             self.air.sep = self.sep
         if "r_safe_m" in self.params and "r_comm_m" in self.params:
             self.v_cruise = horizon_speed(self.cfg.v_max, self.cfg.a_max, self.params["r_comm_m"],
-                                          self.params["r_safe_m"])
+                                          self.params["r_safe_m"], self.cfg.response_tau)
             self.v_ret = self.power.best_range_speed(self.v_cruise)
         new = plan.task
         same = (new is not None and self.task is not None and new.kind == self.task.kind

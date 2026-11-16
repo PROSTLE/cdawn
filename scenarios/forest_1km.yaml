@@ -76,7 +76,10 @@ fleet:
 vehicle:
   mass_kg: 1.6                   # S18: 1.5 kg base + 4 x 0.025 kg rotors
   v_max_mps: 10.0                # S23 recommended
-  a_max_mps2: 3.0                # A
+  a_max_mps2: 1.88               # W1.2 fit (brief B02 1b, 07 D69): per-axis acceleration limit of the twin's
+                                 #   airframe AND what the agents plan with. Was 3.0 (A). tools/twin_calibration.py
+  response_tau_s: 0.826          # W1.2 fit: first-order lag of horizontal velocity toward the setpoint (ArduCopter
+                                 #   GUIDED: 90 % of a 5 m/s step after 2.25-3.0 s measured, 2.80 s modelled)
   climb_max_mps: 3.0             # A
   descent_max_mps: 2.0           # A
   battery_swap_s: 90.0           # A, open question 03 §5 Q4

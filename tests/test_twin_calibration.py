@@ -92,3 +92,67 @@ def test_decode_depends_on_height_not_offset(sim500):
         s.rng.bit_generator.state = rng_state
         rates.append(hits / 400)
     assert abs(rates[0] - rates[1]) < 0.1, rates
+
+
+# ---------------------------------------------------------------------------------------- 1b
+def _fly(sim, v0, cmd, seconds: float):
+    """Drive the twin's own integrator (Simulation._integrate) for one airborne vehicle holding the
+    velocity setpoint `cmd`; returns times and velocities after each tick."""
+    from types import SimpleNamespace
+    name = next(iter(sim.vehicles))
+    v = sim.vehicles[name]
+    v.on_ground, v.pos, v.vel = False, np.array([0.0, 0.0, 30.0]), np.array(v0, float)
+    sim.setpoints = {n: None for n in sim.vehicles}
+    sim.setpoints[name] = SimpleNamespace(vel=np.array(cmd, float), landing=False)
+    ts, vs, ps = [], [], []
+    for k in range(int(round(seconds / sim.dt))):
+        sim._integrate(sim.dt)
+        ts.append((k + 1) * sim.dt)
+        vs.append(v.vel.copy())
+        ps.append(v.pos.copy())
+    return ts, vs, ps
+
+
+@pytest.fixture()
+def sim1():
+    return Simulation("uavsim_forest_500", seed=3, fleet=1, log_dir=False)
+
+
+def test_velocity_step_matches_ardupilot(sim1):
+    """A 0 -> 5 m/s step reaches 90 % in 2.25-3.0 s, as ArduCopter did in the organisers'
+    simulator (W1.2: every straight leg); the step size and the window come from the evidence."""
+    legs = cal.velocity_fit(cal.velocity_evidence())["legs"]
+    v_step = legs[0]["v_cmd"]
+    lo, hi = min(s["t90_s"] for s in legs), max(s["t90_s"] for s in legs)
+    ts, vs, _ = _fly(sim1, [0, 0, 0], [v_step, 0, 0], 10.0)
+    t90 = next(t for t, v in zip(ts, vs) if v[0] >= cal.STEP_FRACTION * v_step)
+    assert lo <= t90 <= hi, (t90, lo, hi)
+    assert max(v[0] for v in vs) <= v_step * 1.0 + 1e-9          # first order: no overshoot
+
+
+def test_agents_stop_where_the_twin_stops(sim1):
+    """What the agents plan with (safety.stopping_distance, used by horizon_speed and the geofence)
+    is not shorter than how far the twin's airframe really travels when told to stop (07 D69): the
+    9.3 m pass in W2.1 came from planning a stop faster than the airframe could make it."""
+    from cdawn.autonomy.safety import stopping_distance
+    sc = sim1.sc
+    a, tau = sc.num("vehicle.a_max_mps2"), sc.num("vehicle.response_tau_s")
+    for v0 in (0.5, 1.0, 2.0, 4.0, 6.0, 8.0, sc.num("vehicle.v_max_mps")):
+        _, vs, ps = _fly(sim1, [v0, 0, 0], [0, 0, 0], 30.0)
+        travelled = ps[-1][0] - 0.0
+        assert abs(vs[-1][0]) < 0.01
+        assert travelled <= stopping_distance(v0, a, tau) + 1e-6, (v0, travelled, stopping_distance(v0, a, tau))
+        assert travelled >= stopping_distance(v0, a, tau) - v0 * sim1.dt, (v0, travelled)   # and not far below
+
+
+def test_head_on_at_horizon_speed_keeps_r_safe(sim1):
+    """Two airframes closing head-on at the cruise the agents allow themselves, both braking the
+    moment they are R_COMM apart, stop at least R_SAFE apart (07 D36 with the measured response)."""
+    from cdawn.autonomy.safety import horizon_speed
+    sc = sim1.sc
+    a, tau, v_max = sc.num("vehicle.a_max_mps2"), sc.num("vehicle.response_tau_s"), sc.num("vehicle.v_max_mps")
+    for r_comm, r_safe in ((50.0, 20.0), (40.0, 20.0), (30.0, 25.0), (100.0, 20.0)):
+        v = horizon_speed(v_max, a, r_comm, r_safe, tau)
+        _, _, ps = _fly(sim1, [v, 0, 0], [0, 0, 0], 30.0)
+        closed = 2 * ps[-1][0]                                   # both brake the same way, symmetric
+        assert r_comm - closed >= r_safe - 1e-6, (r_comm, r_safe, v, closed)

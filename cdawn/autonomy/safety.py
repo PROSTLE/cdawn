@@ -27,16 +27,31 @@ from .observations import Beacon
 _TOKEN = object()
 
 
-def horizon_speed(v_max: float, a_max: float, r_comm: float, r_safe: float) -> float:
+def stopping_distance(v: float, a_max: float, tau: float = 0.0) -> float:
+    """Distance a vehicle cruising at `v` covers once commanded to stop, for the twin's airframe
+    model (velocity follows the setpoint through a first-order lag `tau`, its change limited to
+    `a_max`; 07 D69). The lag asks for v / tau of deceleration: above a_max * tau the limit holds
+    until the speed is a_max * tau, then the lag decays it exponentially over a_max * tau^2, so the
+    distance is v^2 / (2 a_max) + a_max tau^2 / 2; below it, v tau. With tau = 0: v^2 / (2 a_max)."""
+    if v <= a_max * tau:
+        return v * tau
+    return v * v / (2.0 * a_max) + a_max * tau * tau / 2.0
+
+
+def horizon_speed(v_max: float, a_max: float, r_comm: float, r_safe: float, tau: float = 0.0) -> float:
     """Fastest cruise at which two vehicles that first hear each other at `r_comm`, closing head-on,
-    can still stop before `r_safe` (07 D36). Each brakes at `a_max`, so the closing speed 2v is shed
-    over (2v)^2 / (2 * 2 a_max) = v^2 / a_max of their separation: v <= sqrt(a_max (r_comm - r_safe)).
-    With R_COMM 50, R_SAFE 20 and 3 m/s^2 that is 9.49 m/s; at R_COMM 100 it is above v_max (no limit).
-    If r_comm <= r_safe no speed is safe by this argument; the cap is then not applied (the feasibility
-    analyser reports such a setting)."""
+    can still stop before `r_safe` (07 D36): 2 stopping_distance(v) <= r_comm - r_safe = D, which is
+    v <= sqrt(a (D - a tau^2)) when D > 2 a tau^2, else v <= D / (2 tau) (the two meet at a tau).
+    With tau = 0 that is sqrt(a D): 9.49 m/s at R_COMM 50, R_SAFE 20, 3 m/s^2. With the response
+    measured in the organisers' simulator (B02 1b: tau 0.83 s, 1.88 m/s^2) it is 7.35 m/s (07 D69).
+    If r_comm <= r_safe no speed is safe by this argument; the cap is then not applied (the
+    feasibility analyser reports such a setting)."""
     if r_comm <= r_safe:
         return v_max
-    return min(v_max, math.sqrt(a_max * (r_comm - r_safe)))
+    d = r_comm - r_safe
+    if d > 2.0 * a_max * tau * tau:
+        return min(v_max, math.sqrt(a_max * (d - a_max * tau * tau)))
+    return min(v_max, d / (2.0 * tau))
 
 
 class SafeSetpoint:
@@ -165,6 +180,14 @@ class SafetyConfig:
     avoid_headings: int          # policy.avoid_headings: directions sampled for traffic avoidance (D36)
     avoid_speed_steps: int       # policy.avoid_speed_steps: speeds sampled per direction, up to v_max
     avoid_right_bias: float      # policy.avoid_right_bias: cost per m/s of leftward deviation (head-on rule)
+    response_tau: float = 0.0    # vehicle.response_tau_s: velocity lag of the airframe (07 D69); `from_scenario`
+
+    @classmethod
+    def from_scenario(cls, sc) -> "SafetyConfig":
+        return cls(sc.num("vehicle.v_max_mps"), sc.num("vehicle.climb_max_mps"), sc.num("vehicle.descent_max_mps"),
+                   sc.num("policy.cpa_horizon_s"), sc.num("vehicle.a_max_mps2"), int(sc.num("policy.avoid_headings")),
+                   int(sc.num("policy.avoid_speed_steps")), sc.num("policy.avoid_right_bias"),
+                   sc.num("vehicle.response_tau_s"))
 
 
 class SafetyLayer:
@@ -213,9 +236,10 @@ class SafetyLayer:
             v, worst = self._avoid(p, v, v_now, traffic, floor_lim, None if landing else floor_margin, v_lim)
             self.interventions.append({"t": t, "sysid": sysid, "min_cpa_m": round(worst, 2),
                                        "dv": [round(float(x), 2) for x in v - np.asarray(v_des, float)]})
-        # geofence: keep the stopping point inside an inset fence (stopping distance v^2 / 2a)
+        # geofence: keep the stopping point inside an inset fence (stopping distance with the
+        # airframe's lag, plus half a second of reaction as before)
         hs = float(np.linalg.norm(v[:2]))
-        stop = hs * hs / (2 * self.cfg.a_max) + hs * 0.5
+        stop = stopping_distance(hs, self.cfg.a_max, self.cfg.response_tau) + hs * 0.5
         nxt = p[:2] + (v[:2] / hs * stop if hs > 1e-6 else 0.0)
         if not self.air.in_fence(nxt[0], nxt[1], inset=1.0):
             cx, cy = self.air.clamp(nxt[0], nxt[1], inset=1.0)

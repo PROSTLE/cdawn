@@ -107,6 +107,7 @@ class GCSBrain:
         self.found_r = sc.num("belief.found_clear_radius_m")
         self.v_max = sc.num("vehicle.v_max_mps")
         self.a_max = sc.num("vehicle.a_max_mps2")
+        self.response_tau = sc.num("vehicle.response_tau_s")       # 07 D69
         self.climb = sc.num("vehicle.climb_max_mps")
         self.descent = sc.num("vehicle.descent_max_mps")
         self.land_speed = sc.num("vehicle.land_speed_mps")
@@ -593,7 +594,7 @@ class GCSBrain:
         """Cruise speed the drones fly at under the live R_COMM / R_SAFE (07 D36): planning, return
         energy and the tether band use the speed the safety layer will actually allow."""
         lp = self.live.snapshot()
-        return horizon_speed(self.v_max, self.a_max, lp["r_comm_m"], lp["r_safe_m"])
+        return horizon_speed(self.v_max, self.a_max, lp["r_comm_m"], lp["r_safe_m"], self.response_tau)
 
     def feasibility(self, fleet_size: int) -> dict:
         lp = self.live.snapshot()

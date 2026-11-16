@@ -128,12 +128,7 @@ class Simulation:
         buf = sc.num("policy.separation_buffer_m")
         self.pad_spacing = sc.num("world.gcs.pads.spacing_m")
         self.air = Airspace.derive(self.manifest, self.live.r_safe_m, buf, self.pad_spacing)
-        self.safety = SafetyLayer(SafetyConfig(sc.num("vehicle.v_max_mps"), sc.num("vehicle.climb_max_mps"),
-                                               sc.num("vehicle.descent_max_mps"), sc.num("policy.cpa_horizon_s"),
-                                               sc.num("vehicle.a_max_mps2"), int(sc.num("policy.avoid_headings")),
-                                               int(sc.num("policy.avoid_speed_steps")),
-                                               sc.num("policy.avoid_right_bias")),
-                                  self.air)
+        self.safety = SafetyLayer(SafetyConfig.from_scenario(sc), self.air)
         self.gcs = GCSBrain(self.manifest, sc, self.live, self.suite, self.power, self.air, GCS_ID)
         self.agent_cfg = AgentConfig.from_scenario(sc)
         self.vehicles: dict[str, Vehicle] = {}
@@ -401,6 +396,12 @@ class Simulation:
 
     def _integrate(self, dt: float) -> None:
         a_max = self.sc.num("vehicle.a_max_mps2")
+        # horizontal velocity follows the setpoint through a first-order lag, each axis's change
+        # limited to a_max * dt: the response of ArduCopter's GUIDED velocity control measured in the
+        # organisers' simulator (W1.2; brief B02 1b, 07 D69, tools/twin_calibration.py). Vertical: the
+        # acceleration limit only (not measured)
+        tau = self.sc.num("vehicle.response_tau_s")
+        gain = np.array([1.0 - math.exp(-dt / tau), 1.0 - math.exp(-dt / tau), 1.0]) if tau > 0 else np.ones(3)
         for n, v in self.vehicles.items():
             if v.falling:
                 v.vel = np.array([v.vel[0] * 0.9, v.vel[1] * 0.9, max(v.vel[2] - 9.8 * dt, -15.0)])
@@ -421,7 +422,7 @@ class Simulation:
                     v.pos = v.pos + v.vel * dt
                 continue
             target = sp.vel
-            dv = target - v.vel
+            dv = (target - v.vel) * gain
             lim = np.array([a_max, a_max, 2 * a_max]) * dt
             v.vel = v.vel + np.clip(dv, -lim, lim)
             old = v.pos.copy()
