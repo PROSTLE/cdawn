@@ -22,9 +22,8 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 - `python tools/verify_all.py`: **126 tests pass**, hardcode and fair-play audits pass, every cited
   `S#` is in the ledger, no upstream drift (2026-11-17, Windows 11 x86-64, `.venv`; the `uavsim`-only
   `pymavlink` and `opencv-contrib-python` must be installed too, see B02 Result §6).
-- Twin calibrated, awaiting review (B02 1a, 1b): decode curve from our own frames, capped above
-  25 m, plates sized by height (07 D68); ArduCopter's velocity lag, and the agents plan their stops
-  with it, so the cruise at `R_COMM` 50 is 7.35 m/s, not 9.49 (07 D69). `tools/twin_calibration.py`.
+- Awaiting review (B02 1a, 1b): twin decode fitted to our frames (07 D68); ArduCopter's velocity
+  lag in the twin and in the agents' stops, cruise at `R_COMM` 50 now 7.35 m/s (07 D69).
 - Reviewed and accepted on 2026-11-16 ([R01](briefs/R01_review_20261116.md)): the sortie cap, the
   RGB-only 500 m mirror, the Docker image of the twin (B01); the `uavsim` link, camera, decoder
   and fleet runner (W1.1–W1.5, W2.1).
@@ -67,10 +66,8 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
 
 ## Handoff notes
 
-- 2026-11-17 (worker, B02 Part 1): 1a and 1b done and committed; 1c stopped after two failed
-  landing models; the twin's hand-off and wander code exists but no scenario enables it. The
-  likeliest missing effect is command or pose latency in the `uavsim` loop (B02 Result §5). The
-  w31 batch is still the only baseline: the 1d batch on the calibrated twin has not been run.
+- 2026-11-17 (worker, B02 Part 1): 1c stopped; hand-off and wander code present, enabled by no
+  scenario; suspect `uavsim` loop latency (B02 Result §5). No 1d batch yet: w31 is still the baseline.
 
 - 2026-11-16 (reviewer, last session of the earlier reviewing model): review R01; decisions
   D58–D67; the search mode is now the **conveyor line** (00 §4); briefs B02–B07 written; plan and
