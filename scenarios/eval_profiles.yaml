@@ -23,8 +23,8 @@ ber_1e-4:
   - {t: 300, cmd: set_param, name: ber, value: 1.0e-4}
 
 gcs_outage:
-  - {t: 600, cmd: gcs_outage, on: true}
-  - {t: 690, cmd: gcs_outage, on: false}
+  - {t: 600, cmd: gcs_outage, "on": true}
+  - {t: 690, cmd: gcs_outage, "on": false}
 
 interference:
   - {t: 500, cmd: interference, fx: 0.3, fy: 0.5}
