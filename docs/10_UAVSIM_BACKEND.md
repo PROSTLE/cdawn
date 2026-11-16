@@ -1,6 +1,6 @@
 # 10 · Running in the organisers' simulator — backend spec
 
-Status: **spec v1 · 2026-11-15 · nothing in this file is built.** Packages W1, W2, W9 in
+Status: **spec v1 · 2026-11-15 · no backend code is built; the environment ran on 2026-11-16 (§2).** Packages W1, W2, W9 in
 [05](05_PLAN.md) build it. Facts `[S#]` are in [03](03_SOURCE_OF_TRUTH.md). Upstream files were read
 at `uavsim@a09359a` and `meity_grand_challenge@d42d39e`; anything marked **check** was not verified
 on a running system and is the first thing to confirm in W1.1.
@@ -45,17 +45,45 @@ chmod +x start_container.sh run_sim.sh stop_sim.sh
 Inside the container, fly one drone by hand first (MAN §3): `tmux attach -t uavsim-rescue`, then
 `mode guided`, `arm throttle`, `takeoff 20`. Then `./bin/uavsim review`.
 
-Record here once measured (all **check**):
+**On a machine with no display (over SSH), as done on 2026-11-16** (W1.1, evidence
+`eval_results/uavsim_w11_20261116/README.md`). The scripts above use `docker run -it` and mount
+X11, which an SSH session without a display cannot use, so run the same steps by hand:
+
+```bash
+cd meity_grand_challenge                       # at d42d39e
+docker pull theamanansari/meity-uav-challenge:latest
+chmod -R a+rwX .        # container runs as uid 1000; do this only inside a private (700) home folder
+docker run -d --name meity_uav_challenge --network host --gpus all -e QT_X11_NO_MITSHM=1 \
+       -v "$PWD:/workspace" -w /workspace theamanansari/meity-uav-challenge:latest sleep infinity
+docker exec meity_uav_challenge bash .devcontainer/postCreate.sh      # builds the plugins
+mkdir -p test/scenarios && cp ../cdawn/eval_results/uavsim_w11_20261116/w1_one_drone_headless.yaml test/scenarios/
+docker exec -it meity_uav_challenge bash -c "source /opt/ros/humble/setup.bash && cd uavsim && \
+       ./bin/uavsim up ../test/scenarios/w1_one_drone_headless.yaml --team cdawn"
+docker exec -it meity_uav_challenge tmux attach -t uavsim-rescue     # Ctrl-b w → the drone's window
+#   mode guided · arm throttle · takeoff 20 · mode land        (never RTL)
+docker exec -it meity_uav_challenge bash -c "source /opt/ros/humble/setup.bash && cd uavsim && \
+       ./bin/uavsim down ../test/scenarios/w1_one_drone_headless.yaml && ./bin/uavsim review"
+```
+
+The headless scenario is the organisers' `forest_rescue.yaml` with `name`, `fleet.count: 1` and
+`gazebo.headless: true` changed; with `headless: true`, `uavsim` starts
+`gz sim -s --headless-rendering`. If `docker pull` fails with "no such host" for
+`production.cloudfront.docker.com`, the local DNS is at fault, not Docker Hub: copy the image with
+`skopeo` from a container given a working `--dns` server (and the host's `/etc/ssl/certs` mounted).
+
+Measured (2026-11-16 unless marked **check**):
 
 | Item | Value |
 |---|---|
-| Reference machine (CPU, RAM, GPU, OS) | |
-| Camera rendering on GPU or software (the Dockerfile sets `LIBGL_ALWAYS_SOFTWARE=1`) | |
-| Real-time factor with 1, 4, 12, 24 drones | |
-| Python version in the container; `numpy`, `scipy` versions | |
-| OpenCV version and which ArUco API it has (`cv2.aruco.ArucoDetector` or the older `detectMarkers` function) | |
-| `pymavlink` version; `rclpy` importable with `source /opt/ros/humble/setup.bash` | |
-| Camera frames per second of simulation time actually received | |
+| Reference machine (CPU, RAM, GPU, OS) | x86-64, 24 cores, 64 GB, NVIDIA RTX A4000 16 GB (driver 580), Ubuntu 24.04 host, Docker with the NVIDIA runtime. Ubuntu 24.04 is fine: everything runs in the 22.04 container |
+| Image | `sha256:fffd75d1b83d5d8f554bc6a6597360ce28b2c62a2a47eae97ae6db0aa8e0b22b` (built 2026-10-13; the tag `latest` can move, so check the digest again before W9) |
+| Camera rendering on GPU or software | **Software** with the organisers' defaults: the image sets `LIBGL_ALWAYS_SOFTWARE=1` and `NVIDIA_DRIVER_CAPABILITIES` is empty. GPU rendering for our own runs: **check** |
+| Real-time factor with 1, 4, 12, 24 drones | 1 drone: **1.00** (camera on, software rendering). 4, 12, 24: **check** |
+| Python version in the container; `numpy`, `scipy` versions | Python 3.10.12; numpy 2.2.6; scipy 1.8.0, which warns that it needs numpy < 1.25. The backend must not rely on scipy here |
+| OpenCV version and which ArUco API it has | OpenCV 5.0.0: `cv2.aruco.ArucoDetector` only; the old `cv2.aruco.detectMarkers` function is absent |
+| `pymavlink` version; `rclpy` importable with `source /opt/ros/humble/setup.bash` | pymavlink 2.4.50; `rclpy` imports |
+| Camera frames per second of simulation time actually received | ≈ 9.8 Hz at RTF 1.0 (98 frames in 10 s on the Gazebo topic); ROS 2 topic `/ardupilot_iris_gimbal_0/gimbal_cam/image_raw` |
+| Run archive contents | `run_info.json` (records the **host name**: never commit an archive to this public repo, 07 D53), `ground_truth.json`, `roi_schedule.json`, `scenario.yaml`, `bag/`, `SHA256SUMS`. `uavsim review` prints `code None`: how the `code` field is filled is **check** (W2.5) |
 
 ## 3. The seam: what the backend replaces
 

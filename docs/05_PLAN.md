@@ -20,7 +20,7 @@ How to use this file:
 | # | Package | Score it serves `[S48]` | Machine | Needs | Size | Status |
 |---|---|---|---|---|---|---|
 | W0 | Unblock: Ubuntu machine, two organiser questions, repo hygiene | all | any | — | 1 h | ☐ |
-| W1 | `uavsim`: one drone end to end | all (tier A) | ubuntu | W0 | 2–3 days | ☐ |
+| W1 | `uavsim`: one drone end to end | all (tier A) | ubuntu | W0 | 2–3 days | ◐ |
 | W2 | `uavsim`: fleet backend, comms overlay, Docker | all (tier A/B) | ubuntu | W1 | 3–4 days | ☐ |
 | W3 | Twin: Docker image, scored-world fidelity, sortie cap, connected sweep line | completion 25 %, comms 25 %, relay 20 % | any | — | 4 days | ◐ |
 | W4 | Communication that degrades gracefully | comms 25 %, recovery 15 % | any | W3.3 | 2–3 days | ☐ |
@@ -60,14 +60,14 @@ Dates are checkpoints for a review (CLAUDE.md §4), not promises. Today is Sunda
 | W0.3 | Decide whether the repository stays public. It currently is, and it holds the strategy and the measured weaknesses | Decision in 07 |
 | W0.4 | Put the organiser documents where every teammate and session can read them (not in the public repo): the problem statement, the 29 Oct Q&A PDF, the **Stage 2 report template**, the FAQ, the e-mails. The template is the one a session has not seen since 2026-11-08 and W8 cannot start without it | Location written in 03 "Source documents" |
 
-## W1 · `uavsim`: one drone end to end  ☐  (ubuntu · 2–3 days)
+## W1 · `uavsim`: one drone end to end  ◐  (ubuntu · 2–3 days)
 
 Spec: [10](10_UAVSIM_BACKEND.md). This package is plumbing on purpose: no swarm logic. It proves
 the environment and gives real frames to measure with.
 
 | Step | What | Gate |
 |---|---|---|
-| W1.1 | Environment from the organisers' README: container up, `uavsim up`, fly one drone by hand from MAVProxy, `uavsim down`, `uavsim review` | A teammate repeats it from `docs/10` §2 alone; library versions written into 10 §2 |
+| W1.1 ◐ run 2026-11-16 headless, versions in 10 §2; teammate repeat outstanding (`eval_results/uavsim_w11_20261116/`) | Environment from the organisers' README: container up, `uavsim up`, fly one drone by hand from MAVProxy, `uavsim down`, `uavsim review` | A teammate repeats it from `docs/10` §2 alone; library versions written into 10 §2 |
 | W1.2 | `cdawn/backends/uavsim/link.py`: one MAVLink link per drone from the manifest; GUIDED, arm, take-off, velocity setpoints, gimbal to nadir, land on own pad. **No RTL anywhere** `[S6]` | `tools/uavsim_one_drone.py` (written in this step): arm, climb, nadir, fly a square, return to **own pad**, land. `uavsim review` shows the track; landing within the pad radius |
 | W1.3 | `camera.py`: subscribe to the manifest camera topic; pair each frame with the pose at its capture time, in **simulation time** | Frames saved with pose; frames processed and dropped are counted in the log |
 | W1.4 | `detect.py`: ArUco decode from the manifest's dictionary, with a shim for whichever OpenCV ArUco API the container has; ground position from pose and camera model | Hovering at 20 m over a plate: id decoded; position error against `ground_truth.json` (read **after** the run) written to 06 §D |
