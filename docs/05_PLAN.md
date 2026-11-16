@@ -21,7 +21,7 @@ How to use this file:
 |---|---|---|---|---|---|---|
 | W0 | Unblock: Ubuntu machine, two organiser questions, repo hygiene | all | any | — | 1 h | ☐ |
 | W1 | `uavsim`: one drone end to end | all (tier A) | ubuntu | W0 | 2–3 days | ◐ |
-| W2 | `uavsim`: fleet backend, comms overlay, Docker | all (tier A/B) | ubuntu | W1 | 3–4 days | ☐ |
+| W2 | `uavsim`: fleet backend, comms overlay, Docker | all (tier A/B) | ubuntu | W1 | 3–4 days | ◐ |
 | W3 | Twin: Docker image, scored-world fidelity, sortie cap, connected sweep line | completion 25 %, comms 25 %, relay 20 % | any | — | 4 days | ◐ |
 | W4 | Communication that degrades gracefully | comms 25 %, recovery 15 % | any | W3.3 | 2–3 days | ☐ |
 | W5 | Safety to zero and the fleet-size curve | safety 10 %, relay 20 % | any | W3.3 | 2 days | ☐ |
@@ -76,11 +76,11 @@ the environment and gives real frames to measure with.
 Kill or fallback: if the container cannot render cameras on the machine (no GPU), get a GPU
 machine before anything else; software rendering makes every later step several times slower.
 
-## W2 · `uavsim`: fleet backend, comms overlay, Docker  ☐  (ubuntu · 3–4 days · needs W1)
+## W2 · `uavsim`: fleet backend, comms overlay, Docker  ◐  (ubuntu · 3–4 days · needs W1)
 
 | Step | What | Gate |
 |---|---|---|
-| W2.1 | `runner.py`: the loop that `cdawn/twin/sim.py::Simulation.step` runs, fed by real telemetry and frames (10 §3). Agents, `GCSBrain`, `SafetyLayer`, `Network` and the recorder are reused unchanged | 4 drones: take off in sequence, search, decode, report to the GCS process, land on their own pads. **Tier A reached** |
+| W2.1 ◐ gate met 2026-11-16 in run 2, awaiting review, **with two hard-constraint findings open** (separation 9.3 m, one sortie over the limit; `eval_results/uavsim_w21_20261116/`) | `runner.py`: the loop that `cdawn/twin/sim.py::Simulation.step` runs, fed by real telemetry and frames (10 §3). Agents, `GCSBrain`, `SafetyLayer`, `Network` and the recorder are reused unchanged | 4 drones: take off in sequence, search, decode, report to the GCS process, land on their own pads. **Tier A reached** |
 | W2.2 | Comms overlay: `cdawn/comms` decides which packets pass, from real positions and the live `R_COMM` and bit-error rate. Energy overlay: our battery model plus the sortie cap (W3.2) | A report from a drone outside `R_COMM` of every neighbour is not delivered until it is back in range (log shows it) |
 | W2.3 | Control panel on the real fleet: fail a drone (we command our own aircraft; never touch the world `[S17]`), radio off, bit-error slider, `R_COMM`, `T_MAX_BATTERY` | Each control changes behaviour within one planning cycle and is logged as a `disturbance` event |
 | W2.4 | Silent failure: stop one drone's SITL process from outside our code | The swarm notices from silence alone and reassigns; recovery time logged |

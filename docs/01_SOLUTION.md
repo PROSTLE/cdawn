@@ -238,8 +238,9 @@ version and scenario hash.
 - In the organisers' Gazebo/ArduPilot stack, one drone has flown with our MAVLink link, camera
   feed and ArUco decoder: it searched, found three markers and located them to 0.06–0.07 m, and
   landed on its own pad (2026-11-16, `eval_results/uavsim_w12_20261116/`, `uavsim_w14_20261116/`).
-  The swarm itself (agents, GCS, comms model) has **not** run there: `runner.py` and `inject.py`
-  are not written (10 §4; 05 W2).
+  Our agents, GCS and radio model have flown 4 drones there through `runner.py` (W2.1,
+  `eval_results/uavsim_w21_20261116/`), and that run broke two hard constraints the twin did not
+  show: separation 9.3 m and one sortie over `T_MAX_BATTERY`. `inject.py` is not written (05 W2).
 - The energy model lets a cruising drone stay airborne past `T_MAX_BATTERY` (03 C10); fixed by the
   sortie cap (05 W3.2).
 - In the 500 m preset the twin's drones still carry thermal and LiDAR, which the organisers' drone

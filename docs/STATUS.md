@@ -9,7 +9,7 @@ Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to th
 |---|---|
 | **Do first** | **W0.1**: send the two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address. **Not sent.** The simulator machine is **connected and verified** (2026-11-16): a GPU workstation (x86-64, 24 cores, 64 GB RAM, RTX A4000 16 GB, Ubuntu 24.04 host, Docker only, no host installs, campus network only, no display so Gazebo runs headless). Connection details are with the user, not in this repo. |
 | **In progress** | **Brief B01** (`docs/briefs/B01_twin_baseline_fixes.md`): Gates run 2026-11-16 for W3.2 sortie cap (`eval_results/w32_20261116`), W3.1 RGB-only mirror and its baseline (`eval_results/w31_20261116`, 08 §1b), W3.0 Docker image (`eval_results/w30_20261116`). **Done, awaiting review** |
-| **Next, in parallel** | Review of B01 and of W1.1–W1.4, then **W3.3** the connected sweep line against the RGB-only baseline (08 §1b) · on the simulator machine: **W1.5** decode rate by height and speed, then **W2.1** the runner (4 drones, our autonomy driving them) |
+| **Next, in parallel** | **Review** (Fable) of B01 and of W1.1–W2.1, then brief B02 for **W3.3** the connected sweep line. Hard-constraint findings from W2.1 to plan: separation 9.3 m and a sortie over `T_MAX_BATTERY` in the organisers' simulator (`eval_results/uavsim_w21_20261116/`) |
 | **Blocked** | W8 needs the Stage 2 report template, which no session has seen since 2026-11-08 (05 W0.4). W1, W2, W9 are no longer blocked: the machine runs the organisers' container. |
 
 ## What works (built, with evidence)
@@ -27,6 +27,7 @@ Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to th
   about 800 × 600; not yet measured at 1080p).
 - The organisers' container runs on our simulator machine, headless: real-time factor 1.00 with one drone, camera ≈ 9.8 Hz (W1.1, `eval_results/uavsim_w11_20261116/`).
 - **Our code flies in the organisers' simulator** (W1.2, awaiting review): `cdawn/backends/uavsim/link.py` flew one drone round a 40 m square and landed it 0.25 m from its spawn point (pad radius 1.6 m) by the judges' own pose log; autopilot position within 0.22 m of truth (`eval_results/uavsim_w12_20261116/`).
+- **Our swarm flies the organisers' fleet** (W2.1, awaiting review): 4 drones, our unchanged agents, GCS and radio model; sequenced take-offs, search, a report delivered over the radio model, all 4 back on their own pads within 0.07 m (`eval_results/uavsim_w21_20261116/`, run 2).
 - **It finds and locates markers on real frames** (W1.3–W1.4, awaiting review): searching with no site knowledge, one drone decoded 3 of the 3 markers it flew over, 0 wrong ids, hover estimate 0.06–0.07 m from the true plate, every decode median 0.20 m (`eval_results/uavsim_w14_20261116/`).
 - Organiser repos unchanged since the pinned commits (`uavsim@a09359a`, `meity@d42d39e`, 2026-11-15).
 - 500 m world, 8 drones, 25 runs per range (`eval_results/d40_20261114/b500`): **9.6–9.8 of 10
@@ -36,7 +37,8 @@ Last updated: **2026-11-16** · code at `5e20fee` (brief B01) · **16 days to th
 
 | Problem | Evidence | Fixed by |
 |---|---|---|
-| In the organisers' simulator our swarm has not flown: link, camera and decoder work for one drone, but there is no runner (agents, GCS, comms model) or failure injection. Frames arrive at 8.4 per simulated second, not 10, and the camera clock is 0.07–0.17 s ahead of the autopilot's | `eval_results/uavsim_w14_20261116/` | W2 |
+| **In the organisers' simulator: separation 9.3 m (< `R_SAFE` 20) and the last drone airborne 381–384 s against a 360 s `T_MAX_BATTERY`** (4 drones, `R_COMM` 50). Transit layers at 66–90 m, too high to decode. A report took 28 s. 0.33× real time | `eval_results/uavsim_w21_20261116/` | W5.1, W3.2 follow-up, W3.3 |
+| No failure injection or control panel on the real fleet; the scipy fix is not yet in a hand-in script | — | W2.2–W2.5 |
 | Connectivity 15 % at `R_COMM` 50, 43 % at 100 (RGB-only baseline) | w31 batch | W3.3 |
 | Reports inside 10 s: 0 of 10 at `R_COMM` 50, about 3 of 10 at 100 | d40 batch | W3.3, W4 |
 | Appearance → detection 200–390 s | d40 batch | W3.3 |

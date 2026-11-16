@@ -1,6 +1,6 @@
 # 10 · Running in the organisers' simulator — backend spec
 
-Status: **spec v1 · 2026-11-15 · the environment ran on 2026-11-16 (§2); `link.py`, `camera.py` and `detect.py` are built and flew one drone that found and located markers (W1.2–W1.4, §8); `runner.py` and `inject.py` are not built.** Packages W1, W2, W9 in
+Status: **spec v1 · 2026-11-15 · the environment ran on 2026-11-16 (§2); `link.py`, `camera.py`, `detect.py` and `runner.py` are built (W1.2–W2.1): our agents and GCS flew 4 drones there (`eval_results/uavsim_w21_20261116/`); `inject.py` is not built.** Packages W1, W2, W9 in
 [05](05_PLAN.md) build it. Facts `[S#]` are in [03](03_SOURCE_OF_TRUTH.md). Upstream files were read
 at `uavsim@a09359a` and `meity_grand_challenge@d42d39e`; anything marked **check** was not verified
 on a running system and is the first thing to confirm in W1.1.
@@ -78,8 +78,8 @@ Measured (2026-11-16 unless marked **check**):
 | Reference machine (CPU, RAM, GPU, OS) | x86-64, 24 cores, 64 GB, NVIDIA RTX A4000 16 GB (driver 580), Ubuntu 24.04 host, Docker with the NVIDIA runtime. Ubuntu 24.04 is fine: everything runs in the 22.04 container |
 | Image | `sha256:fffd75d1b83d5d8f554bc6a6597360ce28b2c62a2a47eae97ae6db0aa8e0b22b` (built 2026-10-13; the tag `latest` can move, so check the digest again before W9) |
 | Camera rendering on GPU or software | **Software** with the organisers' defaults: the image sets `LIBGL_ALWAYS_SOFTWARE=1` and `NVIDIA_DRIVER_CAPABILITIES` is empty. GPU rendering for our own runs: **check** |
-| Real-time factor with 1, 4, 12, 24 drones | 1 drone: **1.00** (camera on, software rendering). 4, 12, 24: **check** |
-| Python version in the container; `numpy`, `scipy` versions | Python 3.10.12; numpy 2.2.6; scipy 1.8.0, which warns that it needs numpy < 1.25. The backend must not rely on scipy here |
+| Real-time factor with 1, 4, 12, 24 drones | 1 drone: **1.00**; 4 drones: **0.33–0.36** (W2.1), the Gazebo server CPU-bound at about 1.9 cores. GPU camera rendering (`NVIDIA_DRIVER_CAPABILITIES=all`, `LIBGL_ALWAYS_SOFTWARE=0`, NVIDIA EGL forced) gave 0.25–0.38: no gain, dropped. 12, 24: **check** |
+| Python version in the container; `numpy`, `scipy` versions | Python 3.10.12; numpy 2.2.6; scipy 1.8.0, which **fails to import** with that numpy. Our autonomy needs scipy: scipy 1.15.3 in `test/cdawn_deps`, first on our `PYTHONPATH` only (07 D56); `PYTHONPATH=/workspace/test/cdawn_deps:$PYTHONPATH` keeps ROS 2's entries |
 | OpenCV version and which ArUco API it has | OpenCV 5.0.0: `cv2.aruco.ArucoDetector` only; the old `cv2.aruco.detectMarkers` function is absent |
 | `pymavlink` version; `rclpy` importable with `source /opt/ros/humble/setup.bash` | pymavlink 2.4.50; `rclpy` imports |
 | Camera frames per second of simulation time actually received | ≈ 9.8 Hz at RTF 1.0 on the Gazebo topic with nothing else running (W1.1); **8.4 per simulated second on the ROS 2 topic** while our code flew and decoded (W1.4, `eval_results/uavsim_w14_20261116/`). ROS 2 topic `/ardupilot_iris_gimbal_0/gimbal_cam/image_raw`, encoding read from each message |
