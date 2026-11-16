@@ -1,6 +1,6 @@
 # 10 · Running in the organisers' simulator — backend spec
 
-Status: **spec v1 · 2026-11-15 · the environment ran on 2026-11-16 (§2); `link.py` is built and flew one drone (W1.2, §8); the rest of §4 is not built.** Packages W1, W2, W9 in
+Status: **spec v1 · 2026-11-15 · the environment ran on 2026-11-16 (§2); `link.py`, `camera.py` and `detect.py` are built and flew one drone that found and located markers (W1.2–W1.4, §8); `runner.py` and `inject.py` are not built.** Packages W1, W2, W9 in
 [05](05_PLAN.md) build it. Facts `[S#]` are in [03](03_SOURCE_OF_TRUTH.md). Upstream files were read
 at `uavsim@a09359a` and `meity_grand_challenge@d42d39e`; anything marked **check** was not verified
 on a running system and is the first thing to confirm in W1.1.
@@ -82,7 +82,9 @@ Measured (2026-11-16 unless marked **check**):
 | Python version in the container; `numpy`, `scipy` versions | Python 3.10.12; numpy 2.2.6; scipy 1.8.0, which warns that it needs numpy < 1.25. The backend must not rely on scipy here |
 | OpenCV version and which ArUco API it has | OpenCV 5.0.0: `cv2.aruco.ArucoDetector` only; the old `cv2.aruco.detectMarkers` function is absent |
 | `pymavlink` version; `rclpy` importable with `source /opt/ros/humble/setup.bash` | pymavlink 2.4.50; `rclpy` imports |
-| Camera frames per second of simulation time actually received | ≈ 9.8 Hz at RTF 1.0 (98 frames in 10 s on the Gazebo topic); ROS 2 topic `/ardupilot_iris_gimbal_0/gimbal_cam/image_raw` |
+| Camera frames per second of simulation time actually received | ≈ 9.8 Hz at RTF 1.0 on the Gazebo topic with nothing else running (W1.1); **8.4 per simulated second on the ROS 2 topic** while our code flew and decoded (W1.4, `eval_results/uavsim_w14_20261116/`). ROS 2 topic `/ardupilot_iris_gimbal_0/gimbal_cam/image_raw`, encoding read from each message |
+| Autopilot safety parameters (W1.4) | `FENCE_ENABLE 0`; if enabled, `FENCE_ACTION 1` (RTL) with `FENCE_RADIUS 150` m around the forest centre, which would RTL into the forest from the apron: read these at start-up on the organisers' machine too. `BATT_FS_LOW_ACT 0`, `FS_GCS_ENABLE 0`, `WP_YAW_BEHAVIOR 2`, `MNT1_DEFLT_MODE 3` |
+| Camera time stamp against autopilot time (W1.4) | the image header stamp is 0.07–0.17 s ahead of `time_boot_ms` at processing; pairing by stamp gives a 0.20 m along-track bias at 8 m/s. Align the clocks in `runner.py` (W2.1) |
 | Run archive contents | `run_info.json` (records the **host name**: never commit an archive to this public repo, 07 D53), `ground_truth.json`, `roi_schedule.json`, `scenario.yaml`, `bag/`, `SHA256SUMS`. `uavsim review` prints `code None`: how the `code` field is filled is **check** (W2.5) |
 
 ## 3. The seam: what the backend replaces
@@ -167,5 +169,6 @@ W1 and W2 in 05; checks B6.1–B6.6 in [06](06_VERIFICATION_CHECKLIST.md).
 | Decode rate against height and ground speed (W1.5) | `sensors.rgb.decode_calibration`; search height and sweep speed in W3.3 |
 | Position error of a decoded marker against truth, by height | `scoring.match_radius_m` argument; whether 08 I7 is needed |
 | Velocity-setpoint tracking: lag, overshoot, speed actually reached | `vehicle.a_max_mps2`, `vehicle.v_max_mps`; formation spacing margins. **First measurement** (W1.2, 5 m/s cap, 20 m): 90 % of 5 m/s in 2.25–3.0 s, peak 5.05 m/s (`eval_results/uavsim_w12_20261116/`). Not yet at 10 m/s or with turns under load |
+| Marker position from real frames (W1.4) | `scoring.match_radius_m`; 08 I7 not needed. **Measured:** hovering at 20 m, mean estimate 0.06–0.07 m from the plate centre (3 markers); every decode median 0.20 m, p95 1.44 m, max 1.91 m; at up to 8 m/s median 0.54 m; 0 wrong ids (`eval_results/uavsim_w14_20261116/`) |
 | Autopilot position estimate against truth | geolocation error budget (W1.4); `scoring.match_radius_m`. **First measurement** (W1.2): horizontal mean 0.16 m, max 0.22 m; vertical 0.01 m; `time_boot_ms` within 0.2 s of the judges' log time |
 | Real-time factor against fleet size | fleet choice (W5.3), rehearsal time budget |

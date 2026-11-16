@@ -45,6 +45,10 @@ class FakeMav:
     def set_position_target_local_ned_send(self, *a):
         self.setpoints.append(a)
 
+    def param_request_read_send(self, sysid, compid, name, index):
+        self.conn.q.append(encode(ML.MAVLink_param_value_message(name, 7.0, ML.MAV_PARAM_TYPE_REAL32, 1, 0),
+                                  src=self.conn.sysid))
+
 
 class FakeConn:
     """Answers commands like ArduCopter: ack, mode change, arming; time advances `dt` per message."""
@@ -191,3 +195,9 @@ def test_pose_interpolation_in_simulation_time():
     p = link.pose_at(10.25)
     assert p.pos == pytest.approx((2.5, -0.5, 1.0))
     assert link.pose_at(5.0).t == 10.0 and link.pose_at(99.0).t == 11.0
+
+
+def test_parameter_read():
+    link, _ = connected()
+    assert link.param_get("FENCE_ENABLE") == 7.0
+    assert link.params["FENCE_ENABLE"] == 7.0

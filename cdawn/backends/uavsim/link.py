@@ -154,6 +154,7 @@ class MavLink:
         self._last_rx_wall = time.monotonic()
         self._log = log or (lambda event: None)
         self._modes: dict[str, int] = {}
+        self.params: dict[str, float] = {}           # autopilot parameters read so far (PARAM_VALUE)
 
     # ------------------------------------------------------------------ connection
     def connect(self) -> None:
@@ -248,6 +249,10 @@ class MavLink:
             w, x, y, z = msg.q
             sinp = 2.0 * (w * y - z * x)
             tel.gimbal_pitch_deg = math.degrees(math.asin(max(-1.0, min(1.0, sinp))))
+        elif mtype == "PARAM_VALUE":
+            pid = msg.param_id
+            pid = pid.decode() if isinstance(pid, bytes) else str(pid)
+            self.params[pid.rstrip("\x00")] = float(msg.param_value)
         elif mtype == "STATUSTEXT":
             text = str(msg.text).rstrip("\x00")
             tel.statustext.append((tel.t, text))
@@ -307,6 +312,18 @@ class MavLink:
                 continue
             raise CommandRejected(f"{self.vehicle.name}: command {command} refused, MAV_RESULT {result}")
         raise last if last else LinkTimeout(f"command {command}: no acknowledgement")
+
+    def param_get(self, name: str, timeout_sim_s: float = 5.0, attempts: int = 3) -> float:
+        """Read one autopilot parameter (PARAM_REQUEST_READ → PARAM_VALUE)."""
+        self.params.pop(name, None)
+        for _ in range(attempts):
+            self.conn.mav.param_request_read_send(self.sysid, self.compid, name.encode(), -1)
+            try:
+                self.wait_until(lambda: name in self.params, timeout_sim_s, f"parameter {name}")
+                return self.params[name]
+            except LinkTimeout:
+                continue
+        raise LinkTimeout(f"{self.vehicle.name}: parameter {name} not received")
 
     def request_rates(self, rates_hz: Mapping[str, float]) -> None:
         """Ask the autopilot for each message at an explicit rate (MAV_CMD_SET_MESSAGE_INTERVAL)."""
