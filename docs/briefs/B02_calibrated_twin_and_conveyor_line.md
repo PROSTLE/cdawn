@@ -1,6 +1,6 @@
 # B02 · Calibrate the twin to the organisers' simulator, then build the conveyor line
 
-Status: **open: second review 2026-11-16** (Part 1 closed: 1a, 1b, 1d accepted, 1c missed at 47.0 s and closed; Part 2 in progress: slot protocol built, two follow-ups due before anything flies it; see "Review, second session") · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
+Status: **stopped at Part 2 follow-up 1** (third worker session, 2026-11-16: three slot-protocol designs fail the every-tick gate of 07 D85; best 29 of 30 cases; no code changed; ideation pass due; see "Result, third session") · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W3.2b (new), W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (the development Mac; nothing here needs the organisers'
 simulator) · decisions it implements: 07 **D58–D63, D67** · design: [00 §4](../00_STRATEGY.md).
@@ -722,3 +722,56 @@ inside the margin. Nobody has measured the dead time with 16–23 drones at a re
 - Nothing ran in the organisers' simulator.
 - The worker's explanation of the 1c residual (extra loop latency in W2.1) was not checked.
 - Finding 1's mechanism was checked in one run of the fifty.
+
+---
+
+## Result, third session
+
+Worker session, 2026-11-16 from 22:39 IST, Windows 11 x86-64, `.venv`, on `main` at `49e2077`
+("docs: review B02's second session"). Asked for: follow-up 1 (07 D85), follow-up 2 (07 D86), then
+the rest of Part 2 to the gate batch. **Status: stopped at follow-up 1.** Three designs failed the
+every-tick gate in different ways; CLAUDE.md §4 asks for an ideation pass before a fourth. No
+project code changed. The kill criterion still falls on 2026-11-19.
+
+### 1. What changed
+
+| Step | Commit | Files |
+|---|---|---|
+| Follow-up 1 attempts, as evidence | this Result's commit | `eval_results/b02_worker3_20261116/` (three attempts and a README), 06 §D, 07 D87, STATUS |
+| Follow-up 2 (D86), the remaining Part 2 list | — | not started |
+
+`cdawn/autonomy/conveyor.py` and `tests/test_conveyor_protocol.py` are as in `80124f2`. Nothing
+here meets the gate, and the gate is a hard constraint (`R_SAFE`), so nothing was committed in a
+weakened form.
+
+### 2. Gate items
+
+| Gate item | Result | Evidence |
+|---|---|---|
+| Follow-up 1: at 30 % loss no two drones in one slot at any tick, `Harness.clashes` zero | **fail** with all three designs. Best: derived `flood_s` (48 s), **29 of 30 cases** | `eval_results/b02_worker3_20261116/README.md` |
+| The committed suite (D81; checked half a period after a step) | still passes | `pytest -q` |
+| Follow-up 2, Part 2 items 3–6 | not started | — |
+
+### 3. The three designs
+
+| Design | Result | What breaks it |
+|---|---|---|
+| Caterpillar on the chain coordinate: keep `R_SAFE + buffer` from the drone ahead, radio range to the member behind, distances along `formation.slot_point` | Fill and rotation right with no loss; losses at slots 1, 7, 8 fail | Losing the gate drone partitions the line (the slot-2 drone is 73.5 m from the mast). Two logs that disagree about membership put a pair at 22.42 m. A discrete hand-over (move in when the holder says it left) deadlocks at the apron: the drone waiting there cannot hear the gate drone once it is at slot 2 |
+| D81 with `flood_s` derived from the chain: the time news crosses `n_slots + 2` hops at a 30 % design loss, except with probability 1e-6 (48 s at 30 %, 18 s at 0 %, 76 s at 50 %) | 29 of 30 | One 30 % seed: a lost drone's radio gap (its neighbours are two hops apart until the inner side shifts) stops the next ENTRY crossing, so the two sides apply it at different times |
+| The same, with events made during a gap delayed until it has closed | 24 of 30 | The rule assumes both sides of a gap know the same LEAVEs; with two adjacent losses each side knows only its own |
+
+### 4. For the reviewer
+
+- The useful result is the derived `flood_s`. It removes the far-end clashes the review found, and
+  the one remaining failure has a single, identified cause: the gap a lost drone leaves.
+- The design I would try next: on a LEAVE, the two drones either side of the gap close it at once,
+  toward each other within radio range, instead of waiting `flood_s` for the step. Steps stay on
+  the clock and nothing else changes. That fixes the one failure of the derived-`flood_s` design.
+  Two adjacent losses are still open. This should go through `cdawn-ideate` first, as CLAUDE.md §4
+  asks; I did not run that pass.
+- A derived `flood_s` of 48 s lengthens every repair. Gate item 5 (recovery ≤ 15 s at `R_COMM` 100,
+  ≤ 30 s at 50) may then be out of reach for a design that waits on the clock. The gap-closing move
+  above would help there too (estimate).
+- Since Part 2 cannot fly before follow-up 1 holds (D85: "before the agent's conveyor branch"), the
+  kill criterion of 2026-11-19 is now close. Fallbacks of 00 §4 apply if item 4 is not met at
+  `R_COMM` 100 by then.

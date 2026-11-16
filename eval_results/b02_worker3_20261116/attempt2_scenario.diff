@@ -1,0 +1,13 @@
+diff --git a/scenarios/forest_1km.yaml b/scenarios/forest_1km.yaml
+index 64eb732..9d416f2 100644
+--- a/scenarios/forest_1km.yaml
++++ b/scenarios/forest_1km.yaml
+@@ -189,6 +189,8 @@ policy:                          # defaults; models/policy_theta.json (M10) over
+   tether_margin_s: 3.0           # A
+   confirm_time_s: 4.0            # A
+   relay_spacing_fraction: 0.8    # A: relay spacing as a fraction of R_COMM
++  conveyor_design_loss: 0.3      # brief B02 Part 2 gate item 2: the beacon loss the conveyor slot protocol is built for
++  conveyor_flood_miss: 1.0e-6    # 07 D87: chance that news has not crossed the chain when a step starts
+   hysteresis: 0.25               # A
+   energy_weight: 0.5             # A: lambda in the bid
+   k_safety: 1.15                 # A: return-energy factor (S20 allows 1.0)
