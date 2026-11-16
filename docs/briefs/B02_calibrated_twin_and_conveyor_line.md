@@ -1,6 +1,6 @@
 # B02 · Calibrate the twin to the organisers' simulator, then build the conveyor line
 
-Status: **open: reviewed 2026-11-16** (1a accepted; 1b and 1c get one more attempt with a command dead time; then 1d and Part 2: see Review at the bottom) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
+Status: **stopped: out of session during Part 2** (second worker session, 2026-11-16: dead time in; 1c missed at 47.0 s, residual recorded; apron values set; 1d done; Part 2 slot protocol built and tested, nothing flies it yet; see "Result, second session") · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W3.2b (new), W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (the development Mac; nothing here needs the organisers'
 simulator) · decisions it implements: 07 **D58–D63, D67** · design: [00 §4](../00_STRATEGY.md).
@@ -515,3 +515,95 @@ Part 2 has not been started and should not wait for the rest of Part 1 beyond th
   the review of Part 2, when something flies it.
 - Nothing here ran in the organisers' simulator. The dead time and the 56.0 s are twin-side checks
   of a mechanism (CLAUDE.md §3.1): the landing budget that counts is B03's.
+
+---
+
+## Result, second session
+
+Worker session, 2026-11-16 from 20:15 IST (the real date; the first session's "2026-11-17" was also
+2026-11-16), Windows 11 x86-64, `.venv` (Python 3.13). Continued from the Review: steps A–C as the
+user's hand-off asked, then the start of Part 2. **Status: stopped: out of session during Part 2.**
+The on-board slot protocol is built and tested; nothing flies the conveyor yet. Part 2 started on
+2026-11-16, so its kill criterion falls on 2026-11-19.
+
+### 1. What changed, per step
+
+| Step | Commit | Files | Design chosen where the brief left a choice |
+|---|---|---|---|
+| A. Dead time (Review items 1–5, 07 D78) | `e71494e` | `tools/twin_calibration.py`, `cdawn/twin/sim.py`, `cdawn/autonomy/safety.py`, `agent.py`, `gcs.py`, `energy.py`, both scenarios, `tests/test_twin_calibration.py`, `eval_results/w33cal_20261116/` | The one-record fit gives **0.55 s dead time, τ 0.065 s, 2.25 m/s²** (resolved to 0.01 s); the leg-by-leg fit is kept only for the 90 % statistic. Twin: each tick spends a fraction f on the setpoint k + 1 ticks old and 1 − f on the one k ticks old, mixing the two **updates**. Mixing the targets was tried first: the acceleration limit undid it and rounded 0.55 s down to 0.4 s, so the twin stopped 0.5 m short of the planned stop from 2 m/s. The dead time applies to all three axes. `stopping_distance` adds `v × delay`; `horizon_speed` = `stop_speed(D/2)`. **Beyond the letter of the brief, needed to keep the suite passing without weakening a test:** D79 (the agents approach a point at `stop_speed`, not `sqrt(2ad)`: with the dead time the old approach limit-cycled over the pad and ran two drones flat in `test_sortie_cap.py`) and D80 (every landing budget adds the hand-off `vehicle.landing`, and the twin hands off only an agent in LANDING: keyed on `sp.landing`, which is also set in TAKEOFF, it put every drone back on its pad 5 s after take-off). `vehicle.hover_wander` and `_wander` deleted; `--landing-attempts` replaced by `--landing` |
+| B. Apron values | `1ff73b7` | `scenarios/forest_1km.yaml`, 00 §4, STATUS | 45 s and 19 s (B03). B03's measurement replaces the brief's 25 s floor on the take-off cycle, as the brief's apron paragraph allows |
+| C. 1d | `06a684b` | `tools/twin_calibration.py` (hover sampling for the W2.1 agent), `eval_results/w33cal_20261116/` | — |
+| D. Part 2, slot protocol (07 D81) | `80124f2` | `cdawn/autonomy/conveyor.py` (new), `tests/test_conveyor_protocol.py` (new) | One event log per drone (ENTRY, LEAVE, REFUTE, RESIZE); slots come from replaying it, and merging two logs is a union. Every drone **flies the chain as it stood `flood_s` ago**: steps start together once the news has flooded, and a live drone falsely declared lost refutes it before anyone moves. The tests use `flood_s` = `apron.takeoff_cycle_s` |
+
+### 2. Gate items
+
+| Gate item | Result | Evidence |
+|---|---|---|
+| 1b: 0 → 5 m/s reaches 90 % in 2.25–3.0 s | **pass**: 2.60 s (tool); the twin's own integrator is inside the window, and nothing moves inside the dead time | `tests/test_twin_calibration.py` |
+| 1b: agents stop where the twin stops; head-on at the cruise cap keeps `R_SAFE` | **pass** (twin-side only; separation is proven only in `uavsim`) | same |
+| 1b: scenario values are the tool's fit | **pass** (new test) | same; `eval_results/w33cal_20261116/calibration_fit.json` |
+| 1c amended: the W2.1 agent lands in 55–65 s on the calibrated twin | **fail: 47.0 s** on seeds 1–6 (measured 57.2, 60.7 s), 10–14 s short. Not tuned (one attempt) | `eval_results/w33cal_20261116/landing_check.json` and README there |
+| 1c: today's agent, reported | 31.6 s (31.6–32.2 s at every dead time from 0 to 0.8 s) | same |
+| `forest_1km` tests untouched and passing | **pass** on the new airframe values; no fallback values needed | `pytest -q` |
+| 1d: calibration table | **written** | `eval_results/w33cal_20261116/calibration.md` |
+| 1d: baseline batch on the calibrated twin, compared with w31 | **done** | `runs.jsonl`, `summary.md`, `compare_w31_metrics.md` in the same folder |
+| Part 2 item 1 (`formation.py` property tests) | **pass**: 25 tests, untouched | `tests/test_formation.py` |
+| Part 2 item 2 (protocol) | **pass at protocol level**: a loss at every slot (16 cases), a loss during a step, two at once, 30 % of beacons lost (5 seeds in the suite; 20 of 20 outside it), 300 s with no GCS (10 of 10 seeds outside the suite). **Flight not tested**: "no drone outside its slot" is checked against the slot each drone flies, not against positions | `tests/test_conveyor_protocol.py` |
+| Part 2 items 3–6 | **not started** | — |
+| `pytest -q`, `verify_all.py` | **pass** at every commit: 156, 156, 186, 186 tests | 06 §D rows of 2026-11-16 |
+
+### 3. Calibration table (summary; the full table is `eval_results/w33cal_20261116/calibration.md`)
+
+| Quantity | `uavsim` | Twin before B02 | Twin now |
+|---|---|---|---|
+| Decode per frame, 15 / 18 / 20 m | 0.930 / 0.921 / 0.832 (pooled) | 0.967 each | 0.938 / 0.921 / 0.813 |
+| Decode per frame, 25 / 30 / 35 m | 0.086 / 0 / 0.049 | 0.967 / 0.967 / 0.400 | **0 / 0 / 0** (capped; conservative, Review finding 5) |
+| Command dead time | the response starts 0.5–0.75 s late in every leg | 0 | 0.55 s (flat fit from 0.50 to 0.60 s) |
+| 0 → 5 m/s, time to 90 % | 2.25–3.0 s | under 1 s | 2.60 s |
+| Vertical acceleration limit | **not measured** | 6.0 m/s² | 4.5 m/s² (2 × a_max; **not calibrated**, Review finding 4) |
+| Lone landing, W2.1 agent | 57.2, 60.7 s | 22–25 s | **47.0 s** |
+| Hover over the pad, W2.1 agent: mean / rms / within 1 m | 1.55–1.60 m / 1.77–1.80 m / 24–31 % | — | 1.50 m / 1.66 m / 24 % |
+| … the stall before the hand-off | 33.0–33.8 s | — | **20.0 s** (the residual) |
+| Cruise cap at `R_COMM` 50, `R_SAFE` 20 | — | 9.49 m/s | 7.07 m/s |
+
+### 4. The 1d baseline against w31 (per range, all five profiles pooled, 25 runs each)
+
+| `R_COMM` | Batch | Worst pair | Separation violations (runs with any) | Collisions / flat / fence / overtime | Longest sortie | Finds, baseline profile | Connectivity, baseline profile |
+|---|---|---|---|---|---|---|---|
+| 100 | w31 | 13.71 m | 1 (1) | 0 / 0 / 0 / 0 | 1155.0 s | 10.0 ± 0.0 | 44.7 ± 5.2 % |
+| 100 | **w33cal** | **4.71 m** | **575 (21)** | 0 / 0 / 0 / 0 | 1147.2 s | 9.0 ± 1.2 | 43.4 ± 9.7 % |
+| 50 | w31 | 15.86 m | 5 (5) | 0 / 0 / 0 / 0 | 1131.8 s | 10.0 ± 0.0 | 20.8 ± 5.9 % |
+| 50 | **w33cal** | **10.86 m** | **38 (13)** | 0 / 0 / 0 / 0 | 1108.8 s | 9.8 ± 0.4 | 17.2 ± 3.9 % |
+
+As the brief expected, the old planner breaks `R_SAFE` on an honest twin. It is worst at `R_COMM`
+100, where the cruise cap is `v_max` and avoidance acts 0.55 s late. Per-profile numbers:
+`compare_w31_metrics.md`.
+
+### 5. Not verified, surprises, outside the brief
+
+- **Nothing here ran in the organisers' simulator.** D79 (the approach) and D80 (the hand-off
+  budget) change how today's agent lands and budgets, in shared code, and need a `uavsim` flight
+  before they are trusted (CLAUDE.md §3.1). In `uavsim` the agents now read `vehicle.response_delay_s`
+  and `vehicle.landing` from the scenario. The runner still builds `SafetyConfig` positionally (Review
+  finding 3, owned by B03), so its geofence look-ahead has neither the lag nor the dead time.
+- **The 1c residual is in the stall, not in the shape of the hover.** The W2.1 agent's oscillation
+  over the pad now has the measured size, but it reaches the 1 m radius sooner (after 20 s against
+  33 s). The landing time is steep in the dead time (0.70 s would give 55.0 s), so a few tenths of a
+  second of extra loop latency in the four-drone W2.1 run (real-time factor 0.33–0.62) would explain
+  it. Not checked; the runner's setpoint and pose stamps in `events.jsonl` would show it.
+- **Separation in the baseline is worse at `R_COMM` 100 than at 50**, the reverse of what the
+  cruise cap alone suggests: at 100 the cap is `v_max`, 10 m/s.
+- `tools/compare_batches.py --by-world` prints an empty table for w31 against w33cal (not
+  investigated); `tools/compare_metrics.py` crashes on Windows unless `PYTHONIOENCODING=utf-8`.
+- The protocol's beacons carry the whole event log (about 40 events in a 40-minute mission). Its
+  size against `comms.packet_bytes.telemetry` is not checked (B04's radio model).
+- **What is left of Part 2**, in the order I would take it:
+  1. the agent's conveyor branch: fly `slot_state` for the slot the book gives, the two-phase step,
+     exit, and entry from the apron with the property test the head start asks for;
+  2. GCS mode selection and launch grants;
+  3. `Beacon` slot and log fields;
+  4. `relay.feasibility` from `formation.design`;
+  5. the metrics `safety_interventions`, `all_home`, `emergency_response_s`, and planned against
+     unplanned steps;
+  6. the replay-hash check that `policy.mode: frontier` is unchanged;
+  7. then the gate batch (seeds 1–10, six profiles, `R_COMM` 50, 75 and 100).
