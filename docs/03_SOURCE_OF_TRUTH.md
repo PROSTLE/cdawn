@@ -1,15 +1,22 @@
 # 03 · Source of truth — verified facts, conflicts, and anti-hallucination rules
 
-Status: **ledger v2 · 2026-11-15** · organiser facts verified 2026-11-08 against
+Status: **ledger v3 · 2026-11-16** · organiser facts verified 2026-11-08 against
 `uavsim@a09359a` (2026-11-05) and `meity_grand_challenge@d42d39e` (2026-11-05); both repos re-checked
-on 2026-11-15, no new commits. S48–S57 added 2026-11-15.
+on 2026-11-16 (`tools/check_upstream.py`), no new commits. S48–S59 added 2026-11-15; S60–S66, C11,
+C12 added 2026-11-16 after PS, QA, FAQ and the three e-mails were re-read page by page against
+this file (no wrong entry found; five facts were missing).
 
 **Source documents (not in this repository: it is public and they carry personal addresses).**
 The problem statement PDF (**PS**), the 29 Oct online-session Q&A PDF (**QA**), the Stage 2 report
 template (**TPL**), the Stage 2 FAQ PDF (**FAQ**), the organiser e-mails of 3 Oct, 14 Oct and 30 Oct,
 the team's Stage 1 report and the 18 Oct build manual (**BM**, superseded). PS, QA, FAQ and the
 e-mails were re-read on 2026-11-15 and the entries sourced from QA and FAQ were checked against
-them; **TPL was not available on that date** and S30 rests on the 2026-11-08 reading. Held by: the team (location to be written here, 05 W0.4).
+them; **TPL was not available on that date** and S30's section numbers rest on the 2026-11-08
+reading (its metric list was re-verified against PS p. 5 on 2026-11-16). **Where they are:** on the
+team's development Mac in `../organiser_docs/` (the folder next to this repository, outside it):
+`problem_statement_uavx.pdf` (PS), `qa_online_session_2026-10-29.pdf` (QA), `stage2_faqs.pdf` (FAQ),
+`email_2026-10-03_…`, `email_2026-10-14_…`, `email_2026-10-30_…`. **The Stage 2 report template is
+still missing from that folder** (05 W0.4): ask the user for it before W8.
 A session that needs the exact wording of one of them asks the user for the file. The organisers'
 manual and code are public: `github.com/NirmanJaiswal36/uavsim`,
 `github.com/TheAmanAnsari/meity_grand_challenge`.
@@ -78,7 +85,7 @@ update to the repository's time-dependent spawning (S38).
 | S27 | Evaluated from logs: positions and trajectories, inter-UAV comms range, battery and endurance, mission start and end, comms reliability, POI detection and reporting | QA Q5, Q42 | V |
 | S28 | Latency may use GPS-synchronised timestamps | QA Q29, Q30 | V |
 | S29 | The area to cover is 500 × 500 m in the provided sim, "not 1 km × 1 km" | QA Q6 | V |
-| S30 | Report sections 1–16 and metric table: completion rate and time, priority-weighted score, PDR, latency, connectivity availability, downtime, relay reallocations, recovery time, network reconfiguration efficiency, performance after failures, collision count, min separation; no UAV out of charge; none outside the geofence | TPL §1–16, §10 | V |
+| S30 | Report sections 1–16 and metric table: completion rate and time, priority-weighted score, PDR, latency, connectivity availability, downtime, relay reallocations, recovery time, network reconfiguration efficiency, performance after failures, collision count, min separation; no UAV out of charge; none outside the geofence. The same metric list is printed in the problem statement under "Performance Metrics" | TPL §1–16, §10 (sections); PS p. 5 (metric list, re-read 2026-11-16) | V |
 | S31 | Evaluation machine: i9/Ryzen 9, 16 cores, 128 GB, Ubuntu, Docker provided; GPU available | FAQ Q1; QA Q41 | V |
 | S32 | If the input is infeasible, the system may flag that the mission is not possible | FAQ Q4 (GC1) | V |
 | S33 | Standard log format "before 20th Oct": **not in our files** | FAQ Q3 | **O** |
@@ -87,7 +94,7 @@ update to the repository's time-dependent spawning (S38).
 | S36 | POIs have predefined spawn times; spawn-to-detection time is scored; no expiry window | QA Q19–Q22 | V |
 | S37 | An alternative simulator is allowed "provided that the simulation captures the required physics of the UAV" and the complete environment is packaged in a Docker container that Team PUSHPAK can execute. Our twin is kinematic (velocity with acceleration limits, no attitude dynamics): whether that meets "required physics" is our risk (00 §1) | QA Q1, Q2, Q4 | V (rule), A (our reading of the risk) |
 | S38 | Organisers changed ROI spawning to time-dependent and asked teams to update the repo | ML30 | V |
-| S39 | Submit code, PDF report, logs, reproducibility steps and a demo video by **02 Dec 2026** to pushpak_gc2026@aero.iitb.ac.in; top 10 go to the finale on 16–18 Dec at IIT Bombay | TPL checklist; FAQ | V |
+| S39 | Submit code, PDF report, logs, reproducibility steps and a demo video by **02 Dec 2026** to pushpak_gc2026@aero.iitb.ac.in; top 10 go to the finale on 16–18 Dec at IIT Bombay | TPL checklist; PS p. 8; WEB Rules and FAQs | V |
 | S47 | Judge review: a drone is "airborne" when > 1 m (`AIRBORNE_M`) above its own lowest logged point; `closest_pair` = min **3D** distance over airborne pairs at each 10 Hz sample. Pads are 6 m apart (S2), so simultaneous take-off/landing on neighbouring pads breaches R_SAFE | `uavsim/uavsim/review.py` L36, L54–56, L229–238 | V |
 | S46 | "The operational area is 10 m × 10 m" (answer to a question about the operational *centre* and transit) | FAQ Q6 (GC1) | **O**: meaning unclear |
 | S48 | **Evaluation weights:** mission completion 25 %, communication resilience 25 %, autonomous relay and role management 20 %, fault recovery and swarm reconfiguration 15 %, safety and collision avoidance 10 %, innovation and technical merit 5 %. The page says "seven weighted criteria" and lists these six (they sum to 100 %). The question it answers is "How is the final solution evaluated?"; it does not say whether Stage 2 and the finale use the same weights. The problem statement lists the same six under "Evaluation Criteria" | WEB, FAQs section; PS p. 5 | V (wording), A (applies to Stage 2) |
@@ -102,6 +109,13 @@ update to the repository's time-dependent spawning (S38).
 | S58 | **The mission brief.** The swarm must autonomously: survey all assigned disaster locations; maintain end-to-end communication with the GCS; dynamically assign relay UAVs; reconfigure the network when communication degrades or UAVs fail **or return to home for recharging**; prioritise newly emerging high-priority regions; complete the mission safely and within the allotted time. Stage 2 scenarios carry "hidden disturbances such as UAV failures, communication outages, packet loss, and new emergency tasks". The organisers "will provide mission specifications, benchmark scenarios, communication assumptions, evaluation metrics, and a standardized log format" | **PS** = "UAV-X: Resilient BVLOS Swarm Challenge" problem statement PDF, pp. 3–5 | V |
 | S59 | **What is submitted and how it is judged.** Stage 2 hand-in: final source code, technical report, simulation logs, reproducibility instructions, demonstration video (PS p. 4). The "complete simulation environment" goes in a Docker container: source and run scripts, UAV physics and simulation models, communication models, configuration and parameter files, logs (QA Q4). Team PUSHPAK runs that Docker on its own GPU hardware and generates evaluation logs with its own scripts; the result rests on "the reproducibility and performance of the submitted simulation" (QA Q3, Q43). Communication reliability is judged "using the communication model incorporated into the team's simulation", whose parameters they may vary (QA Q25, Q27). The evaluation uses "maps similar to the simulation environment already shared" (QA Q37) | PS p. 4; QA Q3, Q4, Q25, Q27, Q37, Q43 | V |
 | S57 | Evaluation machine answer in full: "I9/Ryzen 9xxxx, 16cores, 128gb ram, ubuntu. We will provide a docker and you can add you simulation into that docker." Disturbances "are dynamic and you need to add those interfaces as a panel/box, whatever graphical way you want to show" | FAQ GC1 Q1, Q3 | V |
+| S60 | **"Connected at all times" is the nominal requirement.** Asked whether "connected at all times" is the nominal requirement, with the outage after a failure scored through the downtime and recovery-time metrics, the organisers answered "yes" | FAQ GC1 Q5 | V |
+| S61 | **What the organisers expect at this stage**, in their words: "an efficient and technically sound approach to: surveying the specified geographical area; detecting and tracking Points of Interest; coordinating multiple UAVs; managing communication between UAVs; handling UAV failures and communication disturbances; optimizing battery utilization and mission duration; demonstrating the reliability, scalability and adaptability of their algorithms." "The ultimate objective is to develop a design solution that can potentially be converted into a practical and implementable system." No algorithm or AI model is prescribed; no business plan is wanted | QA Q48, Q46, Q47 | V |
+| S62 | Simulations "are permitted to run slower or faster than real time depending on system capabilities"; the evaluation runs on Team PUSHPAK's own hardware | QA Q38 | V |
+| S63 | An external communication simulator such as ns-3 may be added as a layer (optional). Teams "are permitted to simulate temporary disconnections between UAVs as part of their communication and fault-tolerance testing". The session gave **no packet classification and no formula for packet delivery ratio**; performance is "examined using the communication model and simulation logs" | QA Q26, Q28, Q30 | V |
+| S64 | Team's choice, each to be justified technically: the UAV type and configuration, the camera field of view, the flight altitude (trade coverage against detection accuracy), and onboard computing (no power limit prescribed) | QA Q11, Q16, Q17, Q18, Q39, Q40 | V |
+| S65 | **People and the finale.** The problem statement names two "guiding professors / mentors" for GC1: Prof. Arnab Maity (IIT Bombay, Aerospace: guidance, navigation and control, estimation, collision avoidance, multi-agent systems) and Prof. P.B. Sujit (IISER Bhopal, EECS: multi-robot systems, autonomy, human-swarm interaction). The 29 Oct session was "with Prof. Sujit" and its answers quote "the professor". Neither document says who sits on the jury. The finale: teams "present their approach, answer technical questions, and execute a previously unseen disaster-response scenario before the jury"; the FAQ calls it "demo/presentation + viva". Feedback from the Stage 2 evaluation "will also be shared with the teams" | PS p. 2, p. 4; QA title, Q5; FAQ General Guidelines | V (names and wording), A (that they judge) |
+| S66 | **Submission channel, three statements.** (a) "All submissions (Stage 1 and Stage 2) are to be made via email to pushpak_gc2026@aero.iitb.ac.in; no submission links are used" (PS p. 8; WEB Rules and FAQs say the same). (b) The qualification e-mail promises a Stage 2 "technical submission link and detailed submission instructions" about a week before the deadline (S53). (c) The competition page shows "Submission link: https://forms.gle/8cSuiLhVbFNpeD8Y9" under About; opened on 2026-11-16 it is the closed form "PUSHPAK Grand Challenge 2026 - Stage 1 Submission". It is **not** the Stage 2 link | PS p. 8; ML03; WEB read 2026-11-16 | V |
 
 ## 2. External research facts
 
@@ -128,6 +142,8 @@ update to the repository's time-dependent spawning (S38).
 | C8 | BM F1 "safe bet" vs S14 (uniform generator) | F1 dropped; the uniform prior is correct by construction | Ledger |
 | C9 | User requirements U6–U8 (1 km forest, sensing through canopy, varied terrain) vs the scored world: 500 m, flat, RGB camera only, plates never under canopy (S1, S8, S13, S29, S49, S56) and the weights (S48) | The scored world comes first. `forest_1km`, hill terrain and thermal/LiDAR sensing are frozen: kept, not extended, shown as a scalability section (00 §6, 07 D41). Supersedes the "1 km is the default" part of C1 | Strategy review 2026-11-15, under the user's instruction to change the plan to whatever wins; reversible |
 | C10 | "Max endurance 20 min, cannot be assumed higher" (S20, S22) vs our energy model: capacity = hover power × `T_MAX_BATTERY`, and cruise draws less than hover, so a cruising drone stays up 21–24 min (measured, 06 §D 2026-11-15) | A sortie is capped in **time** at `T_MAX_BATTERY` as well as in energy (05 W3.2, 07 D43) | Ledger |
+| C11 | Submission by e-mail with "no submission links" (PS p. 8, WEB, S39) vs a Stage 2 link promised by the qualification e-mail (S53) vs a stale Stage 1 form linked on the page (S66) | Follow the newest message the team leader receives. Prepare both forms (09 §1). If nothing has arrived by 2026-11-24, the team leader asks. Never use the Stage 1 form | Ledger, 2026-11-16 |
+| C12 | Organisers' still-camera decode table (S15: 26/30 at 25 m, 30/30 at 30 m, "parameters tuned for small markers") vs our measurement on real frames with our detector (05 W1.5: at most 0.38 per frame at 25 m, 0 at 30 m, five markers) | Our measurement governs the search height and the twin's decode model (07 D58, D59). S15 stays as the organisers' number. Re-open only if offline detector tuning on the saved frames reads 25 m at ≥ 0.8 per frame for every marker measured | Review 2026-11-16 |
 
 ## 4. User requirements (from the chat, 2026-11-08)
 
@@ -145,7 +161,7 @@ update to the repository's time-dependent spawning (S38).
 
 ## 5. Questions to the organisers
 
-**Not sent as of 2026-11-15** (05 W0.1). The open points, the stricter reading we build for and
+**Not sent as of 2026-11-16** (05 W0.1). The open points, the stricter reading we build for and
 what would change it are in [00 §5](00_STRATEGY.md). Only two go to the organisers (07 D48); the
 e-mail text is in `docs/drafts/organiser_email.md`. When an answer arrives: add it here as a new `S#`, update the
 `O`-graded facts it resolves (S33, S46), then update 00 §5.
