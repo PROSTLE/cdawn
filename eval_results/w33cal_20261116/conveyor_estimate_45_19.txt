@@ -1,0 +1,10 @@
+scenario uavsim_forest_500 · fleet 24 · R_SAFE 20 m · T_MAX 20 min · landing 45 s · take-off 19 s · swap 90 s · analyser output, not a simulation
+R_COMM | link + search = slots | full line | covered | period_s | hold_s | sortie_s | apron      | fleet | pass_s | mean wait_s | closest rest / step_m | longest hop_m | limited by
+    50 |    7 +      9 =    16 |        13 |   75.5% |       66 |      4 |     1180 | sequential |    20 |     76 |          50 |         27.3 /  26.8 |          40.0 | apron
+    75 |    5 +     10 =    15 |        10 |  100.0% |       70 |      0 |     1180 | sequential |    19 |     76 |          50 |         27.9 /  27.7 |          60.0 | -
+   100 |    4 +     10 =    14 |        10 |  100.0% |       74 |      2 |     1180 | sequential |    18 |     76 |          50 |         30.7 /  27.9 |          80.0 | -
+
+R_COMM | widest line this fleet could hold (search slots, covered) | slowest landing that holds it, take-off 19 s
+    50 | 13 of 13, 100.0%, 20 slots, fleet 24 | 15 s
+    75 | 10 of 10, 100.0%, 15 slots, fleet 18 | 47 s
+   100 | 10 of 10, 100.0%, 14 slots, fleet 17 | 55 s

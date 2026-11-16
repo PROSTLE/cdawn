@@ -148,23 +148,29 @@ which runs `cdawn/autonomy/formation.py::design`, the function the autonomy will
 0.8 × `R_COMM`, search height 20 m, 6 m/s, 90 s swap, `T_MAX_BATTERY` 20 min, `R_SAFE` 20 m, the
 organisers' 24 pads). One pass takes 76 s and the mean wait for a new site is about 50 s at every
 range. **The apron, not the fleet or the radio range, decides how wide the line is**: the first
-row of each range is the provisional scenario value, the others show what a faster apron buys.
+row of each range is the scenario value, measured by B03 step 2 in the organisers' simulator
+(45 s landing, 19 s take-off; `eval_results/w33cal_20261116/conveyor_estimate_45_19.txt`); the rows
+below it are the earlier provisional value and what other aprons would give.
 
 | `R_COMM` | landing + take-off | link + search = airborne | width covered | rotation period | fleet |
 |---|---|---|---|---|---|
-| 100 m | 60 + 25 s (provisional `apron` values) | 4 + 7 = 11 | 75 % | 91 s | 14 |
+| 100 m | **45 + 19 s (measured, scenario values)** | 4 + 10 = 14 | **100 %** | 74 s | 18 |
+| | 60 + 25 s (provisional until 2026-11-16) | 4 + 7 = 11 | 75 % | 91 s | 14 |
 | | 45 + 25 s | 4 + 10 = 14 | **100 %** | 74 s | 18 |
 | | 35 + 20 s | 4 + 10 = 14 | **100 %** | 75 s | 17 |
-| 75 m | 60 + 25 s | 5 + 6 = 11 | 65 % | 91 s | 14 |
+| 75 m | **45 + 19 s** | 5 + 10 = 15 | **100 %** | 70 s | 19 |
+| | 60 + 25 s | 5 + 6 = 11 | 65 % | 91 s | 14 |
 | | 45 + 25 s | 5 + 9 = 14 | 96 % | 74 s | 18 |
 | | 35 + 20 s | 5 + 10 = 15 | **100 %** | 70 s | 19 |
-| 50 m (the organisers' default `[S22]`) | 60 + 25 s | 7 + 4 = 11 | 36 % | 91 s | 14 |
+| 50 m (the organisers' default `[S22]`) | **45 + 19 s** | 7 + 9 = 16 | 75.5 % | 66 s | 20 |
+| | 60 + 25 s | 7 + 4 = 11 | 36 % | 91 s | 14 |
 | | 45 + 25 s | 7 + 7 = 14 | 60 % | 74 s | 18 |
 | | 35 + 20 s | 7 + 11 = 18 | 92 % | 56 s | 23 |
 
 A full-width line needs 10 search slots at `R_COMM` 75–100 and 13 at 50 (`policy.lane_overlap`
-applied). With a 25 s take-off it is held only if a landing takes at most **49 s at `R_COMM` 100,
-41 s at 75 and 9 s at 50** (so not at 50: with 30 + 20 s the 24 pads hold 12 of the 13). The first
+applied). With the measured 19 s take-off it is held only if a landing takes at most **55 s at
+`R_COMM` 100, 47 s at 75 and 15 s at 50**: the measured 45 s holds it at 75 and 100, not at 50
+(with a 25 s take-off the limits were 49, 41 and 9 s). The first
 estimate in this section (9 + 3, 9 + 4, 12 + 6 airborne) ignored lane overlap, the arm and the
 apron (D70).
 
@@ -186,8 +192,8 @@ alone: every hop under `R_COMM`, every pair over `R_SAFE`, every flight under `T
   held.
 - **The apron limits every scheme, not only this one.** Every airborne drone lands once per
   `T_MAX_BATTERY`, and with pads 6 m apart and `R_SAFE` 20 m in 3D the apron does one landing and
-  one take-off at a time: at 60 + 25 s that is about 11 drones kept in the air, whatever they are
-  doing. Frontier searchers use the same apron, so "whatever drones are left" is only what the
+  one take-off at a time: at the measured 45 + 19 s that is 16 drones kept in the air at `R_COMM`
+  50 (11 at the provisional 60 + 25 s), whatever they are doing. Frontier searchers use the same apron, so "whatever drones are left" is only what the
   apron can still rotate. A take-off may overlap a landing only on pads `R_SAFE + buffer` clear of
   each other's tracks, and only 8 of the organisers' 24 pads qualify, so overlap does not help
   here (D69). **The landing and take-off times measured in B03 step 2 decide the width of the
