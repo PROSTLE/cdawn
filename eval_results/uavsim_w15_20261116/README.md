@@ -46,20 +46,49 @@ Full table, per speed: `run1/decode_table.md`. Findings:
 
 ## Run 2 — across-track offsets at 15, 18, 20 m (`run2/`)
 
-**Interrupted.** Heights 15, 18, 20 m; hover and 6 m/s; pass lines 0, 7, 14, 21, 28 m east of the
-marker. The run started (run log `cdawn_20261116T093125Z`), but the team's Mac slept and came back
-on a network outside the campus, which dropped the SSH session that was running the tool. Passes
-finished before that are written to `passes.jsonl` on the simulator machine; they are not yet
-recovered, and the drone was left without commands (ArduCopter holds position). To do: recover
-or re-fly, then fill this section. Until then, **across-track decode rate is not measured**.
+Heights 15, 18, 20 m; hover and 6 m/s; pass lines 0, 7, 14, 21, 28 m east of the marker, so
+the marker crosses the image that far off its centre column. Run log `cdawn_20261116T093125Z`,
+archive sha256 `653917fe7203eddabb3573266991465d5618d6cb7b21d57cacebb8b1220aabae` (not committed).
+Marker 1; our estimate (149 decodes) **0.066 m** from the true plate. 33 of 36 planned passes
+(the second repeat at 20 m stopped at 7 m offset on the flight limit). Airborne 1181 s; landed
+0.2 m from its start, on its pad. The team's Mac slept near the end and dropped the SSH session
+while results were being copied; the run itself had finished, nothing was lost.
+
+Per-frame decode rate (`run2/decode_table.md`), 6 m/s, by across-track offset of the pass line
+(the footprint half-width is 23.4 m at 15 m, 28.0 m at 18 m, 31.1 m at 20 m; at 28 m the whole
+plate is in view only at 20 m):
+
+| Height | 0 m | 7 m | 14 m | 21 m | 28 m | hover |
+|---|---|---|---|---|---|---|
+| 15 m | 0.99 | 0.96 | 0.96 | **0.55** | not in view | 1.00 |
+| 18 m | 0.92 | 0.93 | 0.90 | 0.90 | not in view | 0.95 |
+| 20 m | 0.97 | 0.94 | 0.95 | 0.99 | 0.93 | 0.99 |
+
+**Marker 1 decodes almost everywhere in the footprint at 18–20 m**, and at 15 m it drops near the
+edge of the image. Across-track position matters much less than run 1's along-track breakdown
+suggested.
+
+## The two markers disagree: what is and is not known
+
+At 20 m, marker 1 (run 2) decodes in 93–99 % of frames; marker 0 (run 1) in 59–68 %. Same
+detector, same height, same camera settings; different marker id, plate rotation, prop and
+surroundings, and a different layout. Two markers are not enough to say why. What holds for both:
+
+- **15 m reads reliably** (run 1: 0.92–0.99; run 2: 0.96–1.00 except the image edge).
+- **20 m reads on every pass** (16 / 16 passes across both runs), with 30–130 in-view frames per
+  pass, but the per-frame rate varies 0.59–0.99 by marker.
+- **Above 20 m is unproven**: only marker 0 was flown there, and it collapsed (25 m 0.02–0.08,
+  30 m 0). Marker 1 was not tested above 20 m.
 
 ## What this means (for the reviewer; nothing in the code or twin was changed)
 
-- **Search height.** The twin plans at `policy.search_agl_m` 20 m. At 20 m a pass still sees a
-  marker (many frames per pass), but each frame decodes 63 % of the time; at 25 m and above the
-  camera is nearly blind. The W2.1 finding that transit layers sit at 66–90 m is worse than it
-  looked: nothing above about 25 m reads markers with this detector.
-- **The twin's decode model should be re-fitted** from `run1/frames.jsonl` (per-frame outcomes
+- **Search height.** 20 m (the twin's `policy.search_agl_m`) saw the marker on every pass in both
+  runs; its full footprint width (62 m) worked for marker 1. Above 20 m the camera may be nearly
+  blind (marker 0). Until more markers are measured, plan the search at or below 20 m. The W2.1
+  finding that transit layers sit at 66–90 m means nothing is read in transit.
+- **Measure more markers before any re-fit**: 20 m and 25 m over 4–5 different markers (one more
+  flight of about 20 minutes each with `tools/uavsim_decode_rate.py --heights 20,25`).
+- **The twin's decode model is optimistic above 20 m** and should be re-fitted from `run*/frames.jsonl` (per-frame outcomes
   with plate pixels and image position) before W3.3 is judged. That changes the B01 baseline, so it
   is the reviewer's call (05 W1.5 says "re-fit `sensors.rgb.decode_calibration`").
 - **Detector tuning** (`ArucoDecoder(params=…)`: e.g. `minMarkerPerimeterRate`,
