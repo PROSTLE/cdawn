@@ -1,6 +1,6 @@
 # 05 · The plan — work packages, gates, calendar
 
-Status: **v2 · 2026-11-15** (replaces `05_BUILD_PHASES.md` and the "what is left" list of the old
+Status: **v3 · 2026-11-16** (re-ordered by review R01, 07 D66; v2 2026-11-15) (replaces `05_BUILD_PHASES.md` and the "what is left" list of the old
 roadmap; mapping in §5). Why this order: [00](00_STRATEGY.md). Report due **2026-12-02** `[S39]`.
 
 How to use this file:
@@ -19,8 +19,8 @@ How to use this file:
 
 | # | Package | Score it serves `[S48]` | Machine | Needs | Size | Status |
 |---|---|---|---|---|---|---|
-| W0 | Unblock: Ubuntu machine, two organiser questions, repo hygiene | all | any | — | 1 h | ☐ |
-| W1 | `uavsim`: one drone end to end | all (tier A) | ubuntu | W0 | 2–3 days | ◐ |
+| W0 | Unblock: Ubuntu machine, two organiser questions, repo hygiene | all | any | — | 1 h | ◐ machine done; e-mail not sent; report template missing |
+| W1 | `uavsim`: one drone end to end | all (tier A) | ubuntu | W0 | 2–3 days | ☑ 2026-11-16 |
 | W2 | `uavsim`: fleet backend, comms overlay, Docker | all (tier A/B) | ubuntu | W1 | 3–4 days | ◐ |
 | W3 | Twin: Docker image, scored-world fidelity, sortie cap, connected sweep line | completion 25 %, comms 25 %, relay 20 % | any | — | 4 days | ◐ |
 | W4 | Communication that degrades gracefully | comms 25 %, recovery 15 % | any | W3.3 | 2–3 days | ☐ |
@@ -34,19 +34,39 @@ Two tracks run in parallel: **ubuntu** (W1 → W2 → W9) and **any** (W3 → W4
 when a person is free). Tier A in 00 §7 is protected: on the Ubuntu machine nothing else starts
 before W1's gate passes.
 
-## 2. Calendar and checkpoints
+## 2. Order of work, calendar and checkpoints (re-ordered 2026-11-16, 07 D66)
 
-Dates are checkpoints for a review (CLAUDE.md §4), not promises. Today is Sunday 2026-11-15.
+**Work is done brief by brief** (`docs/briefs/`). Each brief names its plan steps, its machine, the
+files it owns, its gates and the decisions already taken. Two tracks run at the same time: the
+development Mac ("any") and the simulator machine ("ubuntu": campus network only, **not available
+00:00–06:00**; plan long runs detached inside the container).
+
+| Brief | What | Plan steps | Machine | Starts when | Target end |
+|---|---|---|---|---|---|
+| [B02](briefs/B02_calibrated_twin_and_conveyor_line.md) | Calibrate the twin to the organisers' simulator; build the conveyor line with structural separation and the apron rule | W3.2b, W3.3, W3.4, W5.1, W5.2, W5.4 | any | now | Part 1: Tue 17 Nov · Part 2: Fri 20 Nov (kill criterion) |
+| [B03](briefs/B03_apron_and_fleet_scaling_in_uavsim.md) | Real-time factor against fleet size; the apron procedure measured; dependency install script; twin image on x86-64 | W2.2, W2.5 (half), W5.2, W3.0 follow-up | ubuntu | now, in parallel with B02 | Thu 19 Nov |
+| [B04](briefs/B04_communication_under_disturbance.md) | The conveyor under every disturbance: losses, bit errors, no GCS, endurance drop, emergency, end of mission | W4.1–W4.7 | any | B02 accepted | Mon 23 Nov |
+| [B05](briefs/B05_conveyor_on_the_real_fleet.md) | The conveyor on the organisers' fleet, control from outside, one-command packaging, hand-in archives, clean rehearsal | W2.3–W2.6, W9 | ubuntu | B02 and B03 accepted | Fri 27 Nov (tier decision), archives by Sun 29 Nov |
+| [B06](briefs/B06_evidence_and_control_panel.md) | Fixed-role baseline, fleet curve, control panel essentials, final batch, report assets by script | W5.3, W6.2–W6.4, W7.1–W7.5 | any | step 1 with B04; the rest when B04 is accepted | final batch started Wed 25 Nov |
+| [B07](briefs/B07_report_video_handin.md) | Report on the template, video, package, hand-in checklist | W8.1–W8.5 | any | Thu 26 Nov (outline earlier) | Tue 01 Dec |
+
+**After each brief** a second session with a fresh context reviews it (`cdawn-review`, CLAUDE.md
+§8): re-runs the gates, writes `## Review` in the brief, and only then sets ☑ here. The worker
+never marks its own brief done. Review of one brief may overlap the start of the next on the other
+machine.
 
 | Date | Checkpoint | If it is missed |
 |---|---|---|
-| Sun 15 Nov | W0 done: Ubuntu machine named, e-mail sent | The Ubuntu track (W1, W2, W9) cannot start without the machine; the twin track is not affected |
-| Wed 18 Nov | W1 gate: one drone flies, decodes a marker and lands in `uavsim`. W3.1 and W3.2 done; W3.3 first comparison batch | Put a second person on W1. If W3.3 has no result, apply its kill criterion on 20 Nov |
-| Sun 22 Nov | W2: four drones search and report in `uavsim` (tier A reached). W3.3 decided (kept or killed). W4 half done | Freeze twin features; everyone not on W2 moves to W6 and W8 |
-| Wed 25 Nov | W2 full fleet with comms overlay. W4, W5 done. W6 final batches started. Report outline filled with section stubs | Cut W7 to "default world + recovery banner" only |
-| Fri 27 Nov | **Code freeze.** Only fixes for failed rehearsals after this | — |
-| Sun 29 Nov | W9 rehearsal passed on a clean machine. All figures and tables generated. Video recorded | Submit tier A material; state the gap in Known Limitations |
-| Tue 01 Dec | **Submit** (one day of margin) | — |
+| Tue 17 Nov | B02 Part 1: calibrated twin, calibration table, new baseline batch. B03 step 1: real-time-factor table | Calibration slips at most one day; the conveyor does not start on an uncalibrated twin |
+| Thu 19 Nov | B03 done: `apron.landing_budget_s` and `apron.takeoff_cycle_s` measured and handed to B02 | B02 keeps the conservative starting values (115 s, 25 s); B03 finishes behind B02 |
+| Fri 20 Nov | B02 Part 2 gate (00 §4) at `R_COMM` 100 on the calibrated twin, or the **kill criterion** applied | Fallback (a) of 00 §4; do not spend a fourth day |
+| Mon 23 Nov | B04 done: all profiles, bit-error curve, zero hard-constraint events. B05 step 1 and 2 flown (4 then 8 drones, conveyor, breach-free archives) | Cut W4.2 block coding and W4.7; B05 stays on 4–8 drones |
+| Tue 24 Nov | Report template and submission instructions in hand? | Ask the user to have the team leader e-mail the organisers (00 §8 rows 11, 12) |
+| Wed 25 Nov | **Autonomy freeze.** B06 final batch started on the frozen commit. Console essentials W7.1–W7.3 working from the Docker image | Freeze anyway; console keeps what works; batch starts with fewer seeds (10) |
+| Fri 27 Nov | **Code freeze everywhere.** B05: full-fleet mission in `uavsim` without a breach, or the tier decision (00 §8 row 1). Report drafting under way (B07) | Hand in tier A for the `uavsim` path; say so in Known Limitations |
+| Sun 29 Nov | Clean-container rehearsal passed (W9.1). Three hand-in archives. Every table and figure generated by script. Video recorded | Submit what is breach-free; state the gap |
+| Mon 30 Nov | Fresh-session `cdawn-review` of the PDF and the package; fixes | — |
+| Tue 01 Dec | **Submit** (one day of margin). Sending is the team leader's action | — |
 | Wed 02 Dec | Deadline `[S39]` | — |
 
 ---
@@ -60,18 +80,18 @@ Dates are checkpoints for a review (CLAUDE.md §4), not promises. Today is Sunda
 | W0.3 | Decide whether the repository stays public. It currently is, and it holds the strategy and the measured weaknesses | Decision in 07 |
 | W0.4 | Put the organiser documents where every teammate and session can read them (not in the public repo): the problem statement, the 29 Oct Q&A PDF, the **Stage 2 report template**, the FAQ, the e-mails. The template is the one a session has not seen since 2026-11-08 and W8 cannot start without it | Location written in 03 "Source documents" |
 
-## W1 · `uavsim`: one drone end to end  ◐  (ubuntu · 2–3 days)
+## W1 · `uavsim`: one drone end to end  ☑  (ubuntu · done 2026-11-16)
 
 Spec: [10](10_UAVSIM_BACKEND.md). This package is plumbing on purpose: no swarm logic. It proves
 the environment and gives real frames to measure with.
 
 | Step | What | Gate |
 |---|---|---|
-| W1.1 ◐ run 2026-11-16 headless, versions in 10 §2; teammate repeat outstanding (`eval_results/uavsim_w11_20261116/`) | Environment from the organisers' README: container up, `uavsim up`, fly one drone by hand from MAVProxy, `uavsim down`, `uavsim review` | A teammate repeats it from `docs/10` §2 alone; library versions written into 10 §2 |
-| W1.2 ◐ gate passed 2026-11-16, awaiting review (`eval_results/uavsim_w12_20261116/`: landed 0.25 m from spawn, pad radius 1.6 m) | `cdawn/backends/uavsim/link.py`: one MAVLink link per drone from the manifest; GUIDED, arm, take-off, velocity setpoints, gimbal to nadir, land on own pad. **No RTL anywhere** `[S6]` | `tools/uavsim_one_drone.py` (written in this step): arm, climb, nadir, fly a square, return to **own pad**, land. `uavsim review` shows the track; landing within the pad radius |
-| W1.3 ◐ gate passed 2026-11-16, awaiting review (`eval_results/uavsim_w14_20261116/`: 6162 frames received, 100 dropped, counted) | `camera.py`: subscribe to the manifest camera topic; pair each frame with the pose at its capture time, in **simulation time** | Frames saved with pose; frames processed and dropped are counted in the log |
-| W1.4 ◐ gate passed 2026-11-16, awaiting review (same folder: hover estimate 0.06–0.07 m from truth for 3 markers, 0 wrong ids) | `detect.py`: ArUco decode from the manifest's dictionary, with a shim for whichever OpenCV ArUco API the container has; ground position from pose and camera model | Hovering at 20 m over a plate: id decoded; position error against `ground_truth.json` (read **after** the run) written to 06 §D |
-| W1.5 ◐ three runs, five markers, 2026-11-16, awaiting review (`eval_results/uavsim_w15_20261116/`): 15–20 m reliable (20 m: 0.86–0.99 per frame for 4 of 5 markers, 0.59–0.68 for one; seen on every pass); 25 m 0.00–0.38, 30 m 0; speed does not matter; full footprint width usable at 18–20 m. Twin decode model not re-fitted (reviewer's call: it changes the B01 baseline) | Measure decode rate against height (15–35 m) and ground speed (0, 3, 6, 10 m/s) on real frames. Re-fit `sensors.rgb.decode_calibration` | Table in `eval_results/uavsim_decode_<date>/`; the search height and speed for W3.3 are chosen from it (08 P4) |
+| W1.1 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ run 2026-11-16 headless, versions in 10 §2; teammate repeat outstanding (`eval_results/uavsim_w11_20261116/`) | Environment from the organisers' README: container up, `uavsim up`, fly one drone by hand from MAVProxy, `uavsim down`, `uavsim review` | A teammate repeats it from `docs/10` §2 alone; library versions written into 10 §2 |
+| W1.2 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ gate passed 2026-11-16, awaiting review (`eval_results/uavsim_w12_20261116/`: landed 0.25 m from spawn, pad radius 1.6 m) | `cdawn/backends/uavsim/link.py`: one MAVLink link per drone from the manifest; GUIDED, arm, take-off, velocity setpoints, gimbal to nadir, land on own pad. **No RTL anywhere** `[S6]` | `tools/uavsim_one_drone.py` (written in this step): arm, climb, nadir, fly a square, return to **own pad**, land. `uavsim review` shows the track; landing within the pad radius |
+| W1.3 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ gate passed 2026-11-16, awaiting review (`eval_results/uavsim_w14_20261116/`: 6162 frames received, 100 dropped, counted) | `camera.py`: subscribe to the manifest camera topic; pair each frame with the pose at its capture time, in **simulation time** | Frames saved with pose; frames processed and dropped are counted in the log |
+| W1.4 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ gate passed 2026-11-16, awaiting review (same folder: hover estimate 0.06–0.07 m from truth for 3 markers, 0 wrong ids) | `detect.py`: ArUco decode from the manifest's dictionary, with a shim for whichever OpenCV ArUco API the container has; ground position from pose and camera model | Hovering at 20 m over a plate: id decoded; position error against `ground_truth.json` (read **after** the run) written to 06 §D |
+| W1.5 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ three runs, five markers, 2026-11-16, awaiting review (`eval_results/uavsim_w15_20261116/`): 15–20 m reliable (20 m: 0.86–0.99 per frame for 4 of 5 markers, 0.59–0.68 for one; seen on every pass); 25 m 0.00–0.38, 30 m 0; speed does not matter; full footprint width usable at 18–20 m. Twin decode model not re-fitted (reviewer's call: it changes the B01 baseline) | Measure decode rate against height (15–35 m) and ground speed (0, 3, 6, 10 m/s) on real frames. Re-fit `sensors.rgb.decode_calibration` | Table in `eval_results/uavsim_decode_<date>/`; the search height and speed for W3.3 are chosen from it (08 P4) |
 
 Kill or fallback: if the container cannot render cameras on the machine (no GPU), get a GPU
 machine before anything else; software rendering makes every later step several times slower.
@@ -80,7 +100,7 @@ machine before anything else; software rendering makes every later step several 
 
 | Step | What | Gate |
 |---|---|---|
-| W2.1 ◐ gate met 2026-11-16 in run 2, awaiting review, **with two hard-constraint findings open** (separation 9.3 m, one sortie over the limit; `eval_results/uavsim_w21_20261116/`) | `runner.py`: the loop that `cdawn/twin/sim.py::Simulation.step` runs, fed by real telemetry and frames (10 §3). Agents, `GCSBrain`, `SafetyLayer`, `Network` and the recorder are reused unchanged | 4 drones: take off in sequence, search, decode, report to the GCS process, land on their own pads. **Tier A reached** |
+| W2.1 ☑ gate accepted 2026-11-16 (R01); its two hard-constraint findings are B02 and B03; was: ◐ gate met 2026-11-16 in run 2, awaiting review, **with two hard-constraint findings open** (separation 9.3 m, one sortie over the limit; `eval_results/uavsim_w21_20261116/`) | `runner.py`: the loop that `cdawn/twin/sim.py::Simulation.step` runs, fed by real telemetry and frames (10 §3). Agents, `GCSBrain`, `SafetyLayer`, `Network` and the recorder are reused unchanged | 4 drones: take off in sequence, search, decode, report to the GCS process, land on their own pads. **Tier A reached** |
 | W2.2 | Comms overlay: `cdawn/comms` decides which packets pass, from real positions and the live `R_COMM` and bit-error rate. Energy overlay: our battery model plus the sortie cap (W3.2) | A report from a drone outside `R_COMM` of every neighbour is not delivered until it is back in range (log shows it) |
 | W2.3 | Control panel on the real fleet: fail a drone (we command our own aircraft; never touch the world `[S17]`), radio off, bit-error slider, `R_COMM`, `T_MAX_BATTERY` | Each control changes behaviour within one planning cycle and is logged as a `disturbance` event |
 | W2.4 | Silent failure: stop one drone's SITL process from outside our code | The swarm notices from silence alone and reassigns; recovery time logged |
@@ -90,14 +110,15 @@ machine before anything else; software rendering makes every later step several 
 Kill or fallback: if W2.6 is not reached by 25 Nov, hand in tier A (W2.1 archive) and say so in
 Known Limitations.
 
-## W3 · Twin: fidelity, sortie cap, connected sweep line  ◐  (any · 3–4 days)
+## W3 · Twin: fidelity, sortie cap, calibration, conveyor line  ◐  (any · 3–4 days)
 
 | Step | What | Where | Gate |
 |---|---|---|---|
-| W3.0 ◐ gate run 2026-11-16, awaiting review (B01; `eval_results/w30_20261116/`) | **Docker image for the twin, console and batch runner.** The organisers run a Docker container and nothing else `[S59]`; this is the fallback submission and costs half a day. Pinned `requirements.txt`, a `Dockerfile` on a slim Python base, no network at run time | new `Dockerfile`, `requirements.txt`, `scripts/run.sh` | `docker build` on a clean machine; `docker run` opens the console on the published port; `docker run … python -m pytest -q` passes; one command runs a batch and leaves logs in a mounted folder |
-| W3.1 ◐ gate run 2026-11-16, awaiting review (B01; `eval_results/w31_20261116/`) | **RGB-only scored-world mirror.** Sensor list per vehicle comes from the scenario (`fleet.sensors`); `uavsim_forest_500` lists the RGB camera only. Drones with no LiDAR use the scenario's canopy prior for height | `cdawn/twin/sim.py` (manifest block), `cdawn/twin/sensors.py`, `scenarios/*.yaml`, `cdawn/autonomy/sensing.py` | Test: the 500 m manifest has one sensor per vehicle. Batch (5 seeds × 5 profiles × 2 ranges) into `eval_results/w31_<date>/`; this becomes the **RGB-only baseline** every later step is compared with |
-| W3.2 ◐ gate run 2026-11-16, awaiting review (B01; `eval_results/w32_20261116/`) | **Sortie cap.** A drone must be on its pad within `T_MAX_BATTERY` of leaving it, whatever the energy model says: the return trigger takes the smaller of energy left and time left; the twin's judge log raises `sortie_overtime` | `cdawn/autonomy/agent.py`, `cdawn/autonomy/energy.py`, `cdawn/autonomy/gcs.py` (`_usable_s`), `cdawn/twin/sim.py` (truth check), `cdawn/eval/metrics.py` | New test fails on today's code. `python tools/sortie_duration.py <log dir>`: longest sortie ≤ `T_MAX_BATTERY` in a 10-run batch; 0 flat batteries |
-| W3.3 | **Connected sweep line** (00 §4). A planner mode in which the GCS assigns every airborne drone a slot in a line or in the link chain, the line sweeps the area and reverses, slots are re-spaced when a drone is lost, and replacements fly to the slot of the drone they relieve. Selected by the feasibility analyser when the fleet affords it; the current mode remains otherwise | new `cdawn/autonomy/formation.py`; `cdawn/autonomy/gcs.py`, `market.py`, `relay.py` (`feasibility`), `tasks.py`, `agent.py` (a `SLOT` task kind) | 00 §4 gate, against the W3.1 baseline on the same seeds. Evidence `eval_results/w33_<date>/` |
+| W3.0 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ gate run 2026-11-16, awaiting review (B01; `eval_results/w30_20261116/`) | **Docker image for the twin, console and batch runner.** The organisers run a Docker container and nothing else `[S59]`; this is the fallback submission and costs half a day. Pinned `requirements.txt`, a `Dockerfile` on a slim Python base, no network at run time | new `Dockerfile`, `requirements.txt`, `scripts/run.sh` | `docker build` on a clean machine; `docker run` opens the console on the published port; `docker run … python -m pytest -q` passes; one command runs a batch and leaves logs in a mounted folder |
+| W3.1 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ gate run 2026-11-16, awaiting review (B01; `eval_results/w31_20261116/`) | **RGB-only scored-world mirror.** Sensor list per vehicle comes from the scenario (`fleet.sensors`); `uavsim_forest_500` lists the RGB camera only. Drones with no LiDAR use the scenario's canopy prior for height | `cdawn/twin/sim.py` (manifest block), `cdawn/twin/sensors.py`, `scenarios/*.yaml`, `cdawn/autonomy/sensing.py` | Test: the 500 m manifest has one sensor per vehicle. Batch (5 seeds × 5 profiles × 2 ranges) into `eval_results/w31_<date>/`; this becomes the **RGB-only baseline** every later step is compared with |
+| W3.2 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ gate run 2026-11-16, awaiting review (B01; `eval_results/w32_20261116/`) | **Sortie cap.** A drone must be on its pad within `T_MAX_BATTERY` of leaving it, whatever the energy model says: the return trigger takes the smaller of energy left and time left; the twin's judge log raises `sortie_overtime` | `cdawn/autonomy/agent.py`, `cdawn/autonomy/energy.py`, `cdawn/autonomy/gcs.py` (`_usable_s`), `cdawn/twin/sim.py` (truth check), `cdawn/eval/metrics.py` | New test fails on today's code. `python tools/sortie_duration.py <log dir>`: longest sortie ≤ `T_MAX_BATTERY` in a 10-run batch; 0 flat batteries |
+| W3.2b | **Calibrate the twin to the organisers' simulator** (07 D58, brief B02 Part 1): decode curve from the W1.5 frames, velocity response from W1.2, landing time and hover wander from W2.1; a twin-against-`uavsim` table; a new baseline batch that replaces w31 as the reference | `scenarios/uavsim_forest_500.yaml`, `cdawn/twin/sim.py`, new `tools/twin_calibration.py` | B02 Part 1 gate. Evidence `eval_results/w33cal_<date>/` |
+| W3.3 | **Conveyor line** (00 §4, 07 D60–D63, brief B02 Part 2; replaces the "connected sweep line" wording of v2). One ordered chain of link and search slots from the GCS across the forest; every slot position a function of slot number, clock and live parameters; rotation and repair by the same one-slot step; two layers, one-way return, vertical moves only over the last slot and the own pad; apron mutex. Selected by the feasibility analyser when the fleet affords it; the current mode remains otherwise | new `cdawn/autonomy/formation.py`; `cdawn/autonomy/gcs.py`, `market.py`, `relay.py` (`feasibility`), `tasks.py`, `agent.py` (a `SLOT` task kind) | 00 §4 gate, against the W3.1 baseline on the same seeds. Evidence `eval_results/w33_<date>/` |
 | W3.4 | **The 30-minute site** (08 P6): the rotation is scheduled so the line is at full strength at `sites.timing.window_s[1]` | `cdawn/autonomy/gcs.py` | Detection delay of the last site ≤ the mean pass time, in ≥ 18 of 20 seeds |
 
 Kill criterion for W3.3: 00 §4. Order inside W3 is fixed: 3.0 first (half a day, protects tier A),
@@ -131,7 +152,7 @@ curve. Do not build a MAC or contention model.
 
 | Step | What | Gate |
 |---|---|---|
-| W6.1 ◐ built 2026-11-16, awaiting review (B01; `tests/test_eval.py`) | Fix the log-folder collision: the folder name carries profile and parameters | Two jobs with the same seed and different `R_COMM` write two folders (test) |
+| W6.1 ☑ accepted 2026-11-16 ([R01](briefs/R01_review_20261116.md)); was: ◐ built 2026-11-16, awaiting review (B01; `tests/test_eval.py`) | Fix the log-folder collision: the folder name carries profile and parameters | Two jobs with the same seed and different `R_COMM` write two folders (test) |
 | W6.2 | **Fixed-role baseline**: lawnmower lanes split between searchers, a fixed relay chain, no reassignment, no hot-swap. A scenario switch, not a fork of the code | `--profiles` batch runs with `policy.mode: baseline_fixed` |
 | W6.3 | **Final batch on the frozen code**: 20 seeds × 11 profiles × `R_COMM` 50 and 100, ours and the baseline, same seeds | `eval_results/final_<date>/`; `tools/compare_batches.py` table; a difference inside the run-to-run spread is written as "not distinguishable" |
 | W6.4 | Regenerate every table and figure in the report from `eval_results/` by script (`tools/make_report_assets.py`, written in this step) | The script rebuilds them from a clean checkout |

@@ -152,9 +152,21 @@ The design is in 00 §4. Read it before this section. What follows is what the c
   manifest's pad positions; pads farther apart than that may be used together). A take-off
   counts as finished when the drone is `R_SAFE + buffer` clear of the apron horizontally.
   Landings have priority over take-offs; among landers, least endurance first.
-- New scenario block `apron`: `landing_budget_s` (start at **115**, the worst landing measured in
-  `uavsim`; B03 will measure the new procedure and lower it), `takeoff_cycle_s` (start at 25, the
-  W2.1 take-off interval).
+- New scenario block `apron`: `landing_budget_s` (arrival over the own pad → on the ground) and
+  `takeoff_cycle_s` (take-off command → clear of the apron). **Starting values:** measure both in
+  the calibrated twin with this new procedure (a lone drone, 20 landings) and use the worst value
+  plus 20 %; `takeoff_cycle_s` not below 25 (the W2.1 interval). The 55–114 s measured in `uavsim`
+  belong to the old procedure (hold ring, crossing, neighbours pushing) and are not the budget for
+  this one. B03 measures the new procedure in the organisers' simulator and its numbers
+  **replace** the twin's (`docs/STATUS.md`, "Handoff notes"); if they are larger, re-run the gate.
+- **Apron capacity is a hard limit on the size of the chain, whatever the scheme.** Every airborne
+  drone must land once per `T_MAX_BATTERY`, so the apron must complete one landing and one
+  take-off per rotation period `P`. If a landing and a take-off cannot overlap, the chain can have
+  at most `(T_MAX_BATTERY − take-off − flight home − landing budget − reserve) / (landing_budget_s
+  + takeoff_cycle_s)` slots. A take-off and a landing **may** overlap when their two pads are
+  farther apart than `R_SAFE + buffer` (compute from the manifest; choose the launch order to use
+  it). The analyser must apply this limit and say when it, not the fleet or the radio range, is
+  what shortens the line.
 
 **Mission logic.**
 - A decoded marker is a find: report it at once with its image and keep the line moving. No
@@ -171,8 +183,8 @@ The design is in 00 §4. Read it before this section. What follows is what the c
 **Analyser (07 D63).** Extend `cdawn/autonomy/relay.py::feasibility` (and
 `GCSBrain.feasibility`): given the live parameters and the fleet, return search slots, link slots,
 airborne, rotation period, fleet needed (`airborne + ceil((flight home + landing budget + swap +
-take-off) / P)`), and, when the fleet is too small, the widest line it can hold and the share of
-the area that line covers connected. The conveyor is used whenever at least that reduced line is
+take-off) / P)`), the apron-capacity limit above, and, when the fleet or the apron is too small,
+the widest line it can hold and the share of the area that line covers connected. The conveyor is used whenever at least that reduced line is
 possible; the uncovered share is searched by the existing frontier mode with whatever drones are
 left, or left unsearched and reported. `tools/sweep_line_estimate.py` should call the same
 function, so the estimate and the code cannot disagree. Launch only the drones the live `R_COMM`

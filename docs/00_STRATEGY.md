@@ -161,6 +161,12 @@ alone: every hop under `R_COMM`, every pair over `R_SAFE`, every flight under `T
 - At `R_COMM` 50 the estimate uses every pad. If the fleet cannot hold the full line, the analyser
   shortens it, states the share of the area held connected, and the rest is searched by the
   existing store-and-forward mode `[S32]`. Never claim coverage that is not held.
+- **The apron limits the chain, whatever the scheme.** Every airborne drone lands once per
+  `T_MAX_BATTERY`, so 18 airborne drones on a 20-minute battery mean a landing and a take-off
+  about every 55 s. With pads 6 m apart and `R_SAFE` 20 m that is close to what one apron can do.
+  The analyser applies this limit (brief B02); the landing time is measured in B03; pads farther
+  apart than `R_SAFE + buffer` may be used at the same moment. If the apron cannot keep up, the
+  line is shortened and the covered share is stated.
 - Simulation speed in the organisers' simulator falls with fleet size `[S10]`: the full-fleet run
   may take many hours. Measured in B03; the rule is in §8.
 - The whole fleet depends on the step being right. It is one movement, so it is tested hard:

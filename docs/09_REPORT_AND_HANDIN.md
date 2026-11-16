@@ -1,6 +1,6 @@
 # 09 · Report, video and hand-in
 
-Status: **outline v1 · 2026-11-15 · nothing drafted.** Package W8 in [05](05_PLAN.md). Rule for
+Status: **outline v1 · 2026-11-15, amended 2026-11-16 · nothing drafted.** Package W8 in [05](05_PLAN.md), brief [B07](briefs/B07_report_video_handin.md). Rule for
 every line of the report: a number has a run path, a claim has a section here, a missed target is
 in Known Limitations (CLAUDE.md §3 rule 5).
 
@@ -9,8 +9,9 @@ in Known Limitations (CLAUDE.md §3 rule 5).
 Due on or before **2026-12-02**; plan to send on 2026-12-01. The template checklist and the
 competition page say submission is by e-mail from the registered team-leader address `[S39]`; the
 qualification e-mail promises a submission link and detailed instructions about one week before the
-deadline, and says late submissions are not considered `[S53]`. Follow the latest organiser message,
-and update this section first when it arrives.
+deadline, and says late submissions are not considered `[S53]`. The link shown on the competition
+page on 2026-11-16 is the **closed Stage 1 form**, not a Stage 2 link `[S66]` (03 C11). Follow the
+latest organiser message to the team leader, and update this section first when it arrives.
 
 A Docker image cannot be sent by e-mail. Prepare both forms so either instruction is met: a
 `Dockerfile` plus the repository (builds on their image), and a built image pushed to a registry
@@ -31,14 +32,19 @@ how the Docker environment should be delivered** (one line, from the team-leader
 The template's exact section titles are **not in this repository** (W0.4, W8.1). The ledger records
 only that it has sections 1–16 and a metric table in §10 `[S30]`. Until the template is at hand,
 draft by topic in the order below, then pour the text into the template's own headings. Do not
-invent section titles.
+invent section titles. Whatever the headings, the report must visibly answer the organisers' own
+list of what they expect `[S61]` (surveying, detecting and tracking, coordinating, managing
+communication, handling failures and disturbances, battery use and mission time, and reliability,
+scalability, adaptability), and it is read by a jury that will also question the team in a viva
+`[S65]`: every claim needs a number a team member can defend.
 
 | Topic | Draw it from | Evidence needed |
 |---|---|---|
 | Problem as we read it, rules and parameters | 01 §1–2, 03 §1 | — |
 | What changed since Stage 1 and why | §3 below | — |
 | Architecture and the truth boundary | 01 §3–4, 04, 10 §3 | fair-play and hardcode audits passing (06 §A) |
-| Search: belief with births, sweep line, fleet size | 01 M3, 00 §4 | W3.3 comparison, W5.3 curve |
+| The twin against the organisers' simulator: why our simulator "captures the required physics" `[S37]` | 07 D58, B02 Part 1 | calibration table (`eval_results/w33cal_<date>/calibration.md`), updated by B05 |
+| Search: belief with births, conveyor line, fleet size | 01 M3, 00 §4 | W3.3 comparison, W5.3 curve |
 | Communication: link model, routing, report-first, degradation with bit-error rate | 01 M5, W4 | W4.2 curve, in-deadline counts |
 | Relay and role management: slots, hot-swap, reassignment reasons | 01 M6, W3.3 | reassignment log, planned against unplanned counts |
 | Fault detection and recovery (the template's §7 by the ledger) | 01 M9, W4.3–W4.5 | recovery time per disturbance type, 11 profiles |
@@ -75,13 +81,13 @@ The Stage 2 report must therefore:
 
 One continuous console capture per segment; captions from logged values only.
 
-1. Launch and form-up in the organisers' world; the line and link relays, hop counts.
+1. Launch and form-up in the organisers' world; the chain of link and search slots, hop counts, one rotation step.
 2. One full sweep; a site appears and is reported; time from appearance and time to the GCS on screen.
 3. Fail a line drone from the panel: banner, gap closes, recovery time.
 4. Fail a link relay; then two drones at once.
 5. Bit-error slider up: reports still arrive, images slow, then the stated limit.
 6. `R_COMM` 100 → 50 live: the analyser re-plans and states what is covered.
-7. Battery rotation: a replacement takes a slot before the incumbent leaves.
+7. Battery rotation: a new drone enters at the GCS end, every drone moves one slot outward, the oldest leaves from the far end.
 8. The same mission in the organisers' Gazebo window, and `uavsim review` output.
 9. Closing table: ours against the fixed-role baseline.
 

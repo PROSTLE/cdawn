@@ -25,11 +25,14 @@ trade a scored metric for a clever feature.
 
 ## 2. The session loop
 
-1. **Orient.** Read `docs/STATUS.md` (above). Open `docs/05_PLAN.md` and find the package it names
-   under "Now". Read only the docs that package lists.
+1. **Orient.** Read `docs/STATUS.md` (above). It names the open brief for each machine. Open that
+   brief in `docs/briefs/` and read what it lists under "Read first". `docs/05_PLAN.md` §2 has the
+   order of the briefs and the calendar; `docs/00_STRATEGY.md` §8 has the decisions already taken
+   and what would change them.
 2. **Check before trusting.** STATUS and memory describe the past. Confirm with `git log -5`,
    `git status` and the files themselves before acting on them.
-3. **Work one package step at a time.** Smallest change that moves the package's gate.
+3. **Work one brief step at a time.** Smallest change that moves the step's gate. Stay inside the
+   files the brief owns: another session may be working on the other machine at the same time.
 4. **Verify.** Run the gate command the package gives. A step is done only when its gate passes
    and the evidence is on disk.
 5. **Record, in the same commit as the change:**
@@ -106,13 +109,26 @@ python tools/compare_batches.py <before>/runs.jsonl <after>/runs.jsonl --by-worl
 python tools/sortie_duration.py <log dir>             # longest continuous flight per drone
 ```
 
-Python 3.11+ with the packages in `requirements.txt`. Batches take minutes to hours: run them in
-the background and keep working.
+```bash
+python tools/uavsim_bag_check.py <archive.tar.gz> --r-safe 20 --t-max-s 1200   # a uavsim run, judged
+                                          # from its pose log on any machine (no ROS 2 needed)
+```
+
+**On the development Mac there is no bare `python`.** Activate the project's virtualenv first:
+`source .venv/bin/activate` (Python 3.13, packages from `requirements.txt`). Batches take minutes
+to hours: run them in the background and keep working.
 
 **Machines.** The twin, tests, batches and console run anywhere (macOS arm64 is fine). The
 organisers' stack needs **Ubuntu 22.04 on x86-64 with Docker** and ideally an NVIDIA GPU
 (`docs/10_UAVSIM_BACKEND.md` §2). If you are on a machine that cannot run it, say so and work on
-a twin-side package instead; never mark a `uavsim` gate as passed from a machine that cannot run it.
+a twin-side brief instead; never mark a `uavsim` gate as passed from a machine that cannot run it.
+
+The team's simulator machine is a shared university workstation: reachable only from the campus
+network, **not available from 00:00 to 06:00**, Docker only (install nothing on the host). Start
+every run there detached inside the container so a dropped connection cannot kill it. Its address,
+login and the university's name never go into this repository. Run archives are copied to
+`../uavsim_runs/` on the Mac, outside the repository. The organisers' documents are in
+`../organiser_docs/`, also outside it.
 
 ## 6. Git
 
@@ -143,27 +159,44 @@ a twin-side package instead; never mark a `uavsim` gate as passed from a machine
 | `docs/09_REPORT_AND_HANDIN.md` | what is submitted, the report outline, claim → evidence map | evidence lands or the template changes |
 | `docs/10_UAVSIM_BACKEND.md` | the spec for running in the organisers' simulator | the backend or their interface changes |
 | `docs/11_CONTROL_PANEL.md` | what the evaluators' control panel must have; what exists and what to add | the panel changes |
-| `docs/briefs/B##_*.md` | one hand-off from reviewer to worker: the task, its gates, the worker's result, the review | a hand-off starts, ends or is reviewed |
+| `docs/briefs/B##_*.md` | one hand-off from reviewer to worker: the task, its gates, the worker's result, the review. `R##_*.md`: a review that covers more than one brief | a hand-off starts, ends or is reviewed |
 
 IDs (`S#`, `C#`, `D#`, `W#`, `P#`, `U#`, `I#`, `R#`) are permanent. Code comments cite them. Never
 renumber or reuse one; retire it with a note.
 
 ## 8. Two roles: worker and reviewer
 
-The team runs this project with two kinds of session. Know which one you are from the request.
+From 2026-11-17 13:00 IST every session on this project is the same model (07 D65). The two roles
+stay, because a **fresh context** catches what the session that wrote the code cannot see. Know
+which one you are from the request.
 
-- **Worker** (asked to "do brief B##" or a plan step): do exactly that brief in `docs/briefs/`,
-  in its order, to its gates. Commit per step. Do not start work the brief excludes. Finish by
-  writing the `## Result` section the brief asks for and setting its Status line. Then stop.
-- **Reviewer** (asked to review, plan, or write a brief): check the worker's result against the
-  brief and the rules in §3 by re-running the gates and reading the diff, not by trusting the
-  report. Findings go in the brief under `## Review` with a verdict: **accepted**, **accepted
-  with follow-ups** (listed), or **rejected** (what must change). Only the reviewer marks a plan
-  step ☑ in `docs/05_PLAN.md` and writes the next brief. The reviewer may make small, important
-  fixes directly and must say so in the review.
+- **Worker** (asked to "do brief B##" or a step of it): do exactly that brief, in its order, to
+  its gates, inside the files it owns. Commit per step. Do not start work the brief excludes.
+  Finish by writing the `## Result` section the brief asks for and setting its Status line to
+  **done, awaiting review**. Mark plan steps ◐, never ☑. Then stop.
+- **Reviewer** (asked to review, or starting a session after a brief was finished): use the
+  `cdawn-review` skill. Check the result against the brief and §3 by **re-running the gates and
+  reading the diff**, not by trusting the report; recompute at least one table from the raw
+  `runs.jsonl` or pose log yourself. Findings go in the brief under `## Review` with a verdict:
+  **accepted**, **accepted with follow-ups** (each assigned to a brief), or **rejected** (what
+  must change). Only the reviewer marks a plan step ☑ in `docs/05_PLAN.md`. The reviewer may make
+  small, important fixes directly and must say so. A session never reviews its own work.
 
-A brief is one hand-off: why, required behaviour, where, gates, rules, report format. Number them
-`B01`, `B02`, … and never reuse a number.
+Briefs B02–B07 were written on 2026-11-16 and cover the work to the hand-in (`docs/05_PLAN.md`
+§2). If something new needs a brief, the reviewer writes it: why, required behaviour, where,
+gates, rules, report format. Number them on from `B08`; never reuse a number.
+
+**When the brief does not say** (there is no one above you to ask about design):
+1. Look in `docs/00_STRATEGY.md` §8. If the choice is there, use its default.
+2. Otherwise take the option that cannot break a hard constraint (§3 rule 6); between two such
+   options take the simpler one; write a `D#` row in `docs/07` saying what you chose and why.
+3. If a gate fails twice, stop and use `cdawn-ideate`; if a kill criterion is met, apply its
+   fallback without debate.
+4. Ask the **user** only for what only they can give: organiser mail, the report template, access
+   to the simulator machine, a decision to cut scope, the act of submitting.
+
+Review [R01](docs/briefs/R01_review_20261116.md) is the last one written by the earlier reviewing
+model; its reasoning for the current design is in `docs/00_STRATEGY.md` §4 and `docs/07` D58–D67.
 
 ## 9. Keeping the docs useful
 
