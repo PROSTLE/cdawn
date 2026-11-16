@@ -1,0 +1,37 @@
+{
+ "vehicle": "ardupilot_iris_gimbal_0",
+ "heights": [
+  15.0,
+  20.0,
+  25.0,
+  30.0,
+  35.0
+ ],
+ "speeds": [
+  0.0,
+  3.0,
+  6.0,
+  10.0
+ ],
+ "repeats": 2,
+ "passes": 34,
+ "gimbal_pitch_deg": -89.94184555457025,
+ "marker_id": 0,
+ "t_found": 154.195,
+ "estimate": [
+  -210.7327281821469,
+  187.32213165784347
+ ],
+ "estimate_n": 156,
+ "stopped_early": true,
+ "flight_s": 1191.0,
+ "landing_error_m": 0.2138731241439871,
+ "camera_stats": {
+  "ardupilot_iris_gimbal_0": {
+   "received": 10448,
+   "dropped": 220,
+   "taken": 10228,
+   "queued": 0
+  }
+ }
+}

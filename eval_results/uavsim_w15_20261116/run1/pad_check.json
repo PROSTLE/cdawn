@@ -1,0 +1,23 @@
+{
+ "run": "cdawn",
+ "vehicles": [
+  {
+   "vehicle": "ardupilot_iris_gimbal_0",
+   "start": [
+    -356.0,
+    -15.0,
+    0.1949902
+   ],
+   "end": [
+    -355.89417828541224,
+    -14.845772245602074,
+    0.19509593190178948
+   ],
+   "t_end": 1219.136,
+   "offset_m": 0.18704126685018135,
+   "pad_radius_m": 1.6,
+   "on_own_pad": true
+  }
+ ],
+ "pass": true
+}
