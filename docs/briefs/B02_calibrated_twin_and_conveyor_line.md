@@ -402,15 +402,15 @@ Moved word for word to [B02_history_20261116_17.md](B02_history_20261116_17.md) 
 ## Result, fourth session
 
 Worker session, 2026-11-17, Windows 11 x86-64, `.venv` (Python 3.13). Evidence:
-`eval_results/b02_worker4_20261117/` (README there). Commits: step 1 `0c8330c`, step 2 `2301249`, step 3
-and the records in the commit that carries this section. **Stopped** at step 4 (item 4 below): the
+`eval_results/b02_worker4_20261117/` (README there). Commits: step 1 `ad75a53`, step 2 `def732d`, step 3 `2e40a14`
+and the records. **Stopped** at step 4 (item 4 below): the
 repair options the brief lists cannot fill a hole, and the one that can keeps drones apart only if a
 message arrives, which this brief says I may not decide alone. Step 5 (07 D86) not started. The
 records of steps 1 and 2 (07, 06, 08, STATUS) are in the step-3 commit, not in their own commits.
 
 ### 1. What changed, per step
 
-**Step 1 (`0c8330c`).** `cdawn/eval/conveyor_harness.py`: drones are point masses in metres that track
+**Step 1 (`ad75a53`).** `cdawn/eval/conveyor_harness.py`: drones are point masses in metres that track
 their setpoint at up to `v_max`, `climb_max` and `descent_max`; beacons reach drones within `R_COMM`
 (3D) and are dropped independently at the loss rate; at every 0.2 s substep the closest pair of flying
 drones is measured against `R_SAFE + separation_buffer_m`. The cases of gate item 2 (24, including a
@@ -423,7 +423,7 @@ slot and stepping drone over a whole sweep, with its paths in from every pad and
 `step_timing`, `leg_time` / `leg_pos` / `smoothstep`, and their property tests
 (`tests/test_formation.py`, 45 tests).
 
-**Step 2 (`2301249`), clock slots (07 D92).** `cdawn/autonomy/conveyor.py` rewritten; D81's event log is
+**Step 2 (`def732d`), clock slots (07 D92).** `cdawn/autonomy/conveyor.py` rewritten; D81's event log is
 kept in `eval_results/b02_worker4_20261117/d81_conveyor.py`. `Clock` (the first `n_slots` steps one fill
 period apart, then the rotation period), `Roster` (step j belongs to `sysids[(j - 1) % fleet_needed]` of
 the manifest's vehicles in sysid order; the rest are spares), `Schedule.where(t, entry, pad)` (the
