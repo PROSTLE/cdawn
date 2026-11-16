@@ -479,3 +479,105 @@ def test_nothing_about_the_organisers_world_is_typed_into_the_module():
         pts = fm.slots_at(ch, w)
         assert max(hops([other.gcs_xy] + pts)) <= other.hop_m + 1e-6
         assert pairwise_min(pts) >= other.min_sep_m - GRID_TOL_M
+
+
+# ---------------------------------------------------------------------------------------- entry and step timing
+# brief B02 fourth session, step 2 (07 D92): the entrant's waiting point and the durations of a step
+# flown on the clock. Fewer configurations than above: `entry_point` searches a grid (about 1-3 s).
+ENTRY_CASES = [(base(r_comm=rc), q, m) for rc in (50.0, 75.0, 100.0) for q, m in ((0, False), (1, True))]
+
+
+@pytest.fixture(scope="module", params=range(len(ENTRY_CASES)))
+def entry_case(request):
+    inp0, q, m = ENTRY_CASES[request.param]
+    inp = turned(inp0, q, m)
+    ch = fm.design(inp)
+    assert ch.feasible, ch.reason
+    tm = fm.step_timing(ch, inp)
+    assert tm.ok, tm.reason
+    return inp, ch, tm
+
+
+def _seg_min(pts, a, b) -> float:
+    return min(fm._seg_dist(p, a, b) for p in pts)
+
+
+def test_entry_point_is_clear_of_pads_slots_and_steps_between_the_analysers_samples(entry_case):
+    inp, ch, tm = entry_case
+    rng = random.Random(7)
+    sep = inp.min_sep_m
+    w_pt = tm.entry_xy
+    assert min(math.dist(w_pt, p) for p in inp.pads_xy) >= sep
+    x0, x1, y0, y1 = inp.fence
+    assert x0 <= w_pt[0] <= x1 and y0 <= w_pt[1] <= y1
+    for _ in range(TIMES_PER_CHAIN):
+        w = random_w(rng, ch)
+        f = rng.random()
+        rest = fm.slots_at(ch, w)
+        moving = fm.step_points(ch, w, f)
+        assert min(math.dist(w_pt, p) for p in rest + moving) >= sep - GRID_TOL_M
+        # on to the gate (slots 2 .. n at rest) and in from every pad (every slot, at rest or stepping)
+        assert _seg_min(rest[1:], w_pt, ch.gate_xy) >= sep - GRID_TOL_M
+        for pad in inp.pads_xy:
+            assert _seg_min(rest + moving, pad, w_pt) >= sep - GRID_TOL_M
+    assert _seg_min(inp.pads_xy, w_pt, ch.gate_xy) >= sep
+
+
+def test_a_slide_never_needs_more_than_the_vehicles_top_speed(entry_case):
+    inp, ch, tm = entry_case
+    rng = random.Random(8)
+    dt = 0.05
+    for _ in range(TIMES_PER_CHAIN):
+        t = rng.uniform(0.0, 4.0 * ch.pass_s)
+        rate = fm.SLIDE_PEAK / tm.slide_s                  # the smoothstep's peak rate, in slots per second
+        f = rng.uniform(0.0, 1.0 - dt * rate)
+        k = rng.randint(1, ch.n_slots - 1)
+        a = fm.slot_state(ch, inp, k + f, t)[0]
+        b = fm.slot_state(ch, inp, k + f + dt * rate, t + dt)[0]
+        assert math.dist(a, b) / dt <= inp.v_max_mps * (1 + 1e-6)
+
+
+def test_a_step_and_an_entry_fit_inside_every_period(entry_case):
+    inp, ch, tm = entry_case
+    a = inp.a_max_mps2
+    up = fm.leg_time(inp.search_agl_m, inp.climb_max_mps, a)
+    assert tm.climb_s == pytest.approx(fm.leg_time(inp.min_sep_m, inp.climb_max_mps, a))
+    assert tm.fill_period_s == pytest.approx(tm.climb_s + tm.slide_s + tm.enter_s + tm.takeoff_s - up)
+    assert tm.fill_period_s <= ch.period_s + fm.TOL_M
+    assert tm.takeoff_s >= inp.takeoff_cycle_s
+    out = max(fm.leg_time(math.dist(p, tm.entry_xy), inp.v_max_mps, a) for p in inp.pads_xy)
+    assert tm.takeoff_s >= up + out - 1e-9
+
+
+def test_a_leg_is_flown_within_the_speed_and_acceleration_limits():
+    rng = random.Random(9)
+    for _ in range(300):
+        d, v, a = rng.uniform(0.0, 300.0), rng.uniform(0.5, 12.0), rng.choice([rng.uniform(0.3, 5.0), math.inf])
+        T = fm.leg_time(d, v, a)
+        assert fm.leg_pos(d, v, a, 0.0) == 0.0 and fm.leg_pos(d, v, a, T + 1.0) == pytest.approx(d)
+        dt = T / 400 if T > 0 else 1.0
+        prev, pv = 0.0, 0.0
+        for i in range(1, 401):
+            x = fm.leg_pos(d, v, a, i * dt)
+            sp = (x - prev) / dt
+            assert x >= prev - 1e-9 and sp <= v * (1 + 1e-6) + 1e-9
+            if math.isfinite(a) and i > 1:
+                assert abs(sp - pv) / dt <= a * 1.05 + 1e-6
+            prev, pv = x, sp
+
+
+def test_entrant_hears_the_drone_leaving_the_gate_before_it_passes_radio_range_of_the_mast():
+    """Brief B02, entry: the entrant must be in radio range of the drone sliding out of slot 1
+    whenever that drone is farther than R_COMM from the mast, so the chain to the mast is not cut by
+    the step. Holds at R_COMM 100 (the kill criterion's range). At 75 and 50 no waiting point clear
+    of the pads and slots satisfies it (searched on the same grid, 2026-11-17, 07 D92): the link to
+    the mast drops for part of every entry there, a connectivity cost reported in the brief."""
+    inp = base(r_comm=100.0)
+    ch = fm.design(inp)
+    tm = fm.step_timing(ch, inp)
+    for w in np.linspace(ch.w_lo, ch.w_hi, 61):
+        for f in np.linspace(0.0, 1.0, 41):
+            p = fm.slot_point(ch, float(w), 1.0 + float(f))
+            if math.dist(p, inp.gcs_xy) > inp.r_comm_m:
+                assert math.dist(p, tm.entry_xy) <= inp.r_comm_m
+    assert math.dist(tm.entry_xy, inp.gcs_xy) <= inp.r_comm_m

@@ -68,6 +68,10 @@ GATE_FRACTIONS = (1.0, 0.85, 0.7)       # gate distance from the mast as a fract
 ORDER_SEARCH_NODES = 20000              # give up looking for a launch order after this many tries
 MEAN_WAIT_FACTOR = 2.0 / 3.0            # mean wait for a uniformly placed site under a back-and-forth sweep, in pass times
 TOL_M = 1e-6
+ENTRY_GRID_M = 2.0                      # grid on which `entry_point` looks for the entrant's waiting point
+ENTRY_MARGIN_M = 1.0                    # extra clearance of that point beyond R_SAFE + buffer (grid resolution)
+SLIDE_MARGIN = 1.1                      # a sliding drone plans to use at most v_max / this
+SLIDE_PEAK = 1.5                        # peak / mean rate of the smoothstep a slide follows (3 f^2 - 2 f^3)
 
 
 @dataclass(frozen=True)
@@ -92,6 +96,7 @@ class ChainInputs:
     landing_budget_s: float                        # apron.landing_budget_s (07 D62)
     takeoff_cycle_s: float                         # apron.takeoff_cycle_s (07 D62)
     landing_reserve_s: float                       # policy.landing_reserve_s
+    a_max_mps2: float = math.inf                   # vehicle.a_max_mps2: legs flown on the clock speed up and slow down at it
 
     @property
     def min_sep_m(self) -> float:
@@ -517,6 +522,151 @@ def departure_track(ch: Chain, inp: ChainInputs, pad: int, w: float | None = Non
     return [(p[0], p[1]), mid, (entry[0], entry[1])]
 
 
+def leg_time(d: float, v: float, a: float) -> float:
+    """Time to fly a straight leg of length d from rest to rest, at most speed v, accelerating and
+    braking at a (a trapezoid, or a triangle on a short leg). a = inf: constant speed."""
+    if d <= 0.0:
+        return 0.0
+    if not math.isfinite(a):
+        return d / v
+    if d >= v * v / a:
+        return d / v + v / a
+    return 2.0 * math.sqrt(d / a)
+
+
+def leg_pos(d: float, v: float, a: float, tau: float) -> float:
+    """Distance covered on that leg `tau` seconds after it began (clamped to [0, d])."""
+    if d <= 0.0 or tau <= 0.0:
+        return 0.0
+    total = leg_time(d, v, a)
+    if tau >= total:
+        return d
+    if not math.isfinite(a):
+        return v * tau
+    vp = min(v, math.sqrt(a * d))                 # peak speed
+    ta = vp / a
+    if tau <= ta:
+        return 0.5 * a * tau * tau
+    da = 0.5 * a * ta * ta
+    if tau <= total - ta:
+        return da + vp * (tau - ta)
+    r = total - tau
+    return d - 0.5 * a * r * r
+
+
+def smoothstep(x: float) -> float:
+    """0 -> 1 with zero rate at both ends (a slide starts and ends at rest relative to the chain)."""
+    x = min(max(x, 0.0), 1.0)
+    return x * x * (3.0 - 2.0 * x)
+
+
+@dataclass(frozen=True)
+class StepTiming:
+    """How long each part of a step takes, flown on the clock (brief B02 step 2, 07 D92). A step at time
+    T: phase 1 [T, T + climb_s] the last-slot drone climbs to the return layer; phase 2 [T + climb_s,
+    T + climb_s + slide_s] every other drone slides one slot outward; the entrant, waiting at `entry_xy`
+    on the search layer since T, flies to slot 1 once phase 2 has ended and is there `enter_s` later.
+    Every straight leg starts and ends at rest, at `vehicle.a_max_mps2` (`leg_time`); a slide follows a
+    smoothstep in the slot coordinate, so no velocity the airframe is asked for jumps.
+    Its take-off (climb at its pad, then pad -> `entry_xy` on the search layer) takes `takeoff_s` and
+    ends at T. `fill_period_s` is the shortest step period that keeps one step's movements apart from
+    the next one's (the next entrant leaves its pad's column only after this one is at the gate): the
+    chain fills at that rate, then rotates at `Chain.period_s`."""
+    ok: bool
+    reason: str = ""
+    climb_s: float = 0.0
+    slide_s: float = 0.0
+    enter_s: float = 0.0
+    takeoff_s: float = 0.0
+    fill_period_s: float = 0.0
+    entry_xy: tuple[float, float] = (0.0, 0.0)
+    max_slide_speed_mps: float = 0.0     # fastest a sliding drone has to move, sweep included
+
+
+def _clear_of(pts: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Distance from every point in `pts` (P, 2) to the segments a -> b, for many a (A, 2) and one b."""
+    d = b[None, :] - a                                                     # (A, 2)
+    den = np.maximum((d * d).sum(-1), 1e-12)
+    rel = pts[None, :, :] - a[:, None, :]                                  # (A, P, 2)
+    tt = np.clip((rel * d[:, None, :]).sum(-1) / den[:, None], 0.0, 1.0)
+    return np.linalg.norm(rel - tt[..., None] * d[:, None, :], axis=-1)    # (A, P)
+
+
+def entry_point(ch: Chain, inp: ChainInputs) -> tuple[float, float] | None:
+    """Where the entrant waits on the search layer while the gate drone slides away (brief B02, "What
+    the module does not cover": entry). The point nearest the gate, on a grid of ENTRY_GRID_M, that
+    is at least R_SAFE + buffer + ENTRY_MARGIN_M (horizontally) from every pad, from every slot at
+    rest and every drone during a step over a whole sweep, and whose straight paths to it from every
+    pad and on from it to the gate stay that clear of every slot the entrant can meet on them (all
+    slots on the way in, slots 2 .. n on the way to the gate) and, on the way to the gate, of every pad
+    (a landing may be under way). None if there is no such point inside the fence."""
+    if not ch.feasible or ch.n_link < 1:
+        return None
+    sep = inp.min_sep_m + ENTRY_MARGIN_M
+    ws = np.array(_sweep_samples(ch))
+    grid = _grid(ch, ws, np.arange(STEP_SAMPLES) / STEP_SAMPLES)
+    every_all = np.concatenate([grid[:, 0].reshape(-1, 2), grid[:, 1:, :ch.n_slots - 1].reshape(-1, 2)])
+    beyond_all = grid[:, 0, 1:].reshape(-1, 2)                             # slots 2 .. n at rest
+    pads = np.array(inp.pads_xy) if inp.pads_xy else np.zeros((0, 2))
+    gate = np.array(ch.gate_xy)
+    x0, x1, y0, y1 = inp.fence
+    for reach in (inp.hop_m, 2.0 * inp.hop_m):                            # look near the gate first
+        xs = np.arange(max(x0, gate[0] - reach), min(x1, gate[0] + reach) + 1e-9, ENTRY_GRID_M)
+        ys = np.arange(max(y0, gate[1] - reach), min(y1, gate[1] + reach) + 1e-9, ENTRY_GRID_M)
+        cand = np.stack(np.meshgrid(xs, ys), axis=-1).reshape(-1, 2)
+        cand = cand[np.argsort(np.linalg.norm(cand - gate, axis=-1))]
+        near = reach + sep + (max(float(np.linalg.norm(pads - gate, axis=-1).max()), 0.0) if len(pads) else 0.0)
+        every = every_all[np.linalg.norm(every_all - gate, axis=-1) <= near]   # nothing farther can meet a path here
+        beyond = beyond_all[np.linalg.norm(beyond_all - gate, axis=-1) <= near]
+        ok = np.ones(len(cand), bool)
+        if len(pads):
+            ok &= np.linalg.norm(cand[:, None, :] - pads[None, :, :], axis=-1).min(-1) >= sep
+        ok &= np.linalg.norm(cand[:, None, :] - every[None, :, :], axis=-1).min(-1) >= sep
+        for i in np.flatnonzero(ok):
+            p = cand[i]
+            if len(pads) and _clear_of(pads, p[None, :], gate).min() < sep:
+                continue
+            if _clear_of(beyond, p[None, :], gate).min() < sep:
+                continue
+            if len(pads) and _clear_of(every, pads, p).min() < sep:
+                continue
+            return float(p[0]), float(p[1])
+    return None
+
+
+def step_timing(ch: Chain, inp: ChainInputs) -> StepTiming:
+    """The durations of a step flown on the clock, and the fill period (see `StepTiming`). The slide
+    is slow enough that slot motion plus slide never exceeds the vehicle's top speed, with
+    SLIDE_MARGIN to spare; nothing here changes `design`'s geometry."""
+    if not ch.feasible:
+        return StepTiming(False, ch.reason)
+    w = entry_point(ch, inp)
+    if w is None:
+        return StepTiming(False, "no point near the gate where an entrant can wait clear of pads and slots")
+    a = inp.a_max_mps2
+    climb = leg_time(inp.min_sep_m, inp.climb_max_mps, a)
+    ws = np.array(_sweep_samples(ch))
+    f = np.arange(STEP_SAMPLES + 1) / STEP_SAMPLES
+    g = _grid(ch, ws, f)[:, :, :ch.n_slots - 1]                            # (W, F, n - 1, 2)
+    per_slot = float(np.linalg.norm(np.diff(g, axis=1), axis=-1).max()) * STEP_SAMPLES   # metres per slot of q
+    spare = inp.v_max_mps / SLIDE_MARGIN - ch.max_slot_speed_mps
+    if spare <= 0.0:
+        return StepTiming(False, "the slots alone move at the vehicle's top speed: no speed left to slide")
+    slide = SLIDE_PEAK * per_slot / spare
+    pads = inp.pads_xy or (inp.gcs_xy,)
+    out = max(leg_time(math.dist(p, w), inp.v_max_mps, a) for p in pads)
+    takeoff = max(inp.takeoff_cycle_s, leg_time(inp.search_agl_m, inp.climb_max_mps, a) + out)
+    enter = leg_time(math.dist(w, ch.gate_xy), inp.v_max_mps, a)
+    # the next entrant may climb over its pad while this one flies to the gate (every pad is clear of
+    # that leg, `entry_point`); it starts out horizontally only once this one is at the gate
+    fill = climb + slide + enter + takeoff - leg_time(inp.search_agl_m, inp.climb_max_mps, a)
+    speed = ch.max_slot_speed_mps + SLIDE_PEAK * per_slot / slide
+    if fill > ch.period_s + TOL_M:
+        return StepTiming(False, f"a step needs {fill:.1f} s, longer than the rotation period {ch.period_s:.1f} s",
+                          climb, slide, enter, takeoff, fill, w, speed)
+    return StepTiming(True, "", climb, slide, enter, takeoff, fill, w, speed)
+
+
 def overlap_matrix(ch: Chain, inp: ChainInputs) -> list[list[bool]]:
     """m[a][b]: a take-off from pad a may be in progress while a drone lands on pad b, because b is
     R_SAFE + buffer (horizontally) from the whole departure track of a. The lander's approach is on
@@ -616,7 +766,7 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
     n = g.n_slots
     pads = inp.pads_xy or (inp.gcs_xy,)
     far = max(math.dist(p, _xy(g, g.search_u[-1], w)) for p in pads for w in (g.w_lo, g.w_hi))
-    t_home = far / inp.v_max_mps + sep / inp.climb_max_mps
+    t_home = leg_time(far, inp.v_max_mps, inp.a_max_mps2) + leg_time(sep, inp.climb_max_mps, inp.a_max_mps2)
     landing, takeoff = inp.landing_budget_s, inp.takeoff_cycle_s
     budget = inp.t_max_s - takeoff - landing - inp.landing_reserve_s
     if budget - t_home <= 0.0:
@@ -716,4 +866,5 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         search_agl_m=agl, search_speed_mps=sc.num("policy.search_speed_mps"),
         v_max_mps=sc.num("vehicle.v_max_mps"), climb_max_mps=sc.num("vehicle.climb_max_mps"),
         swap_s=sc.num("vehicle.battery_swap_s"), landing_budget_s=sc.num("apron.landing_budget_s"),
-        takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"))
+        takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"),
+        a_max_mps2=sc.num("vehicle.a_max_mps2"))
