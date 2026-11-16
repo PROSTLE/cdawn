@@ -41,3 +41,22 @@ policy:
 fleet:
   sensors: [camera.rgb]                       # S8, S56: the organisers' drone has one RGB gimbal camera
   count: 8
+
+# Settings for the uavsim backend only (cdawn/backends/uavsim/runner.py, docs/10). The twin never reads them.
+uavsim:
+  source_system: 250                 # our MAVLink system id (MAN §5.1 example)
+  telemetry_rates_hz: {LOCAL_POSITION_NED: 10, ATTITUDE: 10, GLOBAL_POSITION_INT: 5, EXTENDED_SYS_STATE: 2,
+                       GPS_RAW_INT: 2, EKF_STATUS_REPORT: 2}
+  ready_timeout_s: 120.0             # sim s to wait for GPS fix and EKF position after connecting
+  arm_retry_s: 2.0                   # sim s between arming attempts while pre-arm checks settle (W1.2: one refusal)
+  command_retry_s: 3.0               # sim s before a take-off or land command without acknowledgement is re-sent
+  takeoff_handoff_m: 5.0             # ArduCopter takes off to this height above the pad, then our velocity setpoints climb on
+  land_handoff_m: 1.5                # below this height over the own pad (within pad_handoff_r_m), MAV_CMD_NAV_LAND finishes
+  pad_handoff_r_m: 1.0
+  hold_after_s: 1.0                  # sim s without a setpoint before the runner sends a zero-velocity hold
+  yaw_follow_speed_mps: 1.0          # above this commanded ground speed the nose (and camera) points along the track
+  ground_z_m: 0.0                    # flat ground at the home elevation (MAN §1): ENU z of the ground
+  camera_queue: 30                   # frames per drone before the oldest is dropped (counted)
+  marker_px_sigma: 1.0               # decode centre error, px (W1.4)
+  pose_sigma_m: 0.2                  # autopilot position error, m (W1.2: max 0.22 m against truth)
+  stall_wall_s: 30.0                 # wall s with no MAVLink message at all = simulation or link stalled

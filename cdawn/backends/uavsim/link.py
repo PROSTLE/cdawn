@@ -124,6 +124,8 @@ class Telemetry:
     mode: str | None = None
     landed_state: int | None = None
     gimbal_pitch_deg: float | None = None        # from GIMBAL_DEVICE_ATTITUDE_STATUS when sent
+    gps_fix: int | None = None                   # GPS_RAW_INT.fix_type (3 = 3D fix)
+    ekf_flags: int | None = None                 # EKF_STATUS_REPORT.flags
     heartbeats: int = 0
     statustext: deque = field(default_factory=lambda: deque(maxlen=200))   # (t, text), newest last
 
@@ -249,6 +251,10 @@ class MavLink:
             w, x, y, z = msg.q
             sinp = 2.0 * (w * y - z * x)
             tel.gimbal_pitch_deg = math.degrees(math.asin(max(-1.0, min(1.0, sinp))))
+        elif mtype == "GPS_RAW_INT":
+            tel.gps_fix = int(msg.fix_type)
+        elif mtype == "EKF_STATUS_REPORT":
+            tel.ekf_flags = int(msg.flags)
         elif mtype == "PARAM_VALUE":
             pid = msg.param_id
             pid = pid.decode() if isinstance(pid, bytes) else str(pid)
@@ -291,14 +297,9 @@ class MavLink:
         Raises `ForbiddenCommand` for RTL, `CommandRejected` on a refusal, `LinkTimeout` if no
         acknowledgement arrives after `attempts` sends.
         """
-        if command in FORBIDDEN_COMMANDS:
-            raise ForbiddenCommand("return-to-launch flies into the forest (S6): fly to the own pad and land")
-        p = list(params) + [0.0] * (7 - len(params))
         last = None
         for attempt in range(attempts):
-            self._acks.pop(command, None)
-            self.conn.mav.command_long_send(self.sysid, self.compid, command, attempt, *p[:7])
-            self._log({"ev": "command", "t": self.tel.t, "command": command, "params": p[:7], "attempt": attempt})
+            self.send_command(command, *params, confirmation=attempt)
             try:
                 self.wait_until(lambda: command in self._acks, timeout_sim_s, f"ack of command {command}")
             except LinkTimeout as e:
@@ -324,6 +325,27 @@ class MavLink:
             except LinkTimeout:
                 continue
         raise LinkTimeout(f"{self.vehicle.name}: parameter {name} not received")
+
+    def send_command(self, command: int, *params: float, confirmation: int = 0) -> None:
+        """Send a COMMAND_LONG without waiting (the runner polls `ack`). Refuses RTL (S6)."""
+        if command in FORBIDDEN_COMMANDS:
+            raise ForbiddenCommand("return-to-launch flies into the forest (S6): fly to the own pad and land")
+        p = list(params) + [0.0] * (7 - len(params))
+        self._acks.pop(command, None)
+        self.conn.mav.command_long_send(self.sysid, self.compid, command, confirmation, *p[:7])
+        self._log({"ev": "command", "t": self.tel.t, "command": command, "params": p[:7], "attempt": confirmation})
+
+    def ack(self, command: int) -> int | None:
+        """The MAV_RESULT of the last acknowledgement of `command` since it was sent, or None."""
+        a = self._acks.get(command)
+        return None if a is None else a[0]
+
+    @property
+    def ready_to_fly(self) -> bool:
+        """3D GPS fix and an EKF absolute horizontal position: arming should pass pre-arm checks."""
+        f = self.tel.ekf_flags
+        return (self.tel.gps_fix is not None and self.tel.gps_fix >= ML.GPS_FIX_TYPE_3D_FIX and f is not None
+                and bool(f & ML.ESTIMATOR_PRED_POS_HORIZ_ABS) and bool(f & ML.ESTIMATOR_POS_HORIZ_ABS))
 
     def request_rates(self, rates_hz: Mapping[str, float]) -> None:
         """Ask the autopilot for each message at an explicit rate (MAV_CMD_SET_MESSAGE_INTERVAL)."""

@@ -1,0 +1,474 @@
+"""The `uavsim` runner: our autonomy flying the organisers' fleet (docs/10 §3, plan step W2.1).
+
+It does each tick what `cdawn/twin/sim.py::Simulation.step` does, with real inputs: MAVLink
+telemetry instead of truth kinematics, camera frames → ArUco → `MarkerObs` instead of the sensor
+model, our `Battery` on measured velocity (with the sortie cap), and a `Pilot` per drone that turns
+the agent's state and safe setpoint into ArduCopter commands. There are no truth checks and no judge
+log here: the judges' run log and `uavsim review` are read after the run.
+
+`Agent`, `GCSBrain`, `SafetyLayer`, `Airspace` and `Network` are the twin's objects, unchanged. The
+radio is our model over real positions (S21, S24): a packet reaches the GCS process only if
+`Network` delivers it. Every value comes from the manifest, the scenario (`uavsim:` block and the
+rest) or `params.yaml` (docs/04). Nothing here reads simulator truth (S17) or commands RTL (S6).
+
+Run inside the organisers' container while `uavsim up` is running:
+
+    python3 -m cdawn.backends.uavsim.runner --out <dir> [--params params.yaml] [--duration S]
+                                            [--launch-until S]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from cdawn.autonomy.agent import AIRBORNE_STATES, Agent, AgentConfig
+from cdawn.autonomy.gcs import GCSBrain
+from cdawn.autonomy.maps import CellGrid
+from cdawn.autonomy.observations import Beacon, OwnState
+from cdawn.autonomy.safety import Airspace, SafetyConfig, SafetyLayer
+from cdawn.autonomy.sensing import SensorSuite
+from cdawn.comms.link import LinkModel
+from cdawn.comms.network import Network
+from cdawn.config import LiveParams, load_manifest_file, load_params, load_scenario
+from cdawn.config.geometry import CameraModel
+from cdawn.config.manifest import Manifest
+from cdawn.eval.recorder import EventRecorder
+from cdawn.models.energy import Battery, RotorPowerModel
+
+from .camera import CameraFeed
+from .detect import ArucoDecoder, marker_obs
+from .link import ML, MavLink
+
+GCS_ID = "GCS"
+
+@dataclass(frozen=True)
+class RunnerConfig:
+    source_system: int
+    rates_hz: dict
+    ready_timeout_s: float
+    arm_retry_s: float
+    command_retry_s: float
+    takeoff_handoff_m: float
+    land_handoff_m: float
+    pad_handoff_r_m: float
+    hold_after_s: float
+    yaw_follow_speed_mps: float
+    ground_z_m: float
+    camera_queue: int
+    px_sigma: float
+    pose_sigma_m: float
+    stall_wall_s: float
+
+    @classmethod
+    def from_scenario(cls, sc) -> "RunnerConfig":
+        u = "uavsim."
+        return cls(int(sc.get(u + "source_system")), dict(sc.get(u + "telemetry_rates_hz")),
+                   sc.num(u + "ready_timeout_s"), sc.num(u + "arm_retry_s"), sc.num(u + "command_retry_s"),
+                   sc.num(u + "takeoff_handoff_m"), sc.num(u + "land_handoff_m"), sc.num(u + "pad_handoff_r_m"),
+                   sc.num(u + "hold_after_s"), sc.num(u + "yaw_follow_speed_mps"), sc.num(u + "ground_z_m"),
+                   int(sc.get(u + "camera_queue")), sc.num(u + "marker_px_sigma"), sc.num(u + "pose_sigma_m"),
+                   sc.num(u + "stall_wall_s"))
+
+
+GROUND, ARMING, TAKEOFF_CMD, AIR, LAND_CMD = "GROUND", "ARMING", "TAKEOFF_CMD", "AIR", "LAND_CMD"
+
+
+@dataclass
+class Pilot:
+    """Turns the agent's state and safe setpoint into ArduCopter commands, without blocking.
+
+    GROUND → (agent TAKEOFF) → ARMING (GUIDED, arm, retried) → TAKEOFF_CMD (NAV_TAKEOFF to the
+    hand-off height) → AIR (velocity setpoints) → (agent LANDING, low over the own pad) →
+    LAND_CMD (NAV_LAND) → disarmed → GROUND.
+    """
+
+    link: MavLink
+    pad: tuple[float, float, float]
+    cfg: RunnerConfig
+    guided_id: int
+    phase: str = GROUND
+    t_cmd: float = -math.inf
+    t_last_sp: float = -math.inf
+    t_sortie: float | None = None
+    yaw: float | None = None
+    gimbal_sent: bool = False
+    withheld: bool = False
+    events: list = field(default_factory=list)
+
+    @property
+    def on_ground(self) -> bool:
+        return self.phase in (GROUND, ARMING)
+
+    @property
+    def airborne(self) -> bool:
+        return self.phase in (TAKEOFF_CMD, AIR, LAND_CMD)
+
+    def _ev(self, t: float, ev: str, **kw) -> None:
+        self.events.append({"t": t, "ev": ev, "drone": self.link.vehicle.name, **kw})
+
+    def _height(self) -> float:
+        return self.link.tel.pos[2] - self.pad[2]
+
+    def _takeoff(self) -> None:
+        self.link.send_command(ML.MAV_CMD_NAV_TAKEOFF, 0, 0, 0, math.nan, 0, 0, self.cfg.takeoff_handoff_m)
+
+    def _land(self) -> None:
+        self.link.send_command(ML.MAV_CMD_NAV_LAND, 0, 0, 0, math.nan, 0, 0, 0)
+
+    def update(self, t: float, agent_state: str, sp: Any, allow_launch: bool) -> None:
+        L, tel, c = self.link, self.link.tel, self.cfg
+        if tel.pos is None:
+            return
+        if self.phase == GROUND:
+            if agent_state != "TAKEOFF":
+                return
+            if not allow_launch:
+                if not self.withheld:
+                    self._ev(t, "launch_withheld", why="after --launch-until")
+                    self.withheld = True
+                return
+            self.phase, self.t_cmd = ARMING, -math.inf
+            self._ev(t, "pilot_arming")
+        if self.phase == ARMING:
+            if tel.armed:
+                self._takeoff()
+                self.phase, self.t_cmd, self.t_sortie, self.gimbal_sent = TAKEOFF_CMD, t, t, False
+                self._ev(t, "pilot_takeoff", to_m=c.takeoff_handoff_m)
+            elif t - self.t_cmd >= c.arm_retry_s:
+                if tel.custom_mode != self.guided_id:
+                    L.send_command(ML.MAV_CMD_DO_SET_MODE, ML.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, self.guided_id)
+                else:
+                    L.send_command(ML.MAV_CMD_COMPONENT_ARM_DISARM, 1)
+                self.t_cmd = t
+            return
+        if self.phase == TAKEOFF_CMD:
+            if not tel.armed:                                     # auto-disarmed before lifting: start again
+                self.phase, self.t_cmd = ARMING, -math.inf
+                self._ev(t, "pilot_disarmed_on_pad")
+            elif self._height() >= c.takeoff_handoff_m - 0.5:
+                self.phase = AIR
+                self._ev(t, "pilot_air")
+            elif L.ack(ML.MAV_CMD_NAV_TAKEOFF) != ML.MAV_RESULT_ACCEPTED and t - self.t_cmd >= c.command_retry_s:
+                self._takeoff()
+                self.t_cmd = t
+            return
+        if self.phase == AIR:
+            if not self.gimbal_sent:
+                L.send_command(ML.MAV_CMD_DO_MOUNT_CONTROL, -90.0, 0, 0, 0, 0, 0,
+                               ML.MAV_MOUNT_MODE_MAVLINK_TARGETING)
+                self.gimbal_sent = True
+            if not tel.armed:
+                self._land_done(t, "disarmed_in_air_phase")
+                return
+            p = tel.pos
+            over_pad = math.dist(p[:2], self.pad[:2]) <= c.pad_handoff_r_m
+            if agent_state == "LANDING" and over_pad and self._height() <= c.land_handoff_m:
+                self._land()
+                self.phase, self.t_cmd = LAND_CMD, t
+                self._ev(t, "pilot_land", err_m=round(math.dist(p[:2], self.pad[:2]), 2))
+                return
+            if sp is not None:
+                v = np.asarray(sp.vel, float)
+                if math.hypot(v[0], v[1]) > c.yaw_follow_speed_mps:
+                    self.yaw = math.atan2(v[1], v[0])
+                L.velocity_enu(float(v[0]), float(v[1]), float(v[2]), self.yaw)
+                self.t_last_sp = t
+            elif t - self.t_last_sp >= c.hold_after_s:
+                L.velocity_enu(0.0, 0.0, 0.0, self.yaw)
+                self.t_last_sp = t
+            return
+        if self.phase == LAND_CMD:
+            if not tel.armed:
+                self._land_done(t, "landed")
+            elif L.ack(ML.MAV_CMD_NAV_LAND) != ML.MAV_RESULT_ACCEPTED and t - self.t_cmd >= c.command_retry_s:
+                self._land()
+                self.t_cmd = t
+
+    def _land_done(self, t: float, how: str) -> None:
+        p = self.link.tel.pos
+        self._ev(t, "sortie_end", how=how, duration_s=round(t - (self.t_sortie or t), 2),
+                 pad_err_m=round(math.dist(p[:2], self.pad[:2]), 2))
+        self.phase, self.t_sortie = GROUND, None
+
+
+class Runner:
+    def __init__(self, *, scenario: str, out: Path | None, manifest: Manifest | None = None,
+                 params_path: str | None = None, seed: int = 0, links: dict | None = None,
+                 feed: Any = None, decoder: Any = None):
+        sc = load_scenario(scenario)
+        self.sc = sc
+        self.cfg = RunnerConfig.from_scenario(sc)
+        self.m = manifest or load_manifest_file()
+        ep = load_params(params_path)
+        self.live = LiveParams.from_eval(ep, sc.num("comms.r_comm_ceiling_m"))
+        self.rng = np.random.default_rng(seed)
+        self.suite = SensorSuite.from_scenario(sc, kinds=self.m.sensor_kinds())
+        self.power = RotorPowerModel.from_scenario(sc)
+        self.linkm = LinkModel.from_scenario(sc)
+        self.grid = CellGrid.over(self.m.extent_enu, sc.num("belief.cell_m"))
+        self.net = Network(self.linkm, GCS_ID, sc.num("comms.ttl_s"), int(sc.get("comms.packet_bytes.coverage")),
+                           self.rng)
+        self.net.delivered_cb = self._delivered
+        self.air = Airspace.derive(self.m, self.live.r_safe_m, sc.num("policy.separation_buffer_m"),
+                                   sc.num("world.gcs.pads.spacing_m"))
+        self.safety = SafetyLayer(SafetyConfig(sc.num("vehicle.v_max_mps"), sc.num("vehicle.climb_max_mps"),
+                                               sc.num("vehicle.descent_max_mps"), sc.num("policy.cpa_horizon_s"),
+                                               sc.num("vehicle.a_max_mps2"), int(sc.num("policy.avoid_headings")),
+                                               int(sc.num("policy.avoid_speed_steps")),
+                                               sc.num("policy.avoid_right_bias")), self.air)
+        self.gcs = GCSBrain(self.m, sc, self.live, self.suite, self.power, self.air, GCS_ID)
+        acfg = AgentConfig.from_scenario(sc)
+        self.agents: dict[str, Agent] = {}
+        self.batt: dict[str, Battery] = {}
+        self.swap_until: dict[str, float | None] = {}
+        for v in self.m.vehicles:
+            self.agents[v.name] = Agent(v.name, v.sysid, v.spawn_enu, acfg, self.air, self.safety, self.power,
+                                        self.grid, sc.num("belief.prior_gap_fraction"),
+                                        sc.num("forest.canopy_prior_max_m"), sc.num("forest.canopy_prior_outside_m"),
+                                        GCS_ID)
+            self.batt[v.name] = Battery.full(self.power, self.live.t_max_battery_s)
+            self.swap_until[v.name] = None
+        self.rec = EventRecorder(out)
+        self.rec.provenance(backend="uavsim", scenario=sc.name, scenario_sources=sc.sources,
+                            scenario_sha256=sc.sha256(), manifest_sha256=self.m.sha256, manifest_source=self.m.source,
+                            params_path=ep.source, params={"R_SAFE": ep.r_safe_m, "R_COMM": ep.r_comm_m,
+                                                           "T_MAX_BATTERY_s": ep.t_max_battery_s},
+                            fleet=len(self.m.vehicles), seed=seed, intrinsics_source="declared_fov+frame_size",
+                            feasibility=self.gcs.feasibility(len(self.m.vehicles)))
+        self.links: dict[str, MavLink] = links or {
+            v.name: MavLink(v, source_system=self.cfg.source_system, stall_wall_s=self.cfg.stall_wall_s,
+                            log=self._link_log(v.name)) for v in self.m.vehicles}
+        self.feed = feed if feed is not None else CameraFeed(self.m.vehicles, queue_len=self.cfg.camera_queue)
+        self.decoder = decoder if decoder is not None else ArucoDecoder(self.m.marker_dictionary, self.m.marker_ids)
+        self.hfov = sc.num("sensors.rgb.hfov_rad")
+        self.cams: dict[str, CameraModel] = {}
+        self.pilots: dict[str, Pilot] = {}
+        self.decodes = {v.name: 0 for v in self.m.vehicles}
+        self.t = 0.0
+        self.t_last_state = -math.inf
+        self.state_period = sc.num("mission.telemetry_log_period_s")
+        self.dt = sc.num("mission.sim_dt_s")
+
+    def _link_log(self, name: str):
+        def log(ev: dict) -> None:
+            if ev.get("ev") in ("statustext", "connected"):
+                self.rec.event({**ev, "drone": name})
+        return log
+
+    def _delivered(self, pkt, t_rx: float) -> None:
+        if pkt.dst == GCS_ID:
+            self.gcs.on_packet(pkt, t_rx)
+        elif pkt.dst in self.agents and pkt.kind == "plan":
+            self.agents[pkt.dst].on_plan(pkt.payload, t_rx)
+
+    def connect(self) -> None:
+        """Connect every drone (system id checked), request rates, wait until each can fly, put it in GUIDED."""
+        self.feed.start()
+        for L in self.links.values():
+            L.connect()
+            L.request_rates(self.cfg.rates_hz)
+        for name, L in self.links.items():
+            L.wait_until(lambda L=L: L.ready_to_fly and L.tel.pos is not None, self.cfg.ready_timeout_s,
+                         "GPS fix and EKF position", tick=self._pump_all)
+            L.set_mode("GUIDED")
+            v = self.m.vehicle(name)
+            self.pilots[name] = Pilot(L, tuple(v.spawn_enu[:3]), self.cfg, L.mode_id("GUIDED"))
+            self.rec.event({"t": L.t, "ev": "drone_ready", "drone": name, "pos": L.tel.pos,
+                            "pad": v.spawn_enu[:3]})
+        self.t = self._clock()
+
+    def _pump_all(self) -> None:
+        for L in self.links.values():
+            L.pump()
+
+    def _clock(self) -> float:
+        ts = [L.t for L in self.links.values() if L.t is not None]
+        return max(ts) if ts else 0.0
+
+    def step(self, allow_launch: bool = True) -> None:
+        """One tick of `mission.sim_dt_s` simulation seconds (the twin's `Simulation.step`)."""
+        t_next = self.t + self.dt
+        first = next(iter(self.links.values()))
+        while self._clock() < t_next:
+            first.pump(block=True)
+            self._pump_all()
+        t_prev, self.t = self.t, round(self._clock(), 3)
+        dt, t = self.t - t_prev, self.t
+        self._frames(t)
+        gx, gy, gz = self.m.gcs_pose_enu
+        positions = {GCS_ID: (gx, gy, gz + self.sc.num("comms.gcs_antenna_m"))}
+        up = {GCS_ID: True}
+        for n, L in self.links.items():
+            if L.tel.pos is not None:
+                positions[n], up[n] = tuple(L.tel.pos), True
+        lp = self.live.snapshot()
+        self.net.rebuild(positions, up, lp["r_comm_m"], lp["ber"], lambda a, b: True, lambda a, b: 0.0)
+        tel_bytes = int(self.sc.get("comms.packet_bytes.telemetry"))
+        for n, ag in self.agents.items():
+            L, pil = self.links[n], self.pilots[n]
+            if L.tel.pos is None:
+                continue
+            self._battery(n, pil, t, dt)
+            b = self.batt[n]
+            pos = tuple(L.tel.pos)
+            own = OwnState(n, t, pos, tuple(L.tel.vel or (0.0, 0.0, 0.0)), pos[2] - self.cfg.ground_z_m,
+                           b.fraction, b.energy_j, pil.on_ground, True)
+            beacons = []
+            for mname in self.net.neighbours(n):
+                e = self.net.edges.get((n, mname))
+                if mname == GCS_ID or e is None or self.rng.random() < self.linkm.per(e.ber, tel_bytes):
+                    continue
+                u = self.links[mname]
+                beacons.append(Beacon(mname, u.sysid, tuple(u.tel.pos), tuple(u.tel.vel or (0.0, 0.0, 0.0)), t,
+                                      self.agents[mname].state, self.pilots[mname].on_ground,
+                                      self.batt[mname].energy_j / max(self.power.hover, 1e-6)))
+            sp = ag.step(t, dt, own, beacons, self.net.connected(n))
+            for p in ag.take_outbox():
+                self.net.send(p)
+            for e in ag.take_events():
+                self.rec.event(e)
+            pil.update(t, ag.state, sp, allow_launch)
+            for e in pil.events:
+                self.rec.event(e)
+            pil.events.clear()
+        for p in self.gcs.step(t):
+            self.net.send(p)
+        for e in self.gcs.take_events():
+            self.rec.event(e)
+        self.net.step(t, dt)
+        if t - self.t_last_state >= self.state_period:
+            self.t_last_state = t
+            self._log_state(t)
+
+    def _battery(self, n: str, pil: Pilot, t: float, dt: float) -> None:
+        """Our battery model on real velocity (10 §5); swap after `vehicle.battery_swap_s` on the pad."""
+        if pil.airborne:
+            v = self.links[n].tel.vel or (0.0, 0.0, 0.0)
+            self.batt[n].drain(self.power.power(float(math.hypot(v[0], v[1])), float(v[2])), dt)
+            self.swap_until[n] = None
+        elif pil.phase == GROUND:
+            if self.swap_until[n] is None and self.batt[n].fraction < 0.999:
+                self.swap_until[n] = t + self.sc.num("vehicle.battery_swap_s")
+            if self.swap_until[n] is not None and t >= self.swap_until[n]:
+                self.batt[n] = Battery.full(self.power, self.live.t_max_battery_s)
+                self.swap_until[n] = None
+                self.rec.event({"t": t, "ev": "battery_swapped", "drone": n})
+
+    def _frames(self, t: float) -> None:
+        """Decode every waiting frame of a drone in AIR with the gimbal commanded to nadir."""
+        for n, pil in self.pilots.items():
+            frames = self.feed.take(n)
+            if pil.phase != AIR or not pil.gimbal_sent:
+                continue
+            L = self.links[n]
+            for fr in frames:
+                cam = self.cams.get(n)
+                if cam is None or (cam.width_px, cam.height_px) != (fr.width, fr.height):
+                    cam = self.cams[n] = CameraModel.from_fov(fr.width, fr.height, self.hfov)
+                pose, att = L.pose_at(fr.t), L.attitude_at(fr.t)
+                if pose is None or att is None or pose.pos[2] - self.cfg.ground_z_m <= 0:
+                    continue
+                for d in self.decoder.decode(fr.gray):
+                    self.decodes[n] += 1
+                    obs = marker_obs(n, fr.t, d, cam, pose.pos, att.yaw, self.cfg.ground_z_m,
+                                     self.cfg.px_sigma, self.cfg.pose_sigma_m)
+                    self.agents[n].on_obs(obs, t)
+
+    def _log_state(self, t: float) -> None:
+        drones = {}
+        for n, ag in self.agents.items():
+            L, pil = self.links[n], self.pilots[n]
+            drones[n] = {"pos": None if L.tel.pos is None else [round(x, 2) for x in L.tel.pos],
+                         "state": ag.state, "phase": pil.phase, "batt": round(self.batt[n].fraction, 4),
+                         "task": ag.task.key if ag.task else None, "task_kind": ag.task.kind if ag.task else None,
+                         "connected": self.net.connected(n), "hops": self.net.hops.get(n),
+                         "armed": L.tel.armed, "mode": L.tel.mode}
+        self.rec.event({"t": t, "ev": "state", "drones": drones})
+        airborne = [n for n, p in self.pilots.items() if p.airborne]
+        self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
+                        "connected": [n for n in airborne if self.net.connected(n)],
+                        "edges": len(self.net.edges) // 2, "r_comm": self.live.r_comm_m, "ber": self.live.ber,
+                        "found": len(self.gcs.found)})
+
+    def all_home(self) -> bool:
+        return all(p.phase == GROUND for p in self.pilots.values()) and \
+            not any(a.state in AIRBORNE_STATES for a in self.agents.values())
+
+    def finish(self, why: str) -> dict:
+        summary = {"t": self.t, "ev": "mission_end", "why": why, "network": self.net.summary(),
+                   "found": self.gcs.found, "decodes": self.decodes, "camera": self.feed.stats(),
+                   "camera_errors": list(getattr(self.feed, "errors", []))[:10],
+                   "phases": {n: p.phase for n, p in self.pilots.items()}}
+        self.rec.event(summary)
+        self.rec.close()
+        return summary
+
+    def close(self) -> None:
+        try:
+            self.feed.stop()
+        finally:
+            for L in self.links.values():
+                L.close()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--manifest")
+    ap.add_argument("--params", help="params.yaml (R_SAFE, R_COMM, T_MAX_BATTERY); default as in docs/04 §2")
+    ap.add_argument("--duration", type=float, help="stop at this simulation time (default mission.duration_s)")
+    ap.add_argument("--launch-until", type=float, default=math.inf,
+                    help="no new take-off after this simulation time; the run ends when every drone is home")
+    ap.add_argument("--seed", type=int, default=0, help="for the radio model's random draws")
+    args = ap.parse_args()
+
+    r = Runner(scenario=args.scenario, out=Path(args.out),
+               manifest=load_manifest_file(args.manifest) if args.manifest else None,
+               params_path=args.params, seed=args.seed)
+    end = args.duration if args.duration is not None else r.sc.num("mission.duration_s")
+    why = "duration"
+    wall0 = time.monotonic()
+    next_print = -math.inf
+    try:
+        r.connect()
+        t0 = r.t
+        while r.t < end:
+            allow = r.t < args.launch_until
+            r.step(allow_launch=allow)
+            if not allow and r.all_home():
+                why = "all_home_after_launch_cutoff"
+                break
+            if r.t >= next_print:
+                next_print = r.t + r.sc.num("mission.telemetry_log_period_s") * 60
+                print(json.dumps({"t": round(r.t, 1), "found": len(r.gcs.found),
+                                  "phases": {n: p.phase for n, p in r.pilots.items()},
+                                  "states": {n: a.state for n, a in r.agents.items()},
+                                  "rtf": round((r.t - t0) / max(time.monotonic() - wall0, 1e-6), 2)}), flush=True)
+    except Exception as e:
+        why = f"error: {type(e).__name__}: {e}"
+        r.rec.event({"t": r.t, "ev": "runner_error", "error": why})
+        for L in r.links.values():                      # land anything airborne where it is
+            try:
+                if L.tel.armed:
+                    L.send_command(ML.MAV_CMD_NAV_LAND, 0, 0, 0, math.nan, 0, 0, 0)
+            except Exception:
+                pass
+        raise
+    finally:
+        s = r.finish(why)
+        r.close()
+        print(json.dumps({k: s[k] for k in ("why", "found", "decodes", "phases")}, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
