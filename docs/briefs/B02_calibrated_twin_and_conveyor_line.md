@@ -1,7 +1,8 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **open, Part 2: fourth worker session next** (third review 2026-11-17; gate item 2 restated,
-07 D88; repair to be redesigned, 07 D89) · written 2026-11-16 by the reviewer, cut down to the
+Status: **stopped, awaiting review** (fourth worker session, 2026-11-17: steps 1 and 2 done; step 3 flown, with the GCS grants, the
+analyser call and the end rule still owed; step 4 stopped at the ideation with a design finding; step 5 not
+started; see "Result, fourth session") · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89** · design: [00 §4](../00_STRATEGY.md).
@@ -395,3 +396,149 @@ Moved word for word to [B02_history_20261116_17.md](B02_history_20261116_17.md) 
 | "Result, second session", "Review, second session" | dead time adopted (07 D78–D80), calibration table, the baseline batch, the first slot protocol (07 D81); the confirm livelock (D86) and the every-tick finding (D85) |
 | "Result, third session" | three protocol redesigns against D85, none passing (07 D87) |
 | "Review, third session" | why D85 was the wrong gate; the re-runs (`eval_results/b02_review3_20261117/`); the text of 07 D88 and D89 as first written |
+
+---
+
+## Result, fourth session
+
+Worker session, 2026-11-17, Windows 11 x86-64, `.venv` (Python 3.13). Evidence:
+`eval_results/b02_worker4_20261117/` (README there). Commits: step 1 `0c8330c`, step 2 `2301249`, step 3
+and the records in the commit that carries this section. **Stopped** at step 4 (item 4 below): the
+repair options the brief lists cannot fill a hole, and the one that can keeps drones apart only if a
+message arrives, which this brief says I may not decide alone. Step 5 (07 D86) not started. The
+records of steps 1 and 2 (07, 06, 08, STATUS) are in the step-3 commit, not in their own commits.
+
+### 1. What changed, per step
+
+**Step 1 (`0c8330c`).** `cdawn/eval/conveyor_harness.py`: drones are point masses in metres that track
+their setpoint at up to `v_max`, `climb_max` and `descent_max`; beacons reach drones within `R_COMM`
+(3D) and are dropped independently at the loss rate; at every 0.2 s substep the closest pair of flying
+drones is measured against `R_SAFE + separation_buffer_m`. The cases of gate item 2 (24, including a
+drone with its radio off in flight and drones with their radios off on the pad) at 0, 30, 60 and
+100 %, five seeds per lossy rate: 384 runs, `tools/conveyor_gate.py`. The committed D81 protocol runs
+through `eval_results/b02_worker4_20261117/d81_pilot.py` (its on-board logic and launch rule as the old
+test had them; only the movement in metres is added). `formation.py`: `entry_point` (where the entrant
+waits: the point nearest the gate on a 2 m grid that is `R_SAFE` + buffer + 1 m clear of every pad,
+slot and stepping drone over a whole sweep, with its paths in from every pad and on to the gate),
+`step_timing`, `leg_time` / `leg_pos` / `smoothstep`, and their property tests
+(`tests/test_formation.py`, 45 tests).
+
+**Step 2 (`2301249`), clock slots (07 D92).** `cdawn/autonomy/conveyor.py` rewritten; D81's event log is
+kept in `eval_results/b02_worker4_20261117/d81_conveyor.py`. `Clock` (the first `n_slots` steps one fill
+period apart, then the rotation period), `Roster` (step j belongs to `sysids[(j - 1) % fleet_needed]` of
+the manifest's vehicles in sysid order; the rest are spares), `Schedule.where(t, entry, pad)` (the
+drone's whole flight as a function of the clock), a fixed-size `Beacon` (sysid, position, velocity,
+entry step, phase), and `ClockPilot` for the harness. **How two pad drones never launch on one step
+with no message:** every drone computes the owner of a step from the manifest alone, and launches only
+on its own steps. Spares never launch until a repair gives them a turn. Tests:
+`tests/test_conveyor_protocol.py` (the clock, roster and schedule; six cases of gate item 2 at 0 and
+100 % in the default suite; the whole matrix as a slow test, `CDAWN_SLOW=1`).
+
+**Step 3, in the twin.** `agent.py` gains a conveyor branch (`attach_conveyor`, `_conveyor_step`). The
+drone flies `Schedule.where` for its own entry step, led by `vehicle.response_delay_s`, with velocity =
+feed-forward + 0.8/s × position error, through the safety layer. Candidates are not orbited in this
+mode (the decode is the confirmation). The backstop leaves early only if the battery cannot carry the
+rest of the drone's own schedule plus `landing_reserve_s` at hover power, and an early leaver waits
+over its pad for its own landing window (07 D94). `sim.py` builds the schedule when
+`policy.mode: conveyor` (a new key, default `frontier`, in `scenarios/forest_1km.yaml`).
+`formation._sizing` takes the flight home as `leg_time` with `vehicle.a_max_mps2` (07 D94; the period at
+`R_COMM` 100 goes from 74.4 to 74.1 s). Metrics `safety_interventions`, `safety_interventions_acting`
+and `all_home` are written in `mission_end`, read by `cdawn/eval/metrics.py` and shown in the batch
+summary (07 D95).
+
+**Design choices left to me** (07 D92–D97): the roster; the waiting point; legs that start and stop at
+`a_max` and slides on a smoothstep (with instant starts and stops the airframe overshot the waiting
+point to 22.05 m from the gate drone in the first twin flight); the next entrant may climb over its
+pad while the current one flies to the gate (fill period = climb + slide + enter + take-off − the
+take-off's climb); **no hold on what is heard** (D93, below); the schedule-based backstop (D94).
+
+**Not done in step 3** (owed by the brief's step 3): GCS mode selection and launch grants (the GCS still
+plans frontier tasks, which conveyor agents ignore; launches are on the clock only);
+`relay.feasibility` from `formation.design`; `emergency_response_s`; planned against unplanned steps;
+the end rule (unwinding the chain so every drone is home at the end). `tools/sweep_line_estimate.py`
+was not touched.
+
+### 2. Per gate item
+
+| Gate item | Result | Evidence |
+|---|---|---|
+| 1 (formation property tests) | **PASS**, 45 tests, extended for the entry point, step timing, legs and the radio condition | `tests/test_formation.py` |
+| 2 (protocol in metres) | **PASS**: 384 of 384 runs, closest pair 25.04 m at every loss rate; after settling no slot holds two drones at 0 or 30 % | `eval_results/b02_worker4_20261117/step2_attempt3c_rcomm50.md` |
+| 3 (pytest, verify_all, frontier replay) | pytest **PASS** without B03's Windows-only file (196 passed, 1 skipped); verify_all A2–A5 PASS, A1 fails only on that file; frontier replays **bit for bit** (seeds 7, 1, 4) | `frontier_hash_before.txt`, `frontier_hash_after.txt` |
+| 4 (the batch) | **not run** (after this review, as the brief says) | |
+| 5 (recovery ≤ 15 s at 100) | **missed** in the one `fail1` run: 460 s with no repair | `step3_twin_final/fail1_s1_r100.json` |
+| 6 (compare_batches) | not run (no batch) | |
+
+### 3. Scores
+
+**Gate item 2, one row per attempt** (`R_COMM` 50, 16 slots; runs passed at each loss rate):
+
+| # | What | 0 % | 30 % | 60 % | 100 % | Closest pair |
+|---|---|---|---|---|---|---|
+| baseline | D81 as committed (seed 1 only, 96 runs) | 0 / 24 | 0 / 24 | 0 / 24 | 0 / 24 | 0.00–1.53 m; never fills |
+| 1 | clock slots + a hold on what is heard (partial, 262 runs) | 17 / 17 | 75 / 85 | 52 / 80 | 80 / 80 | 21.73 m |
+| 2 | clock slots, no hold, constant-speed legs | 24 / 24 | 120 / 120 | 120 / 120 | 120 / 120 | 25.01 m |
+| 3 | + legs at `a_max`, smoothstep slides | 24 / 24 | 120 / 120 | 120 / 120 | 120 / 120 | 25.04 m |
+| 3b, 3c | the same protocol; case driver fixed (losses at slots 16, then 1, had killed nobody) | 24 / 24 | 120 / 120 | 120 / 120 | 120 / 120 | 25.04 m |
+
+Hole refill (reported, not asserted; no repair): the chain is whole again 0 s (loss at slot 16) to
+983 s (slot 1) after a single loss, the same at every loss rate; 0 s with a radio off. With two losses
+apart, and in the 300 s case, it is never whole again within the run, because a lost drone's next turn
+on the roster opens a new hole.
+
+**The two flown runs** (calibrated twin, `R_COMM` 100, seed 1, fleet 18, 14 slots, period 74.1 s;
+`step3_twin_final/`), against the Part 1 baseline on the same seed (old planner, fleet 8):
+
+| | `baseline` | `fail1` | Part 1 `baseline` / `fail1` |
+|---|---|---|---|
+| connectivity | 98.2 % | 96.4 % | 32.2 % / 37.1 % |
+| reports inside 10 s | 10 of 10 | 10 of 10 | 3 / 3 |
+| appearance → detection | 382.9 s | 382.9 s | 229.5 / 335.4 s |
+| closest pair | 25.0 m | 25.0 m | 12.65 / 17.98 m |
+| separation violations | 0 | 0 | 62 / 3 |
+| collisions, fence exits, flat batteries, overtime sorties | 0 | 0 | 0 |
+| longest sortie | 1165.4 s | 1165.4 s | 1114.2 / 1121.0 s |
+| safety-layer conflicts / changing a command | 4354 / 3218 | 4016 / 2959 | not logged |
+| every drone home at the end | **no** | **no** | |
+| recovery (no repair) | | 460 s | |
+| fleet used | 18 | 18 | 8 |
+
+On the kill criterion (00 §4) at `R_COMM` 100, from **one seed only**: the conveyor beats the baseline
+on connectivity (98 % against 32 %) and in-deadline reports (10 against 3), with zero separation
+violations. The batch decides.
+
+### 4. Could not verify, surprises, outside the brief
+
+- **Step 4 stopped with a design finding (07 D97).** The number of drones on the chain changes only at a
+  launch or an exit, so no move along the chain fills a hole; it only moves it. Option (ii) moves the
+  inboard drone outward, so the hole moves one slot **inward**, toward the mast, cutting off more of
+  the line. Repeated, it leaves through the gate and the next launch fills it: better than riding out
+  only for losses near the mast, and safe only with probability 1 − ε per move. Option (iii) has the
+  same limit and can name a drone lost only minutes later (silent past its endurance). The only option
+  that adds a drone is a spare taking the lost drone's later turns (08 I18). Its safety rests on the
+  owner not launching on the same turn, through a deaf-drone rule and a GCS hand-over, with a residual
+  risk when the owner hears its neighbours but none of the GCS's plans. That keeps drones apart only if
+  a message arrives, so it is the reviewer's call. Options and estimates: 08 §7, I15–I18. The floor
+  (I15) stays in force. Live parameter changes are left for the review; the proposal is in D97.
+- **Rule 2 of D88 is unsafe on a clock chain as written (07 D93, a challenge).** A hold is a move off the
+  schedule, and the drone behind does not hold with it. Attempt 1 shows it: false holds on stale
+  beacons at 30 and 60 % loss, pairs down to 21.73 m.
+- **Appearance → detection is set by the fill (08 I19).** Sites that appear after the chain is full are
+  found in 0–18 s; those that appear during the 14-step fill (full at 986–1060 s) wait 339–948 s.
+  Holding the sweep still during the fill would let slides run near `v_max` (estimate: a fill period of
+  25–35 s instead of 70 s). This is the highest-value change for gate item 4.
+- **Safety-layer interventions are not zero (07 D95, 08 I20):** the straight-line closest-approach test
+  meets drones 28–61 m apart on curved and stopping paths. No hard-constraint event came of it.
+- **The link to the mast drops during every entry at `R_COMM` 50 and 75 (07 D96):** no clear waiting
+  point is in range of both the mast and the drone leaving slot 1.
+- **The D81 baseline is partly the adapter's:** D81 had no apron rule, so its drones land on arrival,
+  and every first breach is at the apron. It also never fills the chain in metres, which is the
+  protocol itself.
+- The first `fail1` flight (before D94) broke `R_SAFE` once, at 19.49 m, at the apron: an early leaver
+  on the old energy trigger was landing while a scheduled take-off began 18 m away
+  (`step3_twin/logs_run1_driver_crashed/`).
+- The per-phase intervention fields in the flight JSONs are mislabelled (README); use the trace file.
+- On Windows, `tools/uavsim_scale_test.py` is excluded from pytest (B03's file, `os.sysconf`). The suite
+  takes 5–12 min here with batches running alongside.
+- Not verified: anything in the organisers' simulator; any seed but 1 in the twin; `R_COMM` 50 and 75 in
+  the twin; gate item 2 at `R_COMM` 75 and 100 in the harness.

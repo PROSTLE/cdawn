@@ -181,6 +181,7 @@ belief:
   lidar_returns_report: 16       # A: accumulated structure returns at which a type-only find is reported
 
 policy:                          # defaults; models/policy_theta.json (M10) overrides when present
+  mode: frontier                 # A (07 D92): frontier | conveyor (the clock-slot line, brief B02 step 3)
   search_agl_m: 20.0             # S16: 15-25 m advised for decoding
   hold_agl_m: 10.0               # A (07 D21): holding height above the apron ground. Level with the GCS antenna
                                  #   (comms.gcs_antenna_m) the hold ring is at its closest to the mast

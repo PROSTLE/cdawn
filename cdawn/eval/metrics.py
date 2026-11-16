@@ -132,8 +132,13 @@ class LiveMetrics:
                     self.recoveries.append({**p, "recovery_s": round(p["t_rec"] - p["t0"], 2),
                                             "detect_s": round(p["t_det"] - p["t0"], 2) if "t_det" in p else None})
                     self.pending.remove(p)
-        elif ev == "mission_end" and e.get("min_sep_m") is not None:
-            self.min_sep = min(self.min_sep, e["min_sep_m"])
+        elif ev == "mission_end":
+            if e.get("min_sep_m") is not None:
+                self.min_sep = min(self.min_sep, e["min_sep_m"])
+            self.safety_interventions = e.get("safety_interventions")     # brief B02 step 3
+            self.safety_interventions_acting = e.get("safety_interventions_acting")
+            home = e.get("home")
+            self.all_home = None if home is None else all(home.values())
 
     # ---------------------------------------------------------------- scoring
     def match(self) -> list[dict]:
@@ -207,6 +212,9 @@ class LiveMetrics:
             "separation_violations": self.sep_viol,
             "longest_sortie_s": round(self.longest_sortie, 1),
             "sortie_overtime": self.overtime, "sortie_overtime_tolerated": self.overtime_tolerated,
+            "safety_interventions": getattr(self, "safety_interventions", None),
+            "safety_interventions_acting": getattr(self, "safety_interventions_acting", None),
+            "all_home": getattr(self, "all_home", None),
         }
 
 

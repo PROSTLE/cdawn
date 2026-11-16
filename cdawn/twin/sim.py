@@ -136,6 +136,14 @@ class Simulation:
         self.agents: dict[str, Agent] = {}
         for v in self.manifest.vehicles:
             self._spawn_vehicle(v)
+        self.mode = sc.opt("policy.mode", "frontier")
+        self.conveyor = None
+        if self.mode == "conveyor":       # brief B02 step 3 (07 D92): every drone flies the clock schedule
+            from ..autonomy.conveyor import schedule_from_scenario
+            self.conveyor = schedule_from_scenario(sc, self.manifest, self.live.r_comm_m, self.live.r_safe_m,
+                                                   self.live.t_max_battery_s)
+            for ag in self.agents.values():
+                ag.attach_conveyor(self.conveyor)
         self.t = 0.0
         self.dt = sc.num("mission.sim_dt_s")
         self.duration = sc.num("mission.duration_s")
@@ -618,6 +626,12 @@ class Simulation:
         self.rec.event({"t": self.t, "ev": "mission_end", "network": self.net.summary(),
                         "min_sep_m": None if math.isinf(self.min_sep) else round(self.min_sep, 2),
                         "min_sep_pair": self.min_sep_pair,
+                        "safety_interventions": len(self.safety.interventions),
+                        # of those, the ones that changed the command (a conflict flagged with no change is not an action)
+                        "safety_interventions_acting": sum(1 for r in self.safety.interventions
+                                                           if max(abs(x) for x in r["dv"]) > 0.01),
+                        "home": {n: bool(v.alive and v.on_ground and math.dist(v.pos[:2], v.pad[:2]) < self.world.pad_radius_m)
+                                 for n, v in self.vehicles.items() if v.alive},
                         "vehicles": {n: {"status": v.status, "dist_m": round(v.dist_m, 1),
                                          "airborne_s": round(v.airborne_s, 1)} for n, v in self.vehicles.items()}})
         self.rec.close()

@@ -45,6 +45,9 @@ METRIC_ROWS = [
     ("Safety", "Longest sortie (s)", "longest_sortie_s", ""),
     ("Safety", "Sorties over T_MAX_BATTERY", "sortie_overtime", ""),
     ("Safety", "Sorties over T_MAX_BATTERY after a limit drop (tolerated)", "sortie_overtime_tolerated", ""),
+    ("Safety", "Safety-layer conflicts flagged", "safety_interventions", ""),
+    ("Safety", "Safety-layer interventions that changed a command", "safety_interventions_acting", ""),
+    ("Safety", "Every drone home at the end", "all_home", ""),
 ]
 
 

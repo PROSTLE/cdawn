@@ -221,6 +221,17 @@ Batch runs over K seeds × disturbance scenarios. Paired comparison (same seeds)
 a paired test. Every template §10 metric is computed from our JSONL log only. Logs are keyed by code
 version and scenario hash.
 
+### M13 · Conveyor line on clock slots (`cdawn/autonomy/formation.py`, `conveyor.py`; 00 §4, 07 D92–D97)
+**Built (twin), awaiting review.** `formation.py` says where every slot is at time t, where the entrant
+waits (`entry_point`) and how long each part of a step takes (`step_timing`). `conveyor.py` says where
+one drone must be at time t from the GPS clock and its own entry step alone (`Schedule.where`): no
+message moves it. Launch turns come from a roster built from the manifest (step j belongs to one
+drone), so no two drones launch on one step without anyone hearing anything. Selected by
+`policy.mode: conveyor`; `frontier` stays the default and replays bit for bit. Checked by a protocol
+harness in metres (`cdawn/eval/conveyor_harness.py`, `tools/conveyor_gate.py`) at 0–100 % beacon loss.
+**Planned, not built:** repair of a lost drone (08 I18, 07 D97), GCS launch grants, the analyser in
+`relay.feasibility`, the end-of-mission unwinding, a faster fill (08 I19).
+
 ## 5. What is new, compared with a standard entry
 
 1. **Deadline-tethered tasking:** the 10 s reporting rule is turned into a motion constraint, so

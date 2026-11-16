@@ -1,0 +1,17 @@
+python eval_results/b02_worker4_20261117/step3_interventions_trace.py 1400
+(conveyor, R_COMM 100, seed 1, fleet 18, profile baseline, first 1400 s; each intervention labelled live with the
+intervening drone's schedule phase and state and the state of the nearest airborne drone; count, key, first example
+(t, drone, position, nearest drone, its distance m, min CPA m, dv))
+
+892 ('station', 'WORKING', 'WORKING') (150.8, 'uav_1', [-285.1, 0.0, 20.0], 'uav_0', 58.4, 23.51, [0.0, 0.0, 0.0])
+490 ('takeoff', 'TAKEOFF', 'WORKING') (80.6, 'uav_1', [-346.4, -5.1, 19.9], 'uav_0', 61.5, 20.34, [-0.3, -0.01, 0.0])
+423 ('station', 'WORKING', 'TAKEOFF') (81.0, 'uav_0', [-285.0, 0.0, 20.0], 'uav_1', 58.8, 24.19, [0.0, 0.0, 0.0])
+387 ('station', 'WORKING', 'ENROUTE') (87.0, 'uav_0', [-285.0, -0.0, 19.8], 'uav_1', 28.6, 26.28, [0.0, 0.0, 0.97])
+145 ('wait', 'ENROUTE', 'WORKING') (87.4, 'uav_1', [-311.2, 10.0, 20.0], 'uav_0', 28.1, 27.08, [-0.33, -0.02, 0.0])
+112 ('takeoff', 'TAKEOFF', 'RETURNING') (1067.6, 'uav_15', [-355.1, 4.5, 19.9], 'uav_0', 55.1, 14.89, [0.0, 0.0, 0.0])
+93 ('enter', 'ENROUTE', 'WORKING') (981.0, 'uav_13', [-304.6, 8.1, 20.0], 'uav_11', 50.6, 29.56, [-1.28, 0.53, -0.0])
+39 ('home', 'RETURNING', 'WORKING') (1131.0, 'uav_1', [-206.1, 21.0, 45.0], 'uav_11', 31.8, 24.63, [0.0, 0.0, 0.0])
+19 ('takeoff', 'ENROUTE', 'WORKING') (87.0, 'uav_1', [-311.8, 10.1, 20.0], 'uav_0', 28.6, 25.21, [-0.41, 0.02, 0.0])
+3 ('station', 'WORKING', 'RETURNING') (1142.2, 'uav_15', [-285.0, 0.0, 20.0], 'uav_1', 39.8, 23.26, [0.0, 0.0, 0.0])
+2 ('station', 'ENROUTE', 'ENROUTE') (1075.0, 'uav_14', [-284.4, -0.8, 20.4], 'uav_15', 25.7, 25.78, [2.2, 0.87, 0.0])
+1 ('station', 'ENROUTE', 'TAKEOFF') (997.0, 'uav_13', [-285.0, -0.0, 20.4], 'uav_14', 39.7, 27.59, [0.0, 0.0, 0.0])
