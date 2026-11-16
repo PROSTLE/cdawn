@@ -109,10 +109,9 @@ Reuse `Agent`, `GCSBrain`, `SafetyLayer`, `Airspace` (all `cdawn/autonomy`), `Ne
 (`cdawn/comms/network.py`) and `Recorder` unchanged. If the backend needs a change in any of them,
 make the change so that the twin uses it too.
 
-`Recorder` lives in `cdawn/twin/recorder.py` today and the fair-play audit forbids
-`cdawn/backends/uavsim*` from importing `cdawn.twin` (`tests/audit_rules.py`). First step of W2.1:
-move the recorder to a neutral package (for example `cdawn/eval/recorder.py`), with its truth
-(`judge.jsonl`) writer staying twin-only. Do not weaken the audit.
+The event log is `cdawn/eval/recorder.py::EventRecorder` (moved there 2026-11-16, W2.1 step 1), which
+every backend uses; the truth log (`judge.jsonl`) is added only by `cdawn/twin/recorder.py::Recorder`,
+which the fair-play audit keeps out of `cdawn/backends/uavsim*`.
 
 ## 4. Modules to write
 
