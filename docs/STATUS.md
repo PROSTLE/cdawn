@@ -15,13 +15,11 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 
 ## What works (built, with evidence)
 
-- `python tools/verify_all.py`: **144 tests pass** (148 with the four of B03's uncommitted test file), hardcode and fair-play audits pass, every cited
-  `S#` is in the ledger, no upstream drift (2026-11-16 evening, macOS arm64, `.venv`).
+- `python tools/verify_all.py`: **151 tests pass**, hardcode and fair-play audits pass, every cited
+  `S#` is in the ledger, no upstream drift (2026-11-17, Windows 11 x86-64, `.venv` plus the
+  `uavsim`-only `pymavlink` and `opencv-contrib-python`, B02 Result §6).
 - **Conveyor geometry and sizing** (`cdawn/autonomy/formation.py`, 07 D68–D70): slots, the step,
   the apron schedule; 25 property tests (B02 Part 2 gate item 1). Geometry only: nothing flies it.
-- `python tools/verify_all.py`: **126 tests pass**, hardcode and fair-play audits pass, every cited
-  `S#` is in the ledger, no upstream drift (2026-11-17, Windows 11 x86-64, `.venv`; the `uavsim`-only
-  `pymavlink` and `opencv-contrib-python` must be installed too, see B02 Result §6).
 - Awaiting review (B02 1a, 1b): twin decode fitted to our frames (07 D73); ArduCopter's velocity
   lag in the twin and in the agents' stops, cruise at `R_COMM` 50 now 7.35 m/s (07 D74).
 - Reviewed and accepted on 2026-11-16 ([R01](briefs/R01_review_20261116.md)): the sortie cap, the
@@ -68,7 +66,6 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
 
 - 2026-11-17 (worker, B02 Part 1): 1c stopped; hand-off and wander code present, enabled by no
   scenario; suspect `uavsim` loop latency (B02 Result §5). No 1d batch yet: w31 is still the baseline.
-
 - 2026-11-16 (reviewer, last session of the earlier reviewing model): review R01; decisions
   D58–D67; the search mode is now the **conveyor line** (00 §4); briefs B02–B07 written; plan and
   calendar re-ordered (05 §2); CLAUDE.md §8 rewritten for same-model worker and reviewer sessions.
