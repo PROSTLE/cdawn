@@ -8,7 +8,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 
 | | |
 |---|---|
-| **Development machine** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`), **open**: 1a accepted (07 D73); 1b accepted, and its dead time is now in the twin and the agents: **0.55 s**, fitted on W1.2 as one record (07 D78–D80); 1c second attempt **missed**: the W2.1 agent lands in 47.0 s on the calibrated twin against 55–65 s (residual recorded, `eval_results/w33cal_20261116/`). **Next, worker:** apron values 45 s and 19 s, 1d, then Part 2 |
+| **Development machine** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`), **open**: 1a accepted (07 D73); 1b accepted, and its dead time is now in the twin and the agents: **0.55 s**, fitted on W1.2 as one record (07 D78–D80); 1c second attempt **missed**: the W2.1 agent lands in 47.0 s on the calibrated twin against 55–65 s (residual recorded, `eval_results/w33cal_20261116/`). Apron values 45 s and 19 s set; 1d done. **Part 2 started 2026-11-16**: the on-board slot protocol (`cdawn/autonomy/conveyor.py`, gate item 2 tests); nothing flies the conveyor yet |
 | **Simulator machine** | **Brief B03** (`docs/briefs/B03_apron_and_fleet_scaling_in_uavsim.md`): **in progress.** Step 2 (apron) done, awaiting review; step 1 (real-time factor): 4 and 8 drones flying 2026-11-16 evening, 12 and 16 from 2026-11-17 06:00; then step 3. Campus network only; not available 00:00–06:00. Runs in parallel with B02; the two briefs own different files |
 | **Then** | B04 (disturbances) → B05 (real fleet, packaging) → B06 (evidence, console) → B07 (report, hand-in). Order, dates and checkpoints: 05 §2 |
 | **Needs the user** | (1) The **Stage 2 report template**: not in `../organiser_docs/`, no session has seen it since 2026-11-08; B07 cannot follow it without it. (2) The two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address: **not sent**. (3) Submission instructions when the organisers send them `[S53]`. (4) Whether the repository stays public (05 W0.3). (5) Being on the campus network to start simulator-machine sessions |
@@ -29,8 +29,10 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 - **Decode rate on real frames**: reliable at 15–20 m (20 m: 86–99 % per frame for 4 of 5 markers,
   every marker seen on every pass), nearly blind at 25 m and above; speed does not matter
   (`eval_results/uavsim_w15_20261116/`).
-- Twin before calibration, 8 drones, 50 runs (`eval_results/w31_20261116`): 9.9 / 9.8 finds of ≈ 10.2
-  at `R_COMM` 50 / 100; no hard-constraint event. Optimistic: the 1d batch on the calibrated twin replaces it.
+- **Calibrated twin, today's planner, 50 runs** (`eval_results/w33cal_20261116/`, calibration table
+  `calibration.md`): the old planner breaks `R_SAFE` in 21 of 25 runs at `R_COMM` 100 (worst 4.71 m) and
+  13 of 25 at 50 (10.86 m), as `uavsim` did (9.3 m); no collision, flat battery, fence exit or overtime
+  sortie. The twin before B02 (w31) showed 1 and 5 such runs: it was optimistic.
 - `tools/uavsim_bag_check.py` checks any run archive on any machine with no ROS 2: airborne time,
   closest airborne pair, landing offsets. It reproduced every pose-level number of the W2.1 report.
 - The six organiser documents are in `../organiser_docs/`; the ledger was re-checked against them
@@ -65,11 +67,8 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
   D58–D67; the search mode is now the **conveyor line** (00 §4); briefs B02–B07 written; plan and
   calendar re-ordered (05 §2); CLAUDE.md §8 rewritten for same-model worker and reviewer sessions.
   No existing autonomy code was changed. Nothing flown since W1.5 run 3.
-- 2026-11-16 evening (reviewer, user request): the head start on the conveyor was repaired and
-  tested (07 D68–D70; B02 "Head start" says what the worker still owes: entry at the gate, the
-  shared apron, slots on board). Written by the reviewing model, so it is **unreviewed**: the
-  session that reviews B02 reviews it too. B03 was in progress in this checkout at the time
-  (untracked `uavsim` apron and scale-test files, one apron run): not reviewed, not touched.
+- 2026-11-16 evening (reviewer): the conveyor head start was repaired and tested (07 D68–D70; B02
+  "Head start" lists what the worker owes). **Unreviewed**: the session that reviews B02 reviews it.
 - **B03 → B02, measured 2026-11-16: `apron.landing_budget_s` = 45, `apron.takeoff_cycle_s` = 19.**
   Arrival over the pad on the 45 m return layer → disarm 34.25–37.0 s (12 landings; worst + 20 %);
   take-off command → 25 m clear of the next climb 17.5–18.5 s. Valid for the D62 procedure at

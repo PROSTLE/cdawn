@@ -313,6 +313,12 @@ def twin_lone_landing(overrides: dict | None = None, seed: int = 3, sample_s: fl
     z = ag._hold_z(np.array([hx, hy, v.pad[2]]), hx, hy, "hold", ag._look_r())
     v.on_ground, v.pos, v.vel, v.sortie_start = False, np.array([hx, hy, z]), np.zeros(3), sim.t
     ag.state = "LANDING"
+    return {"cross_m": math.dist((hx, hy), v.pad[:2]), "hold_z_m": float(z), **_fly_lone(sim, v, sample_s)}
+
+
+def _fly_lone(sim, v, sample_s: float = SAMPLE_S) -> dict:
+    """Step the twin until the lone lander is on its pad; the time and the hover samples (as
+    `hover_evidence`: from the first arrival within CAPTURE_SAMPLE_R of the pad to the hand-off)."""
     t0, next_sample, dh, zs, ts, t_hand = sim.t, sim.t, [], [], [], None
     while not v.on_ground and sim.t - t0 < 600.0:
         sim.step()
@@ -323,8 +329,7 @@ def twin_lone_landing(overrides: dict | None = None, seed: int = 3, sample_s: fl
             h = math.dist(v.pos[:2], v.pad[:2])
             if t_hand is None and (dh or h < CAPTURE_SAMPLE_R):
                 dh.append(h), zs.append(float(v.pos[2])), ts.append(sim.t)
-    return {"landing_s": sim.t - t0, "landed": bool(v.on_ground), "cross_m": math.dist((hx, hy), v.pad[:2]),
-            "hold_z_m": float(z), "handoff_s": t_hand, **(hover_stats(dh) if dh else {}),
+    return {"landing_s": sim.t - t0, "landed": bool(v.on_ground), "handoff_s": t_hand, **(hover_stats(dh) if dh else {}),
             "descent_m": (zs[0] - zs[-1]) if zs else 0.0, "descent_s": (ts[-1] - ts[0]) if ts else 0.0}
 
 
@@ -380,11 +385,7 @@ def twin_lone_landing_as_flown(seed: int, overrides: dict | None = None, run: st
     z = ag._hold_z(np.array([hx, hy, v.pad[2]]), hx, hy, "hold", ag._look_r())
     v.on_ground, v.pos, v.vel = False, np.array([hx, hy, z]), np.zeros(3)
     ag.state = "LANDING"
-    t0 = sim.t
-    while not v.on_ground and sim.t - t0 < 600.0:
-        sim.step()
-    return {"seed": seed, "landing_s": sim.t - t0, "landed": bool(v.on_ground), "agent_from_commit": commit,
-            "agent_a_max_mps2": ag.cfg.a_max}
+    return {"seed": seed, **_fly_lone(sim, v), "agent_from_commit": commit, "agent_a_max_mps2": ag.cfg.a_max}
 
 
 def landing_check(sc, seeds=LANDING_SEEDS) -> dict:
