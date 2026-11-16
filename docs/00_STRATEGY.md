@@ -1,6 +1,6 @@
 # 00 · Strategy — how this entry wins
 
-Status: **v1 · 2026-11-15** · Facts cited as `[S#]` are in [03](03_SOURCE_OF_TRUTH.md); decisions as
+Status: **v2 · 2026-11-16** (v1 2026-11-15; §1, §2, §4, §7 revised and §8 added by review R01, 07 D58–D67) · Facts cited as `[S#]` are in [03](03_SOURCE_OF_TRUTH.md); decisions as
 `D#` in [07](07_UPDATE_LOG.md); packages as `W#` in [05](05_PLAN.md). Numbers marked **measured**
 come from logged runs; numbers marked **estimate** come from geometry and have not been simulated.
 
@@ -16,40 +16,54 @@ Read this before proposing any change of direction. Change it only with a `D#` r
    their machine with an unseen layout and the hand-in is a `uavsim` run archive `[S49]`; the finale
    executes an unseen scenario before the jury `[S51]`. A simulator of our own is **allowed** if it
    "captures the required physics of the UAV" and is Dockerised `[S37]`, but ours is kinematic, and
-   their scripts are written for their logs. So: **their simulator is the primary path, our twin in
-   Docker is the fallback and the statistics engine.** Today neither is Dockerised. This is the
-   largest risk in the project.
+   their scripts are written for their logs. So we hand in **both, each for what it is good at**
+   (07 D64): the twin, **calibrated against the organisers' simulator** (D58), in one Docker image
+   with the control panel, where an evaluator can switch drones off and move sliders at
+   interactive speed; and the same autonomy flying their Gazebo and ArduPilot fleet with one
+   command, plus our run archives. Status 2026-11-16: the twin image exists (W3.0); our agents fly
+   four drones in their simulator (W2.1) but **break two hard constraints there** (§2).
 2. **Score where the weight is.** 45 % of the score is communication (resilience 25 %, relay and
-   role management 20 %) `[S48]`. Those are our weakest measured numbers (§2).
+   role management 20 %) `[S48]`, and the organisers confirmed that "connected at all times" is
+   the nominal requirement, with outages scored through downtime and recovery time `[S60]`. Those
+   are our weakest measured numbers (§2).
 3. **Break no stated rule.** The judges read positions, ranges, battery time and reporting from logs
    `[S27]`. A rule breach visible in a pose log (separation, a 20-minute sortie, geofence) costs
    more than any feature gains.
 4. **Show evidence a jury can check.** Baseline against ours on the same seeds, mean and spread,
    every number traceable to a run. Stage 1 was judged on exactly this `[S50]`.
+5. **Answer the organisers' own list** `[S61]`: survey the area, detect and track sites, coordinate
+   the UAVs, manage communication, handle failures and disturbances, optimise battery use and
+   mission time, and show reliability, scalability and adaptability, as something that could become
+   a practical system. The report's section order follows this list (09 §2).
 
 ## 2. Score map: where we are and where we must be
 
-Measured on the organisers' world as mirrored in the twin (`uavsim_forest_500`, 8 drones, 25 runs
-per range, `eval_results/d40_20261114/b500`). Targets are set here, before building; a missed target
-is reported as missed (02 §5).
+Measured in the twin on the organisers' world, RGB camera only, sortie cap in
+(`uavsim_forest_500`, 8 drones, 25 runs per range, `eval_results/w31_20261116`), **before** the
+twin was calibrated to the organisers' simulator (D58): the calibrated baseline of brief B02
+replaces this column. The two rows marked `uavsim` are from the organisers' simulator
+(`eval_results/uavsim_w21_20261116`, 4 drones, `R_COMM` 50). Targets are set here, before
+building; a missed target is reported as missed (02 §5).
 
-| Criterion `[S48]` | Weight | Metric | Measured, `R_COMM` 50 / 100 | Target, 50 / 100 | Package |
+| Criterion `[S48]` | Weight | Metric | Measured, `R_COMM` 50 / 100 | Target, 50 / 100 | Brief |
 |---|---|---|---|---|---|
-| Mission completion | 25 % | sites found of 10 | 9.6 / 9.8 | ≥ 9.5 / ≥ 9.8 | W3 |
-| | | appearance → detection, mean | 317–394 s / 200–298 s | ≤ 150 s / ≤ 80 s | W3 |
-| | | new emergency region: marked → first UAV over it | not measured | ≤ 60 s | W4.6 |
-| | | every UAV on its pad at the end of the allotted time | not checked | yes | W4.6 |
-| Communication resilience | 25 % | connectivity availability | 13–17 % / 41–47 % | state coverage honestly / ≥ 90 % | W3 |
-| | | reports at the GCS inside 10 s, of 10 | 0.0 / 2.6–3.4 | ≥ 5 / ≥ 9 | W3, W4 |
-| | | report delivery at bit-error rate 1e-3 | not measured | ≥ 95 % of reports (text part) | W4 |
-| Relay and role management | 20 % | relay reassignments per run | 14 (0 planned) / 119–263 | every one explained; planned hot-swaps > unplanned | W3, W4 |
-| | | fleet chosen from a measured curve | no | yes | W5 |
-| Fault recovery | 15 % | recovery time after 1 and 3 failures | 245 s, 399 s / 10 s, 91 s | ≤ 30 s / ≤ 15 s | W3, W4 |
-| | | disturbance types batch-tested | 5 of 11 profiles | 11 of 11 | W6 |
-| Safety | 10 % | collisions, flat batteries, geofence exits | 0, 0, 0 | 0, 0, 0 | W5 |
-| | | runs with separation below `R_SAFE` | 11 of 100 (worst 15.5 m) | 0 | W5 |
-| | | sorties longer than `T_MAX_BATTERY` | 15 of 16 drones (2 runs) | 0 | W3.2 |
-| Innovation | 5 % | — | birth-term belief, deadline tether, feasibility analyser | keep; add the sweep line | — |
+| Mission completion | 25 % | sites found of ≈ 10.2 | 9.9 / 9.8 | ≥ 9.5 / ≥ 9.8 | B02 |
+| | | appearance → detection, mean | 326 s / 266 s | ≤ 150 s / ≤ 80 s | B02 |
+| | | new emergency region: marked → first UAV over it | not measured | ≤ 60 s | B04 |
+| | | every UAV on its pad at the end of the allotted time | not checked | yes | B04 |
+| Communication resilience | 25 % | connectivity availability | 15 % / 43 % | ≥ 90 % where the analyser says the fleet can hold the area; else the covered share, stated / ≥ 90 % | B02 |
+| | | reports at the GCS inside 10 s, of 10 | 0.0 / 2.8 | ≥ 9 where feasible / ≥ 9 | B02, B04 |
+| | | report delivery at bit-error rate 1e-3 | not measured | ≥ 95 % of reports (text part) | B04 |
+| Relay and role management | 20 % | relay reassignments per run | 14 / 121–217, none planned | every one explained; planned rotation steps > unplanned repairs | B02 |
+| | | fleet chosen from a measured curve | no | yes | B06 |
+| Fault recovery | 15 % | recovery time after 1 and 3 failures | 199 s, 252 s / 9 s, 67 s | ≤ 30 s / ≤ 15 s | B02, B04 |
+| | | disturbance types batch-tested | 6 of 11 profiles | 11 of 11 | B04, B06 |
+| Safety | 10 % | collisions, flat batteries, geofence exits | 0, 0, 0 | 0, 0, 0 | all |
+| | | runs with separation below `R_SAFE` (twin) | 6 of 50 (worst 13.7 m) | 0 | B02 |
+| | | closest airborne pair, `uavsim` | **9.3 m** (`R_SAFE` 20) | ≥ `R_SAFE` in every archive | B03, B05 |
+| | | sorties longer than `T_MAX_BATTERY` (twin) | 0 of 80 runs | 0 | — |
+| | | longest airborne time, `uavsim` | **381–384 s on a 360 s limit** | ≤ `T_MAX_BATTERY` in every archive | B03, B05 |
+| Innovation | 5 % | — | birth-term belief, feasibility analyser, calibrated twin | add the conveyor line | — |
 
 ## 3. The four bets
 
@@ -58,7 +72,7 @@ under the existing autonomy (10). Order: one drone end to end, then the fleet, t
 and control panel on top, then Docker. The twin stays for development speed and for statistics
 over many seeds, which `uavsim` at about 0.3× real time cannot give `[S10]`.
 
-**B2 · A connected sweep line replaces "searchers plus a separate relay spine" (W3.3).** §4.
+**B2 · A conveyor line replaces "searchers plus a separate relay spine" (W3.3, D60).** §4.
 
 **B3 · Communication that degrades gracefully (W4).** The evaluators move a bit-error slider from 0
 to 1 and switch drones off `[S25]`. Send the small text report first and the image after; shrink
@@ -68,65 +82,105 @@ packets and add redundancy as the error rate rises; keep flying and searching wi
 that carried Stage 1 `[S50]`), at least 20 seeds per setting, all 11 disturbance profiles, a fleet
 size argued from a curve `[S34]`.
 
-## 4. The connected sweep line (bet B2)
+## 4. The conveyor line (bet B2, decision D60)
 
-**Problem it solves.** Today searchers and relays are different drones. With 8 drones at `R_COMM`
-100 the planner puts most of the fleet behind a few searchers or lets searchers leave radio range
-and fly back to deliver. Result: connectivity under 50 %, 3 of 10 reports inside the 10 s limit.
+**Problems it solves, all measured.** (1) Searchers and relays are different drones today, so most
+of the fleet stands behind a few searchers or searchers fly out of range and back: connectivity
+15–43 %, at most 3 of 10 reports inside 10 s. (2) In the organisers' simulator an outbound and an
+inbound drone met head-on while changing height and passed at 9.3 m; with a 50 m radio range and
+ArduCopter's 2–3 s response no avoidance rule can prevent that (D61). (3) The apron handles one
+drone at a time, so battery rotation by many independent hot-swaps overruns the battery limit
+(D62). (4) Markers are read at 20 m and not above (D59).
 
-**The idea.** Every drone is both a sensor and a relay. The fleet flies as one line across the
-forest, east–west, with neighbours closer than `R_COMM`, and the line sweeps north–south and back.
-The west end stays at the forest edge nearest the GCS, and a short chain of link relays joins it to
-the GCS mast. Camera footprints of neighbours touch, so one pass covers the whole area.
+**The idea.** One ordered chain of slots runs from the GCS to the far side of the forest:
 
 ```
-        GCS ●──○──○──○                       ○ link relay   ● line drone (camera + relay)
-                       ╲
-   y ↑                  ●──●──●──●──●──●──●      the line sweeps ↑ then ↓ and repeats
-     │   apron          │←────── 500 m ─────→│
-     └──→ x             forest west edge      forest east edge
+   slot:  L1  L2  L3 |  S1   S2   S3   S4   S5   S6   S7   S8   S9
+   GCS ●──○───○───○──●────●────●────●────●────●────●────●────●      ● search slot: camera + relay
+        link chain   │←──────────── forest, 500 m ───────────→│      ○ link slot: relay only
+   apron             west edge                         east edge
+        ←←←←←←←←←←←←←←←← return layer, one way, toward the apron ←←←←←←←←←←┘ (S9 leaves here)
 ```
 
-**Why it should score better.** Estimates from geometry only, printed by
-`python tools/sweep_line_estimate.py` from the scenario values; **not simulated**:
+- **Search slots** lie on an east–west line across the forest, spaced so that camera footprints
+  touch and neighbours are inside `policy.relay_spacing_fraction × R_COMM`. The line sweeps
+  north–south and back, at the search height, and repeats. One pass covers the whole forest.
+- **Link slots** lie on the straight segment from the GCS mast to the west end of the line, at the
+  same spacing rule; the segment pivots as the line sweeps. Their number follows the longest reach.
+- **Every slot position is a pure function** of (slot number, GPS time, live parameters, manifest
+  geometry). A drone that knows its slot number needs no message to know where to be.
+- **Rotation step (the conveyor).** A new drone takes off and enters slot L1. Every drone moves
+  one slot outward at the same moment (L1→L2 … L3→S1 … S8→S9), all in the same direction, so no
+  two paths cross. The drone in the last slot, which has always flown the longest, climbs to the
+  return layer and flies home. Steps happen on the clock, every
+  `(T_MAX_BATTERY − take-off − flight home − apron.landing_budget_s) / number of slots` seconds,
+  so the battery limit is met by schedule, with the energy trigger kept as a backstop.
+- **A lost drone** is repaired by the same step, at once: every drone inboard of the gap moves one
+  slot outward, a spare takes off into L1. Drones outboard of the gap do nothing. Neighbours
+  notice the loss from silence; no flag from the panel is needed.
+- **Start.** Launch one drone per apron cycle; run rotation steps at that rate until the chain is
+  full, then at the scheduled rate. The line is useful from the first drones on: it reaches
+  eastward as it grows.
+- **Changed parameters.** A new `R_COMM`, `R_SAFE` or `T_MAX_BATTERY` changes the slot spacing,
+  the number of slots or the step period through the same function; the feasibility analyser says
+  what the fleet can hold and the chain re-forms by steps (D63).
+- **New emergency region** `[S58]`: the line turns toward it at once and passes over it; nothing
+  leaves the chain. Response time is the line's travel time to the region.
+- **End of the mission.** When every marker id in the manifest has a delivered report, or when the
+  allotted time minus the time to land everyone is reached, the chain unwinds from the far end:
+  the same exit movement, repeated at the apron's rate.
 
-| `R_COMM` | height | line + link = airborne | fleet with 90 s swap | fleet with no swap | one pass | mean wait for a new site |
-|---|---|---|---|---|---|---|
-| 100 m | 25–30 m | 7 + 3 = 10 | 14 | 20 | 72–74 s | about 50 s |
-| 100 m | 20 m | 9 + 3 = 12 | 16 | 24 | 76 s | about 50 s |
-| 75 m | 20–25 m | 9 + 4 = 13 | 17 | 26 | 74–76 s | about 50 s |
-| 50 m | 20 m | 12 + 6 = 18 | 24 | 36 | 76 s | about 50 s |
+**Traffic rules that make separation structural (D61, D62).** Two layers: the search layer and a
+return layer `R_SAFE + buffer` above it. Outbound drones never use the return layer. Everything on
+the return layer flies toward the apron in trail. A drone changes layer over the last slot and
+over its own pad, nowhere else. On the apron, one vertical movement at a time among pads closer
+than `R_SAFE + buffer`. `SafetyLayer` remains underneath and should never have to act.
 
-Assumptions: hop spacing 0.8 × `R_COMM` (`policy.relay_spacing_fraction`), sweep at 6 m/s
-(`policy.search_speed_mps`), camera 2.0 rad × 640 × 480 `[S8]`, 210 s per sortie not on station,
-24 pads `[S2]`.
+**Sizes. Estimates from geometry only** (`python tools/sweep_line_estimate.py`, hop spacing
+0.8 × `R_COMM`, search height 20 m, 6 m/s, 90 s swap, an assumed 210 s per sortie off station);
+**not simulated**, and the rotation overhead will change once `apron.landing_budget_s` is measured:
 
-- **Connectivity:** every line drone has a multi-hop path to the GCS by construction.
-- **10 s rule:** a detection is already connected; no fly-back.
-- **Appearance → detection:** a full pass every 72–77 s against 200–390 s now.
-- **Recovery:** a lost drone is a gap; neighbours close it by shifting, in seconds.
-- **Safety:** drones fly parallel paths 40–80 m apart and never cross.
-- **Relay and role story:** role is position in the line; hot-swap replaces a member in place.
-- **What the judges can verify:** the pose log alone shows every hop under `R_COMM` `[S27]`.
+| `R_COMM` | search + link = airborne | fleet with a 90 s swap | one pass | mean wait for a new site |
+|---|---|---|---|---|
+| 100 m | 9 + 3 = 12 | 16 | 76 s | about 50 s |
+| 75 m | 9 + 4 = 13 | 17 | 76 s | about 50 s |
+| 50 m (the organisers' default `[S22]`) | 12 + 6 = 18 | 24 (every pad, no spare) | 76 s | about 50 s |
+
+**Why it should score.** Connectivity: every drone has a path to the GCS by construction `[S60]`.
+10 s rule: a detection is already connected. Appearance → detection: one pass every 76 s against
+266–326 s now. Recovery: one step, seconds. Relay and role management: role is the slot; every
+change of role is a planned step or a logged repair, and the oldest battery is always the next to
+leave. Safety: parallel paths, one-way return. What the judges can verify from the pose log
+alone: every hop under `R_COMM`, every pair over `R_SAFE`, every flight under `T_MAX_BATTERY`
+`[S27]`.
 
 **What it costs and where it is weak.**
-- A bigger fleet than today's 8. `[S34]` discourages unnecessarily large fleets, so the size must be
-  argued from the measured score-against-fleet curve (W5).
-- At `R_COMM` 50 the full line needs all 24 pads with no spare. The honest answer there is a
-  shorter line that covers part of the area connected, the existing store-and-forward mode for the
-  rest, and the feasibility flag `[S32]`.
-- At 25–30 m the marker is 21–25 px; the organisers measured 26/30 decodes at 25 m and 30/30 at
-  30 m with a still camera `[S15]`. Decode rate while moving must be measured in `uavsim` (W1.5).
-- If battery swap is not allowed (Q3), the fleet doubles or the line shortens.
+- Fleet size. `[S34]` discourages unnecessarily large fleets, so the report argues the number from
+  geometry (a 500 m forest cannot be spanned at 50 m range with fewer than about a dozen nodes) and
+  from the measured score-against-fleet curve. Only as many launch as the live `R_COMM` needs (D63).
+- At `R_COMM` 50 the estimate uses every pad. If the fleet cannot hold the full line, the analyser
+  shortens it, states the share of the area held connected, and the rest is searched by the
+  existing store-and-forward mode `[S32]`. Never claim coverage that is not held.
+- Simulation speed in the organisers' simulator falls with fleet size `[S10]`: the full-fleet run
+  may take many hours. Measured in B03; the rule is in §8.
+- The whole fleet depends on the step being right. It is one movement, so it is tested hard:
+  with a drone lost at every slot, during a step, and with no GCS.
 
-**Gate and kill criterion (W3.3).** On the same seeds and profiles as the d40 batch, at `R_COMM`
-100: connectivity ≥ 90 %, reports inside 10 s ≥ 9 of 10, mean appearance → detection ≤ 80 s, no
-hard-constraint regression. If after three working days it does not beat the current mode on
-connectivity and in-deadline reports, stop, keep the current mode, and write the comparison into
-the report as a negative result.
+**Gate (W3.3, brief B02).** On the calibrated twin, same seeds and profiles as its baseline, at
+`R_COMM` 100: connectivity ≥ 90 %, reports inside 10 s ≥ 9 of 10, mean appearance → detection
+≤ 80 s, and **zero** collisions, separation violations, geofence exits, flat batteries and
+overtime sorties in every run. At `R_COMM` 50 with the analyser's fleet: the same, or the stated
+covered share if the analyser says the fleet cannot hold it.
 
-The current frontier-and-mule mode stays in the code as the fallback and as the mode for ranges
-where the line is infeasible.
+**Kill criterion.** Three working days after B02 Part 2 starts: if the conveyor does not beat the
+baseline on connectivity and in-deadline reports at `R_COMM` 100, or cannot reach zero separation
+violations, stop. Fallback, in order: (a) the same line without mid-mission rotation: two shifts,
+the second relieving the first slot by slot from the far end inward; (b) the current
+frontier-and-mule mode with the D61 layer rules. Write the comparison into the report as a
+negative result.
+
+The current frontier-and-mule mode stays in the code as the mode for ranges where the line is
+infeasible and as the fixed-role baseline's sibling.
 
 ## 5. Open questions and what each answer changes
 
@@ -171,7 +225,35 @@ Frozen: bug fixes only, no new work, not in the headline of the report (D41).
 | Tier | What exists on 02 Dec | Packages |
 |---|---|---|
 | **A · minimum** | The twin, console and batch runner in one Docker image that starts with one command (W3.0); a `uavsim` run archive with at least 4 drones that take off, search, decode markers, report, and land on their own pads; twin batches for the statistics; report; video | W0, W3.0, W1, W2 (reduced), W3.1, W3.2, W6, W8 |
-| **B · target** | Full fleet in `uavsim` flying the sweep line with our comms model and the control panel injecting failures live; all targets in §2 measured | + W2 full, W3.3, W4, W5, W7, W9 |
+| **B · target** | Full fleet in `uavsim` flying the conveyor line with our comms model and the control panel injecting failures live, no hard-constraint breach in any archive; all targets in §2 measured on the calibrated twin | + W2 full, W3.3, W4, W5, W7, W9 |
 | **C · stretch** | Replay timeline, policy tuning, decode curve re-fitted on real frames | 08 |
 
 Tier A is protected: no tier B or C work starts on the Ubuntu machine before W1's gate passes.
+
+## 8. Decisions already taken, and what would change them
+
+Written 2026-11-16 for the sessions that carry the project to the hand-in without the reviewing
+model (07 D65). Use the default. Change it only when the trigger in the third column is **measured
+or received**, then do what the fourth column says and write a `D#` row in 07. Anything not in
+this table: choose the option that cannot break a hard constraint, then the simpler one.
+
+| # | Decision (default) | Change it if | Then |
+|---|---|---|---|
+| 1 | Hand in the calibrated twin image **and** the `uavsim` path (D64) | The organisers say only their simulator counts | Twin becomes evidence only; all remaining effort to B05 |
+| | | The organisers say a custom simulator is enough, or the `uavsim` full run is not reached by 2026-11-27 | Hand in tier A for `uavsim` (the four-drone archive plus the best archive that breaks no hard constraint) and say so in Known Limitations |
+| 2 | Search height 20 m (D59) | Detector tuning reads 25 m at ≥ 0.8 per frame for every marker in the saved frames | Re-measure one flight at 25 m, then re-fit and re-size the line (fewer slots at `R_COMM` ≥ 75) |
+| 3 | Conveyor line (D60) | Kill criterion in §4 | Fallback (a), then (b) |
+| 4 | Hop spacing 0.8 × `R_COMM` | Measured hop lengths in a `uavsim` run stay ≥ 3 m under `R_COMM` at a larger fraction | Raise `policy.relay_spacing_fraction` to at most 0.9; re-run the analyser |
+| | | Any hop exceeds `R_COMM` in a pose log | Lower it; never ship a log with a hop over `R_COMM` |
+| 5 | Sweep speed 6 m/s | The calibrated twin and one `uavsim` pass show every marker still read on every pass at a higher speed | Raise `policy.search_speed_mps` toward `vehicle.v_max_mps`; shorter passes, same fleet |
+| 6 | Fleet sized for `R_COMM` 50 (D63) | A full mission at that fleet takes more than about 8 wall-clock hours on the simulator machine (measured, B03) | `uavsim` hand-in run sized for `R_COMM` 100; twin carries the `R_COMM` 50 evidence; say so |
+| | | The fleet the analyser asks for exceeds the pads (24) | Shorten the line, state the covered share `[S32]` |
+| 7 | A drone may relaunch after 90 s on its pad (`vehicle.battery_swap_s`, assumption) | The organisers answer the e-mail | Set the value; if relaunch is not allowed, the analyser sizes two shifts |
+| 8 | Mission ends at `mission.duration_s` 2400 s (assumption), or earlier when every manifest marker id is delivered | The organisers name the allotted time | Set the value; the unwinding follows it |
+| 9 | Our JSONL plus the `uavsim` archive are the logs | The standard log format arrives `[S33]` | One exporter in `cdawn/eval/recorder.py`; nothing else changes |
+| 10 | Organiser repositories pinned at `uavsim@a09359a`, `meity@d42d39e` | `python tools/check_upstream.py` reports drift | Stop feature work; update 03 first; re-run the W1 and W2.1 gates on the new commit |
+| 11 | Submission prepared for both e-mail and a link (03 C11) | Instructions arrive | Follow them; update 09 §1 first |
+| | | Nothing by 2026-11-24 | Ask the user to have the team leader e-mail the organisers |
+| 12 | The report follows the organisers' template | The template has not reached a session by 2026-11-24 | Draft on the five hand-in items and the metric list `[S30]` in the topic order of 09 §2; ask the user again |
+| 13 | `apron.landing_budget_s` starts at the worst landing measured | A new measurement in `uavsim` after the apron protocol | Set it to the worst new value plus 20 %; never from the twin alone |
+| 14 | If behind schedule, cut in this order | A calendar checkpoint in 05 §2 is missed | Console steps W7.6–W7.8, then policy tuning W6.5, then the fleet curve reduced to three sizes, then block coding in W4.2, then the 1 km appendix. **Never cut:** zero hard-constraint events, the one-command Docker run, the clean-machine rehearsal, Known Limitations |
