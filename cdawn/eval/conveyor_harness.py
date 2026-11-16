@@ -399,10 +399,11 @@ def run_case(world: World, make_fleet, case: str, drop: float, seed: int, fill_l
 
 
 def _to_rest(h: Harness, fleet: Fleet) -> None:
-    """On to the rest interval after the next step (its slide over, every drone on a slot point), so the
+    """On to the rest interval after the next step (its slide and the entry over, every drone on a slot
+    point, the entrant at the gate), so the
     drone "at slot k" is found by its position (a drone climbing out of the last slot is not on one)."""
     tm = h.w.timing
-    h.run_until(fleet.next_step(h.t) + tm.climb_s + tm.slide_s + 2.0)
+    h.run_until(fleet.next_step(h.t) + tm.climb_s + tm.slide_s + tm.enter_s + 2.0)
 
 
 def _at_slot_moving(h: Harness, k: int) -> int | None:

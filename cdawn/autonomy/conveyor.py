@@ -1,222 +1,287 @@
-"""Conveyor line, on board: who holds which slot (brief B02 Part 2, "Slots and steps"; 00 §4, 07 D60-D63).
+"""Conveyor line, on board: clock slots (brief B02 Part 2 step 2; 07 D88 rule 1, D92). Pure functions.
 
-`formation.py` says where slot i is at time t. This module says which drone holds slot i, from what
-each drone has heard, with no GCS and with lost packets. No state outside a `SlotBook`, no I/O.
+`formation.py` says where slot i is at time t. This module says where one drone must be at time t,
+from the GPS clock and its own entry step alone: no message is needed, so no lost message can upset
+it (rule 1). It replaces the shared event log of 07 D81 (kept in
+`eval_results/b02_worker4_20261117/d81_conveyor.py`).
 
-Every drone keeps the same small event log and computes the slots by replaying it:
+The clock. Step j (j = 1, 2, ...) happens at `Clock.step_time(j)`: the first `n_slots` steps (the
+chain filling, no landings yet) one fill period apart, then one rotation period apart
+(`formation.step_timing`, `formation.design`). Both are functions of the live parameters and the
+manifest, so every drone computes the same times.
 
-    ENTRY (k, sysid)    launch number k on the step clock: the entrant takes slot 1; the drones
-                        inside the innermost hole move one slot outward (with no hole, every drone
-                        does, and the one pushed beyond the last slot exits). Brief: "entry step".
-    LEAVE (sysid, k)    the member that entered at launch k is gone (silent for
-                        health.heartbeat_timeout_s, or leaving early on energy). Every drone inside
-                        its slot g moves one slot outward and slot 1 becomes a hole that the next
-                        entry fills. Brief: "repair step: every drone with a slot number below g adds
-                        one; a spare takes off into slot 1".
-    REFUTE (sysid, k)   the member said to have left is still flying: a LEAVE is void if its member
-                        refutes it no later than `flood_s` after the LEAVE's time, that is before
-                        anyone has moved for it (with 30 % of beacons lost a live neighbour is often
-                        silent for a whole heartbeat timeout; protocol tests). A member that hears its
-                        own LEAVE later than that accepts it and goes home.
-    RESIZE (n)          the live parameters changed the number of slots: more slots open as holes at
-                        slot 1 (spares launch into them; the chain moves outward), fewer trim the far
-                        end (the far-end drones exit). Brief: "Live changes".
+Who launches. Step j belongs to one drone: `Roster.owner(j)`, the manifest's vehicles taken in sysid
+order, round robin over the first `fleet_needed` of them. Every drone computes the same owner from the
+manifest with no message, so two pad drones can never launch on the same step, also when they hear
+neither each other nor the GCS. A drone that is not ready on its turn (still charging, lost, or
+stopped) does not launch and the slot stays empty: the hole rides outward (no repair: 07 D89). The
+other vehicles are spares; they launch only when a repair rule (brief B02 step 4) gives them a turn.
 
-The log is a set, so receiving an event twice changes nothing (steps are idempotent), and merging two
-logs is a union with one rule per identity: a LEAVE keeps the earliest time anyone gave it, an ENTRY
-with launch number k keeps the lowest sysid (two drones that both launched as k: the other one is not
-in the chain and goes home; a clash, logged by the caller). Replay order is (time, kind, sysid), so
-every drone with the same log has the same slots and two drones can never hold the same slot. A drone
-that hears a longer log (the step counter in its beacon) merges it and recomputes: that is catch-up.
+Where a drone is, for its entry step e (all on the search layer unless said):
+  take-off   from step_time(e) - takeoff_s: straight up over its pad to the search layer, then to
+             `entry_xy` (formation.entry_point), where it waits clear of every pad and slot;
+  entry      when phase 2 of step e is over: straight to slot 1 (the gate), `enter_s`;
+  on station step j > e: slot (j - e) -> (j - e + 1), sliding along the chain in phase 2 of step j
+             (`formation.slot_point(ch, w, slot + f)`); nobody moves in phase 1;
+  exit       at step e + n_slots (it holds the last slot): in phase 1 it climbs straight up to the
+             return layer where it is, then flies home on that layer to above its pad, waits there
+             until `landing_start_s` after that step (formation.design) and descends;
+  on its pad from touchdown; ready again `landing_budget_s + battery_swap_s` after the descent began.
 
-Times are GPS seconds; an ENTRY's time is its step time on the clock, a LEAVE's is the last time the
-member was heard plus the heartbeat timeout (the earliest anyone could declare it), so the replay order
-does not depend on who noticed first.
-
-Knowing and moving are separate (07 D81). A drone flies the chain as it stood `flood_s` ago
-(`members(until=t - flood_s)`), so every step starts at the same moment on every drone, `flood_s`
-after the event, once the news has had that long to flood the chain. A drone that moved as soon as it
-heard would leave radio range of an inner neighbour that had not heard yet; each would then declare
-the other lost (the cascade the protocol tests found).
+Rule 2 (a message may always make a drone hold) is applied by the caller: `ClockPilot` here, the
+agent's safety layer in flight. Rule 3: nothing here moves a drone off its schedule.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
-LEAVE, RESIZE, ENTRY, REFUTE = 0, 1, 2, 3   # replay order at equal times: a leave before a resize before an entry
-KIND_NAME = {LEAVE: "leave", RESIZE: "resize", ENTRY: "entry", REFUTE: "refute"}
+from . import formation as fm
+
+PAD, TAKEOFF, WAIT, ENTER, STATION, CLIMB, HOME, DESCEND = range(8)
+PHASE_NAME = ("pad", "takeoff", "wait", "enter", "station", "climb", "home", "descend")
+AT_M = 0.05                                     # "is there" for a point mass tracking a setpoint (harness)
 
 
-@dataclass(frozen=True, order=True)
-class Event:
-    t: float            # GPS time at which it takes effect
-    kind: int           # LEAVE, RESIZE or ENTRY
-    sysid: int          # ENTRY: the entrant; LEAVE: the member gone; RESIZE: -1
-    k: int              # ENTRY and LEAVE: the launch number of the membership; RESIZE: the new number of slots
-    n: int = 0          # LEAVE and REFUTE: how many times this membership was refuted before (a live drone
-                        # refutes a false LEAVE; if it dies later, that is a new LEAVE, not the voided one)
+@dataclass(frozen=True)
+class Clock:
+    t0: float                   # step 1, mission seconds
+    fill_period_s: float
+    period_s: float
+    n_fill: int                 # steps 1 .. n_fill are fill steps (the chain filling)
 
-    @property
-    def identity(self) -> tuple:
-        if self.kind == ENTRY:
-            return (ENTRY, self.k)
-        if self.kind in (LEAVE, REFUTE):
-            return (self.kind, self.sysid, self.k, self.n)
-        return (RESIZE, self.t)
+    def step_time(self, j: int) -> float:
+        if j <= self.n_fill:
+            return self.t0 + (j - 1) * self.fill_period_s
+        return self.t0 + (self.n_fill - 1) * self.fill_period_s + (j - self.n_fill) * self.period_s
 
-    def wins_over(self, other: "Event") -> bool:
-        """Of two events with the same identity, the one every drone keeps."""
-        if self.kind == ENTRY:
-            return self.sysid < other.sysid
-        if self.kind in (LEAVE, REFUTE):
-            return self.t < other.t
-        return self.k < other.k                 # two resizes at one instant: the smaller line (cannot break a rule)
+    def last_step(self, t: float) -> int:
+        """The latest step j with step_time(j) <= t; 0 before step 1."""
+        if t < self.t0:
+            return 0
+        tf = self.step_time(self.n_fill)
+        if t < tf:
+            return 1 + int(math.floor((t - self.t0) / self.fill_period_s + 1e-9))
+        return self.n_fill + int(math.floor((t - tf) / self.period_s + 1e-9))
 
-    def to_wire(self) -> tuple:
-        return (round(self.t, 3), self.kind, self.sysid, self.k, self.n)
+    def next_step(self, t: float) -> float:
+        return self.step_time(self.last_step(t) + 1)
+
+
+@dataclass(frozen=True)
+class Roster:
+    sysids: tuple[int, ...]     # launch order, from the manifest
+
+    def owner(self, j: int) -> int:
+        return self.sysids[(j - 1) % len(self.sysids)]
+
+    def turns(self, sysid: int, after: int = 0):
+        """The steps after `after` that belong to `sysid`, in order (a generator)."""
+        if sysid not in self.sysids:
+            return
+        k = len(self.sysids)
+        i = self.sysids.index(sysid) + 1
+        j = i if i > after else i + k * ((after - i) // k + 1)
+        while True:
+            yield j
+            j += k
+
+
+@dataclass(frozen=True)
+class Beacon:
+    """The fixed-size conveyor part of a drone's beacon (07 D92): no log, no membership list."""
+    sysid: int
+    t: float
+    pos: tuple[float, float, float]
+    vel: tuple[float, float, float]
+    entry: int                  # the entry step it flies, 0 if none
+    phase: int
+
+
+@dataclass(frozen=True)
+class Setpoint:
+    phase: int
+    pos: tuple[float, float, float]
+    q: float = 0.0              # slot coordinate while on station (1 .. n_slots)
+
+
+class Schedule:
+    """Everything a drone needs to fly the conveyor on the clock. Built from the analyser's chain and
+    step timing, the clock origin and the roster; the same on every drone."""
+
+    def __init__(self, ch: fm.Chain, inp: fm.ChainInputs, timing: fm.StepTiming, t0: float,
+                 roster: Roster, descent_mps: float, landing_budget_s: float, swap_s: float):
+        if not (ch.feasible and timing.ok):
+            raise ValueError(ch.reason or timing.reason)
+        self.ch, self.inp, self.tm = ch, inp, timing
+        self.clock = Clock(t0, timing.fill_period_s, ch.period_s, ch.n_slots)
+        self.roster = roster
+        self.descent = descent_mps
+        self.landing_budget = landing_budget_s
+        self.swap = swap_s
+        self.zs, self.zr = inp.search_agl_m, inp.return_agl_m
+        self._w_t = None
+        self._arm = None
 
     @staticmethod
-    def from_wire(w) -> "Event":
-        return Event(float(w[0]), int(w[1]), int(w[2]), int(w[3]), int(w[4]) if len(w) > 4 else 0)
+    def build(ch, inp, timing, t0: float, sysids, descent_mps: float, landing_budget_s: float,
+              swap_s: float) -> "Schedule":
+        """Roster: the first `fleet_needed` sysids in order (the rest are spares)."""
+        ids = tuple(sorted(sysids))[: max(ch.fleet_needed, ch.n_slots + 1)]
+        return Schedule(ch, inp, timing, t0, Roster(ids), descent_mps, landing_budget_s, swap_s)
 
+    # ------------------------------------------------------------------ chain points
+    def point(self, t: float, q: float) -> tuple[float, float]:
+        w = fm.sweep_w(self.ch, self.inp, t)[0]
+        return fm.slot_point(self.ch, w, q)
 
-Member = tuple[int, int]                 # (sysid, launch number k)
+    def slot_q(self, t: float, e: int) -> float | None:
+        """Slot coordinate of the drone that entered at step e, or None if it is not on station."""
+        c, s, n = self.tm.climb_s, self.tm.slide_s, self.ch.n_slots
+        j = self.clock.last_step(t)
+        if j < e:
+            return None
+        k = j - e                                       # steps since its entry: it holds slot k + 1 after them
+        if k >= n:
+            return None
+        if k == 0:
+            return 1.0
+        f = fm.smoothstep((t - self.clock.step_time(j) - c) / s)
+        return float(k) + f
 
+    def ready_at(self, e: int) -> float:
+        """When the drone that entered at step e is on its pad and charged again."""
+        return self.descent_start(e) + self.landing_budget + self.swap
 
-class SlotBook:
-    """One drone's view of the chain. `n_slots` is the number of slots at the start (the analyser's
-    `Chain.n_slots`); later changes arrive as RESIZE events."""
+    def descent_start(self, e: int) -> float:
+        return self.clock.step_time(e + self.ch.n_slots) + self.ch.landing_start_s
 
-    def __init__(self, n_slots: int, flood_s: float = 0.0):
-        self.n0 = int(n_slots)
-        self.flood_s = float(flood_s)
-        self.events: dict[tuple, Event] = {}
-        self._members: list[Member | None] | None = None
-        self._exits: dict[Member, float] = {}
+    def takeoff_at(self, e: int) -> float:
+        return self.clock.step_time(e) - self.tm.takeoff_s
 
-    # ------------------------------------------------------------------ the log
-    def add(self, ev: Event) -> bool:
-        """Merge one event; True if the log changed."""
-        old = self.events.get(ev.identity)
-        if old is not None and (old == ev or not ev.wins_over(old)):
-            return False
-        self.events[ev.identity] = ev
-        self._members = None
-        return True
-
-    def merge(self, events) -> bool:
-        changed = False
-        for ev in events:
-            changed |= self.add(ev if isinstance(ev, Event) else Event.from_wire(ev))
-        return changed
-
-    def entry(self, t: float, k: int, sysid: int) -> bool:
-        return self.add(Event(float(t), ENTRY, int(sysid), int(k)))
-
-    def _refutes(self, member: Member) -> int:
-        return sum(1 for e in self.events.values() if e.kind == REFUTE and (e.sysid, e.k) == tuple(member))
-
-    def leave(self, t: float, member: Member) -> bool:
-        return self.add(Event(float(t), LEAVE, int(member[0]), int(member[1]), self._refutes(member)))
-
-    def refute(self, t: float, leave: Event) -> bool:
-        """The member of `leave` is still flying: void it (if in time, see `void`)."""
-        return self.add(Event(float(t), REFUTE, leave.sysid, leave.k, leave.n))
-
-    def leave_of(self, member: Member) -> Event | None:
-        """The member's latest LEAVE that is not void, if any."""
-        evs = [e for e in self.events.values() if e.kind == LEAVE and (e.sysid, e.k) == tuple(member)
-               and not self.void(e)]
-        return max(evs, key=lambda e: e.n, default=None)
-
-    def void(self, ev: Event) -> bool:
-        """A LEAVE its member refuted before anyone moved for it."""
-        r = self.events.get((REFUTE, ev.sysid, ev.k, ev.n))
-        return r is not None and r.t <= ev.t + self.flood_s
-
-    def resize(self, t: float, n_slots: int) -> bool:
-        return self.add(Event(float(t), RESIZE, -1, int(n_slots)))
-
-    @property
-    def counter(self) -> int:
-        """The step counter broadcast in the beacon: how many events this drone has."""
-        return len(self.events)
-
-    def wire(self) -> list[tuple]:
-        return [e.to_wire() for e in sorted(self.events.values())]
-
-    # ------------------------------------------------------------------ the replay
-    def _replay(self, until: float | None = None) -> tuple[list[Member | None], dict[Member, float], int]:
-        members: list[Member | None] = []
-        exits: dict[Member, float] = {}
-        n = self.n0
-        for ev in sorted(self.events.values()):
-            if until is not None and ev.t > until:
-                break
-            if ev.kind == ENTRY:
-                if (ev.sysid, ev.k) in members:
-                    continue
-                members.insert(0, (ev.sysid, ev.k))
-                if None in members[1:]:
-                    members.pop(members.index(None, 1))      # the innermost hole closes; drones outside it stay
-            elif ev.kind == REFUTE:
-                continue
-            elif ev.kind == LEAVE:
-                if self.void(ev):
-                    continue
-                m = (ev.sysid, ev.k)
-                if m in members:
-                    members.remove(m)
-                    members.insert(0, None)
-            else:
-                if ev.k > n:
-                    members[0:0] = [None] * (ev.k - n)
-                n = ev.k
-            while len(members) > n:                           # beyond the last slot: it exits
-                m = members.pop()
-                if m is not None:
-                    exits[m] = ev.t
-        while members and members[-1] is None and len(members) > n:
-            members.pop()
-        return members, exits, n
-
-    def _ensure(self) -> None:
-        if self._members is None:
-            self._members, self._exits, self._n = self._replay()
-
-    def members(self, until: float | None = None) -> list[Member | None]:
-        """The chain, slot 1 first; None is an empty slot. `until`: as it stood at that time."""
-        if until is not None:
-            return self._replay(until)[0]
-        self._ensure()
-        return list(self._members)
-
-    @property
-    def n_slots(self) -> int:
-        self._ensure()
-        return self._n
-
-    def slot_of(self, sysid: int, until: float | None = None) -> int | None:
-        """1-based slot of the drone, or None if it holds none (not entered, exited, or left)."""
-        for i, m in enumerate(self.members(until)):
-            if m is not None and m[0] == sysid:
-                return i + 1
+    def next_entry(self, sysid: int, ready_t: float, after: int = 0) -> int | None:
+        """The first step after `after` that belongs to `sysid` and whose take-off is not before
+        `ready_t`."""
+        for j in self.roster.turns(sysid, after):
+            if self.takeoff_at(j) >= ready_t - 1e-9:
+                return j
         return None
 
-    def member_of(self, sysid: int) -> Member | None:
-        self._ensure()
-        return next((m for m in self._members if m is not None and m[0] == sysid), None)
+    # ------------------------------------------------------------------ where to be
+    def where(self, t: float, e: int, pad: tuple[float, float]) -> Setpoint:
+        """Where the drone that entered (or will enter) at step e must be at time t. A pure function
+        of the clock: before its take-off and after its touchdown it is on its pad."""
+        tm, ch, ck, inp = self.tm, self.ch, self.clock, self.inp
+        acc, vm = inp.a_max_mps2, inp.v_max_mps
+        te = ck.step_time(e)
+        t_to = te - tm.takeoff_s
+        if t < t_to:
+            return Setpoint(PAD, (pad[0], pad[1], 0.0))
+        climb_end = t_to + fm.leg_time(self.zs, inp.climb_max_mps, acc)
+        if t < climb_end:
+            return Setpoint(TAKEOFF, (pad[0], pad[1], fm.leg_pos(self.zs, inp.climb_max_mps, acc, t - t_to)))
+        w_xy = tm.entry_xy
+        if t < te:                                      # out to the waiting point (or waiting there)
+            return Setpoint(TAKEOFF if t < climb_end + fm.leg_time(math.dist(pad, w_xy), vm, acc) else WAIT,
+                            (*_along(pad, w_xy, vm, acc, t - climb_end), self.zs))
+        enter_t = te + tm.climb_s + tm.slide_s
+        if t < enter_t:
+            return Setpoint(WAIT, (w_xy[0], w_xy[1], self.zs))
+        if t < enter_t + tm.enter_s:
+            return Setpoint(ENTER, (*_along(w_xy, ch.gate_xy, vm, acc, t - enter_t), self.zs))
+        q = self.slot_q(t, e)
+        if q is not None:
+            x, y = self.point(t, q)
+            return Setpoint(STATION, (x, y, self.zs), q)
+        tl = ck.step_time(e + ch.n_slots)                # the step at which it leaves
+        lx, ly = self.point(tl, float(ch.n_slots))
+        up = self.zr - self.zs
+        if t < tl + tm.climb_s:
+            return Setpoint(CLIMB, (lx, ly, self.zs + fm.leg_pos(up, inp.climb_max_mps, acc, t - tl)))
+        ds = self.descent_start(e)
+        if t < ds:
+            return Setpoint(HOME, (*_along((lx, ly), pad, vm, acc, t - tl - tm.climb_s), self.zr))
+        z = self.zr - fm.leg_pos(self.zr, self.descent, acc, t - ds)
+        if z > 0.0:
+            return Setpoint(DESCEND, (pad[0], pad[1], z))
+        return Setpoint(PAD, (pad[0], pad[1], 0.0))
 
-    def exited(self, member: Member) -> float | None:
-        """When the member was pushed beyond the last slot (its exit step), or None."""
-        self._ensure()
-        return self._exits.get(member)
+    def arrives_home_s(self, e: int, pad: tuple[float, float]) -> float:
+        """Arrival over its pad on the return layer, for the drone that entered at step e."""
+        tl = self.clock.step_time(e + self.ch.n_slots)
+        lx, ly = self.point(tl, float(self.ch.n_slots))
+        return tl + self.tm.climb_s + fm.leg_time(math.dist((lx, ly), pad), self.inp.v_max_mps, self.inp.a_max_mps2)
 
-    def holes(self) -> list[int]:
-        self._ensure()
-        return [i + 1 for i, m in enumerate(self._members) if m is None]
 
-    def next_launch(self) -> int:
-        """The next free launch number: one more than any entry heard."""
-        return 1 + max((e.k for e in self.events.values() if e.kind == ENTRY), default=0)
+def _along(p0, p1, v: float, a: float, tau: float) -> tuple[float, float]:
+    """The point on the straight leg p0 -> p1 reached `tau` s after leaving p0 at rest (formation.leg_pos)."""
+    d = math.dist(p0, p1)
+    if d <= 0.0:
+        return (p0[0], p0[1])
+    k = fm.leg_pos(d, v, a, tau) / d
+    return (p0[0] + k * (p1[0] - p0[0]), p0[1] + k * (p1[1] - p0[1]))
+
+
+class ClockPilot:
+    """One drone flying the clock schedule (the protocol harness's pilot; the agent uses `Schedule`
+    directly). Sends a fixed-size `Beacon` and launches on its own turns only.
+
+    It does not hold on what it hears (07 D93). Attempt 1 of step 2 held whenever a heard drone was
+    predicted within R_SAFE + buffer of its next setpoint: with 30 % and 60 % of beacons lost the
+    predictions from stale beacons triggered false holds (226 in one fill), the holding drone fell
+    behind the clock while the drone behind it kept to it, and pairs closed to 21.7 m. On a chain
+    flown by the clock a hold is a move off the schedule, so rule 3 applies to it. Hearing a drone
+    closer than R_SAFE + buffer is counted in `alerts` (fresh beacons only, reported positions, no
+    prediction); avoidance in flight stays with the safety layer underneath."""
+
+    def __init__(self, sysid: int, pad: tuple[float, float], sched: Schedule, heard_max_age_s: float):
+        self.sysid, self.pad, self.s = sysid, pad, sched
+        self.max_age = heard_max_age_s
+        self.entry: int | None = sched.next_entry(sysid, 0.0)
+        self.heard: dict[int, Beacon] = {}
+        self.alerts = 0
+        self._last_pos = (pad[0], pad[1], 0.0)
+        self._sp: Setpoint | None = None
+
+    def _current(self, t: float) -> Setpoint:
+        if self.entry is None:
+            return Setpoint(PAD, (self.pad[0], self.pad[1], 0.0))
+        sp = self.s.where(t, self.entry, self.pad)
+        if sp.phase == PAD and t >= self.s.descent_start(self.entry):      # landed: plan the next turn
+            last = self.entry
+            self.entry = self.s.next_entry(self.sysid, self.s.ready_at(last), after=last)
+            return self._current(t) if self.entry is not None else sp
+        return sp
+
+    def setpoint(self, t, pos):
+        sp = self._current(t)
+        self._sp = sp
+        return sp.pos
+
+    def beacon(self, t, pos):
+        self._last_pos = tuple(pos)
+        sp = self._sp or self._current(t)
+        dt = 0.5
+        nxt = self.s.where(t + dt, self.entry, self.pad).pos if self.entry is not None else sp.pos
+        vel = tuple((nxt[i] - sp.pos[i]) / dt for i in range(3))
+        return Beacon(self.sysid, t, tuple(pos), vel, self.entry or 0, sp.phase)
+
+    def hear(self, t, b: Beacon):
+        self.heard[b.sysid] = b
+        if t - b.t <= self.max_age and self._sp is not None and self._sp.phase != PAD:
+            if math.dist(b.pos, self._last_pos) < self.s.inp.min_sep_m - fm.TOL_M:
+                self.alerts += 1
+
+
+def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s: float,
+                           fleet: int | None = None) -> Schedule:
+    """The schedule every drone builds on board from what it holds: the scenario, the manifest and the
+    evaluator parameters at the start (docs/04). Step 1's take-off is at mission time 0. Parameters
+    are fixed for the run (brief B02 steps 1-3; a live change is an open point for step 4)."""
+    inp = fm.inputs_from_scenario(sc, manifest, r_comm_m, r_safe_m, t_max_s, fleet)
+    ch = fm.design(inp)
+    tm = fm.step_timing(ch, inp)
+    sysids = [v.sysid for v in manifest.vehicles]
+    return Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
+                          sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))

@@ -1,0 +1,183 @@
+              fill drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (180.5 s)
+              fill drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (129.6 s)
+              fill drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (93.6 s)
+              fill drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (42.7 s)
+         rotations drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (178.1 s)
+         rotations drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (135.4 s)
+         rotations drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (84.4 s)
+         rotations drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (36.7 s)
+       lost_slot_1 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (158.9 s)
+       lost_slot_1 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (120.3 s)
+       lost_slot_1 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (87.1 s)
+       lost_slot_1 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (37.4 s)
+       lost_slot_2 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (157.2 s)
+       lost_slot_2 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (116.5 s)
+       lost_slot_2 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (70.1 s)
+       lost_slot_2 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (26.4 s)
+       lost_slot_3 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (119.0 s)
+       lost_slot_3 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (91.0 s)
+       lost_slot_3 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (62.1 s)
+       lost_slot_3 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (26.5 s)
+       lost_slot_4 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (119.2 s)
+       lost_slot_4 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (86.8 s)
+       lost_slot_4 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (59.6 s)
+       lost_slot_4 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (25.0 s)
+       lost_slot_5 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (164.7 s)
+       lost_slot_5 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (118.3 s)
+       lost_slot_5 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (83.0 s)
+       lost_slot_5 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (35.0 s)
+       lost_slot_6 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (170.7 s)
+       lost_slot_6 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (124.8 s)
+       lost_slot_6 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (86.7 s)
+       lost_slot_6 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (35.7 s)
+       lost_slot_7 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (169.9 s)
+       lost_slot_7 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (134.1 s)
+       lost_slot_7 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (88.8 s)
+       lost_slot_7 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (37.3 s)
+       lost_slot_8 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (175.3 s)
+       lost_slot_8 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (122.7 s)
+       lost_slot_8 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (84.3 s)
+       lost_slot_8 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (37.8 s)
+       lost_slot_9 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (177.0 s)
+       lost_slot_9 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (133.5 s)
+       lost_slot_9 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (89.7 s)
+       lost_slot_9 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (36.8 s)
+      lost_slot_10 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (176.0 s)
+      lost_slot_10 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (134.7 s)
+      lost_slot_10 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (90.6 s)
+      lost_slot_10 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (36.4 s)
+      lost_slot_11 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (175.2 s)
+      lost_slot_11 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (133.9 s)
+      lost_slot_11 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (88.1 s)
+      lost_slot_11 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (37.4 s)
+      lost_slot_12 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (175.9 s)
+      lost_slot_12 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (135.3 s)
+      lost_slot_12 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (90.2 s)
+      lost_slot_12 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (36.9 s)
+      lost_slot_13 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (171.4 s)
+      lost_slot_13 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (121.8 s)
+      lost_slot_13 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (84.8 s)
+      lost_slot_13 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (38.2 s)
+      lost_slot_14 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (172.7 s)
+      lost_slot_14 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (122.7 s)
+      lost_slot_14 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (85.1 s)
+      lost_slot_14 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (35.1 s)
+      lost_slot_15 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (162.8 s)
+      lost_slot_15 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (113.3 s)
+      lost_slot_15 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (71.1 s)
+      lost_slot_15 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (31.5 s)
+      lost_slot_16 drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (175.2 s)
+      lost_slot_16 drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (127.2 s)
+      lost_slot_16 drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (100.1 s)
+      lost_slot_16 drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (42.8 s)
+  lost_during_step drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (189.3 s)
+  lost_during_step drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (142.0 s)
+  lost_during_step drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (101.4 s)
+  lost_during_step drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (45.6 s)
+ two_lost_adjacent drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (185.1 s)
+ two_lost_adjacent drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (132.8 s)
+ two_lost_adjacent drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (90.2 s)
+ two_lost_adjacent drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (38.7 s)
+    two_lost_apart drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (165.4 s)
+    two_lost_apart drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (121.3 s)
+    two_lost_apart drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (83.5 s)
+    two_lost_apart drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (34.6 s)
+         radio_off drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (166.1 s)
+         radio_off drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (121.0 s)
+         radio_off drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (84.9 s)
+         radio_off drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (35.2 s)
+  radio_off_on_pad drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (166.0 s)
+  radio_off_on_pad drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (121.0 s)
+  radio_off_on_pad drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (82.5 s)
+  radio_off_on_pad drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (34.6 s)
+       no_gcs_300s drop 0.0 seed 1: FAIL min 1.53 m, breach ticks 2444 (153.9 s)
+       no_gcs_300s drop 0.3 seed 1: FAIL min 0.58 m, breach ticks 2259 (117.4 s)
+       no_gcs_300s drop 0.6 seed 1: FAIL min 1.50 m, breach ticks 1888 (79.6 s)
+       no_gcs_300s drop 1.0 seed 1: FAIL min 0.00 m, breach ticks 15766 (34.6 s)
+# Gate item 2 (brief B02, 07 D88): `eval_results/b02_worker4_20261117/d81_pilot.py:make_fleet`
+
+Scenario `uavsim_forest_500`, `R_COMM` 50 m, 16 slots, period 65.6 s, fill period 59.5 s, minimum separation 25 m (`R_SAFE` + buffer), 96 runs, 33.6 min wall.
+
+| loss | runs passed | cases passed (all seeds) | closest pair (m) | runs with a breach |
+|---|---|---|---|---|
+| 0% | 0 / 24 | 0 / 24 | 1.53 | 24 |
+| 30% | 0 / 24 | 0 / 24 | 0.58 | 24 |
+| 60% | 0 / 24 | 0 / 24 | 1.50 | 24 |
+| 100% | 0 / 24 | 0 / 24 | 0.00 | 24 |
+
+Failed runs: 96.
+
+| case | loss | seed | closest (m) | breach ticks | first breach (t, pair, d) | where | doubled |
+|---|---|---|---|---|---|---|---|
+| fill | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| rotations | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_1 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_2 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_3 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_4 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_5 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_6 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_7 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_8 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_9 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_10 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_11 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_12 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_13 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_14 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_15 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_slot_16 | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| lost_during_step | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| two_lost_adjacent | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| two_lost_apart | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| radio_off | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| radio_off_on_pad | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| no_gcs_300s | 100% | 1 | 0.00 | 15766 | 190.8 s, 1-2, 23.9 m | apron | 0 |
+| fill | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| rotations | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_1 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_2 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_3 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_4 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_5 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_6 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_7 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_8 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_9 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_10 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_11 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_12 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_13 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+| lost_slot_14 | 30% | 1 | 0.58 | 2259 | 193.2 s, 1-2, 23.7 m | apron | 0 |
+
+Chain whole again after the disturbance (s; median over seeds, `never` if not within the run):
+
+| case | 0% | 30% | 60% | 100% |
+|---|---|---|---|---|
+| fill | – | – | – | – |
+| rotations | – | – | – | – |
+| lost_slot_1 | – | – | – | – |
+| lost_slot_2 | – | – | – | – |
+| lost_slot_3 | – | – | – | – |
+| lost_slot_4 | – | – | – | – |
+| lost_slot_5 | – | – | – | – |
+| lost_slot_6 | – | – | – | – |
+| lost_slot_7 | – | – | – | – |
+| lost_slot_8 | – | – | – | – |
+| lost_slot_9 | – | – | – | – |
+| lost_slot_10 | – | – | – | – |
+| lost_slot_11 | – | – | – | – |
+| lost_slot_12 | – | – | – | – |
+| lost_slot_13 | – | – | – | – |
+| lost_slot_14 | – | – | – | – |
+| lost_slot_15 | – | – | – | – |
+| lost_slot_16 | – | – | – | – |
+| lost_during_step | – | – | – | – |
+| two_lost_adjacent | – | – | – | – |
+| two_lost_apart | – | – | – | – |
+| radio_off | – | – | – | – |
+| radio_off_on_pad | – | – | – | – |
+| no_gcs_300s | – | – | – | – |
+
+Longest sortie in any run: 3278 s (`T_MAX_BATTERY` 1200 s).
+

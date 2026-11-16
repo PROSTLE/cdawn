@@ -1,307 +1,138 @@
-"""Brief B02 Part 2, gate item 2: the on-board slot protocol (cdawn/autonomy/conveyor.py).
+"""Brief B02 Part 2, gate item 2 (07 D88): clock slots (cdawn/autonomy/conveyor.py, 07 D92) in the
+protocol harness in metres (cdawn/eval/conveyor_harness.py).
 
-A drone lost at each slot in turn, a drone lost during a step, two lost at once, 30 % of beacons
-dropped, no GCS at all: afterwards slot numbers are unique and contiguous from 1, and every drone
-flies the slot the chain agrees it holds.
-
-The harness gives each drone only what it would have on board: its own SlotBook, the beacons it
-hears (a beacon reaches drones within one slot of the sender, as at the analyser's hop spacing;
-drones on the apron hear the gate drone in slot 1 and each other), and the GPS clock. Launches
-follow the step clock with no GCS: at every step time the lowest-sysid drone ready on its pad
-launches (brief: "if no plan has arrived ... pad drones apply the same clock rule themselves,
-lowest sysid first"). Silence for health.heartbeat_timeout_s makes a neighbour declare a LEAVE.
-The period, the number of slots and the timeout come from the scenario and the analyser.
+The default suite flies six of the gate's cases at 0 % and 100 % beacon loss
+(clock slots use no message for a scheduled move, so these bracket the rest); the whole matrix (every
+case at 0, 30, 60 and 100 %, five seeds per lossy rate) is `test_gate_item_2_full_matrix`, marked
+slow, and `python tools/conveyor_gate.py --fleet cdawn.eval.conveyor_harness:clock_fleet`, whose
+output is the gate's evidence (eval_results/b02_worker4_20261117/).
 """
 
 from __future__ import annotations
 
+import os
 import random
-from dataclasses import replace
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
+from cdawn.autonomy import conveyor as cv
 from cdawn.autonomy import formation as fm
-from cdawn.autonomy.conveyor import ENTRY, LEAVE, Event, SlotBook
 from cdawn.config import load_params, load_scenario, parse_manifest
+from cdawn.eval.conveyor_harness import World, cases, clock_fleet, matrix, run_case
 from cdawn.twin.sim import make_manifest
 from cdawn.twin.world import build_world
 
+ROOT = Path(__file__).resolve().parents[1]
 SC = load_scenario("uavsim_forest_500")
 EP = load_params()
-WORLD = build_world(SC, 1)
-MANIFEST = parse_manifest(make_manifest(SC, WORLD, len(WORLD.pads)), "<test>")
-TIMEOUT = SC.num("health.heartbeat_timeout_s")
-BEACON = 1.0 / SC.num("comms.telemetry_hz")
-CHAIN = fm.design(fm.inputs_from_scenario(SC, MANIFEST, EP.r_comm_m, EP.r_safe_m, EP.t_max_battery_s))
-TURNAROUND = SC.num("apron.landing_budget_s") + SC.num("vehicle.battery_swap_s")   # home -> ready again
-FLOOD = SC.num("apron.takeoff_cycle_s")       # every drone flies the chain as it stood this long ago (conveyor.py)
-REACH = 1.0 / SC.num("policy.relay_spacing_fraction")   # radio range in slots: R_COMM / hop
+WORLD_ = build_world(SC, 1)
+MANIFEST = parse_manifest(make_manifest(SC, WORLD_, len(WORLD_.pads)), "<test>")
+W = World.build(SC, MANIFEST, EP.r_comm_m, EP.r_safe_m, EP.t_max_battery_s)
+FILL_LIMIT = 3.0 * W.ch.n_slots * W.ch.period_s
 
 
-class Drone:
-    def __init__(self, sysid: int, n_slots: int):
-        self.sysid = sysid
-        self.book = SlotBook(n_slots, flood_s=FLOOD)
-        self.alive = True
-        self.member = None              # (sysid, k) while it believes it is in the chain
-        self.ready_at = 0.0             # on its pad and charged from this time
-        self.heard: dict[int, float] = {}
-        self.watch: dict[tuple, float] = {}
-
-    def flown(self, t):
-        """The slot it flies at time t: its slot in the chain as it stood FLOOD seconds ago."""
-        return None if self.member is None else self.book.slot_of(self.sysid, until=t - FLOOD)
-
-    @property
-    def slot(self):
-        return None if self.member is None else self.book.slot_of(self.sysid)
-
-    def position(self, t):
-        """Where it is: the slot it flies (0 until its entry step takes effect: on the apron or
-        climbing out); 0 on the apron; None on its way home."""
-        if self.member is not None:
-            return self.flown(t) or 0
-        return 0 if self.ready_at != float("inf") else None
+def schedule(world: World = W) -> cv.Schedule:
+    return clock_fleet(world).pilots[0].s
 
 
-class Harness:
-    def __init__(self, n_drones: int, seed: int = 1, drop: float = 0.0, period: float | None = None,
-                 n_slots: int | None = None):
-        assert CHAIN.feasible
-        self.n = n_slots or CHAIN.n_slots
-        self.period = period or CHAIN.period_s
-        self.rng = random.Random(seed)
-        self.drop = drop
-        self.drones = [Drone(100 + i, self.n) for i in range(n_drones)]
-        self.t = 0.0
-        self.clashes = 0
-        self.refuted = 0
-        self.next_step = self.period
-
-    def by_sysid(self, s):
-        return next(d for d in self.drones if d.sysid == s)
-
-    def kill(self, sysid: int):
-        self.by_sysid(sysid).alive = False
-
-    def chain_drones(self):
-        return [d for d in self.drones if d.alive and d.member is not None]
-
-    def tick(self):
-        t = self.t = round(self.t + BEACON, 6)
-        if t >= self.next_step - 1e-9:                 # the step clock: one launch per period
-            k = int(round(self.next_step / self.period))
-            ready = sorted((d for d in self.drones if d.alive and d.member is None and d.ready_at <= t),
-                           key=lambda d: d.sysid)
-            if ready:
-                d = ready[0]
-                d.book.entry(self.next_step, k, d.sysid)
-                d.member = (d.sysid, k)
-            self.next_step += self.period
-        # beacons: each alive drone's log reaches drones within one slot of it
-        pos = {d.sysid: d.position(t) for d in self.drones if d.alive}
-        for s in self.drones:
-            if not s.alive or pos[s.sysid] is None:
-                continue
-            wire = s.book.wire()
-            for r in self.drones:
-                if r is s or not r.alive or pos[r.sysid] is None:
-                    continue
-                if abs(pos[r.sysid] - pos[s.sysid]) > REACH or self.rng.random() < self.drop:
-                    continue
-                r.book.merge(wire)
-                r.heard[s.sysid] = t
-                if pos[r.sysid] == pos[s.sysid] and pos[r.sysid] != 0:
-                    self.clashes += 1                  # two drones flying one slot: resolved by the merge
-        for d in self.drones:
-            if not d.alive:
-                continue
-            # said to have left while still flying: refute it in time, before anyone moves for it
-            if d.member is not None:
-                lv = d.book.leave_of(d.member)
-                if lv is not None and t <= lv.t + FLOOD:
-                    d.book.refute(t, lv)
-                    self.refuted += 1
-            # a drone that is no longer in the chain it hears goes home: exit, or lost a launch clash
-            if d.member is not None and d.book.slot_of(d.sysid) is None:
-                d.member = None
-                d.ready_at = float("inf")
-                d.home_at = t
-                continue
-            if d.member is None and d.ready_at == float("inf") and t - d.home_at >= TURNAROUND:
-                d.ready_at = t
-            if d.member is None:
-                continue
-            # watch the neighbours its own book says it has; silence past the timeout is a LEAVE
-            mem = d.book.members(until=t - FLOOD)          # who is next to it now
-            if d.flown(t) is None:
-                continue                                    # entered, not yet flying its slot
-            i = d.flown(t) - 1
-            nbrs = [mem[j] for j in (i - 1, i + 1) if 0 <= j < len(mem) and mem[j] is not None]
-            d.watch = {m: v for m, v in d.watch.items() if m in nbrs}   # a new neighbour is watched from now
-            for m in nbrs:
-                start = max(d.heard.get(m[0], -1e9), d.watch.setdefault(m, t))
-                if t - start > TIMEOUT:
-                    d.book.leave(start + TIMEOUT, m)
-
-    def run(self, seconds: float):
-        end = self.t + seconds
-        while self.t < end - 1e-9:
-            self.tick()
-
-    def run_until_step(self, extra: float = 0.0):
-        self.run(self.next_step - self.t + extra)
-
-    # ------------------------------------------------------------------ the gate's checks
-    def check(self):
-        """Every drone in the chain flies the same chain, slots are unique and contiguous from 1 to
-        n, and every drone flies the slot that chain gives it. "Flies" is the chain as it stood
-        FLOOD ago (conveyor.py, 07 D81): an event younger than that (a false LEAVE and its REFUTE,
-        frequent with 30 % of beacons lost) has moved nobody yet. Checked half a period after a
-        step, once the step itself is older than FLOOD."""
-        mid = self.next_step - self.period / 2.0
-        self.run(mid - self.t if mid > self.t else mid + self.period - self.t)
-        t = self.t
-        ds = [d for d in self.chain_drones() if d.flown(t) is not None]
-        views = {tuple(d.book.members(until=t - FLOOD)) for d in ds}
-        assert len(views) == 1, f"drones fly different chains: {views}"
-        mem = list(next(iter(views)))
-        assert None not in mem and len(mem) == self.n, mem
-        slots = sorted(d.flown(t) for d in ds)
-        assert slots == list(range(1, self.n + 1)), slots
-        for d in ds:
-            assert mem[d.flown(t) - 1][0] == d.sysid
-        return mem
+# ---------------------------------------------------------------------------------------- the clock
+def test_step_times_increase_and_last_step_inverts_them():
+    ck = schedule().clock
+    ts = [ck.step_time(j) for j in range(1, 3 * ck.n_fill)]
+    assert all(b > a for a, b in zip(ts, ts[1:]))
+    assert ck.step_time(1) == ck.t0
+    rng = random.Random(1)
+    for _ in range(500):
+        t = rng.uniform(ck.t0 - 50.0, ts[-1])
+        j = ck.last_step(t)
+        assert (j == 0 and t < ck.t0) or (ck.step_time(j) <= t + 1e-9 < ck.step_time(j + 1))
 
 
-def full_harness(**kw) -> Harness:
-    h = Harness(n_drones=CHAIN.n_slots + 6, **kw)
-    h.run(h.period * (h.n + 2))
-    h.check()
-    return h
+def test_every_step_has_exactly_one_owner_with_no_message():
+    """Each drone computes the owner of a step from the manifest alone; the turns it computes for
+    itself never coincide with another drone's (two pad drones never launch on one step)."""
+    r = schedule().roster
+    mine = {s: set() for s in r.sysids}
+    for s in r.sysids:
+        g = r.turns(s)
+        for _ in range(50):
+            mine[s].add(next(g))
+    for j in range(1, 50 * len(r.sysids)):
+        assert sum(j in v for v in mine.values()) == 1
+        assert j in mine[r.owner(j)]
 
 
-def settle(h: Harness, steps: int = 3):
-    """Long enough for the repair to flood and for spares to refill every hole."""
-    h.run(h.period * steps)
+def test_roster_turnaround_fits_the_battery_and_the_apron():
+    """A drone is home and charged before its next turn comes round, and no sortie is planned above
+    T_MAX_BATTERY."""
+    s = schedule()
+    for e in range(1, 3 * len(s.roster.sysids)):
+        nxt = s.next_entry(s.roster.owner(e), s.ready_at(e), after=e)
+        assert nxt == e + len(s.roster.sysids)
+        down = s.descent_start(e) + fm.leg_time(s.zr, s.descent, s.inp.a_max_mps2)
+        assert down - s.takeoff_at(e) <= s.inp.t_max_s + 1e-6
 
 
-# ---------------------------------------------------------------------------------------- the book
-def test_entry_shifts_everyone_and_the_far_drone_exits():
-    b = SlotBook(3)
-    for k, s in enumerate((1, 2, 3), start=1):
-        b.entry(10.0 * k, k, s)
-    assert b.members() == [(3, 3), (2, 2), (1, 1)]
-    b.entry(40.0, 4, 4)
-    assert b.members() == [(4, 4), (3, 3), (2, 2)]
-    assert b.slot_of(1) is None and b.exited((1, 1)) == 40.0
+def test_slot_coordinate_follows_the_clock():
+    s = schedule()
+    ck, n = s.clock, s.ch.n_slots
+    for e in (1, n, n + 3):
+        assert s.slot_q(ck.step_time(e) + 1.0, e) == 1.0
+        for k in range(1, n):
+            tj = ck.step_time(e + k)
+            assert s.slot_q(tj + s.tm.climb_s / 2.0, e) == pytest.approx(k)           # phase 1: nobody slides
+            assert s.slot_q(tj + s.tm.climb_s + s.tm.slide_s / 2.0, e) == pytest.approx(k + 0.5)
+            assert s.slot_q(tj + s.tm.climb_s + s.tm.slide_s + 1e-6, e) == pytest.approx(k + 1)
+        assert s.slot_q(ck.step_time(e + n) + 0.1, e) is None                           # it leaves
 
 
-def test_repair_moves_only_the_inner_drones_and_a_spare_fills_slot_1():
-    b = SlotBook(4)
-    for k in range(1, 5):
-        b.entry(10.0 * k, k, k)                     # slots: 4 3 2 1
-    b.leave(45.0, (3, 3))                            # slot 2 is gone
-    assert b.members() == [None, (4, 4), (2, 2), (1, 1)]
-    b.entry(50.0, 5, 9)
-    assert b.members() == [(9, 5), (4, 4), (2, 2), (1, 1)]
-    assert b.exited((1, 1)) is None                  # a repair does not push anyone out
+def test_where_is_continuous_and_never_faster_than_the_vehicle():
+    """The setpoint a drone follows is a continuous path flown within v_max and the climb and
+    descent limits: a drone that keeps up with it is exactly on the schedule."""
+    s = schedule()
+    e = s.ch.n_slots + 2
+    pad = W.pads[s.roster.owner(e)]
+    t, end, dt = s.takeoff_at(e) - 5.0, s.descent_start(e) + fm.leg_time(s.zr, s.descent, s.inp.a_max_mps2) + 5.0, 0.1
+    prev = s.where(t, e, pad).pos
+    while t < end:
+        t += dt
+        p = s.where(t, e, pad).pos
+        h = ((p[0] - prev[0]) ** 2 + (p[1] - prev[1]) ** 2) ** 0.5 / dt
+        v = (p[2] - prev[2]) / dt
+        assert h <= s.inp.v_max_mps * (1 + 1e-6) + 1e-6, (t, h)
+        assert -s.descent - 1e-6 <= v <= s.inp.climb_max_mps + 1e-6, (t, v)
+        prev = p
 
 
-def test_steps_are_idempotent_and_order_free():
-    rng = random.Random(3)
-    events = [Event(10.0 * k, ENTRY, k, k) for k in range(1, 9)] + [Event(55.0, LEAVE, 3, 3),
-                                                                      Event(56.0, LEAVE, 6, 6)]
-    ref = SlotBook(5)
-    ref.merge(events)
-    for _ in range(20):
-        b = SlotBook(5)
-        evs = events * 2
-        rng.shuffle(evs)
-        for e in evs:
-            b.add(e)
-        assert b.members() == ref.members() and b.counter == ref.counter
+# ---------------------------------------------------------------------------------------- gate item 2
+SLICE = ["fill", f"lost_slot_{W.ch.n_slots // 2}", "lost_during_step", "two_lost_adjacent", "radio_off",
+         "radio_off_on_pad"]
 
 
-def test_launch_clash_keeps_the_lowest_sysid_and_an_early_leave_wins():
-    a, b = SlotBook(3), SlotBook(3)
-    a.entry(10.0, 1, 7)
-    b.entry(10.0, 1, 5)
-    a.merge(b.wire()), b.merge(a.wire())
-    assert a.members() == b.members() == [(5, 1)]
-    a.leave(30.0, (5, 1))
-    b.leave(28.0, (5, 1))
-    a.merge(b.wire())
-    assert a.events[(LEAVE, 5, 1, 0)].t == 28.0
+@pytest.mark.parametrize("drop", [0.0, 1.0])
+@pytest.mark.parametrize("case", SLICE)
+def test_gate_item_2_slice(case, drop):
+    r = run_case(W, clock_fleet, case, drop, 1, FILL_LIMIT)
+    assert r.full_at_s is not None, "the chain never filled"
+    assert r.breach_ticks == 0, (r.min_pair_m, r.first_breach, r.breach_kind)
+    assert r.min_pair_m >= W.min_sep - fm.TOL_M
+    assert r.doubled_after_settling == 0
+    assert r.longest_sortie_s <= W.inp.t_max_s
 
 
-def test_resize_opens_holes_at_the_gate_and_trims_the_far_end():
-    b = SlotBook(3)
-    for k in range(1, 4):
-        b.entry(10.0 * k, k, k)
-    b.resize(35.0, 5)
-    assert b.members() == [None, None, (3, 3), (2, 2), (1, 1)]
-    b.resize(36.0, 2)
-    assert b.members() == [None, None] and b.exited((1, 1)) == 36.0 and b.slot_of(3) is None
+def test_slice_names_are_cases():
+    assert set(SLICE) <= set(cases(W.ch.n_slots))
 
 
-# ---------------------------------------------------------------------------------------- the protocol
-def test_chain_fills_from_the_clock_with_no_gcs():
-    """No GCS at any point: the chain fills one launch per period and holds."""
-    h = full_harness()
-    h.run(h.period * 4)                              # four more rotations: exits, re-entries
-    h.check()
-
-
-@pytest.mark.parametrize("slot", range(1, CHAIN.n_slots + 1))
-def test_drone_lost_at_each_slot(slot):
-    h = full_harness(seed=slot)
-    h.run(h.period / 3)
-    victim = next(d for d in h.chain_drones() if d.slot == slot)
-    h.kill(victim.sysid)
-    settle(h)
-    mem = h.check()
-    assert all(m[0] != victim.sysid for m in mem)
-
-
-def test_drone_lost_during_a_step():
-    """Lost right after an entry, before the step has reached it."""
-    h = full_harness(seed=11)
-    h.run_until_step(extra=BEACON)
-    victim = max(h.chain_drones(), key=lambda d: d.slot)    # the far end hears the step last
-    h.kill(victim.sysid)
-    settle(h)
-    h.check()
-
-
-def test_two_lost_at_once():
-    h = full_harness(seed=12)
-    h.run(h.period / 2)
-    mid = h.n // 2
-    for d in [d for d in h.chain_drones() if d.slot in (mid, mid + 1)]:
-        h.kill(d.sysid)
-    settle(h)
-    h.check()
-
-
-@pytest.mark.parametrize("seed", range(20, 25))
-def test_thirty_percent_of_beacons_dropped(seed):
-    """Several seeds: with 30 % lost a live neighbour is often silent for a whole heartbeat timeout,
-    so false LEAVEs happen in every run and must be refuted before anyone moves (conveyor.py)."""
-    h = full_harness(seed=seed, drop=0.3)
-    h.run(h.period / 3)
-    h.kill(next(d for d in h.chain_drones() if d.slot == h.n // 2).sysid)
-    settle(h, steps=4)
-    h.check()
-
-
-def test_three_hundred_seconds_without_gcs_and_with_losses():
-    """300 s with no GCS (there is none in the harness), losses and dropped beacons."""
-    h = full_harness(seed=14, drop=0.3)
-    t0 = h.t
-    h.kill(next(d for d in h.chain_drones() if d.slot == 2).sysid)
-    h.run(100.0)
-    h.kill(next(d for d in h.chain_drones() if d.slot == h.n - 1).sysid)
-    h.run(max(300.0 - (h.t - t0), 0.0))
-    settle(h)
-    h.check()
+@pytest.mark.slow
+@pytest.mark.skipif(not os.environ.get("CDAWN_SLOW"), reason="set CDAWN_SLOW=1: the whole gate matrix (minutes)")
+def test_gate_item_2_full_matrix(tmp_path):
+    out = tmp_path / "gate"
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "conveyor_gate.py"), "--fleet",
+                        "cdawn.eval.conveyor_harness:clock_fleet", "--out", str(out)], cwd=ROOT,
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout[-4000:]
+    assert len(matrix(W.ch.n_slots)) == sum(1 for _ in open(out.with_suffix(".jsonl")))
