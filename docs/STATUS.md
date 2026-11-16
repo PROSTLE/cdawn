@@ -8,8 +8,9 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 
 | | |
 |---|---|
-| **Development machine** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`): **fourth session reviewed 2026-11-17, accepted with follow-ups (07 D98–D101); the fifth worker session is next**, task in the brief. Built and reviewed: clock slots (`cdawn/autonomy/conveyor.py`, 07 D92), gate item 2 in metres passes, the agent flies the conveyor in the twin (`policy.mode: conveyor`). Twelve review flights (`eval_results/b02_review4_20261117/flights.md`): at `R_COMM` 100 connectivity 98.2 %, 10 of 10 inside 10 s, closest pair 25.0 m; **but** a live `T_MAX_BATTERY` drop breaks `R_SAFE` (19.74 m), `R_COMM` 50 holds 73.1 % and 6 of 10, `fail3` 77.0 %. **Kill criterion 2026-11-19** (00 §4): what is still at stake is zero separation violations in every profile. Fifth session, in order: leaving the schedule and live changes safely; the end rule; the mast link at 50; a faster fill; repair by a hand-over of launch turns (07 D99); then the owed items |
+| **Development machine** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`): **fourth session reviewed 2026-11-17, accepted with follow-ups (07 D98–D101); the fifth worker session is next**, task in the brief; it runs without a review between steps and flies a check set after each (07 D102). Built and reviewed: clock slots (`cdawn/autonomy/conveyor.py`, 07 D92), gate item 2 in metres passes, the agent flies the conveyor in the twin (`policy.mode: conveyor`). Twelve review flights (`eval_results/b02_review4_20261117/flights.md`): at `R_COMM` 100 connectivity 98.2 %, 10 of 10 inside 10 s, closest pair 25.0 m; **but** a live `T_MAX_BATTERY` drop breaks `R_SAFE` (19.74 m), `R_COMM` 50 holds 73.1 % and 6 of 10, `fail3` 77.0 %. **Kill criterion 2026-11-19** (00 §4): what is still at stake is zero separation violations in every profile. Fifth session, in order: leaving the schedule and live changes safely; the end rule; the mast link at 50; a faster fill; repair by a hand-over of launch turns (07 D99); then the owed items |
 | **Simulator machine** | **Brief B03** (`docs/briefs/B03_apron_and_fleet_scaling_in_uavsim.md`): **in progress.** Step 2 (apron) done, awaiting review; step 1 gate met (4–16), 23 drones flying (07 D83); then step 3. **Next worker: start at the brief's "Worker progress and handoff".** Campus network only. Runs in parallel with B02; the two briefs own different files |
+| **Simulator machine, in parallel** | **Brief B08** (`docs/briefs/B08_first_conveyor_flight_in_uavsim.md`, 07 D102): **open, can start now.** The conveyor's first flight in the organisers' simulator: 8 drones, `R_COMM` 100, 10 min battery, measured beside the twin's flight of the same case. One flight at a time with B03 |
 | **Then** | B04 (disturbances) → B05 (real fleet, packaging) → B06 (evidence, console) → B07 (report, hand-in). These four are **sketches**, rewritten by the reviewer when reached (07 D91). Order, dates and checkpoints: 05 §2 |
 | **Needs the user** | (1) The **Stage 2 report template**: not in `../organiser_docs/`, no session has seen it since 2026-11-08; B07 cannot follow it without it. (2) The two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address: **not sent**. (3) Submission instructions when the organisers send them `[S53]`. (4) Whether the repository stays public (05 W0.3). (5) Being on the campus network to start simulator-machine sessions |
 
@@ -65,9 +66,8 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
 
 ## Handoff notes
 
-- 2026-11-16 (reviewer, last session of the earlier reviewing model): review R01; decisions
-  D58–D67; the search mode is now the **conveyor line** (00 §4); briefs B02–B07 written; plan and
-  calendar re-ordered (05 §2); CLAUDE.md §8 rewritten for same-model worker and reviewer sessions.
+- 2026-11-16: review R01, decisions D58–D67, the **conveyor line** as the search mode (00 §4), briefs
+  B02–B07, plan and calendar (05 §2).
 - 2026-11-16 evening (reviewer): the conveyor head start was repaired and tested (07 D68–D70).
   **Still unreviewed line by line** after two B02 reviews: the Part 2 review owes it.
 - **B03 → B02, measured 2026-11-16: `apron.landing_budget_s` = 45, `apron.takeoff_cycle_s` = 19.**

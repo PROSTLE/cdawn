@@ -49,6 +49,7 @@ development Mac ("any") and the simulator machine ("ubuntu": campus network only
 | [B05](briefs/B05_conveyor_on_the_real_fleet.md) | The conveyor on the organisers' fleet, control from outside, one-command packaging, hand-in archives, clean rehearsal | W2.3–W2.6, W9 | ubuntu | B02 and B03 accepted | Fri 27 Nov (tier decision), archives by Sun 29 Nov |
 | [B06](briefs/B06_evidence_and_control_panel.md) | Fixed-role baseline, fleet curve, control panel essentials, final batch, report assets by script | W5.3, W6.2–W6.4, W7.1–W7.5 | any | step 1 with B04; the rest when B04 is accepted | final batch started Wed 25 Nov |
 | [B07](briefs/B07_report_video_handin.md) | Report on the template, video, package, hand-in checklist | W8.1–W8.5 | any | Thu 26 Nov (outline earlier) | Tue 01 Dec |
+| [B08](briefs/B08_first_conveyor_flight_in_uavsim.md) | The conveyor's first flight in the organisers' simulator: 8 drones, `R_COMM` 100, 10 min battery; measured against the same flight in the twin (07 D102; step 1 of B05 brought forward) | W2.7 | ubuntu | now, in parallel with B02 | Fri 20 Nov |
 
 **B04 to B07 are sketches** (07 D91): they were written before the conveyor had flown and assume
 it works. The reviewer who accepts the brief before each one rewrites it against what was
@@ -57,7 +58,9 @@ Brief B02 holds only its current task; its first three sessions are in
 [B02 history](briefs/B02_history_20261116_17.md).
 
 **After each brief** a second session with a fresh context reviews it (`cdawn-review`, CLAUDE.md
-§8): re-runs the gates, writes `## Review` in the brief, and only then sets ☑ here. The worker
+§8): re-runs the gates, writes `## Review` in the brief, and only then sets ☑ here. **Not between
+the steps of a brief** (07 D102): the worker ideates, decides and goes on, and flies the brief's
+check set after every step. The worker
 never marks its own brief done. Review of one brief may overlap the start of the next on the other
 machine.
 
@@ -112,6 +115,7 @@ machine before anything else; software rendering makes every later step several 
 | W2.4 | Silent failure: stop one drone's SITL process from outside our code | The swarm notices from silence alone and reassigns; recovery time logged |
 | W2.5 | Packaging: `requirements.txt` pinned, a script that installs and starts everything inside the organisers' container, a one-page runbook | From a fresh clone of the organisers' repo plus ours: one command starts the mission. B6.2 portability: changed ports, fleet size and `params.yaml` need zero edits |
 | W2.6 | Full fleet (size from W5) flying the mode chosen in W3.3 for a complete 40-minute mission; `uavsim down`; keep the `.tar.gz` | Run archive plus our JSONL in `eval_results/uavsim_full_<date>/`; `uavsim review` min separation ≥ `R_SAFE` |
+| W2.7 | **The conveyor's first flight here** (brief B08, 07 D102): 8 drones, `R_COMM` 100, `T_MAX_BATTERY` 10 min, about 25 simulated minutes; the twin's flight of the same case is the reference (`eval_results/b02_review4_20261117/small_fleet/`) | No pass mark: closest pair, sortie times, distance and lag from the scheduled point, landing times, connectivity from poses, each beside the twin's value; archive kept with its SHA-256 whatever it shows. Evidence `eval_results/uavsim_conveyor_<date>/` |
 
 Kill or fallback: if W2.6 is not reached by 25 Nov, hand in tier A (W2.1 archive) and say so in
 Known Limitations.

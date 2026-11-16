@@ -47,8 +47,14 @@ and `tests/` for those. **Do not edit** `cdawn/backends/uavsim/`, `tools/uavsim_
 
 One commit per step, each with its tests passing. Record as you go (CLAUDE.md §2.5). The order is
 by what blocks the gate batch: hard constraints first. Steps 1 and 2 are needed before any batch;
-steps 3 to 5 are what the batch will be judged on; 6 to 8 are owed. If the session ends early, stop
-at the end of a step and write the Result there.
+steps 3 to 5 are what the batch will be judged on; 6 to 8 are owed.
+
+**How this session runs (07 D102): no review between steps.** You ideate, decide and go on, over as
+many sittings as it takes, on either machine. Keep `## Progress, fifth session` at the bottom of
+this file up to date (steps done with commit hashes, the step in hand, what was tried and its
+score, what to do next), and push after every step and whenever you stop, so the next sitting can
+continue from the repository alone. A fresh session reviews once, when the steps are done, before
+the gate batch.
 
 1. **Leaving the schedule, and a live change, with no hard-constraint event.** Today a live drop of
    `T_MAX_BATTERY` breaks `R_SAFE`: `endurance_drop`, `R_COMM` 100, seed 1: 2 violations, 19.74 m,
@@ -130,25 +136,42 @@ at the end of a step and write the Result there.
 8. **One holder per confirm task** (07 D86), as step 5 of the fourth session described it. Due
    before any batch with frontier searchers and before fallback (b) of the kill criterion.
 
-Then write `## Result, fifth session` at the bottom of this file ("Report back") and stop for
-review. The gate batch (item 4) starts after that review.
+**After every step, fly the check set** and put its table in Progress beside the row of
+`eval_results/b02_review4_20261117/flights.md` it replaces: `baseline` at `R_COMM` 50, 75 and 100;
+`fail1` at 50 and 100; `endurance_drop` at 50 and 100; `fail3`, `ber_1e-4`, `combined` and
+`gcs_outage` at 100; seed 1 (eleven flights, about ten minutes with several at once). This is what
+the fourth review did by hand and it found what two flights had not. **A hard-constraint event in
+any of them that the last review's table did not have is fixed before the next step starts.**
+Once step 1 passes, `endurance_drop` must show none at all.
 
-**You decide alone** (log each choice as a `D#` in 07): every detail these steps leave open; any
-fix that keeps the rules below. Before building a fix, write two or three options and why you chose
-one; prefer the simplest that cannot break separation. Up to four attempts per step; after each,
-run the whole of gate item 2 and add a row to a score table in the Result.
+**You decide alone** (log each choice as a `D#` in 07): everything these steps leave open, the
+order of steps 3 to 8 if one blocks another, and any fix that keeps the rules below. Before
+building a fix, write two or three options and why you chose one; prefer the simplest that cannot
+break separation. **A gate or a target in this brief that you can show, by arithmetic or by a
+flight, to be unreachable or to contradict another: restate it on the quantity that is scored,
+write the evidence in a `D#` row, and go on** (07 D90). The reviewer has been wrong about gates
+twice (07 D85, D101); do not spend attempts on one you no longer believe in.
 
-**You do not decide alone** (stop and report): changing or narrowing a gate; any rule under which
-two drones can be sent to one place if a message is lost (a lost message may cost a launch, a
-slot or time, never separation); a shared log or membership list on which separation depends; a
-different design from the rules below.
+**Never, whatever else:** loosen a hard constraint (CLAUDE.md §3.6) or hide a breach behind a
+looser metric or a shorter log; a rule under which two drones can be sent to one place if a
+message is lost (a lost message may cost a launch, a slot or time, never separation); a shared log
+or membership list on which separation depends.
 
-**Stop when:** four attempts on one step have not passed; or two attempts in a row score the same
-or worse than the one before; or you think a gate, a rule or this design is wrong. In the last
-case say so with evidence: that is not weakening a gate (CLAUDE.md §8, 07 D90).
+**Attempts.** Up to four per step; after each, run gate item 2 and add a row to a score table in
+Progress. Steps 3 to 8: if four attempts miss, or two in a row score no better, write the miss and
+the best score in Progress and take the next step. **Steps 1 and 2 are different: if four attempts
+at step 1 cannot bring separation violations to zero, that is the kill case (below): stop and say
+so.** Commit code for a step only if gate item 2 still passes and the check set shows no new
+hard-constraint event; otherwise keep the attempt under `eval_results/`.
 
-**When you stop:** commit code for a step only if its gate passes and gate item 2 still does.
-Otherwise keep the attempts under `eval_results/`, and report the best score and what breaks it.
+**Brief [B08](B08_first_conveyor_flight_in_uavsim.md) flies the conveyor in the organisers'
+simulator while you work**, eight drones, from the newest `main`. Say in Progress, with the commit
+hash, when step 2 (the end rule) is pushed: B08 uses it to end its run. What that flight finds
+about `cdawn/autonomy` comes to you as something to reproduce in the twin first (a test), then fix.
+
+**Stop** when steps 1 to 8 are done or written down as missed, or on the kill case. Then turn
+Progress into `## Result, fifth session` ("Report back"). The gate batch (item 4) starts after the
+review of that Result.
 
 **Useful from the review:** `eval_results/b02_review4_20261117/recompute.py` reads a kept run's logs
 and prints connectivity, the closest pair, detection per marker, the holes in the chain and the

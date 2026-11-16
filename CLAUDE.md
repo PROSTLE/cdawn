@@ -182,6 +182,9 @@ which one you are from the request.
   its gates, inside the files it owns. Commit per step. Do not start work the brief excludes.
   Finish by writing the `## Result` section the brief asks for and setting its Status line to
   **done, awaiting review**. Mark plan steps ◐, never ☑. Then stop.
+  **Within a brief there is no review between steps** (07 D102): ideate, decide and go on as the
+  brief allows, keep its Progress note current, push after every step, and fly the brief's check
+  set after each one. The review comes when the brief's steps are done.
   **If you think a gate, a rule or the brief's design is wrong**, or that two gates cannot both be
   met, stop and say so in the Result with the evidence. That is not weakening a gate; trying fix
   after fix for a gate you no longer believe in is the failure (07 D90).
