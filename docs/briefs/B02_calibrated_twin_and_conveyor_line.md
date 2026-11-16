@@ -1,6 +1,6 @@
 # B02 · Calibrate the twin to the organisers' simulator, then build the conveyor line
 
-Status: **open** · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
+Status: **stopped** at Part 1 step 1c (its gate failed twice, 2026-11-17; see Result) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W3.2b (new), W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (the development Mac; nothing here needs the organisers'
 simulator) · decisions it implements: 07 **D58–D63, D67** · design: [00 §4](../00_STRATEGY.md).
@@ -336,3 +336,97 @@ Under `## Result` at the bottom of this file, then set Status to **done, awaitin
    range: finds, appearance → detection, connectivity, reports inside 10 s, recovery, separation,
    longest sortie, safety interventions, fleet used.
 4. What you could not verify, what surprised you, and anything outside the brief you noticed.
+
+---
+
+## Result
+
+Worker session, 2026-11-17, on Windows 11 x86-64 (the development Mac was not used; `.venv` made
+here with Python 3.13.5 from `requirements.txt`, plus `pymavlink` 2.4.50 and `opencv-contrib-python`
+5.0.0, which `pytest` needs because it collects `tools/uavsim_marker_test.py`; neither is in
+`requirements.txt`). Part 1 only, as asked; `formation.py` and `conveyor_estimate.py` untouched.
+**Status: stopped at 1c.** Two different models of the missing landing time both miss the target, so
+by the instruction for this session (and CLAUDE.md §8.3) I stopped there. 1d (calibration table,
+baseline batch) is **not started**.
+
+### 1. What changed, per step
+
+| Step | Commit | Files | Design chosen where the brief left a choice |
+|---|---|---|---|
+| 1a decode curve | `e9e77b6` | `tools/twin_calibration.py` (new), `cdawn/models/detection.py`, `cdawn/twin/sensors.py`, `cdawn/autonomy/sensing.py`, both scenarios, `tests/test_twin_calibration.py` (new) | Cap = `sensors.rgb.decode_min_px` 24.7: no decode at or below the plate size at the lowest height ≥ 25 m where the fit exceeds the pooled rate (25 m), rounded up. **Also** the twin now sizes the plate by height above it, not slant range, in the scored world (`sensors.rgb.plate_px_from: height`); the 1 km world keeps slant range (07 D68) |
+| 1b velocity response | `85f2649` | `cdawn/twin/sim.py`, `cdawn/autonomy/safety.py`, `agent.py`, `gcs.py`, `scenarios/forest_1km.yaml` (vehicle block, both worlds), tool, tests | First-order lag on horizontal velocity only (vertical was not measured); `a_max_mps2` 1.88 is both the twin's limit and what the agents plan with; `safety.stopping_distance` is the model's exact stop and feeds `horizon_speed` and the geofence look-ahead (07 D69). `SafetyConfig.from_scenario` added |
+| 1c landing and hover | the commit that adds this Result (attempts only) | `cdawn/twin/sim.py` (hand-off and wander mechanics, **off**: no scenario sets `vehicle.landing` or `vehicle.hover_wander`), tool (`--landing-attempts`), `eval_results/w33cal_20261117/` | none adopted |
+
+### 2. Gate items
+
+| Gate item | Result | Evidence |
+|---|---|---|
+| 1. Twin decode at 20 m inside the measured range, at 25 m not above | **pass**: 0.813 at 20 m (measured rows 0.588–0.992); 0 at 25, 30, 35 m (pooled 0.086, 0, 0.049) | `tests/test_twin_calibration.py`, `python tools/twin_calibration.py` |
+| 1. 0 → 5 m/s step reaches 90 % in 2.25–3.0 s | **pass**: 2.80 s on the twin's own integrator | same |
+| 1. A lone landing takes 55–65 s | **fail**, twice (§4) | `eval_results/w33cal_20261117/landing_attempts.json` |
+| 1. `forest_1km` tests untouched and passing | **pass**: no test edited; every 1 km test passes with the new vehicle response (no fallback values needed) | `pytest -q`: 126 passed |
+| 2. `pytest -q` and `tools/verify_all.py` | **pass** at every commit (123, 126, 126 tests; audits, ledger, drift) | 06 §D rows of 2026-11-17 |
+| 3. Baseline batch `eval_results/w33cal_<date>/` | **not run** (1d not started) | none |
+
+### 3. Calibration so far (twin against `uavsim`; the full table is 1d)
+
+| Quantity | `uavsim` (measured) | Twin before | Twin now |
+|---|---|---|---|
+| Decode per frame, 15 / 18 / 20 m | pooled 0.930 / 0.921 / 0.832 | 0.967 / 0.967 / 0.967 | 0.938 / 0.921 / 0.813 |
+| Decode per frame, 25 / 30 / 35 m | pooled 0.086 / 0 / 0.049 | 0.967 / 0.967 / 0.400 | 0 / 0 / 0 |
+| Decode 28 m off-centre at 20 m | 0.93 (marker 1, W1.5 run 2) | about 0 (slant range) | the same as at the centre |
+| 0 → 5 m/s, time to 90 % | 2.25–3.0 s | under 1 s | 2.80 s |
+| Cruise cap at `R_COMM` 50, `R_SAFE` 20 (`horizon_speed`) | n/a | 9.49 m/s | 7.35 m/s |
+| Lone landing, LANDING → on the ground | 57.2, 60.7 s | 22–25 s | 26.6 s (lag only); **32.4 s** with the measured hand-off |
+
+### 4. Step 1c: what I tried
+
+The real lone lander (drone 0, both W2.1 runs) crosses 65 m to its pad in about 17 s, then spends
+33.0–33.8 s descending 8.0–8.4 m over it: mean 1.55–1.60 m from the pad, only 24–31 % of the 1 Hz
+samples inside the agent's 1 m descent radius. Then centring takes 3.5–4.8 s and ArduCopter's LAND
+4.8–6.2 s. The twin after 1b crosses in the same 17 s but descends in about 6 s, with 86 % of
+samples within 1 m. Fitted and kept as scenario-ready values: `vehicle.landing` = hand-off 1.5 m,
+capture 3.0 m (mirrored from the `uavsim:` block), centring 4.2 s and LAND 5.65 s (run 2 medians).
+With only that: **32.4 s** on every seed.
+
+1. **Random hover wander** (an Ornstein–Uhlenbeck velocity disturbance, `vehicle.hover_wander`),
+   grid-fitted on 6 seeds to the mean distance, the share within 1 m and the stall time. Best
+   (σ 1.5 m/s, τ 8 s): mean 1.81 m, 29 % within 1 m, but a stall of 23.3 s against 33.4 s, and lone
+   landings of **36.4–71.2 s** (mean 55.0), where the two real ones were 57.2 and 60.7 s. A random
+   wander large enough to stall the descent also scatters the landing time; it does not reproduce a
+   steady 60 s.
+2. **The agent as flown, on the calibrated airframe.** The real trace oscillates 0.1 ↔ 2.5 m with a
+   period of 3–4 s, which looked like the planning mismatch 1b fixed (the W2.1 agent planned with
+   3.0 m/s² on an airframe that gives 1.88 with a lag). The tool rebuilds the W2.1 run 2 scenario
+   from git, matched by its provenance hash (commit `3eceaf9`), and flies that agent configuration
+   on the calibrated airframe with no wander: one small overshoot, then a clean descent, **33.4 s**
+   on every seed. The mismatch alone does not make the limit cycle.
+
+### 5. What I would try next (not done; for the reviewer)
+
+- **Latency in the `uavsim` loop.** W1.2 was flown by a one-drone tool sending a setpoint every
+  0.1 s, and the fit there found almost no dead time (0.2 s at best). W2.1 ran four agents, the GCS
+  and the radio model at a real-time factor of 0.33–0.62. A command or pose delay of the order of a
+  second would turn the agent's `sqrt(2 a d)` approach into a 3–4 s, 2 m limit cycle like the one
+  measured. The runner's own log (`events.jsonl`: setpoint and pose stamps) should show whether the
+  delay is there; a dead time in the twin would then be a fitted scenario value. Check that first.
+- If the latency is not there: accept 32 s plus a stated, unexplained residual in the calibration
+  table, rather than a wander that fits the mean and not the time.
+- Either way, Part 2 replaces this landing procedure (07 D62) and `apron.landing_budget_s` comes
+  from B03's measurement of the new one. So 1c matters most for the 1d baseline and for the report's
+  claim that the twin captures the landing.
+
+### 6. Not verified, surprises, outside the brief
+
+- Nothing here was run in the organisers' simulator; everything comes from the logged evidence.
+- **Surprise: the twin sized plates by slant range**, so it read almost nothing in the outer part
+  of the footprint; the planner already used height. Fixed for the scored world (07 D68).
+- **Outside the brief, for B03:** `cdawn/backends/uavsim/runner.py` builds `SafetyConfig`
+  positionally, so in `uavsim` the geofence look-ahead still ignores the lag (its agents, built from
+  the scenario, do not). One line: `SafetyConfig.from_scenario(sc)`.
+- `test_limit_below_time_flown_is_flagged_and_drone_returns_at_once` now has little margin: with
+  the first, looser stopping bound a drone landed 125.8 s after the drop against the test's 120 s;
+  with the exact one it passes. Expect it to fail if the twin gets slower again (for example when a
+  1c landing model is adopted).
+- `requirements.txt` lacks the `uavsim`-only packages that `pytest -q` needs on a clean machine
+  (`tools/uavsim_marker_test.py` is collected as a test module).

@@ -143,6 +143,10 @@ class Simulation:
         self.wind = np.zeros(3)
         self.gcs_up = True
         self.collision_r = sc.num("vehicle.collision_radius_m")
+        # brief B02 1c (unfinished): off unless the scenario sets them; absent in every scenario today
+        self.wander = sc.opt("vehicle.hover_wander", None)
+        self.landing_handoff = sc.opt("vehicle.landing", None)
+        self.wander_rng = np.random.default_rng([self.seed, 2])    # own stream: sensing draws unchanged
         self.min_sep = math.inf
         self.min_sep_pair = None
         self.sep_violations: dict[tuple, bool] = {}
@@ -421,10 +425,16 @@ class Simulation:
                     v.vel = v.vel * 0.8
                     v.pos = v.pos + v.vel * dt
                 continue
-            target = sp.vel
-            dv = (target - v.vel) * gain
+            hand = self._handoff(v, sp, tau)   # below the hand-off height the autopilot lands it (as uavsim)
+            target = sp.vel if hand is None else hand
+            w = v.extra.get("wander", np.zeros(3))
+            v_ctrl = v.vel - w                 # the part the velocity controller produces
+            dv = (target - v_ctrl) * gain
             lim = np.array([a_max, a_max, 2 * a_max]) * dt
-            v.vel = v.vel + np.clip(dv, -lim, lim)
+            v_ctrl = v_ctrl + np.clip(dv, -lim, lim)
+            w = self._wander(w, dt) if (self.wander is not None and not v.on_ground and hand is None) else np.zeros(3)
+            v.extra["wander"] = w
+            v.vel = v_ctrl + w
             old = v.pos.copy()
             v.pos = v.pos + v.vel * dt
             if v.on_ground and v.pos[2] > v.pad[2] + 0.2:
@@ -438,6 +448,8 @@ class Simulation:
                 if sp.landing and math.dist(v.pos[:2], v.pad[:2]) < self.world.pad_radius_m and v.pos[2] <= v.pad[2] + 0.05:
                     v.pos = np.array(v.pad, float)
                     v.vel[:] = 0
+                    v.extra.pop("handoff_t", None)
+                    v.extra["wander"] = np.zeros(3)
                     v.on_ground = True
                     v.swap_until = self.t + self.sc.num("vehicle.battery_swap_s")
                     self._end_sortie(n, v, "landed")
@@ -446,6 +458,38 @@ class Simulation:
                     self.agents[n].state = "FAILED"
                     self.rec.truth({"ev": "out_of_charge", "t": self.t, "drone": n, "xy": v.pos[:2].round(1)})
                     self._end_sortie(n, v, "out_of_charge")
+
+    def _wander(self, w: np.ndarray, dt: float) -> np.ndarray:
+        """Horizontal hover wander of an airframe flown on velocity setpoints: an Ornstein-Uhlenbeck
+        velocity disturbance (`vehicle.hover_wander`: stationary sigma_mps, correlation tau_s). Tried
+        for brief B02 1c and NOT adopted: fitted to the W2.1 hover statistics it gives lone landings of
+        36-71 s, not the steady 57-61 s measured (B02 Result). Its own random stream."""
+        a = math.exp(-dt / self.wander["tau_s"])
+        noise = self.wander_rng.normal(size=2) * self.wander["sigma_mps"] * math.sqrt(1.0 - a * a)
+        return np.array([w[0] * a + noise[0], w[1] * a + noise[1], 0.0])
+
+    def _handoff(self, v: Vehicle, sp, tau: float) -> np.ndarray | None:
+        """The bottom of a landing as the uavsim runner flies it (`vehicle.landing`, mirroring the
+        runner's `uavsim.land_*` values; brief B02 1c): once a landing vehicle is within
+        `capture_r_m` of its pad and `handoff_m` above it, the autopilot centres it over the pad for
+        `centre_s` (position hold), then ArduCopter's LAND takes it down from `handoff_m` in
+        `autoland_s`. The agent's setpoints are ignored meanwhile. Returns the velocity target, or
+        None when the agent is flying."""
+        lp = self.landing_handoff
+        if lp is None or v.on_ground or not sp.landing:
+            v.extra.pop("handoff_t", None)
+            return None
+        err = np.asarray(v.pad[:2], float) - v.pos[:2]
+        t0 = v.extra.get("handoff_t")
+        if t0 is None:
+            if v.pos[2] - v.pad[2] > lp["handoff_m"] or float(np.hypot(err[0], err[1])) > lp["capture_r_m"]:
+                return None
+            t0 = v.extra["handoff_t"] = self.t
+        out = np.zeros(3)
+        out[:2] = err / max(tau, self.dt)              # position hold over the pad centre
+        if self.t - t0 >= lp["centre_s"]:
+            out[2] = -lp["handoff_m"] / lp["autoland_s"]
+        return out
 
     def _end_sortie(self, n: str, v: Vehicle, how: str) -> None:
         """Truth record of one sortie, pad to pad (or to a crash or the end of the mission)."""

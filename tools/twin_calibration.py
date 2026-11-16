@@ -173,12 +173,190 @@ def velocity_fit(legs: dict[str, list[dict]], dt_fit: float = 0.01) -> dict:
 
 
 # ---------------------------------------------------------------------------------------- 1c
+LONE = "_0"                 # drone 0 landed alone in both W2.1 runs (README: "decentralised", no neighbour)
+CAPTURE_SAMPLE_R = 3.0       # a hover sample counts from the first time the lander is this close to its pad
+SAMPLE_S = 1.0               # the W2.1 state log period; the twin is sampled the same way
+
+
 def landing_evidence(folder: Path = W21) -> dict:
+    """Landing times (landing_times.json) and, from run2 (the procedure the runner flies now: centre,
+    then LAND), the centring and ArduCopter-LAND times."""
     rows = json.loads((folder / "landing_times.json").read_text())
-    return {"rows": rows,
-            "lone": [r for r in rows if r["drone"].endswith("_0")],      # drone 0 landed alone, both runs
-            "centre_s": [r["centre_s"] for r in rows if "centre_s" in r],
-            "touch_s": [r["touch_s"] for r in rows if "touch_s" in r]}
+    run2 = [r for r in rows if r["run"] == "run2"]
+    return {"rows": rows, "lone": [r for r in rows if r["drone"].endswith(LONE)],
+            "centre_s": [r["centre_s"] for r in run2 if "centre_s" in r],
+            "touch_s": [r["touch_s"] for r in run2 if "touch_s" in r],
+            "touch_s_all": [r["touch_s"] for r in rows if "touch_s" in r]}
+
+
+def hover_stats(dh: list[float]) -> dict:
+    a = np.asarray(dh, float)
+    return {"n": int(a.size), "mean_m": float(a.mean()), "rms_m": float(np.sqrt((a * a).mean())),
+            "within_1m": float((a <= 1.0).mean())}
+
+
+def hover_evidence(folder: Path = W21) -> dict:
+    """Horizontal distance to the own pad of the lone lander, every state sample from its first
+    arrival within CAPTURE_SAMPLE_R of the pad until the runner's hand-off (phase leaves AIR), and how
+    far it descended meanwhile. The agent descends only within 1 m (agent.py, LANDING)."""
+    out = {}
+    for run_dir in sorted(folder.glob("run*")):
+        states = [r for r in map(json.loads, (run_dir / "events.jsonl").read_text().splitlines())
+                  if r.get("ev") == "state" and "drones" in r]
+        name = next(n for n in states[0]["drones"] if n.endswith(LONE))
+        pad = states[0]["drones"][name]["pos"]
+        dh, z, t = [], [], []
+        for r in states:
+            d = r["drones"][name]
+            if d["state"] != "LANDING" or d.get("phase") != "AIR":
+                if dh:
+                    break
+                continue
+            h = math.dist(d["pos"][:2], pad[:2])
+            if dh or h < CAPTURE_SAMPLE_R:
+                dh.append(h), z.append(d["pos"][2]), t.append(r["t"])
+        out[run_dir.name] = {**hover_stats(dh), "descent_m": z[0] - z[-1], "descent_s": t[-1] - t[0]}
+    return out
+
+
+def twin_lone_landing(overrides: dict | None = None, seed: int = 3, sample_s: float = SAMPLE_S) -> dict:
+    """One drone of the calibrated twin, put at its own hold point at the hold height in LANDING (as
+    drone 0 in W2.1), flown by today's agent until it is on its pad. Returns the time and the same
+    hover samples as `hover_evidence`."""
+    from cdawn.twin.sim import Simulation
+    sim = Simulation(SCENARIO, seed=seed, fleet=1, log_dir=False, overrides=overrides)
+    name = next(iter(sim.vehicles))
+    v, ag = sim.vehicles[name], sim.agents[name]
+    hx, hy, _ = sim.air.hold_point(ag.sysid)
+    z = ag._hold_z(np.array([hx, hy, v.pad[2]]), hx, hy, "hold", ag._look_r())
+    v.on_ground, v.pos, v.vel, v.sortie_start = False, np.array([hx, hy, z]), np.zeros(3), sim.t
+    ag.state = "LANDING"
+    t0, next_sample, dh, zs, ts, t_hand = sim.t, sim.t, [], [], [], None
+    while not v.on_ground and sim.t - t0 < 600.0:
+        sim.step()
+        if t_hand is None and "handoff_t" in v.extra:
+            t_hand = sim.t - t0
+        if sim.t >= next_sample - 1e-9:
+            next_sample += sample_s
+            h = math.dist(v.pos[:2], v.pad[:2])
+            if t_hand is None and (dh or h < CAPTURE_SAMPLE_R):
+                dh.append(h), zs.append(float(v.pos[2])), ts.append(sim.t)
+    return {"landing_s": sim.t - t0, "landed": bool(v.on_ground), "cross_m": math.dist((hx, hy), v.pad[:2]),
+            "hold_z_m": float(z), "handoff_s": t_hand, **(hover_stats(dh) if dh else {}),
+            "descent_m": (zs[0] - zs[-1]) if zs else 0.0, "descent_s": (ts[-1] - ts[0]) if ts else 0.0}
+
+
+def landing_block(sc, land: dict) -> dict:
+    """vehicle.landing: the runner's hand-off geometry (mirrored from the `uavsim:` block, which the
+    twin may not read) and the medians of the run2 centring and LAND times."""
+    return {"handoff_m": sc.num("uavsim.land_handoff_m"), "capture_r_m": sc.num("uavsim.land_capture_r_m"),
+            "centre_s": round(statistics.median(land["centre_s"]), 2),
+            "autoland_s": round(statistics.median(land["touch_s"]), 2)}
+
+
+WANDER_SIGMAS = [0.25, 0.5, 0.75, 1.0, 1.125, 1.25, 1.375, 1.5, 2.0]
+WANDER_TAUS = [0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0]
+WANDER_SEEDS = (1, 2, 3, 4, 5, 6)
+
+
+def wander_fit(sc, land: dict, hover: dict, seeds=WANDER_SEEDS, sigmas=None, taus=None) -> dict:
+    """Grid fit of `vehicle.hover_wander` (sigma_mps, tau_s): match, averaged over seeds, the three
+    things the W2.1 lone lander shows over its pad (pooled over both runs): the mean distance to the
+    pad, the share of samples within the agent's 1 m descent radius, and the time from first arrival
+    to the hand-off (the stall). Each term is normalised by its measured value."""
+    sigmas = sigmas or WANDER_SIGMAS
+    taus = taus or WANDER_TAUS
+    target_mean = statistics.mean(h["mean_m"] for h in hover.values())
+    target_in = statistics.mean(h["within_1m"] for h in hover.values())
+    target_desc = statistics.mean(h["descent_s"] for h in hover.values())
+    lb = landing_block(sc, land)
+    grid = []
+    for s in sigmas:
+        for tau in taus:
+            ov = {"vehicle": {"hover_wander": {"sigma_mps": s, "tau_s": tau}, "landing": lb}}
+            runs = [twin_lone_landing(ov, seed) for seed in seeds]
+            ok = [r for r in runs if r["landed"] and "mean_m" in r]
+            if len(ok) < len(runs):
+                grid.append({"sigma_mps": s, "tau_s": tau, "cost": math.inf})
+                continue
+            m = statistics.mean(r["mean_m"] for r in ok)
+            w = statistics.mean(r["within_1m"] for r in ok)
+            dsc = statistics.mean(r["descent_s"] for r in ok)
+            cost = (((m - target_mean) / target_mean) ** 2 + ((w - target_in) / target_in) ** 2
+                    + ((dsc - target_desc) / target_desc) ** 2)
+            grid.append({"sigma_mps": s, "tau_s": tau, "mean_m": m, "within_1m": w, "descent_s": dsc,
+                         "cost": cost, "landing_s": statistics.mean(r["landing_s"] for r in ok),
+                         "landing_s_range": [min(r["landing_s"] for r in ok), max(r["landing_s"] for r in ok)]})
+    best = min(grid, key=lambda g: g["cost"])
+    return {"best": best, "grid": grid, "target_mean_m": target_mean, "target_within_1m": target_in,
+            "target_descent_s": target_desc, "seeds": list(seeds)}
+
+
+def flown_scenario(run: str = "run2"):
+    """The scenario the W2.1 run flew, rebuilt from git history and checked against the run's own
+    provenance hash (events.jsonl: scenario_sha256). Searches the commits that touched the scenarios
+    up to the one that added the evidence."""
+    import subprocess
+    import tempfile
+    from cdawn.config.loader import Scenario  # noqa: F401  (type of the return value)
+    events = (W21 / run / "events.jsonl").read_text().splitlines()
+    want = next(json.loads(e)["scenario_sha256"] for e in events if '"provenance"' in e)
+    added = subprocess.run(["git", "log", "--format=%H", "-1", "--", f"eval_results/uavsim_w21_20261116/{run}/events.jsonl"],
+                           capture_output=True, text=True, cwd=ROOT, check=True).stdout.strip()
+    commits = subprocess.run(["git", "log", "--format=%H", added, "--", "scenarios/"], capture_output=True, text=True,
+                             cwd=ROOT, check=True).stdout.split()
+    for c in [added, *commits]:
+        d = Path(tempfile.mkdtemp())
+        for f in ("forest_1km.yaml", f"{SCENARIO}.yaml"):
+            (d / f).write_bytes(subprocess.run(["git", "show", f"{c}:scenarios/{f}"], capture_output=True, cwd=ROOT,
+                                               check=True).stdout)
+        sc = load_scenario(d / f"{SCENARIO}.yaml")
+        if sc.sha256() == want:
+            return c, sc
+    raise LookupError(f"no commit's scenario hashes to {want}")
+
+
+def twin_lone_landing_as_flown(seed: int, overrides: dict, run: str = "run2") -> dict:
+    """The calibrated airframe flown by the agent configuration of the W2.1 run (its scenario from
+    git, matched by hash). That scenario predates vehicle.response_tau_s: the agent then planned with
+    no lag, so it is set to 0 for the agent only."""
+    from cdawn.autonomy.agent import AgentConfig
+    from cdawn.twin.sim import Simulation
+    commit, old = flown_scenario(run)
+    old = old.with_overrides({"vehicle": {"response_tau_s": 0.0}})
+    sim = Simulation(SCENARIO, seed=seed, fleet=1, log_dir=False, overrides=overrides)
+    name = next(iter(sim.vehicles))
+    v, ag = sim.vehicles[name], sim.agents[name]
+    ag.cfg = AgentConfig.from_scenario(old)
+    hx, hy, _ = sim.air.hold_point(ag.sysid)
+    z = ag._hold_z(np.array([hx, hy, v.pad[2]]), hx, hy, "hold", ag._look_r())
+    v.on_ground, v.pos, v.vel = False, np.array([hx, hy, z]), np.zeros(3)
+    ag.state = "LANDING"
+    t0 = sim.t
+    while not v.on_ground and sim.t - t0 < 600.0:
+        sim.step()
+    return {"seed": seed, "landing_s": sim.t - t0, "landed": bool(v.on_ground), "agent_from_commit": commit,
+            "agent_a_max_mps2": ag.cfg.a_max}
+
+
+def landing_attempts(sc) -> dict:
+    """Brief B02 1c, the two models tried for the missing landing time (target: a lone landing of
+    55-65 s, measured 57.2 and 60.7 s). Written to eval_results/w33cal_<date>/landing_attempts.json."""
+    land, hover = landing_evidence(), hover_evidence()
+    lb = landing_block(sc, land)
+    only_handoff = [twin_lone_landing({"vehicle": {"landing": lb}}, s) for s in WANDER_SEEDS]
+    fit = wander_fit(sc, land, hover)
+    best = fit["best"]
+    best_runs = [twin_lone_landing({"vehicle": {"landing": lb, "hover_wander":
+                                                {"sigma_mps": best["sigma_mps"], "tau_s": best["tau_s"]}}}, s)
+                 for s in WANDER_SEEDS]
+    as_flown = [twin_lone_landing_as_flown(s, {"vehicle": {"landing": lb}}) for s in WANDER_SEEDS]
+    return {"measured": {"lone_landing_s": [r["landing_to_disarm_s"] for r in land["lone"]], "hover": hover,
+                         "centre_s": land["centre_s"], "autoland_s": land["touch_s"]},
+            "landing_block": lb,
+            "attempt_0_handoff_only": only_handoff,
+            "attempt_1_ou_wander": {"fit": fit, "best_runs": best_runs},
+            "attempt_2_agent_as_flown": as_flown}
 
 
 # ---------------------------------------------------------------------------------------- output
@@ -205,7 +383,20 @@ def yaml_block(dec: dict, vel: dict, land: dict | None) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", type=Path, help="write everything computed to this file")
+    ap.add_argument("--landing-attempts", type=Path,
+                    help="run the 1c landing models in the twin (a few minutes) and write them to this file")
     a = ap.parse_args(argv)
+    if a.landing_attempts:
+        res = landing_attempts(load_scenario(SCENARIO))
+        a.landing_attempts.parent.mkdir(parents=True, exist_ok=True)
+        a.landing_attempts.write_text(json.dumps(res, indent=1, default=float))
+        for key in ("attempt_0_handoff_only", "attempt_2_agent_as_flown"):
+            print(key, [round(r["landing_s"], 1) for r in res[key]])
+        b = res["attempt_1_ou_wander"]
+        print("attempt_1_ou_wander best", {k: b["fit"]["best"][k] for k in ("sigma_mps", "tau_s", "mean_m",
+                                                                           "within_1m", "descent_s")},
+              [round(r["landing_s"], 1) for r in b["best_runs"]])
+        return 0
     sc = load_scenario(SCENARIO)
     dt_twin = sc.num("mission.sim_dt_s")
 
