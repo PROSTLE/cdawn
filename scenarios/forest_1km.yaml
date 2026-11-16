@@ -76,7 +76,7 @@ fleet:
 vehicle:
   mass_kg: 1.6                   # S18: 1.5 kg base + 4 x 0.025 kg rotors
   v_max_mps: 10.0                # S23 recommended
-  a_max_mps2: 1.88               # W1.2 fit (brief B02 1b, 07 D69): per-axis acceleration limit of the twin's
+  a_max_mps2: 1.88               # W1.2 fit (brief B02 1b, 07 D74): per-axis acceleration limit of the twin's
                                  #   airframe AND what the agents plan with. Was 3.0 (A). tools/twin_calibration.py
   response_tau_s: 0.826          # W1.2 fit: first-order lag of horizontal velocity toward the setpoint (ArduCopter
                                  #   GUIDED: 90 % of a 5 m/s step after 2.25-3.0 s measured, 2.80 s modelled)
@@ -115,7 +115,7 @@ sensors:
       - [30, 30, 30]
       - [35, 12, 30]
     plate_px_from: slant_range   # twin only: plate pixels from slant range (frozen world). The scored world uses
-                                 #   height above the plate, as measured (07 D68, uavsim_forest_500.yaml)
+                                 #   height above the plate, as measured (07 D73, uavsim_forest_500.yaml)
     plate_candidate: {p50_px: 7.0, slope_px: 1.5}   # A: plain white square, coarser than decode
     min_transmittance: 0.6       # A: plate must be mostly unoccluded to decode
     exposure_s: 0.004            # A

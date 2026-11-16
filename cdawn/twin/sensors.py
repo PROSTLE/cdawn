@@ -128,7 +128,7 @@ class SensorSim:
             if in_rgb and tau >= self.min_tau and not site.emergency:     # emergencies carry no plate
                 # nadir camera: a plate on the ground images at f * size / depth wherever it is in the
                 # frame, so the decode depends on height above the plate, not slant range (W1.5 run 2:
-                # 0.90-0.99 per frame out to 28 m off-centre at 20 m; 07 D68). The planner already
+                # 0.90-0.99 per frame out to 28 m off-centre at 20 m; 07 D73). The planner already
                 # sizes the plate this way (autonomy/sensing.py::p_rgb_pass). The frozen 1 km world
                 # keeps slant range (brief B02: it changes only through the vehicle response)
                 depth = max(p[2] - site.z, 1e-6) if self.px_by_height else rng_m

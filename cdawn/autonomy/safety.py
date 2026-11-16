@@ -30,7 +30,7 @@ _TOKEN = object()
 def stopping_distance(v: float, a_max: float, tau: float = 0.0) -> float:
     """Distance a vehicle cruising at `v` covers once commanded to stop, for the twin's airframe
     model (velocity follows the setpoint through a first-order lag `tau`, its change limited to
-    `a_max`; 07 D69). The lag asks for v / tau of deceleration: above a_max * tau the limit holds
+    `a_max`; 07 D74). The lag asks for v / tau of deceleration: above a_max * tau the limit holds
     until the speed is a_max * tau, then the lag decays it exponentially over a_max * tau^2, so the
     distance is v^2 / (2 a_max) + a_max tau^2 / 2; below it, v tau. With tau = 0: v^2 / (2 a_max)."""
     if v <= a_max * tau:
@@ -43,7 +43,7 @@ def horizon_speed(v_max: float, a_max: float, r_comm: float, r_safe: float, tau:
     can still stop before `r_safe` (07 D36): 2 stopping_distance(v) <= r_comm - r_safe = D, which is
     v <= sqrt(a (D - a tau^2)) when D > 2 a tau^2, else v <= D / (2 tau) (the two meet at a tau).
     With tau = 0 that is sqrt(a D): 9.49 m/s at R_COMM 50, R_SAFE 20, 3 m/s^2. With the response
-    measured in the organisers' simulator (B02 1b: tau 0.83 s, 1.88 m/s^2) it is 7.35 m/s (07 D69).
+    measured in the organisers' simulator (B02 1b: tau 0.83 s, 1.88 m/s^2) it is 7.35 m/s (07 D74).
     If r_comm <= r_safe no speed is safe by this argument; the cap is then not applied (the
     feasibility analyser reports such a setting)."""
     if r_comm <= r_safe:
@@ -180,7 +180,7 @@ class SafetyConfig:
     avoid_headings: int          # policy.avoid_headings: directions sampled for traffic avoidance (D36)
     avoid_speed_steps: int       # policy.avoid_speed_steps: speeds sampled per direction, up to v_max
     avoid_right_bias: float      # policy.avoid_right_bias: cost per m/s of leftward deviation (head-on rule)
-    response_tau: float = 0.0    # vehicle.response_tau_s: velocity lag of the airframe (07 D69); `from_scenario`
+    response_tau: float = 0.0    # vehicle.response_tau_s: velocity lag of the airframe (07 D74); `from_scenario`
 
     @classmethod
     def from_scenario(cls, sc) -> "SafetyConfig":

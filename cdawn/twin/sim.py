@@ -402,7 +402,7 @@ class Simulation:
         a_max = self.sc.num("vehicle.a_max_mps2")
         # horizontal velocity follows the setpoint through a first-order lag, each axis's change
         # limited to a_max * dt: the response of ArduCopter's GUIDED velocity control measured in the
-        # organisers' simulator (W1.2; brief B02 1b, 07 D69, tools/twin_calibration.py). Vertical: the
+        # organisers' simulator (W1.2; brief B02 1b, 07 D74, tools/twin_calibration.py). Vertical: the
         # acceleration limit only (not measured)
         tau = self.sc.num("vehicle.response_tau_s")
         gain = np.array([1.0 - math.exp(-dt / tau), 1.0 - math.exp(-dt / tau), 1.0]) if tau > 0 else np.ones(3)

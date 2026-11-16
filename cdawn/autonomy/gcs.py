@@ -107,7 +107,7 @@ class GCSBrain:
         self.found_r = sc.num("belief.found_clear_radius_m")
         self.v_max = sc.num("vehicle.v_max_mps")
         self.a_max = sc.num("vehicle.a_max_mps2")
-        self.response_tau = sc.num("vehicle.response_tau_s")       # 07 D69
+        self.response_tau = sc.num("vehicle.response_tau_s")       # 07 D74
         self.climb = sc.num("vehicle.climb_max_mps")
         self.descent = sc.num("vehicle.descent_max_mps")
         self.land_speed = sc.num("vehicle.land_speed_mps")

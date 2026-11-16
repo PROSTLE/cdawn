@@ -132,7 +132,7 @@ def test_velocity_step_matches_ardupilot(sim1):
 
 def test_agents_stop_where_the_twin_stops(sim1):
     """What the agents plan with (safety.stopping_distance, used by horizon_speed and the geofence)
-    is not shorter than how far the twin's airframe really travels when told to stop (07 D69): the
+    is not shorter than how far the twin's airframe really travels when told to stop (07 D74): the
     9.3 m pass in W2.1 came from planning a stop faster than the airframe could make it."""
     from cdawn.autonomy.safety import stopping_distance
     sc = sim1.sc

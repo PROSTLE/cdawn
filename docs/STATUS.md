@@ -8,7 +8,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 
 | | |
 |---|---|
-| **Development Mac** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`) Part 1: **1a decode curve and 1b velocity response done** (07 D68, D69); **stopped at 1c** (lone landing 32–33 s in the twin against 57–61 s measured; two models failed, B02 Result §4–§5); 1d (calibration table, baseline batch) and Part 2 not started. Next: a reviewer reads the Result and decides 1c |
+| **Development Mac** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`) Part 1: **1a decode curve and 1b velocity response done** (07 D73, D74); **stopped at 1c** (lone landing 32–33 s in the twin against 57–61 s measured; two models failed, B02 Result §4–§5); 1d (calibration table, baseline batch) and Part 2 not started. Next: a reviewer reads the Result and decides 1c |
 | **Simulator machine** | **Brief B03** (`docs/briefs/B03_apron_and_fleet_scaling_in_uavsim.md`): real-time factor against fleet size, the apron procedure measured, install script. **Open, not started.** Campus network only; not available 00:00–06:00. Runs in parallel with B02; the two briefs own different files |
 | **Then** | B04 (disturbances) → B05 (real fleet, packaging) → B06 (evidence, console) → B07 (report, hand-in). Order, dates and checkpoints: 05 §2 |
 | **Needs the user** | (1) The **Stage 2 report template**: not in `../organiser_docs/`, no session has seen it since 2026-11-08; B07 cannot follow it without it. (2) The two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address: **not sent**. (3) Submission instructions when the organisers send them `[S53]`. (4) Whether the repository stays public (05 W0.3). (5) Being on the campus network to start simulator-machine sessions |
@@ -22,8 +22,8 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 - `python tools/verify_all.py`: **126 tests pass**, hardcode and fair-play audits pass, every cited
   `S#` is in the ledger, no upstream drift (2026-11-17, Windows 11 x86-64, `.venv`; the `uavsim`-only
   `pymavlink` and `opencv-contrib-python` must be installed too, see B02 Result §6).
-- Awaiting review (B02 1a, 1b): twin decode fitted to our frames (07 D68); ArduCopter's velocity
-  lag in the twin and in the agents' stops, cruise at `R_COMM` 50 now 7.35 m/s (07 D69).
+- Awaiting review (B02 1a, 1b): twin decode fitted to our frames (07 D73); ArduCopter's velocity
+  lag in the twin and in the agents' stops, cruise at `R_COMM` 50 now 7.35 m/s (07 D74).
 - Reviewed and accepted on 2026-11-16 ([R01](briefs/R01_review_20261116.md)): the sortie cap, the
   RGB-only 500 m mirror, the Docker image of the twin (B01); the `uavsim` link, camera, decoder
   and fleet runner (W1.1–W1.5, W2.1).
@@ -47,7 +47,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 |---|---|---|
 | **In the organisers' simulator: closest airborne pair 9.3 m (`R_SAFE` 20)**: a head-on crossing during two layer changes; a 50 m radio range gives 2.5 s of warning and ArduCopter needs 2–3 s | `eval_results/uavsim_w21_20261116/`, run 2 | B02 (structural separation, 07 D61), flown in B05 |
 | **In the organisers' simulator: last drone airborne 381–384 s on a 360 s limit**: landings take 55–114 s against 22–25 s budgeted; the apron handles one drone at a time | same | B02 Part 1, B03 step 2 (07 D62) |
-| **The twin still lands faster than the organisers' simulator**: 32–33 s against 57–61 s for a lone landing. Decode and velocity response now match (07 D68, D69) | `eval_results/w33cal_20261117/`, `uavsim_w21_…` | B02 1c (stopped; reviewer decides) |
+| **The twin still lands faster than the organisers' simulator**: 32–33 s against 57–61 s for a lone landing. Decode and velocity response now match (07 D73, D74) | `eval_results/w33cal_20261117/`, `uavsim_w21_…` | B02 1c (stopped; reviewer decides) |
 | Connectivity 15 % at `R_COMM` 50, 43 % at 100; reports inside 10 s: 0.0 and 2.8 of 10; appearance → detection 326 s and 266 s; recovery 199–252 s at 50 | `eval_results/w31_20261116` | B02 Part 2 (conveyor line, 00 §4) |
 | **The apron decides how wide the conveyor line is.** Analyser, provisional 60 s landing + 25 s take-off: 11 slots, 36 % / 65 % / 75 % of the width at `R_COMM` 50 / 75 / 100. Full width needs a landing ≤ 49 s at 100, ≤ 41 s at 75; at 50, 35 + 20 s gives 92 %. Overlap on far-apart pads does not help (8 of 24 pads) | 00 §4 table; `python tools/conveyor_estimate.py --fleet 24 --needs` (estimate) | **B03 step 2** (measured landing and take-off; try a faster descent); 00 §8 row 15 |
 | Real-time factor with more than four drones is unknown (0.33× and 0.62× both on record for four) | R01 | B03 step 1; rule in 00 §8 row 6 |

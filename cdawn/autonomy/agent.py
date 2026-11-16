@@ -37,7 +37,7 @@ BAND_LAYER = {"search": 0.0, "hold": 0.0, "inbound": 1.0, "relay": 2.0, "outboun
 class AgentConfig:
     v_max: float
     a_max: float
-    response_tau: float              # vehicle.response_tau_s: the airframe's velocity lag (07 D69)
+    response_tau: float              # vehicle.response_tau_s: the airframe's velocity lag (07 D74)
     climb_max: float
     descent_max: float
     search_speed: float

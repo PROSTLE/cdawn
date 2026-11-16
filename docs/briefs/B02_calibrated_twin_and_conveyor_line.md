@@ -353,8 +353,8 @@ baseline batch) is **not started**.
 
 | Step | Commit | Files | Design chosen where the brief left a choice |
 |---|---|---|---|
-| 1a decode curve | `e9e77b6` | `tools/twin_calibration.py` (new), `cdawn/models/detection.py`, `cdawn/twin/sensors.py`, `cdawn/autonomy/sensing.py`, both scenarios, `tests/test_twin_calibration.py` (new) | Cap = `sensors.rgb.decode_min_px` 24.7: no decode at or below the plate size at the lowest height ≥ 25 m where the fit exceeds the pooled rate (25 m), rounded up. **Also** the twin now sizes the plate by height above it, not slant range, in the scored world (`sensors.rgb.plate_px_from: height`); the 1 km world keeps slant range (07 D68) |
-| 1b velocity response | `85f2649` | `cdawn/twin/sim.py`, `cdawn/autonomy/safety.py`, `agent.py`, `gcs.py`, `scenarios/forest_1km.yaml` (vehicle block, both worlds), tool, tests | First-order lag on horizontal velocity only (vertical was not measured); `a_max_mps2` 1.88 is both the twin's limit and what the agents plan with; `safety.stopping_distance` is the model's exact stop and feeds `horizon_speed` and the geofence look-ahead (07 D69). `SafetyConfig.from_scenario` added |
+| 1a decode curve | `e9e77b6` | `tools/twin_calibration.py` (new), `cdawn/models/detection.py`, `cdawn/twin/sensors.py`, `cdawn/autonomy/sensing.py`, both scenarios, `tests/test_twin_calibration.py` (new) | Cap = `sensors.rgb.decode_min_px` 24.7: no decode at or below the plate size at the lowest height ≥ 25 m where the fit exceeds the pooled rate (25 m), rounded up. **Also** the twin now sizes the plate by height above it, not slant range, in the scored world (`sensors.rgb.plate_px_from: height`); the 1 km world keeps slant range (07 D73) |
+| 1b velocity response | `85f2649` | `cdawn/twin/sim.py`, `cdawn/autonomy/safety.py`, `agent.py`, `gcs.py`, `scenarios/forest_1km.yaml` (vehicle block, both worlds), tool, tests | First-order lag on horizontal velocity only (vertical was not measured); `a_max_mps2` 1.88 is both the twin's limit and what the agents plan with; `safety.stopping_distance` is the model's exact stop and feeds `horizon_speed` and the geofence look-ahead (07 D74). `SafetyConfig.from_scenario` added |
 | 1c landing and hover | the commit that adds this Result (attempts only) | `cdawn/twin/sim.py` (hand-off and wander mechanics, **off**: no scenario sets `vehicle.landing` or `vehicle.hover_wander`), tool (`--landing-attempts`), `eval_results/w33cal_20261117/` | none adopted |
 
 ### 2. Gate items
@@ -420,7 +420,7 @@ With only that: **32.4 s** on every seed.
 
 - Nothing here was run in the organisers' simulator; everything comes from the logged evidence.
 - **Surprise: the twin sized plates by slant range**, so it read almost nothing in the outer part
-  of the footprint; the planner already used height. Fixed for the scored world (07 D68).
+  of the footprint; the planner already used height. Fixed for the scored world (07 D73).
 - **Outside the brief, for B03:** `cdawn/backends/uavsim/runner.py` builds `SafetyConfig`
   positionally, so in `uavsim` the geofence look-ahead still ignores the lag (its agents, built from
   the scenario, do not). One line: `SafetyConfig.from_scenario(sc)`.
