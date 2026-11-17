@@ -1,0 +1,27 @@
+{
+ "fleet": 16,
+ "r_comm": 100.0,
+ "t_max_min": 20.0,
+ "duration_s": 1500.0,
+ "n_slots": 13,
+ "n_link": 4,
+ "period_s": 79.7,
+ "fill_period_s": 69.9,
+ "covered": 0.962,
+ "connectivity": 0.988,
+ "sites_found": 9,
+ "sites_spawned": 9,
+ "in_deadline": 9,
+ "min_sep_m": 25.23,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1096.4,
+ "sortie_overtime": 0,
+ "safety_interventions_acting": 2000,
+ "sorties": 21,
+ "early_exits": 0,
+ "turns_missed": 0
+}
+python eval_results/uavsim_conveyor2_20261117/fly_twin.py --fleet 16 --rcomm   21.39s user 0.31s system 99% cpu 21.758 total

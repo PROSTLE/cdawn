@@ -1,0 +1,476 @@
+{
+ "t_start": 18.789,
+ "pose_minus_runner_s": -0.12,
+ "waiting_point_xy": [
+  -309.0,
+  10.0
+ ],
+ "gate_xy": [
+  -285.0,
+  0.0
+ ],
+ "waiting_point_to_gate_m": 26.0,
+ "mast_enu": [
+  -365.0,
+  0.0,
+  10.0
+ ],
+ "r_comm_m": 100.0,
+ "takeoffs": [
+  {
+   "drone": "ardupilot_iris_gimbal_0",
+   "entry": 1,
+   "arming_mission_t": 0.2,
+   "pad_to_waiting_point_m": 53.2,
+   "arm_to_takeoff_cmd_s": 8.36,
+   "arm_to_velocity_control_s": 15.11,
+   "speed_5m_before_mps": 7.93,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 4.3,
+   "past_distance_m": 6.78
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_1",
+   "entry": 2,
+   "arming_mission_t": 70.1,
+   "pad_to_waiting_point_m": 50.7,
+   "arm_to_takeoff_cmd_s": 0.75,
+   "arm_to_velocity_control_s": 7.0,
+   "speed_5m_before_mps": 3.72,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.03,
+   "past_distance_m": 0.03
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_2",
+   "entry": 3,
+   "arming_mission_t": 139.8,
+   "pad_to_waiting_point_m": 48.8,
+   "arm_to_takeoff_cmd_s": 0.25,
+   "arm_to_velocity_control_s": 7.0,
+   "speed_5m_before_mps": 6.07,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.04,
+   "past_distance_m": 0.04
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_3",
+   "entry": 4,
+   "arming_mission_t": 209.8,
+   "pad_to_waiting_point_m": 47.5,
+   "arm_to_takeoff_cmd_s": 0.5,
+   "arm_to_velocity_control_s": 7.0,
+   "speed_5m_before_mps": 3.18,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.03,
+   "past_distance_m": 0.03
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_4",
+   "entry": 5,
+   "arming_mission_t": 279.6,
+   "pad_to_waiting_point_m": 47.0,
+   "arm_to_takeoff_cmd_s": 0.25,
+   "arm_to_velocity_control_s": 7.0,
+   "speed_5m_before_mps": 6.78,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 3.01,
+   "past_distance_m": 3.07
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_5",
+   "entry": 6,
+   "arming_mission_t": 365.6,
+   "pad_to_waiting_point_m": 47.3,
+   "arm_to_takeoff_cmd_s": 0.5,
+   "arm_to_velocity_control_s": 6.75,
+   "speed_5m_before_mps": 2.6,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.02,
+   "past_distance_m": 0.02
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_6",
+   "entry": 7,
+   "arming_mission_t": 451.6,
+   "pad_to_waiting_point_m": 58.6,
+   "arm_to_takeoff_cmd_s": 1.0,
+   "arm_to_velocity_control_s": 7.0,
+   "speed_5m_before_mps": 5.89,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.02,
+   "past_distance_m": 0.02
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_7",
+   "entry": 8,
+   "arming_mission_t": 537.6,
+   "pad_to_waiting_point_m": 56.3,
+   "arm_to_takeoff_cmd_s": 0.5,
+   "arm_to_velocity_control_s": 7.0,
+   "speed_5m_before_mps": 2.36,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.02,
+   "past_distance_m": 0.02
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_0",
+   "entry": 9,
+   "arming_mission_t": 623.6,
+   "pad_to_waiting_point_m": 53.2,
+   "arm_to_takeoff_cmd_s": 3.0,
+   "arm_to_velocity_control_s": 9.0,
+   "speed_5m_before_mps": 8.49,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 4.76,
+   "past_distance_m": 7.51
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_1",
+   "entry": 10,
+   "arming_mission_t": 709.6,
+   "pad_to_waiting_point_m": 50.7,
+   "arm_to_takeoff_cmd_s": 2.25,
+   "arm_to_velocity_control_s": 9.0,
+   "speed_5m_before_mps": 5.83,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.6,
+   "past_distance_m": 1.52
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_2",
+   "entry": 11,
+   "arming_mission_t": 795.6,
+   "pad_to_waiting_point_m": 48.8,
+   "arm_to_takeoff_cmd_s": 2.5,
+   "arm_to_velocity_control_s": 9.0,
+   "speed_5m_before_mps": 5.13,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.03,
+   "past_distance_m": 0.07
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_3",
+   "entry": 12,
+   "arming_mission_t": 881.6,
+   "pad_to_waiting_point_m": 47.5,
+   "arm_to_takeoff_cmd_s": 2.75,
+   "arm_to_velocity_control_s": 9.0,
+   "speed_5m_before_mps": 3.43,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.02,
+   "past_distance_m": 0.02
+  },
+  {
+   "drone": "ardupilot_iris_gimbal_4",
+   "entry": 13,
+   "arming_mission_t": 967.6,
+   "pad_to_waiting_point_m": 47.0,
+   "arm_to_takeoff_cmd_s": 2.25,
+   "arm_to_velocity_control_s": 9.0,
+   "speed_5m_before_mps": 6.64,
+   "reached_waiting_point": true,
+   "past_towards_line_m": 0.33,
+   "past_distance_m": 3.99
+  }
+ ],
+ "arm_to_velocity_control_s": {
+  "n": 13,
+  "median": 7.0,
+  "p95": 9.0,
+  "max": 15.11
+ },
+ "speed_5m_before_mps": {
+  "n": 13,
+  "median": 5.83,
+  "p95": 7.93,
+  "max": 8.49
+ },
+ "past_distance_m": {
+  "n": 13,
+  "median": 0.04,
+  "p95": 6.78,
+  "max": 7.51
+ },
+ "slot_keepers_while_entering_m": {
+  "slot1": {
+   "n": 229,
+   "median": 0.1,
+   "p95": 3.41,
+   "max": 10.97
+  },
+  "any_slot": {
+   "n": 5374,
+   "median": 0.16,
+   "p95": 4.75,
+   "max": 31.05
+  },
+  "worst": {
+   "m": 31.05,
+   "keeper": "ardupilot_iris_gimbal_7",
+   "slot_q": 3.81,
+   "entrant": "ardupilot_iris_gimbal_2",
+   "entry": 11,
+   "mission_t": 854.7
+  }
+ },
+ "line": {
+  "whole_run": {
+   "hop_m": {
+    "min_between_drones": 23.56,
+    "n": 10857,
+    "median": 57.8,
+    "p95": 96.9,
+    "max": 270.29,
+    "worst": {
+     "m": 270.29,
+     "from": "mast",
+     "to": "ardupilot_iris_gimbal_4",
+     "in_line": 1,
+     "mission_t": 1380.7
+    },
+    "closest": {
+     "m": 23.56,
+     "from": "ardupilot_iris_gimbal_0",
+     "to": "ardupilot_iris_gimbal_7",
+     "in_line": 5,
+     "phases": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+     ],
+     "mission_t": 643.2
+    }
+   },
+   "line_present_s": 1397.5,
+   "all_slots_held_s": 243.0,
+   "a_hop_over_r_comm_s": 265.5,
+   "spans_over_r_comm": [
+    {
+     "from_mission_t": 1098.2,
+     "to_mission_t": 1120.2
+    },
+    {
+     "from_mission_t": 1150.2,
+     "to_mission_t": 1155.2
+    },
+    {
+     "from_mission_t": 1179.2,
+     "to_mission_t": 1416.2
+    }
+   ]
+  },
+  "to_launch_cutoff": {
+   "hop_m": {
+    "min_between_drones": 23.56,
+    "n": 8412,
+    "median": 57.79,
+    "p95": 80.64,
+    "max": 85.43,
+    "worst": {
+     "m": 85.43,
+     "from": "ardupilot_iris_gimbal_4",
+     "to": "ardupilot_iris_gimbal_3",
+     "in_line": 5,
+     "mission_t": 350.2
+    },
+    "closest": {
+     "m": 23.56,
+     "from": "ardupilot_iris_gimbal_0",
+     "to": "ardupilot_iris_gimbal_7",
+     "in_line": 5,
+     "phases": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0
+     ],
+     "mission_t": 643.2
+    }
+   },
+   "line_present_s": 981.0,
+   "all_slots_held_s": 216.0,
+   "a_hop_over_r_comm_s": 0.0,
+   "spans_over_r_comm": []
+  },
+  "after_launch_cutoff": {
+   "hop_m": {
+    "min_between_drones": 26.66,
+    "n": 2445,
+    "median": 60.32,
+    "p95": 179.67,
+    "max": 270.29,
+    "worst": {
+     "m": 270.29,
+     "from": "mast",
+     "to": "ardupilot_iris_gimbal_4",
+     "in_line": 1,
+     "mission_t": 1380.7
+    },
+    "closest": {
+     "m": 26.66,
+     "from": "ardupilot_iris_gimbal_4",
+     "to": "ardupilot_iris_gimbal_3",
+     "in_line": 5,
+     "phases": [
+      0.0,
+      1.0254984721854494,
+      2.025498472185449,
+      3.025498472185449,
+      4.02549847218545
+     ],
+     "mission_t": 1000.2
+    }
+   },
+   "line_present_s": 416.5,
+   "all_slots_held_s": 27.0,
+   "a_hop_over_r_comm_s": 265.5,
+   "spans_over_r_comm": [
+    {
+     "from_mission_t": 1098.2,
+     "to_mission_t": 1120.2
+    },
+    {
+     "from_mission_t": 1150.2,
+     "to_mission_t": 1155.2
+    },
+    {
+     "from_mission_t": 1179.2,
+     "to_mission_t": 1416.2
+    }
+   ]
+  }
+ },
+ "sites": {
+  "in_ground_truth": 10,
+  "appeared_in_run": 8,
+  "reported": 3,
+  "appear_to_report_s": {
+   "n": 3,
+   "median": 22.2,
+   "p95": 22.2,
+   "max": 925.2
+  },
+  "list": [
+   {
+    "marker_id": 0,
+    "type": "survivor",
+    "enu": [
+     -175.44,
+     114.24
+    ],
+    "appear_s": 0.0,
+    "appeared_in_run": true,
+    "reported_mission_t": 906.6,
+    "by": "ardupilot_iris_gimbal_6",
+    "appear_to_report_s": 925.2,
+    "detect_to_report_s": 0.154,
+    "report_xy_err_m": 2.86
+   },
+   {
+    "marker_id": 1,
+    "type": "wreckage",
+    "enu": [
+     -193.46,
+     -56.83
+    ],
+    "appear_s": 711.5,
+    "appeared_in_run": true,
+    "reported_mission_t": 715.1,
+    "by": "ardupilot_iris_gimbal_5",
+    "appear_to_report_s": 22.2,
+    "detect_to_report_s": -0.043,
+    "report_xy_err_m": 6.09
+   },
+   {
+    "marker_id": 2,
+    "type": "tent",
+    "enu": [
+     -47.82,
+     -13.86
+    ],
+    "appear_s": 0.0,
+    "appeared_in_run": true
+   },
+   {
+    "marker_id": 3,
+    "type": "crate",
+    "enu": [
+     220.61,
+     -233.46
+    ],
+    "appear_s": 611.4,
+    "appeared_in_run": true
+   },
+   {
+    "marker_id": 4,
+    "type": "signal_fire",
+    "enu": [
+     108.75,
+     123.62
+    ],
+    "appear_s": 0.0,
+    "appeared_in_run": true
+   },
+   {
+    "marker_id": 5,
+    "type": "survivor",
+    "enu": [
+     -242.22,
+     -145.2
+    ],
+    "appear_s": 378.8,
+    "appeared_in_run": true,
+    "reported_mission_t": 379.1,
+    "by": "ardupilot_iris_gimbal_0",
+    "appear_to_report_s": 18.9,
+    "detect_to_report_s": -0.043,
+    "report_xy_err_m": 3.54
+   },
+   {
+    "marker_id": 6,
+    "type": "wreckage",
+    "enu": [
+     -213.12,
+     -105.65
+    ],
+    "appear_s": 1701.3,
+    "appeared_in_run": false
+   },
+   {
+    "marker_id": 7,
+    "type": "tent",
+    "enu": [
+     53.04,
+     -131.28
+    ],
+    "appear_s": 918.9,
+    "appeared_in_run": true
+   },
+   {
+    "marker_id": 8,
+    "type": "crate",
+    "enu": [
+     -28.61,
+     38.92
+    ],
+    "appear_s": 1800.0,
+    "appeared_in_run": false
+   },
+   {
+    "marker_id": 9,
+    "type": "signal_fire",
+    "enu": [
+     123.18,
+     -23.13
+    ],
+    "appear_s": 141.6,
+    "appeared_in_run": true
+   }
+  ],
+  "pose_log_end_s": 1548.7
+ }
+}

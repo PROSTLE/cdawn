@@ -1,0 +1,4 @@
+# B09 scouting flight in uavsim (16 drones, 07 D108). Evaluator parameters for this run.
+R_SAFE: 20
+R_COMM: 100
+T_MAX_BATTERY: 20
