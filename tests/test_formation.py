@@ -283,13 +283,15 @@ def test_a_step_stays_safe_while_the_line_keeps_sweeping():
 # ------------------------------------------------------------------ gate item 1: the battery limit
 def apron_timeline(inp, ch, cycles=3):
     """Every take-off and landing window of `cycles` rotations of the fleet, on the step clock, as
-    the module's docstring defines them. Returns (windows, per-drone flights)."""
+    the module's docstring defines them. Returns (windows, per-drone flights). A launch is
+    `ch.takeoff_s` before its step and holds the apron for `ch.apron_hold_s` (B02 fifth session: the
+    autopilot's arm-to-air time, 07 D106; before, both were `takeoff_cycle_s`)."""
     n, per, size = ch.n_slots, ch.period_s, ch.fleet_needed
     pads = ch.launch_order if ch.apron_mode == "overlap" else tuple(range(size))
     takeoffs, landings, flights = [], [], {}
     for j in range(cycles * size):
         pad = pads[j % size]
-        up = (j * per - inp.takeoff_cycle_s, j * per)
+        up = (j * per - ch.takeoff_s, j * per - ch.takeoff_s + ch.apron_hold_s)
         down_start = (j + n) * per + ch.landing_start_s
         down = (down_start, down_start + inp.landing_budget_s)
         takeoffs.append((up, pad))
@@ -414,15 +416,17 @@ def test_launch_order_search_is_sound():
 # ------------------------------------------------------------------ sizing behaves like a physical thing
 def test_period_is_the_longest_that_fits_and_respects_the_apron():
     for inp, ch in FEASIBLE:
-        both = inp.landing_budget_s + inp.takeoff_cycle_s
+        assert ch.apron_hold_s >= inp.takeoff_cycle_s - 1e-6 and ch.takeoff_s >= ch.apron_hold_s - 1e-6
+        both = inp.landing_budget_s + ch.apron_hold_s
         if ch.apron_mode == "sequential":
             assert ch.period_s >= both - 1e-6
         else:
-            assert max(inp.landing_budget_s, inp.takeoff_cycle_s) - 1e-6 <= ch.period_s
+            assert max(inp.landing_budget_s, ch.apron_hold_s) - 1e-6 <= ch.period_s
         assert ch.landing_start_s >= ch.time_home_s - 1e-6
-        phase = ch.landing_start_s % ch.period_s
+        lead = ch.takeoff_s - ch.apron_hold_s           # the apron frees this long before a step
+        phase = (ch.landing_start_s + lead) % ch.period_s
         phase = 0.0 if ch.period_s - phase < 1e-6 else phase
-        room = ch.period_s - inp.landing_budget_s - (inp.takeoff_cycle_s if ch.apron_mode == "sequential" else 0.0)
+        room = ch.period_s - inp.landing_budget_s - (ch.apron_hold_s if ch.apron_mode == "sequential" else 0.0)
         assert phase <= room + 1e-6, "a landing runs into the next take-off"
 
 
@@ -540,13 +544,52 @@ def test_a_slide_never_needs_more_than_the_vehicles_top_speed(entry_case):
 def test_a_step_and_an_entry_fit_inside_every_period(entry_case):
     inp, ch, tm = entry_case
     a = inp.a_max_mps2
-    up = fm.leg_time(inp.search_agl_m, inp.climb_max_mps, a)
+    # the vertical part: the autopilot's arm-to-air time (07 D106), then our climb from its hand-off height
+    up = inp.arm_to_air_s + fm.leg_time(inp.search_agl_m - inp.takeoff_handoff_m, inp.climb_max_mps, a)
+    assert inp.arm_to_air_s > 0.0, "the organisers' world flies ArduCopter's take-off (scenario vehicle.takeoff)"
+    assert fm.takeoff_vertical_s(inp) == pytest.approx(up)
     assert tm.climb_s == pytest.approx(fm.leg_time(inp.min_sep_m, inp.climb_max_mps, a))
     assert tm.fill_period_s == pytest.approx(tm.climb_s + tm.slide_s + tm.enter_s + tm.takeoff_s - up)
     assert tm.fill_period_s <= ch.period_s + fm.TOL_M
-    assert tm.takeoff_s >= inp.takeoff_cycle_s
+    assert tm.takeoff_s >= fm.takeoff_apron_s(inp, tm.entry_xy) >= inp.takeoff_cycle_s
+    assert tm.takeoff_s == pytest.approx(ch.takeoff_s)
     out = max(fm.leg_time(math.dist(p, tm.entry_xy), inp.v_max_mps, a) for p in inp.pads_xy)
     assert tm.takeoff_s >= up + out - 1e-9
+
+
+def test_the_analyser_never_returns_a_line_its_step_timing_rejects():
+    """B08 review finding (a): `design` returned lines `step_timing` rejected (10 min battery with
+    12-18 drones at R_COMM 100; landing 34 s with take-off 19 s at 50). The step time is a floor on
+    the rotation period now (brief B02 fifth session)."""
+    for inp, ch in FEASIBLE[:30]:
+        tm = fm.step_timing(ch, inp)
+        assert tm.ok, tm.reason
+        assert ch.takeoff_s == pytest.approx(tm.takeoff_s)
+    for r in (50.0, 75.0, 100.0):
+        for over in (dict(t_max_s=600.0, fleet=12, pads_xy=base().pads_xy[:12]),
+                     dict(t_max_s=600.0, fleet=18, pads_xy=base().pads_xy[:18]),
+                     dict(landing_budget_s=34.0), dict(landing_budget_s=34.0, takeoff_cycle_s=26.0)):
+            inp = base(r_comm=r, **over)
+            ch = fm.design(inp)
+            if ch.feasible:
+                tm = fm.step_timing(ch, inp)
+                assert tm.ok, (r, over, tm.reason)
+
+
+def test_a_take_off_holds_the_apron_until_it_is_clear_of_every_pad(entry_case):
+    """07 D62: a take-off is finished when the drone is R_SAFE + buffer clear of the apron. Along the
+    schedule's own take-off (`conveyor.Schedule.where` flies these legs), no drone is within a
+    separation of another pad after `apron_hold_s` from its launch."""
+    inp, ch, tm = entry_case
+    a, w = inp.a_max_mps2, tm.entry_xy
+    up = fm.takeoff_vertical_s(inp)
+    for p in inp.pads_xy:
+        d = math.dist(p, w)
+        for i in range(200):
+            t = ch.apron_hold_s + i * 0.1
+            k = fm.leg_pos(d, inp.v_max_mps, a, t - up) / d
+            x = (p[0] + k * (w[0] - p[0]), p[1] + k * (w[1] - p[1]))
+            assert min(math.dist(x, q) for q in inp.pads_xy) >= inp.min_sep_m - 0.2, (p, t)
 
 
 def test_a_leg_is_flown_within_the_speed_and_acceleration_limits():

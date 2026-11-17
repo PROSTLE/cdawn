@@ -59,6 +59,14 @@ vehicle:
   # medians of W2.1 run 2 (eval_results/uavsim_w21_20261116/landing_times.json). Printed by
   # tools/twin_calibration.py; do not edit by hand
   landing: {handoff_m: 1.5, capture_r_m: 3.0, centre_s: 4.2, autoland_s: 5.65}
+  # brief B02 (B08 review F1/F5, 07 D106): the top of a take-off as the uavsim runner flies it. From the launch
+  # command the autopilot arms and ArduCopter's NAV_TAKEOFF lifts the drone to handoff_m (mirrored from
+  # uavsim.takeoff_handoff_m); our velocity setpoints act only after arm_to_air_s. Measured in the B08 flight
+  # (eval_results/uavsim_conveyor_20261117/flight/events.jsonl.gz, conveyor_entry -> pilot_air): 6.75-7.0 s
+  # on a drone's first sortie, 9.0 s on all five relaunches, 15.1 s on the run's very first arming. One
+  # value, the relaunch figure, not tuned; the run's first arming is longer and is met by the stoppable
+  # approach to the waiting point (cdawn/autonomy/agent.py), not by this value
+  takeoff: {handoff_m: 5.0, arm_to_air_s: 9.0}
 
 policy:
   sector_lanes: 1                             # A: one swath per sector, as verified in eval_results/b500_v1

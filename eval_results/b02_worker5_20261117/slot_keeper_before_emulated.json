@@ -1,0 +1,197 @@
+[
+ {
+  "entry": 2,
+  "keeper": "uav_0",
+  "worst_off_slot_m": 4.76,
+  "at_t": 90.0,
+  "interventions": 14,
+  "acting": 12,
+  "max_dv_mps": 3.83,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 3,
+  "keeper": "uav_1",
+  "worst_off_slot_m": 2.55,
+  "at_t": 158.8,
+  "interventions": 33,
+  "acting": 33,
+  "max_dv_mps": 1.45,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 4,
+  "keeper": "uav_2",
+  "worst_off_slot_m": 6.07,
+  "at_t": 230.2,
+  "interventions": 20,
+  "acting": 17,
+  "max_dv_mps": 5.89,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 5,
+  "keeper": "uav_3",
+  "worst_off_slot_m": 3.81,
+  "at_t": 298.6,
+  "interventions": 12,
+  "acting": 10,
+  "max_dv_mps": 1.75,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 6,
+  "keeper": "uav_4",
+  "worst_off_slot_m": 3.16,
+  "at_t": 385.4,
+  "interventions": 15,
+  "acting": 13,
+  "max_dv_mps": 2.43,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 7,
+  "keeper": "uav_5",
+  "worst_off_slot_m": 1.87,
+  "at_t": 472.8,
+  "interventions": 42,
+  "acting": 42,
+  "max_dv_mps": 2.31,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 8,
+  "keeper": "uav_6",
+  "worst_off_slot_m": 5.42,
+  "at_t": 560.0,
+  "interventions": 30,
+  "acting": 24,
+  "max_dv_mps": 8.8,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 9,
+  "keeper": "uav_7",
+  "worst_off_slot_m": 6.76,
+  "at_t": 644.0,
+  "interventions": 23,
+  "acting": 16,
+  "max_dv_mps": 5.89,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 10,
+  "keeper": "uav_0",
+  "worst_off_slot_m": 0.65,
+  "at_t": 729.0,
+  "interventions": 14,
+  "acting": 7,
+  "max_dv_mps": 0.13,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 11,
+  "keeper": "uav_1",
+  "worst_off_slot_m": 2.55,
+  "at_t": 814.6,
+  "interventions": 33,
+  "acting": 33,
+  "max_dv_mps": 1.45,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 12,
+  "keeper": "uav_2",
+  "worst_off_slot_m": 13.01,
+  "at_t": 903.4,
+  "interventions": 42,
+  "acting": 33,
+  "max_dv_mps": 13.58,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 13,
+  "keeper": "uav_3",
+  "worst_off_slot_m": 3.24,
+  "at_t": 986.6,
+  "interventions": 11,
+  "acting": 6,
+  "max_dv_mps": 1.75,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ },
+ {
+  "entry": 14,
+  "keeper": "uav_4",
+  "worst_off_slot_m": 3.75,
+  "at_t": 1074.0,
+  "interventions": 18,
+  "acting": 14,
+  "max_dv_mps": 3.9,
+  "keys": [
+   "dv",
+   "min_cpa_m",
+   "sysid",
+   "t"
+  ]
+ }
+]

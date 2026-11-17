@@ -18,8 +18,11 @@ stopped) does not launch and the slot stays empty: the hole rides outward (no re
 other vehicles are spares; they launch only when a repair rule (brief B02 step 4) gives them a turn.
 
 Where a drone is, for its entry step e (all on the search layer unless said):
-  take-off   from step_time(e) - takeoff_s: straight up over its pad to the search layer, then to
-             `entry_xy` (formation.entry_point), where it waits clear of every pad and slot;
+  take-off   from step_time(e) - takeoff_s (the launch command): the autopilot arms and lifts it to
+             `takeoff_handoff_m` over its pad in `arm_to_air_s` (07 D106; ArduCopter's own take-off,
+             no setpoint acts meanwhile), then straight up to the search layer, then to `entry_xy`
+             (formation.entry_point), where it arrives at rest by step_time(e) and waits clear of every
+             pad and slot;
   entry      when phase 2 of step e is over: straight to slot 1 (the gate), `enter_s`;
   on station step j > e: slot (j - e) -> (j - e + 1), sliding along the chain in phase 2 of step j
              (`formation.slot_point(ch, w, slot + f)`); nobody moves in phase 1;
@@ -178,9 +181,13 @@ class Schedule:
         t_to = te - tm.takeoff_s
         if t < t_to:
             return Setpoint(PAD, (pad[0], pad[1], 0.0))
-        climb_end = t_to + fm.leg_time(self.zs, inp.climb_max_mps, acc)
+        arm, zh = inp.arm_to_air_s, min(inp.takeoff_handoff_m, self.zs)
+        if t < t_to + arm:                              # the autopilot's own take-off (07 D106)
+            return Setpoint(TAKEOFF, (pad[0], pad[1], zh * (t - t_to) / arm))
+        climb_end = t_to + arm + fm.leg_time(self.zs - zh, inp.climb_max_mps, acc)
         if t < climb_end:
-            return Setpoint(TAKEOFF, (pad[0], pad[1], fm.leg_pos(self.zs, inp.climb_max_mps, acc, t - t_to)))
+            return Setpoint(TAKEOFF, (pad[0], pad[1],
+                                      zh + fm.leg_pos(self.zs - zh, inp.climb_max_mps, acc, t - t_to - arm)))
         w_xy = tm.entry_xy
         if t < te:                                      # out to the waiting point (or waiting there)
             return Setpoint(TAKEOFF if t < climb_end + fm.leg_time(math.dist(pad, w_xy), vm, acc) else WAIT,

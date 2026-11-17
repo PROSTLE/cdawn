@@ -1,0 +1,199 @@
+{
+ "tag": "before",
+ "fleet": 8,
+ "r_comm": 100.0,
+ "t_max_min": 10.0,
+ "duration_s": 1100.0,
+ "profile": "baseline",
+ "n_slots": 5,
+ "period_s": 86.0,
+ "takeoff_s": 19.0,
+ "fill_period_s": 69.86,
+ "waiting_point_to_gate_m": 26.0,
+ "closest_pair_m": 23.42,
+ "closest_where": {
+  "t": 900.0,
+  "pair": [
+   "uav_2",
+   "uav_3"
+  ],
+  "states": [
+   "WORKING",
+   "ENROUTE"
+  ],
+  "z": [
+   19.9,
+   19.8
+  ],
+  "d_waiting_point": [
+   27.1,
+   4.3
+  ]
+ },
+ "worst_past_distance_m": 7.86,
+ "worst_speed_5m_mps": 8.11,
+ "connectivity": 0.9976,
+ "sites_found": 2,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 565.8,
+ "sortie_overtime": 0,
+ "takeoffs": [
+  {
+   "drone": "uav_0",
+   "entry": 1,
+   "launch_t": 0.2,
+   "pad_to_waiting_point_m": 53.2,
+   "speed_5m_before_mps": 8.11,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -2.4,
+   "past_towards_line_m": 7.32,
+   "past_distance_m": 7.86
+  },
+  {
+   "drone": "uav_1",
+   "entry": 2,
+   "launch_t": 70.0,
+   "pad_to_waiting_point_m": 50.7,
+   "speed_5m_before_mps": 5.66,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -1.46,
+   "past_towards_line_m": 2.1,
+   "past_distance_m": 2.19
+  },
+  {
+   "drone": "uav_2",
+   "entry": 3,
+   "launch_t": 139.8,
+   "pad_to_waiting_point_m": 48.8,
+   "speed_5m_before_mps": 5.22,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -2.12,
+   "past_towards_line_m": 0.69,
+   "past_distance_m": 0.79
+  },
+  {
+   "drone": "uav_3",
+   "entry": 4,
+   "launch_t": 209.6,
+   "pad_to_waiting_point_m": 47.5,
+   "speed_5m_before_mps": 6.46,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -1.99,
+   "past_towards_line_m": 4.19,
+   "past_distance_m": 4.8
+  },
+  {
+   "drone": "uav_4",
+   "entry": 5,
+   "launch_t": 279.6,
+   "pad_to_waiting_point_m": 47.0,
+   "speed_5m_before_mps": 5.16,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -1.65,
+   "past_towards_line_m": 1.16,
+   "past_distance_m": 1.22
+  },
+  {
+   "drone": "uav_5",
+   "entry": 6,
+   "launch_t": 365.6,
+   "pad_to_waiting_point_m": 47.3,
+   "speed_5m_before_mps": 5.65,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -1.65,
+   "past_towards_line_m": 1.91,
+   "past_distance_m": 2.13
+  },
+  {
+   "drone": "uav_6",
+   "entry": 7,
+   "launch_t": 451.6,
+   "pad_to_waiting_point_m": 58.6,
+   "speed_5m_before_mps": 5.88,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -0.45,
+   "past_towards_line_m": 0.39,
+   "past_distance_m": 0.89
+  },
+  {
+   "drone": "uav_7",
+   "entry": 8,
+   "launch_t": 537.6,
+   "pad_to_waiting_point_m": 56.3,
+   "speed_5m_before_mps": 6.2,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -1.05,
+   "past_towards_line_m": 2.32,
+   "past_distance_m": 2.74
+  },
+  {
+   "drone": "uav_0",
+   "entry": 9,
+   "launch_t": 623.6,
+   "pad_to_waiting_point_m": 53.2,
+   "speed_5m_before_mps": 7.35,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -1.85,
+   "past_towards_line_m": 4.61,
+   "past_distance_m": 4.94
+  },
+  {
+   "drone": "uav_1",
+   "entry": 10,
+   "launch_t": 709.6,
+   "pad_to_waiting_point_m": 50.7,
+   "speed_5m_before_mps": 3.99,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -0.85,
+   "past_towards_line_m": 0.09,
+   "past_distance_m": 0.09
+  },
+  {
+   "drone": "uav_2",
+   "entry": 11,
+   "launch_t": 795.6,
+   "pad_to_waiting_point_m": 48.8,
+   "speed_5m_before_mps": 5.22,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -2.05,
+   "past_towards_line_m": 0.69,
+   "past_distance_m": 0.79
+  },
+  {
+   "drone": "uav_3",
+   "entry": 12,
+   "launch_t": 881.6,
+   "pad_to_waiting_point_m": 47.5,
+   "speed_5m_before_mps": 6.44,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -2.05,
+   "past_towards_line_m": 4.35,
+   "past_distance_m": 4.91
+  },
+  {
+   "drone": "uav_4",
+   "entry": 13,
+   "launch_t": 967.6,
+   "pad_to_waiting_point_m": 47.0,
+   "speed_5m_before_mps": 5.16,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -1.65,
+   "past_towards_line_m": 1.16,
+   "past_distance_m": 1.22
+  },
+  {
+   "drone": "uav_5",
+   "entry": 14,
+   "launch_t": 1053.6,
+   "pad_to_waiting_point_m": 47.3,
+   "speed_5m_before_mps": 5.65,
+   "reached": true,
+   "at_waiting_point_vs_step_s": -1.65,
+   "past_towards_line_m": 1.91,
+   "past_distance_m": 2.13
+  }
+ ]
+}

@@ -97,6 +97,8 @@ class ChainInputs:
     takeoff_cycle_s: float                         # apron.takeoff_cycle_s (07 D62)
     landing_reserve_s: float                       # policy.landing_reserve_s
     a_max_mps2: float = math.inf                   # vehicle.a_max_mps2: legs flown on the clock speed up and slow down at it
+    arm_to_air_s: float = 0.0                      # vehicle.takeoff.arm_to_air_s: launch command -> velocity control (07 D106)
+    takeoff_handoff_m: float = 0.0                 # vehicle.takeoff.handoff_m: the autopilot's own climb ends here
 
     @property
     def min_sep_m(self) -> float:
@@ -154,6 +156,8 @@ class Chain:
     pass_s: float = 0.0
     mean_wait_s: float = 0.0
     time_home_s: float = 0.0       # longest flight from the last slot to above a pad, climb included
+    takeoff_s: float = 0.0         # launch command -> at the waiting point (`takeoff_time`): launches are this long before a step
+    apron_hold_s: float = 0.0      # how long from the launch command a take-off keeps the apron (`takeoff_apron_s`)
     min_pair_m: float = 0.0        # closest two slots over a whole sweep
     min_pair_step_m: float = 0.0   # closest two drones during a step, over a whole sweep
     max_hop_m: float = 0.0         # longest hop in the chain over a whole sweep, at rest and during a step
@@ -618,20 +622,72 @@ def entry_point(ch: Chain, inp: ChainInputs) -> tuple[float, float] | None:
         near = reach + sep + (max(float(np.linalg.norm(pads - gate, axis=-1).max()), 0.0) if len(pads) else 0.0)
         every = every_all[np.linalg.norm(every_all - gate, axis=-1) <= near]   # nothing farther can meet a path here
         beyond = beyond_all[np.linalg.norm(beyond_all - gate, axis=-1) <= near]
-        ok = np.ones(len(cand), bool)
-        if len(pads):
-            ok &= np.linalg.norm(cand[:, None, :] - pads[None, :, :], axis=-1).min(-1) >= sep
-        ok &= np.linalg.norm(cand[:, None, :] - every[None, :, :], axis=-1).min(-1) >= sep
-        for i in np.flatnonzero(ok):
-            p = cand[i]
-            if len(pads) and _clear_of(pads, p[None, :], gate).min() < sep:
-                continue
-            if _clear_of(beyond, p[None, :], gate).min() < sep:
-                continue
-            if len(pads) and _clear_of(every, pads, p).min() < sep:
-                continue
-            return float(p[0]), float(p[1])
+        for c0 in range(0, len(cand), ENTRY_CHUNK):          # nearest first: the first that passes is the answer
+            ch_c = cand[c0:c0 + ENTRY_CHUNK]
+            ok = np.ones(len(ch_c), bool)
+            if len(pads):
+                ok &= np.linalg.norm(ch_c[:, None, :] - pads[None, :, :], axis=-1).min(-1) >= sep
+            ok &= np.linalg.norm(ch_c[:, None, :] - every[None, :, :], axis=-1).min(-1) >= sep
+            for i in np.flatnonzero(ok):
+                p = ch_c[i]
+                if len(pads) and _clear_of(pads, p[None, :], gate).min() < sep:
+                    continue
+                if _clear_of(beyond, p[None, :], gate).min() < sep:
+                    continue
+                if len(pads) and _clear_of(every, pads, p).min() < sep:
+                    continue
+                return float(p[0]), float(p[1])
     return None
+
+
+def takeoff_vertical_s(inp: ChainInputs) -> float:
+    """The vertical part of a take-off, over the drone's own pad: the autopilot's arming and its own
+    climb to `takeoff_handoff_m` (`arm_to_air_s`, measured in `uavsim`: 07 D106; 0 where the scenario
+    has no `vehicle.takeoff`), then our climb on to the search layer."""
+    z = max(inp.search_agl_m - inp.takeoff_handoff_m, 0.0)
+    return inp.arm_to_air_s + leg_time(z, inp.climb_max_mps, inp.a_max_mps2)
+
+
+def takeoff_apron_s(inp: ChainInputs, w: tuple[float, float] | None = None) -> float:
+    """How long a take-off keeps the apron busy, from the launch command: the measured cycle
+    (`apron.takeoff_cycle_s`), or, if longer, our own profile's time until the drone is, for good,
+    `R_SAFE + buffer` (horizontally) clear of every pad on its way out to the waiting point `w` (07
+    D62: "a take-off counts as finished when the drone is R_SAFE + buffer clear of the apron"), for
+    the slowest pad. Without `w`: one separation straight out from its own pad."""
+    vert, sep = takeoff_vertical_s(inp), inp.min_sep_m
+    v, a = inp.v_max_mps, inp.a_max_mps2
+    pads = inp.pads_xy or (inp.gcs_xy,)
+    if w is None:
+        return max(inp.takeoff_cycle_s, vert + leg_time(sep, v, a))
+    pa = np.array(pads, float)
+    worst = 0.0
+    for p in pads:
+        d = math.dist(p, w)
+        total = leg_time(d, v, a)
+        ts = np.append(np.arange(0.0, total, APRON_CLEAR_DT_S), total)
+        k = np.array([leg_pos(d, v, a, t) / d if d > 0 else 1.0 for t in ts])
+        pts = np.array(p)[None, :] + k[:, None] * (np.array(w) - np.array(p))[None, :]
+        near = np.linalg.norm(pts[:, None, :] - pa[None, :, :], axis=-1).min(-1) < sep - TOL_M
+        worst = max(worst, float(ts[np.flatnonzero(near)[-1] + 1]) if near.any() else 0.0)
+    return max(inp.takeoff_cycle_s, vert + worst)
+
+
+ENTRY_CHUNK = 256          # candidate waiting points tested at once (speed only: the answer is the same)
+APRON_CLEAR_DT_S = 0.1     # sampling of the out leg when finding where a take-off is clear of the apron
+
+
+def takeoff_time(ch: Chain, inp: ChainInputs, w: tuple[float, float] | None = None) -> float:
+    """Launch command -> at rest at the waiting point (`entry_point`), for the farthest pad: the
+    vertical part, then the out leg on the search layer, and never shorter than the apron's hold on
+    the take-off. The schedule launches this long before the step, so a drone arrives at the waiting
+    point on its planned leg, able to stop there, and does not chase a setpoint the autopilot's own
+    take-off left behind (B08 review F1: 6.6-8.5 m/s at the waiting point, up to 7.5 m past it)."""
+    w = w if w is not None else entry_point(ch, inp)
+    if w is None:
+        return takeoff_apron_s(inp)
+    pads = inp.pads_xy or (inp.gcs_xy,)
+    out = max(leg_time(math.dist(p, w), inp.v_max_mps, inp.a_max_mps2) for p in pads)
+    return max(takeoff_apron_s(inp, w), takeoff_vertical_s(inp) + out)
 
 
 def step_timing(ch: Chain, inp: ChainInputs) -> StepTiming:
@@ -653,13 +709,11 @@ def step_timing(ch: Chain, inp: ChainInputs) -> StepTiming:
     if spare <= 0.0:
         return StepTiming(False, "the slots alone move at the vehicle's top speed: no speed left to slide")
     slide = SLIDE_PEAK * per_slot / spare
-    pads = inp.pads_xy or (inp.gcs_xy,)
-    out = max(leg_time(math.dist(p, w), inp.v_max_mps, a) for p in pads)
-    takeoff = max(inp.takeoff_cycle_s, leg_time(inp.search_agl_m, inp.climb_max_mps, a) + out)
+    takeoff = takeoff_time(ch, inp, w)
     enter = leg_time(math.dist(w, ch.gate_xy), inp.v_max_mps, a)
-    # the next entrant may climb over its pad while this one flies to the gate (every pad is clear of
-    # that leg, `entry_point`); it starts out horizontally only once this one is at the gate
-    fill = climb + slide + enter + takeoff - leg_time(inp.search_agl_m, inp.climb_max_mps, a)
+    # the next entrant may arm and climb over its pad while this one flies to the gate (every pad is
+    # clear of that leg, `entry_point`); it starts out horizontally only once this one is at the gate
+    fill = climb + slide + enter + takeoff - takeoff_vertical_s(inp)
     speed = ch.max_slot_speed_mps + SLIDE_PEAK * per_slot / slide
     if fill > ch.period_s + TOL_M:
         return StepTiming(False, f"a step needs {fill:.1f} s, longer than the rotation period {ch.period_s:.1f} s",
@@ -730,13 +784,14 @@ def _launch_order(m: list[list[bool]], pads: list[int], size: int, lag: int) -> 
 
 
 def _period(n_slots: int, budget_s: float, t_home: float, landing: float, takeoff: float,
-            overlap: bool) -> tuple[float, float] | None:
+            overlap: bool, p_floor: float = 0.0) -> tuple[float, float] | None:
     """Longest rotation period (and the landing start it implies) that fits `n_slots` periods on
     station into the battery, with the apron working one period at a time: a landing starts on
     arrival if it then ends before the next take-off must begin (or, when they may overlap, before
-    the next step), otherwise it waits for the next step time."""
+    the next step), otherwise it waits for the next step time. No period below `p_floor` (the time a
+    step takes, `step_timing`)."""
     busy = landing if overlap else landing + takeoff          # a landing must start this long before a step
-    p_min = max(landing, takeoff) if overlap else landing + takeoff
+    p_min = max(max(landing, takeoff) if overlap else landing + takeoff, p_floor)
     top = (budget_s - t_home) / n_slots                       # no waiting at all
     if top <= 0.0:
         return None
@@ -767,7 +822,23 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
     pads = inp.pads_xy or (inp.gcs_xy,)
     far = max(math.dist(p, _xy(g, g.search_u[-1], w)) for p in pads for w in (g.w_lo, g.w_hi))
     t_home = leg_time(far, inp.v_max_mps, inp.a_max_mps2) + leg_time(sep, inp.climb_max_mps, inp.a_max_mps2)
-    landing, takeoff = inp.landing_budget_s, inp.takeoff_cycle_s
+    # The apron is busy for `takeoff_apron_s` from each launch; a launch is `takeoff_time` before its step.
+    # Where the take-off is longer than its hold on the apron (lead > 0) the apron frees up `lead` before
+    # the step: measured from that moment (the step shifted earlier by `lead`, the arrival home later by
+    # it), the apron works exactly as `_period` assumes. The lead costs battery, not apron time.
+    # The rotation period is never shorter than a step (`step_timing`): before 2026-11-17 `design` could
+    # return lines its own step timing rejected (B08 review finding (a); brief B02 step 1).
+    lo_hold = max(inp.takeoff_cycle_s, takeoff_vertical_s(inp))       # no take-off is shorter (cheap check first)
+    if not any(_period(n, inp.t_max_s - lo_hold - inp.landing_budget_s - inp.landing_reserve_s, t_home,
+                       inp.landing_budget_s, lo_hold, ov) for ov in (False, True)):
+        return "battery: no time on station after take-off, flight home and landing" \
+            if inp.t_max_s - lo_hold - inp.landing_budget_s - inp.landing_reserve_s - t_home <= 0.0 else "apron"
+    tm = step_timing(g, inp)
+    if not tm.fill_period_s:
+        return tm.reason
+    landing, takeoff = inp.landing_budget_s, takeoff_apron_s(inp, tm.entry_xy)
+    t_to = tm.takeoff_s
+    lead = t_to - takeoff
     budget = inp.t_max_s - takeoff - landing - inp.landing_reserve_s
     if budget - t_home <= 0.0:
         return "battery: no time on station after take-off, flight home and landing"
@@ -775,10 +846,10 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
     core = _overlap_core(matrix)
     short_of_fleet = False
     for overlap in (False, True):
-        got = _period(n, budget, t_home, landing, takeoff, overlap)
+        got = _period(n, budget, t_home + lead, landing, takeoff, overlap, tm.fill_period_s)
         if got is None:
             continue
-        period, start = got
+        period, start = got                                    # start: from the shifted step
         need = n + math.ceil((start + landing + inp.swap_s + takeoff) / period - TOL_M)
         order: tuple[int, ...] = ()
         if need > inp.fleet:
@@ -795,9 +866,9 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
             if found is None:
                 continue
             order = found
-        return dict(period_s=period, landing_start_s=start, sortie_s=takeoff + n * period + start + landing,
+        return dict(period_s=period, landing_start_s=start - lead, sortie_s=t_to + n * period + start - lead + landing,
                     apron_mode="overlap" if overlap else "sequential", launch_order=order, overlap_pads=len(core),
-                    fleet_needed=need, time_home_s=t_home)
+                    fleet_needed=need, time_home_s=t_home, takeoff_s=t_to, apron_hold_s=takeoff)
     return "fleet" if short_of_fleet else "apron"
 
 
@@ -857,6 +928,7 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
     agl = sc.num("policy.search_agl_m")
     across, along = cam.footprint_m(agl)
     pads = tuple((v.spawn_enu[0], v.spawn_enu[1]) for v in manifest.vehicles)
+    tk = sc.opt("vehicle.takeoff", None) or {}                # absent: the autopilot climbs on our first setpoint
     return ChainInputs(
         extent=tuple(manifest.extent_enu), gcs_xy=tuple(manifest.gcs_pose_enu[:2]), pads_xy=pads,
         r_comm_m=r_comm_m, r_safe_m=r_safe_m, t_max_s=t_max_s,
@@ -867,4 +939,5 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         v_max_mps=sc.num("vehicle.v_max_mps"), climb_max_mps=sc.num("vehicle.climb_max_mps"),
         swap_s=sc.num("vehicle.battery_swap_s"), landing_budget_s=sc.num("apron.landing_budget_s"),
         takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"),
-        a_max_mps2=sc.num("vehicle.a_max_mps2"))
+        a_max_mps2=sc.num("vehicle.a_max_mps2"), arm_to_air_s=float(tk.get("arm_to_air_s", 0.0)),
+        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)))

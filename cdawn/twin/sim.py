@@ -154,6 +154,8 @@ class Simulation:
         self.collision_r = sc.num("vehicle.collision_radius_m")
         # the bottom of a landing as the uavsim runner flies it (brief B02 1c); off unless the scenario sets it
         self.landing_handoff = sc.opt("vehicle.landing", None)
+        # ... and the top of a take-off: ArduCopter's arm-to-air time (07 D106); off unless the scenario sets it
+        self.takeoff_handoff = sc.opt("vehicle.takeoff", None)
         # the airframe's command dead time (B02 1b/1c, 07 D78): whole ticks and the fraction of the next
         self.response_delay = sc.num("vehicle.response_delay_s")
         k = int(math.floor(self.response_delay / self.dt + 1e-9))
@@ -438,7 +440,9 @@ class Simulation:
                     v.pos = v.pos + v.vel * dt
                 continue
             arrived = self._delayed(v, sp.vel)  # what reaches the autopilot this tick (dead time, 07 D78)
-            hand = self._handoff(v, sp, tau)   # below the hand-off height the autopilot lands it (as uavsim)
+            hand = self._takeoff(v, tau)        # until arm_to_air_s after the launch the autopilot lifts it
+            if hand is None:
+                hand = self._handoff(v, sp, tau)   # below the hand-off height the autopilot lands it (as uavsim)
             lim = np.array([a_max, a_max, 2 * a_max]) * dt
             if hand is not None:
                 arrived = ((1.0, hand),)
@@ -483,6 +487,34 @@ class Simulation:
         hist.append(np.asarray(vel, float).copy())
         n = len(hist)
         return ((1.0 - f, hist[max(n - 1 - k, 0)]), (f, hist[max(n - 2 - k, 0)]))
+
+    def _takeoff(self, v: Vehicle, tau: float) -> np.ndarray | None:
+        """The top of a take-off as the uavsim runner flies it (`vehicle.takeoff`, 07 D106): from the
+        tick a vehicle on its pad is first commanded by an agent in TAKEOFF (the runner's launch: arm,
+        then NAV_TAKEOFF to `handoff_m`), the autopilot holds it over the pad and lifts it to
+        `handoff_m` in `arm_to_air_s`, ignoring the agent's setpoints; only then do they act, each
+        `vehicle.response_delay_s` late as always (the commands sent meanwhile are void, as the
+        runner sends none). One measured value, not a model of arming. Returns the velocity target,
+        or None when the agent is flying."""
+        tp = self.takeoff_handoff
+        if tp is None:
+            return None
+        t0 = v.extra.get("takeoff_t")
+        if t0 is None:
+            if not v.on_ground or self.agents[v.name].state != "TAKEOFF":
+                return None
+            t0 = v.extra["takeoff_t"] = self.t
+        tau_s = self.t - t0
+        if tau_s >= tp["arm_to_air_s"] or not v.alive:
+            v.extra.pop("takeoff_t", None)
+            v.extra.pop("sp_hist", None)               # velocity control starts now: nothing older reaches it
+            return None
+        out = np.zeros(3)
+        out[:2] = (np.asarray(v.pad[:2], float) - v.pos[:2]) / max(tau, self.dt)
+        rate = tp["handoff_m"] / tp["arm_to_air_s"]
+        z_want = v.pad[2] + rate * min(tau_s + self.dt, tp["arm_to_air_s"])
+        out[2] = (z_want - v.pos[2]) / self.dt
+        return out
 
     def _handoff(self, v: Vehicle, sp, tau: float) -> np.ndarray | None:
         """The bottom of a landing as the uavsim runner flies it (`vehicle.landing`, mirroring the

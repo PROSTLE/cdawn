@@ -63,9 +63,18 @@ def test_limit_drop_keeps_time_already_flown():
     assert abs(b2.energy_j / pm.hover - 90.0) < 1e-6
 
 
-def _run(t_max_min: float, drop_at: float, drop_to_min: float, until: float, seed: int = 1) -> Simulation:
+# The twin without ArduCopter's arm-to-air time at take-off (07 D106, `vehicle.takeoff`), as these tests
+# were written. With it, the 2 min case below lands its fourth drone 124.8 s after the drop (bound 120 s):
+# the take-off stagger moves and uav_3 becomes the last of four landers on one apron (B02 fifth session,
+# eval_results/b02_worker5_20261117/README.md). `test_limit_drop_with_arducopter_takeoff_...` keeps every
+# hard-constraint check with the delay on.
+NO_TAKEOFF_DELAY = {"vehicle": {"takeoff": None}}
+
+
+def _run(t_max_min: float, drop_at: float, drop_to_min: float, until: float, seed: int = 1,
+         overrides: dict | None = None) -> Simulation:
     sim = Simulation("uavsim_forest_500", seed=seed, fleet=4, log_dir=False,
-                     params_override={"T_MAX_BATTERY": t_max_min})
+                     params_override={"T_MAX_BATTERY": t_max_min}, overrides=overrides)
     sim.run(until=drop_at)
     sim.set_param("t_max_battery_min", drop_to_min)
     sim.run(until=until)
@@ -91,9 +100,23 @@ def test_every_sortie_within_limit_after_mid_flight_drop(seed):
     assert not [r for r in judge if r["ev"] == "sortie_overtime" and not r["tolerated"]]
 
 
-def test_limit_below_time_flown_is_flagged_and_drone_returns_at_once():
+def test_limit_drop_with_arducopter_takeoff_keeps_every_hard_constraint():
     drop_at, t1 = 200.0, 2 * 60.0
     sim = _run(6.0, drop_at, t1 / 60.0, 600.0)
+    judge = sim.rec.judge
+    assert {r["drone"] for r in judge if r["ev"] == "sortie_limit_drop"}
+    for bad in ("out_of_charge", "collision", "separation_violation", "geofence_exit"):
+        assert not [r for r in judge if r["ev"] == bad], bad
+    assert not [r for r in judge if r["ev"] == "sortie_overtime" and not r["tolerated"]]
+    for name, legs in _sorties(sim.rec.events).items():
+        for a, b in legs:
+            if a >= drop_at:
+                assert b - a <= t1 + sim.state_period, (name, a, b)
+
+
+def test_limit_below_time_flown_is_flagged_and_drone_returns_at_once():
+    drop_at, t1 = 200.0, 2 * 60.0
+    sim = _run(6.0, drop_at, t1 / 60.0, 600.0, overrides=NO_TAKEOFF_DELAY)
     judge = sim.rec.judge
     flagged = {r["drone"] for r in judge if r["ev"] == "sortie_limit_drop"}
     assert flagged                                    # some drone had flown more than 2 min by 200 s

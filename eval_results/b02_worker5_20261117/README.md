@@ -1,0 +1,78 @@
+# B02 fifth session (worker), 2026-11-17
+
+Brief [B02](../../docs/briefs/B02_calibrated_twin_and_conveyor_line.md), "Next task, fifth session".
+All flights below are in the **twin** (calibrated, `uavsim_forest_500`, `policy.mode: conveyor`, macOS
+arm64, `.venv`). Nothing here was flown in `uavsim`; the take-off change is judged there by brief B09.
+
+## The take-off (B08 review F1, F5; 07 D106, D109)
+
+**The twin's one new delay** (07 D106): `vehicle.takeoff: {handoff_m: 5.0, arm_to_air_s: 9.0}` in
+`scenarios/uavsim_forest_500.yaml`. From the B08 flight's event log (`conveyor_entry` → `pilot_air`,
+runner clock): 15.11 s on the run's first arming; 6.75–7.0 s on each other drone's first sortie; 9.0 s
+on all five relaunches. One value, the relaunch figure, not tuned. `cdawn/twin/sim.py::_takeoff`: from
+the launch the autopilot holds the drone over its pad and lifts it to 5 m in 9 s; our setpoints act
+only after that (each 0.55 s late, as always).
+
+**The overshoot reproduced in the twin first, then removed** (`takeoff_twin.py`, the B08 case: 8 drones,
+`R_COMM` 100, `T_MAX_BATTERY` 10 min, seed 1, 1100 s; measured as `tools/uavsim_line_check.py` measures
+`uavsim`: speed 5 m before the waiting point, distance past it towards the gate before the entry):
+
+| | code | twin's arm-to-air | worst past the waiting point | worst speed 5 m before | closest airborne pair | file |
+|---|---|---|---|---|---|---|
+| B08 flight (`uavsim`) | `0a6c27f` | (real ArduCopter) | 7.51 m (towards the line) | 8.5 m/s | 23.56 m at the gate | `../b08_review_20261117/` |
+| before | `7f08087` + the twin delay only | 9.0 s | **7.86 m** (entry 1), 4.94 m (entry 9) | **8.11 m/s** | **23.42 m at the gate** (an entrant 4.3 m from the waiting point, the slot-1 keeper at 27.1 m) | `takeoff_before_fleet8_r100_tmax10.json` |
+| after | this change | 9.0 s | **1.24 m** | 5.17 m/s | 25.31 m (between layers, not at the gate) | `takeoff_after_fleet8_r100_tmax10.json` |
+| after, slower autopilot | this change | 15.1 s on every take-off (the schedule still plans 9.0 s) | 0.94 m | 5.23 m/s | 25.31 m | `takeoff_after_arm15_fleet8_r100_tmax10.json` |
+
+The "before" row is the old autonomy on today's twin: the twin change was made first and flown before
+any autonomy change.
+
+**What moved drone 7** (B08 review finding (b); `slot_keeper.py`): the safety layer, reacting to the
+overshooting entrant. In the twin with the old code emulated (`--emulate-before`: schedule without the
+arm-to-air time, no stop cap), the slot-1 keeper was pushed up to **13.01 m** off its slot (entry 12;
+6.76 m at entry 9, B08's encounter), by safety-layer velocity changes of up to **13.58 m/s**; after the
+change at most **3.01 m**, changes of at most 2.5 m/s (`slot_keeper_before_emulated.json`,
+`slot_keeper_after.json`). The keeper's remaining interventions (up to 46 per entry) are step 6's.
+
+**The analyser with the delay** (`sizing.py` → `sizing.txt`; estimates, 24 pads, `R_SAFE` 20):
+
+| | `R_COMM` 50 | 75 | 100 | 16 drones, 20 min, 100 (B09 flight 2) | 8 drones, 10 min, 100 (B08, B09 flight 1) |
+|---|---|---|---|---|---|
+| no delay (old take-off, step-time floor on) | 15 slots, 67.5 % | 15, 100 % | 14, 100 % | 13, 96.2 % | 5, 11.5 % |
+| arm-to-air 9 s (this change) | 15 slots, 67.5 % | 14, 96.2 % | 13, 96.2 % | 12, 85.7 % | 5, 11.5 % |
+| the review's "26 s in `takeoff_s`" (`../b08_review_20261117/apron_sizing.txt`) | 14, 59.5 % | 13, 85.7 % | 13, 96.2 % | | |
+
+The take-off is now 26.7 s from the launch command to the waiting point at `R_COMM` 100 (27.3 s at 50)
+and holds the apron 22.2–23.6 s (until the drone is `R_SAFE + buffer` clear of every pad). Its vertical
+part (9 s + the climb from 5 m) may overlap the previous entrant's slide and entry, so the fill period
+does not grow; the extra time is paid in battery (`lead` in `formation._sizing`), not in apron period.
+
+## Check set after the take-off change (`check_set.sh` → `check_takeoff/table.md`)
+
+Eleven flights, seed 1, fleet from the analyser. Beside it: the same three flights on the old code
+(`check_head/`, flown from a temporary worktree at `7f08087` with the old twin; their logs were not kept: the runs replay from seed and commit, 07 D39) and the fourth review's
+`../b02_review4_20261117/flights.md`.
+
+## Gate item 2 after the take-off change
+
+`python tools/conveyor_gate.py --fleet cdawn.eval.conveyor_harness:clock_fleet --rcomm <r>` →
+`gate2_takeoff_rcomm{50,75,100}.md`, `.jsonl`.
+
+## Gate item 3 and the tests that moved
+
+`frontier_hash.py` → `frontier_hash.txt`: with the twin's take-off delay off, frontier mode's state hash
+for seeds 7 (900 steps), 1 and 4 (3000 steps) is identical to the fourth session's
+(`../b02_worker4_20261117/frontier_hash_after.txt`): the autonomy's frontier mode is untouched. With the
+delay on the hashes differ (the twin changed, 07 D106); they are recorded as the new reference.
+
+`tests/test_sortie_cap.py::test_limit_below_time_flown_is_flagged_and_drone_returns_at_once` (frontier
+mode, 4 drones, the limit cut to 2 min at 200 s) failed with the delay on: uav_3 was home 124.8 s after the
+cut against a 120 s bound. The delay moves the take-off stagger (uav_3 launches at 83 s, not 61 s), and
+uav_3 becomes the fourth of four landers queued on one apron. Without the delay it is home at 82.8 s
+after the cut. The test now runs on the twin it was written for (delay off), and a new test flies the
+same case with the delay and asserts every hard constraint (no flat battery, collision, separation
+violation or fence exit; no untolerated overtime; every sortie after the cut within 2 min). The 124.8 s
+is a frontier-mode figure; frontier mode is not this brief's.
+
+`tests/test_uavsim_conveyor_hook.py` pinned the B08 schedule (period 86.0 s, fill 69.9 s); the same case
+is now 85.66 s and 69.17 s with a 25.64 s take-off.

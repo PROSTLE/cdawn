@@ -1,0 +1,24 @@
+T_MAX 1200 R_COMM 50 fleet 24 no delay: slots 15, covered 67.5 %, fleet needed 19, period 69.8 s, apron hold 19.0 s, take-off 20.0 s, fill 59.5 s, sortie 1180.0 s, landing start 68.7 s, reason 'apron', timing ok True
+T_MAX 1200 R_COMM 50 fleet 24 arm 9 s: slots 15, covered 67.5 %, fleet needed 19, period 69.5 s, apron hold 23.6 s, take-off 27.3 s, fill 59.5 s, sortie 1180.0 s, landing start 65.8 s, reason 'apron', timing ok True
+T_MAX 1200 R_COMM 75 fleet 24 no delay: slots 15, covered 100.0 %, fleet needed 20, period 65.6 s, apron hold 19.0 s, take-off 19.0 s, fill 57.9 s, sortie 1180.0 s, landing start 131.3 s, reason '', timing ok True
+T_MAX 1200 R_COMM 75 fleet 24 arm 9 s: slots 14, covered 96.2 %, fleet needed 18, period 73.8 s, apron hold 23.5 s, take-off 24.9 s, fill 58.2 s, sortie 1180.0 s, landing start 76.4 s, reason 'apron', timing ok True
+T_MAX 1200 R_COMM 100 fleet 24 no delay: slots 14, covered 100.0 %, fleet needed 18, period 74.1 s, apron hold 19.0 s, take-off 19.4 s, fill 70.3 s, sortie 1180.0 s, landing start 78.6 s, reason '', timing ok True
+T_MAX 1200 R_COMM 100 fleet 24 arm 9 s: slots 13, covered 96.2 %, fleet needed 17, period 79.4 s, apron hold 22.2 s, take-off 26.7 s, fill 70.3 s, sortie 1180.0 s, landing start 76.4 s, reason 'apron', timing ok True
+T_MAX 600 R_COMM 50 fleet 8 no delay: no line (apron)
+T_MAX 600 R_COMM 50 fleet 8 arm 9 s: no line (apron)
+T_MAX 600 R_COMM 50 fleet 16 no delay: no line (apron)
+T_MAX 600 R_COMM 50 fleet 16 arm 9 s: no line (apron)
+T_MAX 600 R_COMM 75 fleet 8 no delay: no line (fleet)
+T_MAX 600 R_COMM 75 fleet 8 arm 9 s: no line (fleet)
+T_MAX 600 R_COMM 75 fleet 16 no delay: slots 7, covered 22.1 %, fleet needed 11, period 64.5 s, apron hold 19.0 s, take-off 19.0 s, fill 59.7 s, sortie 580.0 s, landing start 64.5 s, reason 'apron', timing ok True
+T_MAX 600 R_COMM 75 fleet 16 arm 9 s: slots 6, covered 11.5 %, fleet needed 10, period 73.1 s, apron hold 23.5 s, take-off 24.9 s, fill 56.5 s, sortie 580.0 s, landing start 71.7 s, reason 'apron', timing ok True
+T_MAX 600 R_COMM 100 fleet 8 no delay: slots 5, covered 11.5 %, fleet needed 8, period 86.0 s, apron hold 19.0 s, take-off 19.4 s, fill 70.3 s, sortie 580.0 s, landing start 85.6 s, reason 'fleet', timing ok True
+T_MAX 600 R_COMM 100 fleet 8 arm 9 s: slots 5, covered 11.5 %, fleet needed 8, period 85.5 s, apron hold 22.2 s, take-off 26.7 s, fill 70.3 s, sortie 580.0 s, landing start 81.0 s, reason 'fleet', timing ok True
+T_MAX 600 R_COMM 100 fleet 16 no delay: slots 6, covered 22.1 %, fleet needed 10, period 73.7 s, apron hold 19.0 s, take-off 19.4 s, fill 70.3 s, sortie 580.0 s, landing start 73.3 s, reason 'apron', timing ok True
+T_MAX 600 R_COMM 100 fleet 16 arm 9 s: slots 6, covered 22.1 %, fleet needed 10, period 73.3 s, apron hold 22.2 s, take-off 26.7 s, fill 70.3 s, sortie 580.0 s, landing start 68.7 s, reason 'apron', timing ok True
+T_MAX 1200 R_COMM 50 fleet 16 no delay: slots 13, covered 51.5 %, fleet needed 16, period 79.7 s, apron hold 19.0 s, take-off 20.0 s, fill 59.5 s, sortie 1180.0 s, landing start 78.7 s, reason 'fleet', timing ok True
+T_MAX 1200 R_COMM 50 fleet 16 arm 9 s: slots 13, covered 51.5 %, fleet needed 16, period 79.4 s, apron hold 23.6 s, take-off 27.3 s, fill 59.5 s, sortie 1180.0 s, landing start 75.7 s, reason 'fleet', timing ok True
+T_MAX 1200 R_COMM 75 fleet 16 no delay: slots 13, covered 85.7 %, fleet needed 16, period 79.7 s, apron hold 19.0 s, take-off 19.0 s, fill 59.7 s, sortie 1180.0 s, landing start 79.7 s, reason 'fleet', timing ok True
+T_MAX 1200 R_COMM 75 fleet 16 arm 9 s: slots 13, covered 85.7 %, fleet needed 16, period 79.4 s, apron hold 23.5 s, take-off 24.9 s, fill 58.2 s, sortie 1180.0 s, landing start 78.0 s, reason 'fleet', timing ok True
+T_MAX 1200 R_COMM 100 fleet 16 no delay: slots 13, covered 96.2 %, fleet needed 16, period 79.7 s, apron hold 19.0 s, take-off 19.4 s, fill 70.3 s, sortie 1180.0 s, landing start 79.3 s, reason 'fleet', timing ok True
+T_MAX 1200 R_COMM 100 fleet 16 arm 9 s: slots 12, covered 85.7 %, fleet needed 15, period 85.6 s, apron hold 22.2 s, take-off 26.7 s, fill 70.3 s, sortie 1180.0 s, landing start 81.1 s, reason 'fleet', timing ok True

@@ -525,3 +525,95 @@ Moved word for word to [B02_history_20261116_17.md](B02_history_20261116_17.md) 
 | "Review, fourth session" | the re-runs and twelve review flights (`eval_results/b02_review4_20261117/`); the `endurance_drop` breach, the mast link at `R_COMM` 50, why the 80 s gate was restated; 07 D98–D100 |
 
 ---
+
+## Progress, fifth session
+
+Worker, 2026-11-17, on the Mac. Evidence: [`eval_results/b02_worker5_20261117/`](../../eval_results/b02_worker5_20261117/README.md).
+Every figure here is from the **twin** unless it says `uavsim`.
+
+### Done
+
+| Item | Commit | What |
+|---|---|---|
+| **Take-off** (B08 review F1, F5; the first item of "From the conveyor's first flight"), done before step 3 | **carried by the commit `feat: launch conveyor entrants early enough for ArduCopter's own take-off and let them stop at the waiting point`** (hash in the row below once pushed) | 07 D109, D110 |
+
+### The take-off: options and choice (07 D109)
+
+The cause, as B08 traced it: ArduCopter holds the drone for 7–15 s after the launch (arming, then its own
+climb to 5 m); the schedule's setpoint left without it, and the drone chased it and reached the waiting
+point at up to 8.5 m/s. Three options:
+
+- (a) **launch earlier by the delay, and count it as vertical time** (arming and climbing over the own
+  pad), with the approach to the waiting point capped at a speed the drone can stop from (07 D79's
+  `stop_speed`). The vertical part may overlap the previous entrant's slide and entry (the pads are clear
+  of its path), so the fill period does not grow; the apron is held until the drone is `R_SAFE + buffer`
+  clear of every pad; the extra seconds are paid in battery. **Chosen**: it cannot break separation, and
+  the whole wait at the waiting point (about 52 s at `R_COMM` 100) stays as margin for a slower arming;
+- (b) launch at the same time and absorb the delay in that wait (arrive at the waiting point during the
+  slide, not by the step). Costs nothing in battery and would shorten the fill period from 70.3 s towards
+  the step itself, but leaves no margin for the run's first arming (15.1 s in B08). Kept for step 4 (a
+  faster fill), where it is the obvious lever;
+- (c) the review's "put it in `takeoff_s`" (`takeoff_cycle_s` 26 s): the apron period grows with it, the
+  line at `R_COMM` 50 drops from 67.5 % to 59.5 %, and nothing stops the chase.
+
+Twin first (07 D106): with the delay in the twin and the old autonomy, the B08 case reproduces the
+encounter: entrants up to **7.86 m** past the waiting point at up to **8.11 m/s**, closest pair **23.42 m at
+the gate** (`uavsim`: 7.51 m, 8.5 m/s, 23.56 m). After the change: at most **1.24 m** past, 5.17 m/s,
+closest pair 25.31 m between layers; with a 15.1 s arm-to-air on every take-off (the schedule still
+plans 9 s) at most 0.94 m. **What moved drone 7** (B08 finding (b)): the safety layer, reacting to the
+overshooting entrant: up to 13.0 m off its slot with the old code in the twin, at most 3.0 m after.
+
+**Found on the way, fixed with it (07 D110, the analyser part of step 1's B08 item):** `formation.design`
+now never returns a line its own `step_timing` rejects: the step time is a floor on the rotation period.
+With the delay, `R_COMM` 100 at the full fleet would otherwise have been such a line (period 69.6 s, a
+step 70.3 s). Cost of the delay in the analyser (estimates): 67.5 % at `R_COMM` 50 (unchanged), 96.2 %
+at 75 and 100 (was 100 %), B09's 16 drones at 20 min 85.7 % (was 96.2 %), B08's 8 drones unchanged.
+
+### Check set after the take-off change (one flight each, seed 1)
+
+`check_takeoff/table.md`; the old code on the three flights that moved, `check_head/table.md`; the fourth
+review's rows from `eval_results/b02_review4_20261117/flights.md`.
+
+| profile | `R_COMM` | slots | connectivity | inside 10 s | closest pair (m) | separation violations | flat | longest sortie (s) | review's row (or old code) |
+|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | 50 | 15 | 75.5 % | 8 of 10 | **22.54** | 0 | 0 | 1165.8 | 73.1 %, 6 of 10, 25.04 m, 16 slots |
+| `baseline` | 75 | 14 | 97.2 % | 10 of 10 | 25.02 | 0 | 0 | 1165.8 | 97.3 %, 10 of 10, 24.99 m |
+| `baseline` | 100 | 13 | 98.3 % | 10 of 10 | 25.0 | 0 | 0 | 1165.8 | 98.2 %, 10 of 10, 25.0 m |
+| `fail1` | 50 | 15 | 60.1 % | 6 of 10 | 22.54 | 0 | 0 | 1165.6 | 59.4 %, 5 of 10, 25.05 m |
+| `fail1` | 100 | 13 | 86.2 % | 9 of 10 | 25.01 | 0 | 0 | 1165.8 | 96.4 %, 10 of 10, 25.0 m |
+| `endurance_drop` | 50 | 15 | 97.8 % | 0 of 10 | **8.19** | **8** | **2** | 802.6 | not in the review; old code: 2 violations (15.42 m), 1 flat |
+| `endurance_drop` | 100 | 13 | 100.0 % | 0 of 10 | **12.0** | **4** | 0 | 695.8 | 2 violations, 19.74 m |
+| `fail3` | 100 | 13 | 76.9 % | 9 of 10 | 25.01 | 0 | 0 | 1165.8 | 77.0 %, 7 of 10 (seed 2) |
+| `ber_1e-4` | 100 | 13 | 98.3 % | 10 of 10 | 25.0 | 0 | 0 | 1165.8 | 98.2 %, 10 of 10 |
+| `combined` | 100 | 13 | 79.0 % | 9 of 11 | 25.01 | 0 | 0 | 1165.8 | 94.5 %, 10 of 11 |
+| `gcs_outage` | 100 | 13 | 95.2 % | 9 of 10 | 25.0 | 0 | 0 | 1165.8 | 95.2 %, 9 of 10 |
+
+No collision, fence exit or overtime sortie in any flight. **Every hard-constraint event is in
+`endurance_drop`, the case step 1 exists to remove**, and the old code has the same kinds of event in the
+same flights (`check_head/`: at 50, 2 violations and 1 flat battery; at 100, 2 violations). Their number
+moved because the schedule's timing moved; the early exit that causes them (07 D94, step 1) is untouched.
+I am committing the take-off change anyway because brief B09's two flights wait for it, and say so here
+for the review to judge against the rule "no new hard-constraint event". The 22.54 m at `R_COMM` 50 is
+two drones on station during a slide that began as the sweep reversed (1020–1025 s): the sweep-turn
+tracking error of step 6(b), now landing on a slide; above `R_SAFE`, not a hard-constraint event.
+`fail1` and `combined` at 100 lost connectivity (86.2 % and 79.0 % against 96.4 % and 94.5 %): 13 slots
+instead of 14 move where the hole the lost drone leaves rides; not traced further (step 5 is repair).
+
+### Gate item 2 after the take-off change
+
+`python tools/conveyor_gate.py --fleet cdawn.eval.conveyor_harness:clock_fleet --rcomm <r>`
+(`eval_results/b02_worker5_20261117/gate2_takeoff_rcomm{50,75,100}.md`): **passes at all three ranges**.
+
+| attempt | `R_COMM` | slots | runs passed at 0 / 30 / 60 / 100 % | closest pair |
+|---|---|---|---|---|
+| take-off 1 | 50 | 15 | 23/23, 115/115, 115/115, 115/115 | 25.01 m |
+| take-off 1 | 75 | 14 | 22/22, 110/110, 110/110, 110/110 | 25.00 m |
+| take-off 1 | 100 | 13 | 21/21, 105/105, 105/105, 105/105 | 25.02 m |
+
+(Fewer cases than the fourth session's 24 because the chain is shorter: one "lost at slot k" case per slot.)
+Gate item 3: frontier mode replays bit for bit with the twin's take-off delay off
+(`frontier_hash.txt`).
+
+### Next
+
+Step 1 (leaving the schedule and live changes with no hard-constraint event), then step 2.

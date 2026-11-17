@@ -579,6 +579,7 @@ class Agent:
             self.events.append({"t": t, "ev": "conveyor_early_exit", "drone": self.name, "entry": e,
                                 "why": "energy_trigger", "battery_s": round(own.battery_j / hover, 1),
                                 "schedule_s": round(t_down - t, 1)})
+        stop_at = None                                       # a leg's end point it must be able to stop at
         if self.conv_exit is not None:                       # backstop: leave from where it is
             ex, ey, _t0 = self.conv_exit
             zr = z0 + s.zr
@@ -601,6 +602,10 @@ class Agent:
             state = self.CONV_STATE[sp.phase]
             if sp.phase == cv.PAD:                           # past its descent: settle on the pad
                 target = (pad[0], pad[1], z0)
+            elif sp.phase in (cv.TAKEOFF, cv.WAIT):
+                stop_at = s.tm.entry_xy
+            elif sp.phase == cv.ENTER:
+                stop_at = s.ch.gate_xy
         if state != self.state:
             self._go(state, t, "clock")
         pred = pos + np.asarray(own.vel, float) * lead
@@ -609,6 +614,15 @@ class Agent:
         hs = float(np.hypot(v_des[0], v_des[1]))
         if hs > self.cfg.v_max:
             v_des[:2] *= self.cfg.v_max / hs
+            hs = self.cfg.v_max
+        if stop_at is not None:
+            # B08 review F1: an entrant that fell behind its take-off (ArduCopter's arming and climb, 7-15 s
+            # in uavsim) chased the setpoint and reached the waiting point at 6.6-8.5 m/s, going up to 7.5 m
+            # past it towards slot 1. Never faster than it can stop from before the leg's end (07 D79)
+            cap = stop_speed(math.dist(pos[:2], stop_at), self.cfg.a_max, self.cfg.response_tau,
+                             self.cfg.response_delay)
+            if hs > cap:
+                v_des[:2] *= cap / hs
         if state == "LANDING":
             on_final = math.dist(pos[:2], pad) < 1.0
             if on_final:

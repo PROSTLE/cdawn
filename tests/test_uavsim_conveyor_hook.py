@@ -68,7 +68,10 @@ def test_schedule_is_the_twins_with_origin_at_connect(b08_params, tmp_path):
     assert s is not None and all(a.conv is s for a in r.agents.values())
     twin = schedule_from_scenario(r.sc, m, 100.0, 20.0, 600.0)
     assert (s.ch.n_slots, s.ch.n_link) == (twin.ch.n_slots, twin.ch.n_link) == (5, 4)
-    assert s.ch.period_s == pytest.approx(86.0, abs=0.05) and s.tm.fill_period_s == pytest.approx(69.9, abs=0.05)
+    # B08 flew 86.0 s and 69.86 s; since the take-off counts ArduCopter's arm-to-air time (B02 fifth session,
+    # 07 D109) the same case is 85.66 s and 69.17 s, with the take-off 25.6 s instead of 19.0 s
+    assert s.ch.period_s == pytest.approx(85.66, abs=0.05) and s.tm.fill_period_s == pytest.approx(69.17, abs=0.05)
+    assert s.tm.takeoff_s == pytest.approx(25.64, abs=0.05)
     for j in range(1, 20):                       # same schedule, moved by t_start
         assert s.takeoff_at(j) - r.t_start == pytest.approx(twin.takeoff_at(j))
         assert s.descent_start(j) - r.t_start == pytest.approx(twin.descent_start(j))
