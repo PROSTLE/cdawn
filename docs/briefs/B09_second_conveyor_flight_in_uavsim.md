@@ -136,5 +136,9 @@ the twin (seed 1, launching to the end: the twin has no cut-off): `twin_fleet16_
    flight of 2700 s takes about 4.5 hours.
 
 **Flight 1** (B08's case on `3348fde`) started automatically after the scouting flight (12:32 UTC);
-a copy of it in a second container started at 12:37 UTC to measure whether two flights at once keep
-their real-time factor. Both are running.
+it is running (0.28–0.38 of real time so far). A copy of it in a second container (bridge network), to
+measure whether two flights at once keep their real-time factor, **failed twice at start-up** (12:37 and
+12:54 UTC): that container's Gazebo froze at 3.9 s of simulated time and our runner stopped with
+`LinkStalled` before any take-off. One drone runs there, at 0.27 of real time; four showed lockstep warnings
+(`Drained n packets`, `Duplicate input frame`) that the main container does not show. Cause not found;
+flight 1's rate did not change while the second container ran. Flights stay one at a time for now.
