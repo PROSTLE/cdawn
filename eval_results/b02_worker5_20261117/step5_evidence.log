@@ -1,0 +1,9 @@
+step5_gate exit 0
+step5_gate no-gcs exit 0
+gate2 50 exit 0
+gate2 75 exit 0
+gate2 100 exit 0
+step1_gate exit 0
+verify_all exit 0
+frontier_hash exit 0
+ALL_DONE

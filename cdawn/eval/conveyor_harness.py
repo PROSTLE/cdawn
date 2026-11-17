@@ -59,6 +59,8 @@ class World:
     heartbeat_timeout_s: float                     # health.heartbeat_timeout_s
     landing_budget_s: float                        # apron.landing_budget_s
     swap_s: float                                  # vehicle.battery_swap_s
+    mast_z: float = 0.0                            # comms.gcs_antenna_m: the harness GCS's antenna (step 5)
+    t_eff_s: float | None = None                   # policy.change_effect_s: T_eff of 07 D99 (None: no GCS rosters)
 
     @property
     def min_sep(self) -> float:
@@ -72,7 +74,8 @@ class World:
         pads = {v.sysid: (v.spawn_enu[0], v.spawn_enu[1]) for v in manifest.vehicles}
         return World(ch, inp, timing, pads, sc.num("mission.sim_dt_s"), 1.0 / sc.num("comms.telemetry_hz"),
                      sc.num("vehicle.descent_max_mps"), sc.num("health.heartbeat_timeout_s"),
-                     sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))
+                     sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"),
+                     sc.num("comms.gcs_antenna_m"), sc.num("policy.change_effect_s"))
 
 
 @dataclass
@@ -114,6 +117,7 @@ class Harness:
         self.pilots = {p.sysid: p for p in pilots}
         self.bodies = {p.sysid: Body(p.sysid, np.array([*world.pads[p.sysid], 0.0])) for p in pilots}
         self.rng = random.Random(seed)
+        self.seed = seed
         self.drop = float(drop)
         self.t = 0.0
         self.next_beacon = 0.0
@@ -287,6 +291,7 @@ class Fleet:
     pilots: list
     next_step: Any                              # t -> the first step time after t
     hooks: list = field(default_factory=list)
+    gcs: Any = None                             # the harness's GCS, if the protocol has one (step 5)
 
 
 @dataclass
@@ -391,6 +396,8 @@ def run_case(world: World, make_fleet, case: str, drop: float, seed: int, fill_l
             disturbed = h.t
             after = 4 * P
         elif case == "no_gcs_300s":
+            if fleet.gcs is not None:                   # the GCS silent for 300 s (step 5: it exists now)
+                fleet.gcs.silent = True
             v = _at_slot(h, 2)
             if v is not None:
                 h.kill(v)
@@ -399,7 +406,10 @@ def run_case(world: World, make_fleet, case: str, drop: float, seed: int, fill_l
             v = _at_slot(h, n - 1)
             if v is not None:
                 h.kill(v)
-            after = max(300.0 - (h.t - disturbed), 0.0) + 2 * P
+            h.run(max(300.0 - (h.t - disturbed), 0.0))
+            if fleet.gcs is not None:
+                fleet.gcs.silent = False
+            after = 2 * P
     h.run(after)
     end = h.t
     whole = h.full_since(disturbed) if disturbed is not None else None
@@ -444,20 +454,116 @@ def matrix(n_slots: int, rates=LOSS_RATES, seeds=LOSSY_SEEDS) -> list[tuple[str,
     return out
 
 
-def clock_fleet(world: World, n_drones: int | None = None) -> Fleet:
+def clock_fleet(world: World, n_drones: int | None = None, seed: int = 1, drop: float | None = None) -> Fleet:
     """Clock slots (cdawn/autonomy/conveyor.py, 07 D92) for the harness: the first n_slots + 6
-    vehicles of the manifest, as the old protocol test had; t0 = one take-off after mission start."""
+    vehicles of the manifest, as the old protocol test had; t0 = one take-off after mission start. With
+    T_eff in the world, a GCS at the mast hands launch turns over (07 D99, D118; brief B02 step 5)."""
     from ..autonomy.conveyor import ClockPilot, Schedule
     sysids = sorted(world.pads)[: (n_drones or world.ch.n_slots + 6)]
     sched = Schedule.build(world.ch, world.inp, world.timing, world.timing.takeoff_s, sysids,
                            world.descent_mps, world.landing_budget_s, world.swap_s)
+    sched.t_eff = world.t_eff_s
     pilots = [ClockPilot(s, world.pads[s], sched, heard_max_age_s=world.beacon_s) for s in sysids]
-    return Fleet(pilots, sched.clock.next_step)
+    fleet = Fleet(pilots, sched.clock.next_step)
+    if world.t_eff_s is not None:
+        g = HarnessGCS(world, sched, pilots, seed=seed, drop=drop)
+        fleet.gcs = g
+        fleet.hooks.append(g)
+    return fleet
+
+
+class HarnessGCS:
+    """The GCS at the mast, for the protocol harness (brief B02 step 5). Once per beacon tick it hears the
+    beacons of the drones within R_COMM of the mast (3D; no relaying), plans the launch turns
+    (`conveyor.TurnKeeper`) and sends the roster to the drones within R_COMM. Each delivery, either way,
+    is lost with the harness's beacon loss rate (its own random stream, so the drones' beacons are drawn
+    as before). What it knows of a drone is only what it heard.
+
+    Fit to fly a turn: heard within `heartbeat_timeout_s` and holding a roster less than T_eff / 2 old; a
+    drone it has not heard for that long counts as fit while it is airborne and its schedule puts it out
+    of the mast's range (silence there is expected), unfit once it should be in range or it was last
+    heard on its pad (the twin GCS's "silent while a route is expected")."""
+
+    def __init__(self, world: World, sched, pilots, seed: int = 1, drop: float | None = None):
+        from ..autonomy.conveyor import TurnKeeper
+        self.w = world
+        self.keeper = TurnKeeper(sched, world.t_eff_s)
+        self.pilots = {p.sysid: p for p in pilots}
+        self.rng: random.Random | None = None   # drawn from the harness's seed at the first tick
+        self.drop = drop                        # None: the harness's own rate
+        self.silent = False                     # sends nothing and plans nothing (GCS down)
+        self.deaf_to: set[int] = set()          # drones that cannot hear the GCS (they still send)
+        self.heard: dict[int, Any] = {}         # sysid -> last beacon heard
+        self.heard_t: dict[int, float] = {}
+        self.movable: dict[float, set[int]] = {}
+        self.sent = 0
+
+    def mast(self) -> np.ndarray:
+        x, y = self.w.inp.gcs_xy
+        return np.array([x, y, self.w.mast_z])
+
+    def restart(self, t: float) -> None:
+        """A GCS restart: everything it knew is gone (hand-overs, who it heard)."""
+        self.keeper.restart(t)
+        self.heard, self.heard_t, self.movable = {}, {}, {}
+
+    def __call__(self, h: Harness, t: float) -> None:
+        if self.rng is None:
+            self.rng = random.Random(h.seed * 7919 + 17)
+        self.w = h.w                                    # the values in force (a live R_COMM change)
+        if self.silent:
+            return
+        drop = h.drop if self.drop is None else self.drop
+        r = self.w.inp.r_comm_m
+        m = self.mast()
+        for sid, b in h.bodies.items():
+            if b.lost or not b.radio or float(np.linalg.norm(b.pos - m)) > r:
+                continue
+            if drop > 0.0 and self.rng.random() < drop:
+                continue
+            bc = self.pilots[sid].beacon(t, tuple(float(x) for x in b.pos))
+            self.heard[sid], self.heard_t[sid] = bc, t
+            if bc.rh is not None and bc.rtag is not None:
+                self.movable.setdefault(bc.rtag, set()).add(sid)
+        self.keeper.update(t, list(self.pilots), self._fit(t), self.movable)
+        msg = self.keeper.message(t)
+        if msg is None:
+            return
+        for sid, b in h.bodies.items():
+            if b.lost or not b.radio or sid in self.deaf_to or float(np.linalg.norm(b.pos - m)) > r:
+                continue
+            if drop > 0.0 and self.rng.random() < drop:
+                continue
+            self.pilots[sid].hear_roster(t, msg)
+            self.sent += 1
+
+    def _fit(self, t: float) -> set[int]:
+        out = set()
+        r, m = self.w.inp.r_comm_m, self.mast()
+        s = self.keeper.s
+        for sid, bc in self.heard.items():
+            silent = t - self.heard_t[sid] > self.w.heartbeat_timeout_s
+            if silent:
+                if bc.pos[2] <= 0.0 or bc.entry <= 0:
+                    continue                            # silent on its pad: radio off, or gone
+                try:
+                    where = s.where(t, bc.entry, self.w.pads[sid]).pos
+                except Exception:                       # its entry is on a schedule this GCS no longer flies
+                    continue
+                if float(np.linalg.norm(np.array(where) - m)) <= r:
+                    continue                            # silent where a route is expected: lost
+            elif bc.pos[2] <= 0.0 and (bc.rh is None or bc.rh < t - self.keeper.t_eff / 2.0):
+                continue                                # on its pad and it does not hear the GCS
+            out.add(sid)
+        return out
 
 
 # ---------------------------------------------------------------------------------------- step 1 (07 D111)
 CHANGE_CASES = ("tmax_drop_fill", "tmax_drop_rotation", "rcomm_100_to_75", "rsafe_20_to_25")
-GEOMETRY_CHANGES = {"rcomm_100_to_75": {"r_comm_m": 75.0}, "rsafe_20_to_25": {"r_safe_m": 25.0}}
+GEOMETRY_CHANGES = {"rcomm_100_to_75": {"r_comm_m": 75.0}, "rsafe_20_to_25": {"r_safe_m": 25.0},
+                    # step 5 (07 D99, D118): announced by the GCS in its rosters, one pad drone deaf to the GCS from
+                    # just before (it must not launch from the effect step on)
+                    "rcomm_100_to_75_gcs": {"r_comm_m": 75.0}, "rsafe_20_to_25_gcs": {"r_safe_m": 25.0}}
 TMAX_DROP_TO = 0.75                         # brief B02 step 1: "a drop of T_MAX_BATTERY to 75 %"
 
 
@@ -483,6 +589,16 @@ class ChangeResult:
     new_line_whole_s: float | None = None       # ... -> the new line whole
     min_pair_old_line_m: float | None = None
     min_pair_new_line_m: float | None = None
+    double_launches: list = field(default_factory=list)   # (schedule tag, step, sysids): must be empty (step 5)
+    withheld: int = 0                                       # turns not flown on an old roster (D99)
+
+
+def _doubles(pilots) -> list:
+    per: dict = {}
+    for p in pilots:
+        for (e, tag, _t) in getattr(p, "launches", []):
+            per.setdefault((tag, e), []).append(p.sysid)
+    return [(tag, e, sids) for (tag, e), sids in per.items() if len(sids) > 1]
 
 
 def world_with(world: World, **inp_changes) -> World:
@@ -507,11 +623,27 @@ def run_geometry_case(world: World, make_fleet, case: str, drop: float, seed: in
         return ChangeResult(case, drop, seed, False, h.rep.min_pair_m, h.rep.breach_ticks, None, None,
                             world.inp.t_max_s, None, 0, 0)
     h.run(P / 3.0)
-    t_a = h.t
+    t_a = round(h.t, 3)
     sysids = sorted(world.pads)[: len(fleet.pilots)]
-    for p in fleet.pilots:
-        p.on_change(t_a, new_world.inp, effect_s, sysids)
-    succ = fleet.pilots[0].s.successor
+    deaf = None
+    if case.endswith("_gcs") and fleet.gcs is not None:
+        # through the GCS (07 D99): every later roster carries it; the pad drone whose turn comes first after the
+        # effect step hears nothing from the GCS from now on
+        on_pad = [p for p in fleet.pilots if h.bodies[p.sysid].pos[2] == 0.0 and p.entry is not None]
+        if on_pad:
+            deaf = min(on_pad, key=lambda p: p.s.takeoff_at(p.entry)).sysid
+            fleet.gcs.deaf_to.add(deaf)
+        fleet.gcs.keeper.announce(t_a, new_world.inp)
+        h.run(world.beacon_s)
+    else:
+        tag = fleet.pilots[0].s.tag
+        for p in fleet.pilots:                          # every pilot hears it at once (step 1's case) ...
+            p.on_change(t_a, new_world.inp, effect_s, sysids)
+            if hasattr(p, "_changes"):
+                p._changes.add((t_a, tag))
+        if fleet.gcs is not None:                       # ... and the GCS's rosters carry it (07 D99)
+            fleet.gcs.keeper.announce(t_a, new_world.inp)
+    succ = fleet.gcs.keeper.s.successor if deaf is not None or case.endswith("_gcs") else fleet.pilots[0].s.successor
     sep_old = min(world.min_sep, new_world.inp.r_safe_m)
     if succ is None:                                    # no line for the new values: the old one unwinds and stops
         h.w = _replace_min_sep(world, sep_old)
@@ -530,12 +662,15 @@ def run_geometry_case(world: World, make_fleet, case: str, drop: float, seed: in
     h.run((new_world.ch.n_slots + 3) * new_world.ch.period_s + new_world.ch.n_slots * new_world.timing.fill_period_s)
     full = h.full_since(first)
     ticks = old_ticks + h.rep.breach_ticks
-    ok = ticks == 0 and full is not None
+    dbl = _doubles(fleet.pilots)
+    # with one pad drone deaf to the GCS (the "_gcs" cases) the new line misses its turns, so it may never be whole
+    ok = ticks == 0 and not dbl and (full is not None or deaf is not None)
     return ChangeResult(case, drop, seed, ok, min(old_min, h.rep.min_pair_m), ticks,
                         old_first or (h.rep.breaches[0] if h.rep.breaches else None), t_a, world.inp.t_max_s,
                         new_world.ch.n_slots, 0, 0, [], [], max(rep_old.longest_sortie_s, h.rep.longest_sortie_s), h.t,
                         gap_s=round(first - t_a, 1), new_line_whole_s=None if full is None else round(full - t_a, 1),
-                        min_pair_old_line_m=round(old_min, 2), min_pair_new_line_m=round(h.rep.min_pair_m, 2))
+                        min_pair_old_line_m=round(old_min, 2), min_pair_new_line_m=round(h.rep.min_pair_m, 2),
+                        double_launches=dbl, withheld=sum(len(getattr(p, "withheld", [])) for p in fleet.pilots))
 
 
 def _replace_min_sep(world: World, sep: float) -> World:
@@ -608,3 +743,142 @@ def run_end_case(world: World, make_fleet, case: str, drop: float, seed: int, fi
     ok = rep.breach_ticks == 0 and not h.flying() and not long
     return ChangeResult(case, drop, seed, ok, rep.min_pair_m, rep.breach_ticks, rep.breaches[0] if rep.breaches else None,
                         t_end, world.inp.t_max_s, 0, s.changes[-1][5], 0, long, [], rep.longest_sortie_s, h.t)
+
+
+# ---------------------------------------------------------------------------------------- step 5 (07 D99, D118)
+HANDOVER_CASES = ("h_lost", "h_lost_on_pad", "h_radio_off", "h_deaf", "h_back", "h_gcs_silent_fill",
+                  "h_gcs_silent_after_loss", "h_gcs_outage_600s", "h_gcs_restart")
+
+
+@dataclass
+class HandoverResult:
+    case: str
+    drop: float
+    seed: int
+    passed: bool
+    min_pair_m: float
+    breach_ticks: int
+    first_breach: Breach | None
+    double_launches: list                       # (schedule tag, step, sysids): must be empty
+    launches: int
+    withheld: int                               # turns a drone did not fly because its roster was too old
+    handovers: int                              # changes of a step's owner the GCS made
+    disturbed_at_s: float | None
+    whole_again_s: float | None                 # disturbance -> the chain whole for two periods running
+    turns_unflown: int                          # launch steps after the disturbance on which nobody launched
+    turns_after: int                            # launch steps after the disturbance
+    end_s: float
+    short_s: float = 0.0                        # after the disturbance: time in periods with a slot never held
+
+
+def _pad_soonest(h: Harness, fleet: Fleet) -> int | None:
+    """The drone on its pad whose next turn comes first (losing it costs the most)."""
+    best = None
+    for p in fleet.pilots:
+        b = h.bodies[p.sysid]
+        if b.lost or b.pos[2] > 0.0 or p.entry is None:
+            continue
+        tk = p.s.takeoff_at(p.entry)
+        if tk > h.t and (best is None or tk < best[0]):
+            best = (tk, p.sysid)
+    return None if best is None else best[1]
+
+
+def run_handover_case(world: World, make_fleet, case: str, drop: float, seed: int, fill_limit_s: float) -> HandoverResult:
+    """One case of step 5's gate (brief B02 step 5; 07 D99, D118). Pass: never two launches on one step, and
+    no tick below R_SAFE + buffer. Reported: how long the chain is short of a drone, the turns nobody flew."""
+    fleet = make_fleet(world)
+    g = fleet.gcs
+    h = Harness(world, fleet.pilots, seed=seed, drop=drop)
+    h.hooks.extend(fleet.hooks)
+    P, n = world.ch.period_s, world.ch.n_slots
+    k = len(fleet.pilots[0].s.roster.sysids)
+    t_eff = world.t_eff_s or 0.0
+    disturbed = None
+    after = (k + n + 2) * P
+    if case == "h_gcs_silent_fill":
+        s0 = fleet.pilots[0].s
+        h.run_until(s0.clock.step_time(max(1, n // 2)))
+        if g is not None:
+            g.silent = True
+        disturbed = h.t
+        after = (n + 4) * P + t_eff
+    else:
+        _wait_full(h, fill_limit_s)
+        _to_rest(h, fleet)
+        mid = _at_slot(h, n // 2)
+        if case == "h_lost":
+            if mid is not None:
+                h.kill(mid)
+        elif case == "h_lost_on_pad":
+            v = _pad_soonest(h, fleet)
+            if v is not None:
+                h.kill(v)
+        elif case == "h_radio_off":
+            if mid is not None:
+                h.radio_off(mid)
+        elif case == "h_deaf":
+            if mid is not None and g is not None:
+                g.deaf_to.add(mid)
+        elif case == "h_back":
+            if mid is not None:
+                h.radio_off(mid)
+                disturbed = h.t
+                h.run(n * P + t_eff + 2 * P)            # it lands, the GCS hands its turns over
+                h.radio_off(mid, False)                 # back: the GCS hands them back
+        elif case == "h_gcs_silent_after_loss":
+            if mid is not None:
+                h.kill(mid)
+                disturbed = h.t
+            h.run(2 * world.heartbeat_timeout_s + 2 * world.beacon_s)   # the GCS has seen it and moved its turns
+            if g is not None:
+                g.silent = True
+        elif case.startswith("h_gcs_outage_"):          # h_gcs_outage_<seconds>s: down that long, then back
+            if g is not None:
+                g.silent = True
+            disturbed = h.t
+            h.run(float(case[len("h_gcs_outage_"):-1]))
+            if g is not None:
+                g.silent = False
+        elif case == "h_gcs_restart":
+            if mid is not None:
+                h.kill(mid)
+                disturbed = h.t
+            h.run(t_eff / 2.0)
+            if g is not None:
+                g.restart(h.t)
+        if disturbed is None:
+            disturbed = h.t
+    h.run(after)
+    end = h.t
+    launches = [(tag, e, p.sysid) for p in fleet.pilots for (e, tag, _t) in p.launches]
+    per: dict = {}
+    for tag, e, sid in launches:
+        per.setdefault((tag, e), []).append(sid)
+    dbl = [(tag, e, sids) for (tag, e), sids in per.items() if len(sids) > 1]
+    s = fleet.pilots[0].s
+    while s is not None and s.successor is not None and s.last_entry is not None and \
+            s.takeoff_at(s.last_entry) < disturbed:
+        s = s.successor
+    steps = []
+    if s is not None:
+        j = s.clock.last_step(disturbed + s.tm.takeoff_s) + 1
+        while s.takeoff_at(j) < end - s.tm.takeoff_s and (s.last_entry is None or j <= s.last_entry):
+            if s.launches_on(j):
+                steps.append(j)
+            j += 1
+    unflown = sum(1 for j in steps if (s.tag, j) not in per)
+    whole = h.full_since(disturbed)
+    occ = [(t, c) for t, c in h.rep.occupied if t >= disturbed]
+    short, a = 0.0, disturbed
+    while occ and a + P <= end + 1e-9:                  # a period with a slot never held is a period short
+        if max((c for t, c in occ if a <= t < a + P), default=0) < n:
+            short += P
+        a += P
+    rep = h.rep
+    ok = rep.breach_ticks == 0 and not dbl
+    return HandoverResult(case, drop, seed, ok, rep.min_pair_m, rep.breach_ticks, rep.breaches[0] if rep.breaches else None,
+                          dbl, len(launches), sum(len(p.withheld) for p in fleet.pilots),
+                          len(g.keeper.log) if g is not None else 0, disturbed,
+                          None if whole is None else round(whole - disturbed, 1), unflown, len(steps), end,
+                          round(short, 1))

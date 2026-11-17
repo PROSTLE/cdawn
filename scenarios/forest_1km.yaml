@@ -182,8 +182,11 @@ belief:
 
 policy:                          # defaults; models/policy_theta.json (M10) overrides when present
   mode: frontier                 # A (07 D92): frontier | conveyor (the clock-slot line, brief B02 step 3)
-  change_effect_s: 120.0         # A (07 D111): a GCS-announced change of R_COMM or R_SAFE acts on the first step whose
-                                 # take-off is at least this long after it was first sent (B02 step 5 chooses T_eff, 07 D99)
+  change_effect_s: 360.0         # A (07 D111, D99, D118): T_eff. A GCS-announced change of R_COMM or R_SAFE, and a hand-over
+                                 # of a launch turn, acts only on steps whose take-off is at least this long after it was
+                                 # first sent; a pad drone launches only within this long of its last roster. Longer than
+                                 # the gate's 300 s with no GCS plus the plan refresh (policy.plan_refresh_s), so that
+                                 # outage withholds no launch (B02 step 5)
   search_agl_m: 20.0             # S16: 15-25 m advised for decoding
   hold_agl_m: 10.0               # A (07 D21): holding height above the apron ground. Level with the GCS antenna
                                  #   (comms.gcs_antenna_m) the hold ring is at its closest to the mast

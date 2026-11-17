@@ -152,6 +152,9 @@ class Agent:
         self.conv_exit: tuple[float, float, float] | None = None   # early exit (energy backstop): where it began
         self._conv_cap: float | None = None      # battery capacity last seen (a live T_MAX_BATTERY change shows here)
         self._conv_ready = 0.0                   # when it was last ready on its pad
+        self._conv_last = 0                      # the last entry it flew on its schedule
+        self.rosters: dict[float, tuple[float, dict[int, int]]] = {}   # schedule tag -> (h, hand-overs), 07 D99
+        self._conv_changes: set = set()          # R_COMM / R_SAFE announcements applied (t_a, tag)
 
     def attach_conveyor(self, sched: "cv.Schedule") -> None:
         """Fly the conveyor line on the clock (brief B02 step 3). Spares (no turn on the roster) stay
@@ -159,11 +162,72 @@ class Agent:
         self.conv = sched
         self.conv_entry = sched.next_entry(self.sysid, 0.0)
 
+    # 07 D99, D118: the launch roster the GCS repeats in every plan
+    def _roster_view(self, s=None):
+        s = s or self.conv
+        r = self.rosters.get(s.tag)
+        return s.roster if r is None else cv.RosterView(s.roster, r[1])
+
+    def roster_h(self, s=None) -> float | None:
+        """When the GCS sent the last roster this drone heard for its schedule; None: none yet."""
+        if self.conv is None or self.conv.t_eff is None:
+            return None
+        r = self.rosters.get((s or self.conv).tag)
+        return None if r is None else r[0]
+
+    def _conv_change(self, t_a: float, r_comm: float, r_safe: float, t: float) -> None:
+        """The GCS announced new R_COMM / R_SAFE at t_a (07 D111): the same `Schedule.with_change` it applied.
+        The line in force stops launching from its effect step and unwinds on its own clock; on its pad with no
+        turn left on it, the drone takes its next turn on the new line."""
+        from dataclasses import replace as _replace
+        s = self.conv
+        self._conv_changes.add((t_a, s.tag))
+        new = s.with_change(t_a, _replace(s.inp, r_comm_m=r_comm, r_safe_m=r_safe), s.t_eff, s.fleet_sysids)
+        e = self.conv_entry
+        self.conv = new
+        if self.state in ("CHARGING", "PAD_READY") and (e is None or e > new.last_entry):
+            if new.successor is None:
+                self.conv_entry = None
+            else:
+                self._conv_to(new.successor)
+                self.conv_entry = self._conv_next(max(self._conv_ready, t), 0)
+        self.events.append({"t": t, "ev": "conveyor_change", "drone": self.name, "t_a": t_a, "r_comm_m": r_comm,
+                            "r_safe_m": r_safe, "last_entry": new.last_entry, "entry": self.conv_entry})
+
+    def _conv_next(self, ready_t: float, after: int) -> int | None:
+        return self.conv.next_entry(self.sysid, ready_t, after, roster=self._roster_view())
+
+    def _conv_to(self, new) -> None:
+        """Fly the successor line `new` from now on; its roster as `ClockPilot._to` (07 D118)."""
+        if new.tag not in self.rosters and self.conv.tag in self.rosters:
+            self.rosters[new.tag] = (self.rosters[self.conv.tag][0], {})
+        self.conv = new
+        self._conv_last = 0
+
+    def _on_roster(self, msg, t: float) -> None:
+        if self.conv is None or self.conv.t_eff is None:
+            return
+        for (t_a, rc, rs, tag) in getattr(msg, "changes", ()):
+            if tag == self.conv.tag and (t_a, tag) not in self._conv_changes:    # R_COMM / R_SAFE (07 D111)
+                self._conv_change(t_a, rc, rs, t)
+        new = False
+        for tag, ov in msg.tags:
+            if tag not in self.rosters or msg.h > self.rosters[tag][0]:
+                self.rosters[tag] = (msg.h, dict(ov))
+                new = new or tag == self.conv.tag
+        if new and self.state in ("CHARGING", "PAD_READY"):      # on its pad: plan its next turn again
+            self.conv_entry = self._conv_next(max(self._conv_ready, t), self._conv_last)
+            if self.conv_entry is None and self.conv.successor is not None:
+                self._conv_to(self.conv.successor)
+                self.conv_entry = self._conv_next(max(self._conv_ready, t), 0)
+
     # ------------------------------------------------------------------ inputs
     def on_plan(self, plan: Plan, t: float) -> None:
         if self.plan is not None and plan.version < self.plan.version:
             return
         self.plan = plan
+        if plan.roster is not None:
+            self._on_roster(plan.roster, t)
         self.known_sites = list(plan.known_sites)
         self.known_ids = set(plan.known_ids)
         self.params = dict(plan.params)
@@ -552,10 +616,12 @@ class Agent:
                     self.conv_exit = None
                     if last is not None:
                         self._conv_ready = s.ready_at(last)
-                        self.conv_entry = s.next_entry(self.sysid, self._conv_ready, after=last)
+                        self._conv_last = last
+                        self.conv_entry = self._conv_next(self._conv_ready, last)
                         if self.conv_entry is None and s.successor is not None:   # its next turn is on the new line
-                            self.conv = s = s.successor
-                            self.conv_entry = s.next_entry(self.sysid, self._conv_ready)
+                            self._conv_to(s.successor)
+                            s = self.conv
+                            self.conv_entry = self._conv_next(self._conv_ready, 0)
             if self.state == "CHARGING" and own.battery_frac >= 0.999:
                 self._go("PAD_READY", t, "battery_swapped")
             if self.state == "PAD_READY" and self.conv_entry is not None:
@@ -563,10 +629,17 @@ class Agent:
                 if t > t_to + s.tm.takeoff_s / 2.0:           # missed its turn (not ready): the slot stays a hole
                     self.events.append({"t": t, "ev": "conveyor_turn_missed", "drone": self.name,
                                         "entry": self.conv_entry})
-                    self.conv_entry = s.next_entry(self.sysid, t, after=self.conv_entry)
+                    self.conv_entry = self._conv_next(t, self.conv_entry)
+                elif t >= t_to and not s.may_launch(self.conv_entry, self.roster_h()):
+                    # 07 D99: its roster is older than T_eff, so the GCS may have given this turn to another
+                    # drone: it does not fly it (a lost roster costs a launch, never separation)
+                    self.events.append({"t": t, "ev": "conveyor_turn_withheld", "drone": self.name,
+                                        "entry": self.conv_entry, "roster_h": self.roster_h()})
+                    self.conv_entry = self._conv_next(t, self.conv_entry)
                 elif t >= t_to:
                     self._go("TAKEOFF", t, "clock_turn")
-                    self.events.append({"t": t, "ev": "conveyor_entry", "drone": self.name, "entry": self.conv_entry})
+                    self.events.append({"t": t, "ev": "conveyor_entry", "drone": self.name, "entry": self.conv_entry,
+                                        "tag": s.tag})
             if self.state != "TAKEOFF":
                 self._telemetry(t, own)
                 return None
@@ -652,10 +725,10 @@ class Agent:
         overrun = bool(e is not None and e < J and new.overruns(e))
         self.conv = new
         if e is not None and e >= J:                         # not launched yet: its turn may be a pause now
-            self.conv_entry = new.next_entry(self.sysid, max(self._conv_ready, t), after=e - 1)
+            self.conv_entry = self._conv_next(max(self._conv_ready, t), e - 1)
             if self.conv_entry is None and new.successor is not None:   # the line unwinds: its turn is on the new one
-                self.conv = new.successor
-                self.conv_entry = self.conv.next_entry(self.sysid, max(self._conv_ready, t))
+                self._conv_to(new.successor)
+                self.conv_entry = self._conv_next(max(self._conv_ready, t), 0)
         self.events.append({"t": t, "ev": "conveyor_tmax", "drone": self.name, "t_max_s": round(new.inp.t_max_s, 1),
                             "effect_step": J, "kind": new.changes[-1][0], "n_line": new.changes[-1][4],
                             "pauses": new.changes[-1][5], "entry": self.conv_entry,
@@ -787,7 +860,11 @@ class Agent:
                                            "state": self.state, "task": self.task.key if self.task else None,
                                            "task_kind": self.task.kind if self.task else None,
                                            "task_done": self.task_done, "on_ground": own.on_ground,
-                                           "agl": own.agl_m}))
+                                           "agl": own.agl_m,
+                                           # conveyor (07 D99, D118): its schedule, the roster it holds, its turn
+                                           "conv_tag": self.conv.tag if self.conv is not None else None,
+                                           "roster_h": self.roster_h(),
+                                           "conv_entry": self.conv_entry}))
 
     def take_outbox(self) -> list[Packet]:
         out, self.outbox = self.outbox, []

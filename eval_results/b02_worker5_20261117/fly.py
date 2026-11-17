@@ -56,19 +56,29 @@ def _by_state(sim, acting: bool = False) -> dict:
     return out
 
 
+def _doubles(ev) -> list:
+    per = {}
+    for e in ev:
+        if e.get("ev") == "conveyor_entry":
+            per.setdefault((e.get("tag"), e["entry"]), []).append(e["drone"])
+    return [[k[0], k[1], v] for k, v in per.items() if len(v) > 1]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default="baseline")
     ap.add_argument("--rcomm", type=float, default=100.0)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--t-eff", type=float, default=None, help="policy.change_effect_s (T_eff, 07 D99) for a sweep")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     profiles = yaml.safe_load((ROOT / "scenarios" / "eval_profiles.yaml").read_text(encoding="utf-8"))
     job = {"scenario": "uavsim_forest_500", "seed": a.seed, "profile": a.profile,
            "schedule": profiles[a.profile] or [], "fleet": fleet_for(a.rcomm), "params": {"R_COMM": a.rcomm},
-           "overrides": {"policy": {"mode": "conveyor"}}, "log_dir": str(out / "logs"), "use_tuned": False}
+           "overrides": {"policy": {"mode": "conveyor", **({} if a.t_eff is None else {"change_effect_s": a.t_eff})}},
+           "log_dir": str(out / "logs"), "use_tuned": False}
     sims = {}
     orig = batch.make_sim
 
@@ -116,6 +126,11 @@ def main() -> int:
            "failure_t_s": fails[0]["t"] if fails else None, "failed_drone": fails[0].get("drone") if fails else None,
            "recovery_whole_again_s": rec,
            "turns_missed": sum(1 for e in ev if e.get("ev") == "conveyor_turn_missed"),
+           # step 5 (07 D99, D118): launch turns handed over by the GCS, turns withheld on an old roster, and
+           # any step two drones launched on (must be none)
+           "turns_withheld": sum(1 for e in ev if e.get("ev") == "conveyor_turn_withheld"),
+           "handovers": sum(1 for e in ev if e.get("ev") == "turn_handover"),
+           "double_launches": _doubles(ev),
            "early_exits": sum(1 for e in ev if e.get("ev") == "conveyor_early_exit"),
            "battery_short": sum(1 for e in ev if e.get("ev") == "conveyor_battery_short"),
            "last_down_s": max((j["t"] for j in sim.rec.judge if j.get("ev") == "sortie"), default=None),
@@ -126,6 +141,7 @@ def main() -> int:
                                    for e in ev if e.get("ev") == "conveyor_tmax"}),
            "tmax_overruns": sum(1 for e in ev if e.get("ev") == "conveyor_tmax" and e.get("overrun")),
            "batch_recovery_mean_s": m.get("recovery_mean_s"), "metrics": m}
+    res["t_eff_s"] = sim.sc.num("policy.change_effect_s")
     (out / f"{a.profile}_s{a.seed}_r{a.rcomm:g}.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
     print(json.dumps({k: v for k, v in res.items() if k != "metrics"}, indent=1, default=str))
     return 0

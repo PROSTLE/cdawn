@@ -110,6 +110,43 @@ class Roster:
             j += k
 
 
+class RosterView:
+    """The roster a drone flies by: the manifest's round robin with the GCS's hand-overs on top (07 D99,
+    D118). `ov` maps a step to its owner where the GCS changed it (a spare, back again, anyone)."""
+
+    def __init__(self, base: Roster, ov: dict[int, int] | None = None):
+        self.base = base
+        self.ov = dict(ov or {})
+        self.sysids = base.sysids
+
+    def owner(self, j: int) -> int:
+        return self.ov.get(j, self.base.owner(j))
+
+    def turns(self, sysid: int, after: int = 0):
+        if not self.ov:
+            yield from self.base.turns(sysid, after)
+            return
+        top = max(self.ov)
+        j = after + 1
+        while j <= top:
+            if self.owner(j) == sysid:
+                yield j
+            j += 1
+        yield from self.base.turns(sysid, top)
+
+
+@dataclass(frozen=True)
+class RosterMsg:
+    """What the GCS repeats in every plan (07 D99): its send time `h` (the GPS clock) and, for every
+    schedule it knows (a live change may have given a successor), that schedule's tag and the steps whose
+    owner it changed. Fixed size per hand-over; no log."""
+    h: float
+    tags: tuple[tuple[float, tuple[tuple[int, int], ...]], ...]
+    # announced changes of R_COMM / R_SAFE (07 D111): (t_a, r_comm_m, r_safe_m, tag of the schedule changed); every
+    # roster sent after t_a carries it, so a drone that holds a newer roster than t_a knows of it (D99)
+    changes: tuple[tuple[float, float, float, float], ...] = ()
+
+
 @dataclass(frozen=True)
 class Beacon:
     """The fixed-size conveyor part of a drone's beacon (07 D92): no log, no membership list."""
@@ -119,6 +156,8 @@ class Beacon:
     vel: tuple[float, float, float]
     entry: int                  # the entry step it flies, 0 if none
     phase: int
+    rtag: float | None = None   # the schedule it flies (its tag) ...
+    rh: float | None = None     # ... and when the GCS sent the last roster it heard for it; None: none yet (07 D118)
 
 
 @dataclass(frozen=True)
@@ -133,12 +172,17 @@ class Schedule:
     step timing, the clock origin and the roster; the same on every drone."""
 
     def __init__(self, ch: fm.Chain, inp: fm.ChainInputs, timing: fm.StepTiming, t0: float,
-                 roster: Roster, descent_mps: float, landing_budget_s: float, swap_s: float):
+                 roster: Roster, descent_mps: float, landing_budget_s: float, swap_s: float,
+                 t_eff: float | None = None):
         if not (ch.feasible and timing.ok):
             raise ValueError(ch.reason or timing.reason)
         self.ch, self.inp, self.tm = ch, inp, timing
         self.clock = Clock(t0, timing.fill_period_s, ch.period_s, ch.n_slots)
         self.roster = roster
+        # 07 D99, D118: T_eff (`policy.change_effect_s`). None: no hand-over; every drone launches by the
+        # manifest's roster for as long as it flies (as before brief B02 step 5)
+        self.t_eff = t_eff
+        self.fleet_sysids: tuple[int, ...] = roster.sysids
         self.descent = descent_mps
         self.landing_budget = landing_budget_s
         self.swap = swap_s
@@ -169,7 +213,21 @@ class Schedule:
               swap_s: float) -> "Schedule":
         """Roster: the first `fleet_needed` sysids in order (the rest are spares)."""
         ids = tuple(sorted(sysids))[: max(ch.fleet_needed, ch.n_slots + 1)]
-        return Schedule(ch, inp, timing, t0, Roster(ids), descent_mps, landing_budget_s, swap_s)
+        s = Schedule(ch, inp, timing, t0, Roster(ids), descent_mps, landing_budget_s, swap_s)
+        s.fleet_sysids = tuple(sorted(sysids))
+        return s
+
+    @property
+    def tag(self) -> float:
+        """Which schedule this is, for a roster (07 D118): its clock origin. A live change that keeps the
+        clock keeps the tag (the step numbers keep their meaning); a successor has its own."""
+        return round(self.clock.t0, 3)
+
+    def may_launch(self, j: int, h: float | None) -> bool:
+        """07 D99's launch rule: a drone that holds a roster for this schedule, sent by the GCS at h, launches
+        on step j only if the take-off is before h + T_eff. `h` None: it has never heard one for this
+        schedule, so the GCS never moved its turns (07 D118) and the manifest's roster holds."""
+        return self.t_eff is None or h is None or self.takeoff_at(j) < h + self.t_eff - 1e-9
 
     # ------------------------------------------------------------------ chain points
     def w_at(self, t: float) -> float:
@@ -289,10 +347,11 @@ class Schedule:
     def launches_on(self, j: int) -> bool:
         return not self.is_pause(j) and (self.last_entry is None or j <= self.last_entry)
 
-    def next_entry(self, sysid: int, ready_t: float, after: int = 0) -> int | None:
-        """The first step after `after` that belongs to `sysid`, on which anyone launches, and whose
-        take-off is not before `ready_t`. None after this schedule's last entry."""
-        for j in self.roster.turns(sysid, after):
+    def next_entry(self, sysid: int, ready_t: float, after: int = 0, roster=None) -> int | None:
+        """The first step after `after` that belongs to `sysid` (by `roster`, default the manifest's), on
+        which anyone launches, and whose take-off is not before `ready_t`. None after this schedule's last
+        entry."""
+        for j in (roster or self.roster).turns(sysid, after):
             if self.last_entry is not None and j > self.last_entry:
                 return None
             if self.launches_on(j) and self.takeoff_at(j) >= ready_t - 1e-9:
@@ -349,6 +408,7 @@ class Schedule:
         try:
             succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s, self.roster.sysids,
                                   self.descent, self.landing_budget, self.swap)
+            succ.t_eff = self.t_eff
             unwind.successor = succ.with_line_end(self.line_end_t) if self.line_end_t is not None else succ
         except ValueError:
             unwind.successor = None                     # no line for the new limit: nobody relaunches
@@ -414,6 +474,7 @@ class Schedule:
         try:
             old.successor = Schedule.build(ch, inp, tm, max(free, t_a + effect_s) + tm.takeoff_s, sysids,
                                            self.descent, self.landing_budget, self.swap)
+            old.successor.t_eff = self.t_eff
             if self.line_end_t is not None:             # the successor ends when this one would have (07 D114)
                 old.successor = old.successor.with_line_end(self.line_end_t)
         except ValueError as err:                      # no line for the new values: the old one unwinds, nobody relaunches
@@ -572,7 +633,8 @@ def _along(p0, p1, v: float, a: float, tau: float) -> tuple[float, float]:
 
 class ClockPilot:
     """One drone flying the clock schedule (the protocol harness's pilot; the agent uses `Schedule`
-    directly). Sends a fixed-size `Beacon` and launches on its own turns only.
+    directly). Sends a fixed-size `Beacon` and launches on its own turns only: the manifest's, with the
+    GCS's hand-overs from the last roster it heard (07 D99, D118).
 
     It does not hold on what it hears (07 D93). Attempt 1 of step 2 held whenever a heard drone was
     predicted within R_SAFE + buffer of its next setpoint: with 30 % and 60 % of beacons lost the
@@ -585,25 +647,79 @@ class ClockPilot:
     def __init__(self, sysid: int, pad: tuple[float, float], sched: Schedule, heard_max_age_s: float):
         self.sysid, self.pad, self.s = sysid, pad, sched
         self.max_age = heard_max_age_s
+        self.rosters: dict[float, tuple[float, dict[int, int]]] = {}   # schedule tag -> (h, hand-overs)
+        self._changes: set = set()              # R_COMM / R_SAFE announcements applied (t_a, tag)
+        self._last = 0                          # the last entry it flew on this schedule
         self.entry: int | None = sched.next_entry(sysid, 0.0)
         self._ready_t = 0.0
+        self._flying: tuple | None = None       # (schedule tag, entry) it has launched on: step numbers restart
+                                                # on a successor line, so the number alone is not enough
+        self.launches: list[tuple[int, float, float]] = []   # (entry, schedule tag, t): one per launch
+        self.withheld: list[tuple[int, float]] = []          # turns it did not fly: its roster too old (D99)
         self.tolerated: list = []               # (entry, old plan, new plan): a drop it cannot honour (step 1)
         self.heard: dict[int, Beacon] = {}
         self.alerts = 0
         self._last_pos = (pad[0], pad[1], 0.0)
         self._sp: Setpoint | None = None
 
+    # ------------------------------------------------------------------ rosters (07 D99, D118)
+    def view(self, s: Schedule | None = None):
+        s = s or self.s
+        r = self.rosters.get(s.tag)
+        return s.roster if r is None else RosterView(s.roster, r[1])
+
+    def roster_h(self, s: Schedule | None = None) -> float | None:
+        r = self.rosters.get((s or self.s).tag)
+        return None if r is None else r[0]
+
+    def _next(self, ready_t: float, after: int) -> int | None:
+        return self.s.next_entry(self.sysid, ready_t, after, roster=self.view())
+
+    def _to(self, new: Schedule) -> None:
+        """Fly `new` from now on (a successor line). Its roster: the newest heard for it, else the one for the
+        line it leaves, with no hand-overs and the same send time (07 D118): every change the GCS made on the
+        new line came after it knew that line, so a roster heard before has no word on it."""
+        if new.tag not in self.rosters and self.s.tag in self.rosters:
+            self.rosters[new.tag] = (self.rosters[self.s.tag][0], {})
+        self.s = new
+        self._last = 0
+
+    def hear_roster(self, t: float, msg: RosterMsg) -> None:
+        """A roster from the GCS. Kept per schedule tag, newest send time only. On its pad and not yet
+        launched on its next turn, it plans that turn again."""
+        for (t_a, rc, rs, tag) in msg.changes:          # R_COMM / R_SAFE announced (07 D111), once each
+            if tag == self.s.tag and (t_a, tag) not in self._changes:
+                self._changes.add((t_a, tag))
+                self.on_change(t_a, replace(self.s.inp, r_comm_m=rc, r_safe_m=rs), self.s.t_eff, self.s.fleet_sysids)
+        new = False
+        for tag, ov in msg.tags:
+            if tag not in self.rosters or msg.h > self.rosters[tag][0]:
+                self.rosters[tag] = (msg.h, dict(ov))
+                new = new or tag == self.s.tag
+        on_pad = self.entry is None or (self._flying != (self.s.tag, self.entry)
+                                        and self.s.where(t, self.entry, self.pad).phase == PAD)
+        if new and on_pad:
+            self.entry = self._next(max(self._ready_t, t), self._last)
+
+    # ------------------------------------------------------------------ the clock
     def _current(self, t: float) -> Setpoint:
         if self.entry is None:
             return Setpoint(PAD, (self.pad[0], self.pad[1], 0.0))
+        if self._flying != (self.s.tag, self.entry) and t >= self.s.takeoff_at(self.entry):
+            if not self.s.may_launch(self.entry, self.roster_h()):      # its roster is too old (D99)
+                self.withheld.append((self.entry, t))
+                self.entry = self._next(t, self.entry)
+                return self._current(t)
+            self._flying = (self.s.tag, self.entry)
+            self.launches.append((self.entry, self.s.tag, t))
         sp = self.s.where(t, self.entry, self.pad)
         if sp.phase == PAD and t >= self.s.descent_start(self.entry):      # landed: plan the next turn
-            last = self.entry
+            last = self._last = self.entry
             self._ready_t = self.s.ready_at(last)
-            self.entry = self.s.next_entry(self.sysid, self._ready_t, after=last)
+            self.entry = self._next(self._ready_t, last)
             if self.entry is None and self.s.successor is not None:      # its next turn is on the new line
-                self.s = self.s.successor
-                self.entry = self.s.next_entry(self.sysid, self._ready_t)
+                self._to(self.s.successor)
+                self.entry = self._next(self._ready_t, 0)
             return self._current(t) if self.entry is not None else sp
         return sp
 
@@ -616,11 +732,12 @@ class ClockPilot:
         J = new.changes[-1][3]
         e = self.entry
         if e is not None and e >= J:                    # not launched yet: its turn may be a pause now
-            self.entry = new.next_entry(self.sysid, max(self._ready_t, t), after=e - 1)
+            self.s = new
+            self.entry = self._next(max(self._ready_t, t), e - 1)
             if self.entry is None and new.successor is not None:    # the line unwinds (07 D117): the new line
-                self.s = new.successor
-                self.entry = self.s.next_entry(self.sysid, max(self._ready_t, t))
-                return
+                self._to(new.successor)
+                self.entry = self._next(max(self._ready_t, t), 0)
+            return
         elif e is not None and new.overruns(e):
             self.tolerated.append((e, self.s.sortie_s(e), new.sortie_s(e)))
         self.s = new
@@ -634,8 +751,8 @@ class ClockPilot:
             if new.successor is None:
                 self.entry = None
                 return
-            self.s = new.successor
-            self.entry = self.s.next_entry(self.sysid, max(self._ready_t, t_a))
+            self._to(new.successor)
+            self.entry = self._next(max(self._ready_t, t_a), 0)
 
     def setpoint(self, t, pos):
         sp = self._current(t)
@@ -648,13 +765,135 @@ class ClockPilot:
         dt = 0.5
         nxt = self.s.where(t + dt, self.entry, self.pad).pos if self.entry is not None else sp.pos
         vel = tuple((nxt[i] - sp.pos[i]) / dt for i in range(3))
-        return Beacon(self.sysid, t, tuple(pos), vel, self.entry or 0, sp.phase)
+        return Beacon(self.sysid, t, tuple(pos), vel, self.entry or 0, sp.phase, self.s.tag, self.roster_h())
 
     def hear(self, t, b: Beacon):
         self.heard[b.sysid] = b
         if t - b.t <= self.max_age and self._sp is not None and self._sp.phase != PAD:
             if math.dist(b.pos, self._last_pos) < self.s.inp.min_sep_m - fm.TOL_M:
                 self.alerts += 1
+
+
+class TurnKeeper:
+    """The GCS's side of the hand-over of launch turns (07 D99, D118). Pure bookkeeping: the GCS (or the
+    harness's GCS) tells it, at each plan, which drones are fit to fly a turn and which have shown that they
+    hold a roster for a schedule; it returns the roster to repeat in every plan.
+
+    Two rules make two launches on one step impossible whatever is lost:
+      - the owner of step j is changed (to anyone, back again, ...) only if step j's take-off is at least
+        T_eff after the change, and only away from a drone that has shown it holds a roster for this
+        schedule (`movable`; a drone that never heard one launches by the manifest, which nobody changes);
+      - a drone holding a roster sent at h launches on j only if it is named and the take-off is before
+        h + T_eff (`Schedule.may_launch`).
+    If j moved from A at time c, every roster naming A for j was sent before c, so A launches only before
+    h + T_eff < c + T_eff <= j's take-off: never. After a restart it knows none of the changes it made, so it
+    sends nothing for T_eff and a launch window (`restart`): every roster from before is then too old.
+
+    Which drone gets a turn (`update`): for every step from the first it may still change, in order, the
+    manifest's owner if it is fit and back on its pad by then, else the present owner if so, else the fit
+    drone that has been ready longest. With equal sorties the number of turns flown does not depend on who
+    flies them, so this fills every step that can be filled and moves as few turns as it can."""
+
+    HORIZON_ROUNDS = 2          # plan this many rounds of the roster ahead
+
+    def __init__(self, sched: Schedule, t_eff: float):
+        self.s = sched
+        self.t_eff = t_eff
+        self.ov: dict[float, dict[int, int]] = {}
+        self.silent_until = -math.inf
+        self.log: list[tuple] = []              # (t, tag, step, from, to)
+        self.announced: list[tuple[float, float, float, float]] = []   # R_COMM / R_SAFE changes (RosterMsg)
+
+    def announce(self, t: float, inp: fm.ChainInputs) -> Schedule:
+        """R_COMM or R_SAFE changed at t: the schedule in force stops launching from the first step whose
+        take-off is at least T_eff away and a successor follows (`Schedule.with_change`, effect T_eff); every
+        later roster carries the announcement, so every drone that hears one builds the same."""
+        s = self.s
+        t = round(t, 3)                                 # as every roster carries it, so every drone builds the same
+        new = s.with_change(t, inp, self.t_eff, s.fleet_sysids)
+        self.announced.append((t, inp.r_comm_m, inp.r_safe_m, s.tag))
+        self.s = new
+        return new
+
+    def chain(self) -> list[Schedule]:
+        out, s = [], self.s
+        while s is not None and len(out) < 8:
+            out.append(s)
+            s = s.successor
+        return out
+
+    def view(self, s: Schedule) -> RosterView:
+        return RosterView(s.roster, self.ov.get(s.tag, {}))
+
+    def set_schedule(self, s: Schedule) -> None:
+        self.s = s
+
+    def message(self, t: float) -> RosterMsg | None:
+        if t < self.silent_until:
+            return None
+        return RosterMsg(round(t, 3), tuple((x.tag, tuple(sorted(self.ov.get(x.tag, {}).items())))
+                                            for x in self.chain()), tuple(self.announced))
+
+    def restart(self, t: float) -> None:
+        self.ov = {}
+        self.silent_until = t + self.t_eff + self.s.tm.takeoff_s
+
+    def owner(self, s: Schedule, j: int) -> int:
+        return self.view(s).owner(j)
+
+    def update(self, t: float, pool, fit: set[int], movable: dict[float, set[int]]) -> list[tuple]:
+        """Re-plan the turns from the first step whose take-off is at least T_eff away. `pool`: every
+        drone the GCS may give a turn to; `fit`: those it expects to fly one (alive, heard, hearing the
+        GCS, no fault); `movable[tag]`: those that have shown a roster for that schedule. Returns the
+        changes made (also in `log`)."""
+        if t < self.silent_until:
+            return []
+        made = []
+        free = {x: -math.inf for x in pool}
+        mv_prev: set[int] = set()
+        for s in self.chain():
+            view = self.view(s)
+            ov = self.ov.setdefault(s.tag, {})
+            J0 = s.effect_step(t + self.t_eff)
+            n = s.ch.n_slots
+            for j in range(max(1, J0 - 4 * n - 4), J0):           # turns it can no longer change
+                if s.launches_on(j) and (s.last_entry is None or j <= s.last_entry):
+                    o = view.owner(j)
+                    if o in free and o in fit:
+                        free[o] = max(free[o], s.ready_at(j))
+            top = J0 + self.HORIZON_ROUNDS * len(s.roster.sysids)
+            if s.last_entry is not None:
+                top = min(top, s.last_entry)
+            mv = mv_prev | movable.get(s.tag, set())   # a successor inherits its predecessor's (D118)
+            mv_prev = mv
+            for j in range(J0, top + 1):
+                if not s.launches_on(j):
+                    continue
+                tk = s.takeoff_at(j)
+                cur, base = view.owner(j), s.roster.owner(j)
+                if cur not in mv:                               # never moved away from a drone not under D99
+                    if cur in free and cur in fit:
+                        free[cur] = max(free[cur], s.ready_at(j))
+                    continue
+                ok = [x for x in free if x in fit and free[x] <= tk + 1e-6]
+                if base in ok:
+                    pick = base
+                elif cur in ok:
+                    pick = cur
+                elif ok:
+                    pick = min(ok, key=lambda x: (free[x], x))
+                else:
+                    pick = cur
+                if pick != cur:
+                    made.append((round(t, 3), s.tag, j, cur, pick))
+                if pick == base:
+                    ov.pop(j, None)
+                else:
+                    ov[j] = pick
+                if pick in free and pick in fit:
+                    free[pick] = s.ready_at(j)
+        self.log.extend(made)
+        return made
 
 
 def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s: float,
@@ -668,6 +907,7 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
     sysids = [v.sysid for v in manifest.vehicles]
     s = Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
                        sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))
+    s.t_eff = sc.num("policy.change_effect_s")          # T_eff of 07 D99 (D118)
     return s.with_line_end(line_end_s(sc, ch))
 
 

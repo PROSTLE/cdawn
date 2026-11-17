@@ -1,0 +1,28 @@
+# Step 5 in the harness: hand-over with T_eff 360 s (brief B02 fifth session, 07 D99, D118)
+
+Clock slots in metres (`cdawn/eval/conveyor_harness.py`, `run_handover_case`), `uavsim_forest_500`, a GCS at the mast (`HarnessGCS`) hearing and sending with the beacons' loss rate. Pass: never two launches on one step, no tick below R_SAFE + buffer. Turns unflown: launch steps after the disturbance on which nobody launched (mean over seeds). Short: seconds after the disturbance in periods with a slot never held (mean).
+
+| `R_COMM` | case | loss | runs passed | double launches | closest pair (m) | turns unflown / after | short (s) | hand-overs | withheld |
+|---|---|---|---|---|---|---|---|---|---|
+| 50 | h_lost | 0 % | 1 / 1 | 0 | 25.01 | 1.0 / 35 | 1528 | 3.0 | 0.0 |
+| 50 | h_lost | 30 % | 5 / 5 | 0 | 25.01 | 1.0 / 35 | 1528 | 138.2 | 0.0 |
+| 50 | h_lost_on_pad | 0 % | 1 / 1 | 0 | 25.01 | 1.0 / 35 | 972 | 4.0 | 0.0 |
+| 50 | h_lost_on_pad | 30 % | 5 / 5 | 0 | 25.01 | 1.0 / 35 | 972 | 143.8 | 0.0 |
+| 50 | h_gcs_outage_90s | 0 % | 1 / 1 | 0 | 25.01 | 0.0 / 37 | 0 | 8.0 | 0.0 |
+| 50 | h_gcs_outage_90s | 30 % | 5 / 5 | 0 | 25.01 | 0.0 / 37 | 0 | 146.0 | 0.0 |
+| 50 | h_gcs_outage_300s | 0 % | 1 / 1 | 0 | 25.01 | 2.0 / 40 | 1042 | 10.0 | 2.0 |
+| 50 | h_gcs_outage_300s | 30 % | 5 / 5 | 0 | 25.01 | 2.0 / 40 | 1042 | 125.2 | 2.0 |
+| 50 | h_gcs_outage_600s | 0 % | 1 / 1 | 0 | 25.01 | 6.0 / 44 | 1320 | 10.0 | 6.0 |
+| 50 | h_gcs_outage_600s | 30 % | 5 / 5 | 0 | 25.01 | 6.0 / 44 | 1320 | 128.2 | 6.0 |
+| 100 | h_lost | 0 % | 1 / 1 | 0 | 25.00 | 1.0 / 31 | 1508 | 3.0 | 0.0 |
+| 100 | h_lost | 30 % | 5 / 5 | 0 | 25.00 | 1.0 / 31 | 1508 | 109.4 | 0.0 |
+| 100 | h_lost_on_pad | 0 % | 1 / 1 | 0 | 25.00 | 1.0 / 31 | 952 | 4.0 | 0.0 |
+| 100 | h_lost_on_pad | 30 % | 5 / 5 | 0 | 25.00 | 1.0 / 31 | 952 | 114.6 | 0.0 |
+| 100 | h_gcs_outage_90s | 0 % | 1 / 1 | 0 | 25.00 | 0.0 / 32 | 0 | 0.0 | 0.0 |
+| 100 | h_gcs_outage_90s | 30 % | 5 / 5 | 0 | 25.00 | 0.0 / 32 | 0 | 109.6 | 0.0 |
+| 100 | h_gcs_outage_300s | 0 % | 1 / 1 | 0 | 25.00 | 0.0 / 35 | 0 | 5.0 | 0.0 |
+| 100 | h_gcs_outage_300s | 30 % | 5 / 5 | 0 | 25.00 | 0.4 / 35 | 381 | 122.4 | 0.4 |
+| 100 | h_gcs_outage_600s | 0 % | 1 / 1 | 0 | 25.00 | 4.0 / 39 | 1191 | 14.0 | 4.0 |
+| 100 | h_gcs_outage_600s | 30 % | 5 / 5 | 0 | 25.00 | 4.4 / 39 | 1222 | 108.0 | 4.4 |
+
+Runs: 60; failed: 0.

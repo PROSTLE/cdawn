@@ -1,0 +1,11 @@
+baseline_R_COMM100_n17_s1 exit 0
+baseline_R_COMM50_n19_s1 exit 0
+baseline_R_COMM75_n18_s1 exit 0
+ber_1e-4_R_COMM100_n17_s1 exit 0
+combined_R_COMM100_n17_s1 exit 0
+endurance_drop_R_COMM100_n17_s1 exit 0
+endurance_drop_R_COMM50_n19_s1 exit 0
+fail1_R_COMM100_n17_s1 exit 0
+fail1_R_COMM50_n19_s1 exit 0
+fail3_R_COMM100_n17_s1 exit 0
+gcs_outage_R_COMM100_n17_s1 exit 0

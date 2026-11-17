@@ -540,6 +540,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 2**: the end rule | **`77e4ed2`** | 07 D114; B09 need not fly it (its runner flies no end; `Schedule.shifted` lets it) |
 | **Step 3**: the link to the mast at `R_COMM` 50 | **`9164544`** | 07 D115; **changes the schedule and the analyser** (the entrant's start time): B09 should keep flights 1 and 2 on `3348fde`, see below |
 | **Step 4**: a faster fill, and the drop it exposed | **`5a2ece6`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
+| **Step 5**: repair by launch turns handed over by the GCS | **`STEP5HASH`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
 
 ### The take-off: options and choice (07 D109)
 
@@ -885,6 +886,105 @@ The gate passes on all three seeds. The mean over all sites is below the Part 1 
 
 Brackets give step 3's figure where it changed. There is no collision, fence exit or hard-constraint event in any of the eleven flights or the two extra gate seeds. Every drone is home, and `tools/sortie_duration.py` exits 0 on all thirteen. **Connectivity fell in `fail1` and `fail3` at 100** (86.0 → 80.8 %, 76.7 → 72.9 %), though reports inside 10 s rose. With no repair, a lost drone's hole now rides along a line that is whole for longer. Step 5 (the hand-over of launch turns) is the fix. Safety-layer command changes rose (3549 against 2723 in `baseline` at 100; step 6a's measure).
 
+### Step 5: repair by launch turns handed over by the GCS (07 D118)
+
+Commit: **`STEP5HASH`**.
+**For B09:** normal rotation, the take-off and the analyser are unchanged, and in `uavsim` nothing changes
+unless the runner gives the GCS the drones' own schedule. Its GCS builds a schedule of its own from mission time
+0; the runner's drones fly `base.shifted(t_start)`. The tags differ, so the drones never hear a roster for their
+schedule, launch by the manifest as before, and the GCS moves no turn (07 D118 (1)). To fly the hand-over, the
+runner would call `self.gcs.attach_conveyor(s)` with the shifted schedule (B09's file, not edited here). Plans
+now carry a roster and telemetry carries `conv_tag`, `roster_h`, `conv_entry`. **B09 need not fly this commit**
+for its flights 1 and 2.
+
+**Options** (the brief prescribes D99; what was open is how):
+- **(a) D99 as written**: the manifest counts as a roster heard at mission start, for every drone. Rejected: in
+  `uavsim` the runner gives the GCS no schedule (B09's runner on `main`), so no drone would ever hear a roster for
+  its schedule and every launch would stop `T_eff` after the start; any backend whose GCS does not run the
+  hand-over would do the same.
+- **(b) D99 from the first roster heard.** A drone is under the launch limit from the first roster it hears for its
+  schedule, and the GCS moves a turn only away from a drone that has shown it holds one (telemetry). The proof of
+  D99 holds: a drone that never heard a roster is never moved from. **Chosen.**
+- **(c) Repair on the chain** (a spare flies into the hole): rejected by 07 D97 and D89. The drone it replaces may be
+  alive with its radio off, and a spare flying into its slot meets it.
+
+Who gets a turn (`TurnKeeper.update`): for every step it may still change, in order, the manifest's owner if it is
+fit and back on its pad by then, else the present owner, else the fit drone ready longest. With equal sorties the
+number of turns flown does not depend on who flies them.
+
+| Attempt | What | Harness | Twin, `R_COMM` 100, seed 1 |
+|---|---|---|---|
+| 1 | keeper, harness GCS, agent and GCS; fit = not `f.lost` | `h_lost` at 0 %: 125 hand-overs (drones coming back into the mast's range counted unfit for one tick: stale roster); a spare with no turn of its own never re-planned. Both fixed before the matrix | `fail1` 80.7 % (step 4 80.8 %): the frontier loss alarm flagged every drone beyond the hole (122 alarms); their turns moved and step 33 ended with a drone that could not fly it |
+| 2 | fit from the schedule: a silent drone is lost only where its scheduled position should have a route to the mast through drones heard now | matrix `step5_gate_a1.md`: **432 of 432** | `fail1` **89.0 %**, `fail3` 72.9 % (a lost drone flipped fit and unfit as its scheduled position left the reach of anyone heard: step 33 moved 12 times and ended with it) |
+| 3 | the same, the loss judgement kept until the drone is heard again; rosters carried to a successor line; `R_COMM` / `R_SAFE` announced in the rosters | `step5_gate_a2.md`: **9 of 454 fail**, all in the GCS-announced geometry changes at 30 and 60 % loss: two drones at the apron, 6.0-24.2 m. The harness pilot keyed the step it had launched on by number alone, so on the new line it flew a step with its old number that had been handed to a spare | `fail1` **89.0 %**, `fail3` **82.2 %**, 10 of 10 inside 10 s each; no double launch, no hard-constraint event |
+| 4 | the harness pilot keys its launch by (schedule tag, step); a regression test | **454 of 454** (`step5_gate.md`) | unchanged (the twin's agent has no such memory; check set below) |
+
+**`T_eff` (07 D118):** chosen from a sweep (`step5_teff/`; harness at `R_COMM` 50 and 100, loss 0 and 30 %; twin
+`fail1`, `fail3`, `gcs_outage` at 100). Launch steps nobody flew after the disturbance, harness:
+
+| `T_eff` | GCS out 90 s | 300 s | 600 s | chain drone lost | pad drone lost | twin `fail1` / `fail3` / `gcs_outage` |
+|---|---|---|---|---|---|---|
+| 120 s | 0 | 2 (100), 3 (50) | 6, 7 | 0 | 1 | 89.0 / 74.9 / 94.1 % |
+| 200 s | 0 | 1, 2 | 5, 6 | 0, 1 | 1 | 89.0 / 76.1 / 94.1 % |
+| **360 s** | 0 | **0**, 2 | 4, 6 | 1 | 1 | 89.0 / 82.2 / 94.1 % |
+
+Chosen: **360 s**, so the brief's 300 s with no GCS withholds nothing at `R_COMM` 100. The 2 at 50 come from the
+harness: it has no relaying, so a drone out of the mast's reach for its whole sortie lands holding the roster it
+heard at launch. **What a longer outage costs:** launches whose take-off is more than `T_eff` after the last roster a
+pad drone heard are withheld, about (outage − `T_eff`) / period of them, each a hole riding out over `n_slots`
+periods (600 s: 4 at 100). **What `T_eff` costs a loss:** a lost drone's turns that take off within `T_eff` of the
+GCS knowing stay unflown. In the check set `fail1` at 50 lost one this way: a pad drone failed 243 s before its turn.
+The `fail3` spread is not `T_eff`. With a fleet of `fleet_needed`, only one drone has slack for one extra turn, so two
+of the lost drones' turns go unflown at every `T_eff`. Which two decides the figure: adjacent holes ride out together,
+and a hole at the last entry stays at the gate through the whole unwind. Choosing which turn to leave unflown is open.
+
+**Gate** (`step5_gate.md`, `.jsonl`; harness, `R_COMM` 50, 75 and 100, loss 0/30/60/100 %, the GCS's messages lost at
+the same rate): the lost drone truly lost (`h_lost`, `h_lost_on_pad`), alive with its radio off (`h_radio_off`),
+deaf to the GCS only (`h_deaf`), handed its turns back after it reappears (`h_back`), the GCS silent from mid-fill or
+after a loss (`h_gcs_silent_fill`, `h_gcs_silent_after_loss`), down 600 s (`h_gcs_outage_600s`), restarted after a
+loss (`h_gcs_restart`); and `R_COMM` 100 → 75, `R_SAFE` 20 → 25 announced in the rosters with one pad drone deaf to
+the GCS (0-60 % loss: at 100 % no drone hears the change at all). **454 of 454 runs pass: no step launched twice, closest pair ≥ 25.00 m at every tick.** Reported, not
+asserted (means over seeds, `R_COMM` 100, 0 %): turns nobody flew after the disturbance `h_lost` 1 of 31 (2 with no
+hand-over, `step5_gate_nogcs.md`), `h_radio_off` and `h_deaf` 1 (0 with no hand-over: the drone flies its own turns,
+and under D99 the first one after it stops hearing is withheld before the GCS can move it), `h_back` 1 of 51, GCS
+silent from a moment for good: every launch after `T_eff` (17 of 25, 28 of 31). How long the chain is short of a
+drone: the `short` column. Twin (brief): `fail1` and `fail3` at `R_COMM` 100: **89.0 % and 82.2 %, 10 of 10 inside 10 s
+each**, against the review's 96.4 % and 77.0 % and step 4's 80.8 % and 72.9 %. `fail3` beats the review's figure;
+`fail1` does not reach 96.4 %. With nobody on the chain moving for a hole (07 D97), the lost drone's own hole rides
+out over up to `n_slots` periods, and the lost drone had no turn left before the line's end, so there was none to
+hand over. The review's line was whole only at 986 s, so it had less line to lose.
+
+Gate item 2 still passes at 50, 75 and 100 (368, 352 and 336 runs, 0 failed; `gate2_step5_rcomm*.md`; its `lost_slot_k`,
+`no_gcs_300s` and `radio_off` cases now run with the harness GCS and the hand-over). Steps 1-2 in the harness:
+208 of 208 (`step12345_gate.md`). `tests/test_conveyor_handover.py`: the roster view, the launch rule, the keeper
+moving turns only beyond `T_eff` and handing them back, a randomised check that two drones never launch on one step
+(8 seeds, loss to 90 %, fitness flapping, silences, restarts), and the harness replacing a lost drone. Frontier
+mode's state hashes: identical to the take-off change's with the twin's take-off delay on and to the fourth session's with it off (`frontier_hash_step5.txt`).
+
+### Check set after step 5 (`check_step5/table.md`)
+
+| profile | `R_COMM` | connectivity | inside 10 s | found | closest pair (m) | separation violations | flat | overtime | longest sortie (s) | all home | hand-overs / withheld / double launches |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | 50 | 93.5 % | 8 of 10 | 8 | 24.07 | 0 | 0 | 0 | 1165.8 | yes | 0 / 0 / 0 |
+| `baseline` | 75 | 96.2 % | 10 of 10 | 10 | 25.09 | 0 | 0 | 0 | 1166.2 | yes | 0 / 0 / 0 |
+| `baseline` | 100 | 97.9 % | 10 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 0 / 0 / 0 |
+| `fail1` | 50 | 80.9 % | 7 of 10 | 8 | 24.07 | 0 | 0 | 0 | 1165.8 | yes | 0 / 0 / 0 |
+| `fail1` | 100 | **89.0 %** (80.8) | 10 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 5 / 0 / 0 |
+| `endurance_drop` | 50 | 98.2 % (97.8) | 4 of 10 | 4 | 25.0 | 0 | 0 | 0 | 865.8 | yes | 50 / 0 / 0 |
+| `endurance_drop` | 100 | 98.7 % | 8 of 10 | 8 | 25.02 | 0 | 0 | 0 | 865.8 | yes | 35 / 0 / 0 |
+| `fail3` | 100 | **82.2 %** (72.9) | 10 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 3 / 0 / 0 |
+| `ber_1e-4` | 100 | 97.9 % | 10 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 0 / 0 / 0 |
+| `combined` | 100 | **88.9 %** (80.3) | 10 of 11 | 10 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 5 / 0 / 0 |
+| `gcs_outage` | 100 | 94.1 % | 9 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 0 / 0 / 0 |
+
+Brackets give step 4's figure where it changed. **No collision, fence exit or hard-constraint event in any of the eleven
+flights, no step launched twice, every drone home**; `tools/sortie_duration.py` exits 0 on all eleven
+(`check_step5/sortie_duration.txt`). The seven flights with no failure are identical to step 4's apart from
+`endurance_drop` at 50. `fail1` at 50 handed nothing over: the failed drone was on its pad, and its one remaining
+turn came 243 s later, inside `T_eff`. `endurance_drop` shows 35 and 50 hand-overs: drones were judged lost while
+silent and handed back when heard again, around the unwind and the successor line. No double launch, and the finds
+are step 4's.
+
 ### Next
 
-Step 5 (launch turns handed over by the GCS), then 6 to 8.
+Step 6 (the safety layer and the sweep's turns), then 7 and 8.

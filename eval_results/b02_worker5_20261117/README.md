@@ -120,3 +120,26 @@ is now 85.66 s and 69.17 s with a 25.64 s take-off.
 - `step4_gate/`: `baseline` at 100, seeds 2 and 3 (seed 1 is `check_step4/`); `step4_gate.py` → `step4_gate.md`, the gate from the raw logs.
 - `step1234_gate.md`, `.jsonl`: steps 1 and 2 in the harness on this schedule, 208 of 208.
 - `gate2_step4_rcomm{50,75,100}.md`; `verify_all_step4.txt`.
+
+## Step 5: launch turns handed over by the GCS (07 D118)
+
+- `step5_gate.py` → `step5_gate.md`, `.jsonl`: step 5's harness gate on the final code: nine hand-over cases
+  (`conveyor_harness.HANDOVER_CASES`) at loss 0/30/60/100 % and `R_COMM` 50/75/100, and `R_COMM` 100 → 75 and
+  `R_SAFE` 20 → 25 announced in the GCS's rosters with one pad drone deaf to the GCS (0-60 %).
+  `--no-gcs` → `step5_gate_nogcs.md`: the same cases with no hand-over (0 and 30 %), the floor.
+- `step5_gate_a1.*`: the first matrix (432 runs, before the schedule-aware loss judgement and before the
+  geometry cases were added). `step5_gate_a2.*`: the matrix on attempt 3, which found 9 failing runs in the
+  GCS-announced geometry cases at 30 and 60 % loss. A harness pilot (`ClockPilot`) remembered the step it had
+  launched on by number only. On the new line it flew the step with its old number, which had been handed
+  to a spare: two drones at the apron at once (6.0-24.2 m). It is fixed: the launch is keyed by (schedule tag,
+  step). The agent has no such memory.
+- `step5_teff/`: the `T_eff` sweep. `run.sh` holds the harness tables at 120, 200, 360 s
+  (`harness_teff*.md`) and the twin's `fail1`, `fail3`, `gcs_outage` at `R_COMM` 100 with `T_eff` 120 and 200
+  (`twin_teff*/`; 360 s is `check_step5/`).
+- `check_step5/`: the check set after step 5 (`table.md`, `sortie_duration.txt`: exit 0 on all eleven, logs
+  gzipped). `check_table.py` gained a column: hand-overs / withheld turns / steps launched twice.
+- `gate2_step5_rcomm{50,75,100}.md`: gate item 2 with the harness GCS. `step12345_gate.md`: steps 1-2 in the
+  harness on this code. `verify_all_step5.txt`; `frontier_hash_step5.txt`: frontier mode's state hashes against
+  the take-off change's reference.
+- `step5_evidence.sh`: the runs above, one after the other. `fly.py` gained `--t-eff` and counts hand-overs,
+  withheld turns and double launches.

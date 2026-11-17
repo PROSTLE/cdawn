@@ -1,0 +1,3 @@
+seed 7 steps 900: take-off delay off 08a63eaf59faafc1904c986a750077d31d73a372ebe38d6e8cdee62ad0f2e1c3 == fourth session; on 53f52ca68baa1b14eaf2e0b8c191083c171bb88d9067e02dcde4378c0656549f
+seed 1 steps 3000: take-off delay off 607f041ac23c7088cba4ea0c62f37aa03bb4697b0c72570c6f4c2f8568ddd8d8 == fourth session; on f3f52fc4ac6bfbe0d370a65c65f040709e0b53b3aa3bdf1823cda209239304c9
+seed 4 steps 3000: take-off delay off b66b6226c8339d3d4ce21d84537cc71acd18bb231da235c29ef6c256e440786b == fourth session; on 901964f47dda1cbf9a18b648492afe669b457c986620aebe3a57c6fdd407612d
