@@ -1,7 +1,7 @@
 # B09 · The conveyor's second flight in the organisers' simulator: the gate after the fix, then 16 drones
 
-Status: **open: the scouting flight can start now**; flights 1 and 2 wait for brief B02's take-off
-change on `main` (its Progress note names the commit) · written 2026-11-17 by the reviewer of B08
+Status: **open: scouting flight flown and checked (Progress below); flight 1 flying on B02's take-off
+change (`3348fde`)** · written 2026-11-17 by the reviewer of B08
 (07 D105), scouting flight added the same day on the user's decision (07 D108) · plan step **W2.8** in [05](../05_PLAN.md) ·
 machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
@@ -88,3 +88,53 @@ worker can read it without waiting. `## Result` at the bottom of this file, in B
 archive and its SHA-256, the tables, the differences from the twin with a guess at each cause
 (labelled as a guess), what the autonomy must change, and whether the analyser's fleet at `R_COMM`
 50 looks flyable. Records as usual: 06 §D, 07, 05 (◐), STATUS. Status **done, awaiting review**.
+
+---
+
+## Progress (2026-11-17, worker)
+
+**Scouting flight: flown and checked. A scouting flight, not a result** (07 D108): the take-off overshoot
+of B08 is still in this code, and nothing here is a safety figure until a reviewer re-runs the pose checks.
+Commit `fbb6132`, 16 drones, `R_COMM` 100, `T_MAX_BATTERY` 20 min, `R_SAFE` 20, launches to 1500 s, run
+until all were home (mission time 2659.8 s). Archive `cdawn_20261117T074647Z.tar.gz`, SHA-256
+`7e6155894bd6fbc886e78a1d05a7ebe178e53e0e23155b6a7680f51e13439a33`. Commands, files and the rebuilt
+manifest (exact: it reproduces the hash in the run's provenance event):
+[`eval_results/uavsim_conveyor2_20261117/README.md`](../../eval_results/uavsim_conveyor2_20261117/README.md).
+The checks ran from a checkout of `fbb6132`, the code that flew. The twin column is the same case in
+the twin (seed 1, launching to the end: the twin has no cut-off): `twin_fleet16_r100_tmax20_d2700.json`.
+
+| Quantity | B08 (`uavsim`, 8 drones, 10 min) | Twin (16 drones, 20 min) | **`uavsim`, scouting flight (16 drones, 20 min)** |
+|---|---|---|---|
+| Hard-constraint events | none | none (0 separation, 0 collisions, 0 geofence, 0 flat, 0 overtime) | **none**: closest pair 25.08 m, no sortie over 1200 s, every drone on its own pad |
+| Closest airborne pair, where | 23.56 m at the gate | 25.01 m | **25.08 m at the gate**, mission 157.8 s: drone 2 waiting (turn 3) against drone 1 in slot 1. Next 25.22, 25.25 m between layers (home over station) |
+| Longest sortie; over the limit | 553.25 s of 600; 0 (13 sorties) | 1165.4 s of 1200; 0 (36 sorties, no cut-off) | **1153.17 s of 1200; 0** (21 sorties: 1028.5–1153.2 s) |
+| Speed 5 m before the waiting point; distance past it towards the line | drone 0: 7.9, 8.5 m/s, 6.78, 7.51 m; drone 4: 6.8, 6.6 m/s, 3.07, 3.99 m; others under 6.2 m/s, 1.6 m | not modelled | 21 take-offs: median 5.0 m/s, 0.07 m. Over 6.2 m/s or 1.6 m: drone 0 turn 1 (the run's first) **8.84 m/s, 5.64 m**; drone 10: 7.03 m/s, 3.36 m; drone 4 turn 21: 6.44 m/s, 2.57 m; drone 2: 7.62 m/s, 0.92 m; drone 4 turn 5: 6.80, 1.32; drone 0 turn 17: 6.82, 0.18. Max past 8.87 m |
+| Arming → velocity control | 7.0–9.0 s (15.1 s the first) | — | median 7.0, 95 % 9.0 s, **13.25 s the first** (drone 0) |
+| Slot keeper's distance from its slot while a drone enters | slot 1 up to 10.97 m (line check) | — | **slot 1: median 0.12, 95 % 2.05, max 3.84 m**; any slot max 36.27 m (drone 0 at slot 3.86, mission 1457.4 s, at a turn of the sweep) |
+| Neighbours in the line: smallest, largest; seconds a hop is over `R_COMM` | to the cut-off 23.56 / 85.43 m, 0 s; after it max 270.29 m, 265.5 s | — | **to the cut-off (1500 s): 25.27 / 85.49 m, 0 s**; after it max 610.1 m (mast to the last drone), **896.5 s over** (mission 1634.9–2530.9 s) |
+| Route to the mast at `R_COMM` 100 | 94.3 % of airborne time | 98.35 % (no cut-off) | **74.6 %** of airborne time from poses (to the cut-off: no hop over `R_COMM`). The chain unwinds from the mast end once launches stop, as in B08; 31 `drone_lost_detected` alarms at 1639.6–1977.8 s, from that |
+| Sites reported to the GCS | 3 of 10 | 10 of 10 found, 10 inside the deadline | **10 of 10**, every one that appeared; appearance → report median 94.7 s, 95 % 549.4 s, max 2216.2 s (marker 4, far corner, present from the start); report position error 3.1–6.2 m |
+| Distance from the scheduled point, median / 95 % / max (m) | station 0.14 / 5.61 / 31.09; take-off 13.32 / 20.77 / 53.3 | — | station 0.33 / 17.24 / 36.22; take-off 11.94 / 19.70 / 47.05; wait 0.01 / 1.44 / 36.52 (the first take-off); enter 0.19 / 1.10 / 2.12; climb 1.69 / 6.67 / 23.43; home 0.81 / 2.91 / 3.99; descend 0.41 / 0.85 / 1.20 |
+| At a turn of the sweep | 721 samples: 0.36 / 15.34 / 24.78 m | — | 2917 samples: 0.89 / 18.77 / **25.67 m** |
+| Lag behind the schedule | station mean 0.28 s, slide 0.23 s | — | station mean 0.37 s (max 5.37), slide 0.37 s (max 7.88) |
+| Scheduled descent start → disarm | 27.36 s median, max 27.86 (13) | — | 27.34 s median, max 27.98 (21 landings); pad error 0.00–0.03 m |
+| Height on each layer | 20 m: 20.01, min 17.82, max 21.30; 45 m: 45.01, 44.85–47.34 | — | 20 m: median 20.01, 5–95 % 19.99–20.02, min 17.42, max 21.32; 45 m: 45.01, 45.00–45.11, 44.84–45.94 |
+| Turns flown | 13, 0 missed, 0 early exits | 36 sorties, 0 missed | 21, 0 missed, 0 early exits, 15 withheld after the cut-off, 0 runner errors |
+| Real-time factor | 0.34 | — | **0.16** (2660 mission s in 272.8 wall min, 07:49–12:22 UTC). B03 measured 0.317 with 16 hovering; guess, not checked: our runner's 16 camera streams and ArUco decoding, or other users on the shared machine |
+
+**What it shows (scouting, not a result).**
+1. At 13 slots the line held: no hop over `R_COMM` until the launch cut-off, every site reported, no
+   pair below 25 m. The gate's closest pair is 25.08 m against B08's 23.56 m, but the overshoot is still
+   there (drone 0's first take-off 8.84 m/s, 5.64 m past; drone 10 3.36 m). Guess, not checked: the fast
+   arrivals did not coincide with a slot-1 drone near the gate. It is not evidence that the gate is fixed.
+2. **Fault for brief B02, the same as B08's and already its step 2:** after the cut-off the chain unwinds
+   from the mast end (896.5 s with a hop over `R_COMM`, 31 lost-drone alarms). B02's end rule (`77e4ed2`,
+   07 D114) shortens the line from the far end instead. It came after flight 1's code (`3348fde`), so
+   flight 1 ends as B08 did; flight 2 (16 drones) should fly it. Twin reproduction: any twin conveyor
+   flight with launches stopped (`--launch-until`) before the end.
+3. The real-time factor of 16 drones in the conveyor is about half of B03's for 16 drones; a 16-drone
+   flight of 2700 s takes about 4.5 hours.
+
+**Flight 1** (B08's case on `3348fde`) started automatically after the scouting flight (12:32 UTC);
+a copy of it in a second container started at 12:37 UTC to measure whether two flights at once keep
+their real-time factor. Both are running.
