@@ -176,3 +176,29 @@ def test_a_tmax_drop_is_the_same_schedule_on_every_drone_and_a_rise_changes_noth
     J = a.changes[-1][3]
     assert all(not a.launches_on(j) for j in a.pause_exit) and min(a.pause_exit) == J
     assert all(a.takeoff_at(j) == s.takeoff_at(j) for j in range(1, J))   # the past is not rewritten
+
+
+# ---------------------------------------------------------------------------------------- step 2 (07 D114)
+def test_the_end_rule_unwinds_from_the_far_end_and_lands_everyone_with_no_longer_sortie():
+    """Brief B02 step 2: from the end step nobody launches and the outermost drone leaves on every step
+    (pause steps); in the harness every pair stays R_SAFE + buffer apart, every drone ends on its pad, and
+    no sortie is longer than rotation's."""
+    from cdawn.autonomy.conveyor import ClockPilot, Schedule
+    from cdawn.eval.conveyor_harness import Harness
+    sysids = sorted(W.pads)[: W.ch.n_slots + 6]
+    base = Schedule.build(W.ch, W.inp, W.timing, W.timing.takeoff_s, sysids, W.descent_mps, W.landing_budget_s, W.swap_s)
+    t_end = base.clock.step_time(W.ch.n_slots + 4) + 5.0
+    s = base.with_line_end(t_end)
+    J = s.changes[-1][3]
+    assert s.last_entry == J - 1 and all(not s.launches_on(j) for j in range(J, J + 3 * W.ch.n_slots))
+    exits = sorted((s.exit_step(e), -s.slides(e, J - 1)) for e in range(J - W.ch.n_slots, J))
+    assert [x[0] for x in exits] == list(range(J, J + W.ch.n_slots))          # one a step
+    assert [x[1] for x in exits] == sorted(x[1] for x in exits)               # outermost first
+    for e in range(J - W.ch.n_slots, J):
+        assert s.exit_step(e) == base.exit_step(e) and s.sortie_s(e) == pytest.approx(base.sortie_s(e))
+    pilots = [ClockPilot(i, W.pads[i], s, heard_max_age_s=W.beacon_s) for i in sysids]
+    h = Harness(W, pilots, seed=1, drop=0.3)
+    h.run_until(s.last_landing_s() + 30.0)
+    assert h.rep.breach_ticks == 0 and h.rep.min_pair_m >= W.min_sep - fm.TOL_M
+    assert not h.flying() and all(b.pos[2] == 0.0 for b in h.bodies.values())
+    assert h.rep.longest_sortie_s <= W.ch.sortie_s + 1e-6

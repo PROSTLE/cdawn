@@ -577,3 +577,24 @@ def run_change_case(world: World, make_fleet, case: str, drop: float, seed: int,
     ok = rep.breach_ticks == 0 and not over and not longer
     return ChangeResult(case, drop, seed, ok, rep.min_pair_m, rep.breach_ticks, rep.breaches[0] if rep.breaches else None,
                         t_c, t_new, n2, x, len(tol), over, longer, rep.longest_sortie_s, h.t)
+
+
+def run_end_case(world: World, make_fleet, case: str, drop: float, seed: int, fill_limit_s: float) -> ChangeResult:
+    """The end rule (brief B02 step 2, 07 D114) on clock slots: the line ends one rotation after it is
+    first whole. Pass: no tick below R_SAFE + buffer, every drone on its pad at the end, no sortie longer
+    than rotation's (`Chain.sortie_s`)."""
+    fleet = make_fleet(world)
+    s0 = fleet.pilots[0].s
+    t_end = s0.clock.step_time(world.ch.n_slots + 2) + world.ch.period_s / 3.0
+    s = s0.with_line_end(t_end)
+    for p in fleet.pilots:                              # every drone holds the ended schedule from the start
+        p.s = s
+        p.entry = s.next_entry(p.sysid, 0.0)
+    h = Harness(world, fleet.pilots, seed=seed, drop=drop)
+    h.hooks.extend(fleet.hooks)
+    h.run_until(s.last_landing_s() + 30.0)
+    rep = h.rep
+    long = [x for x in rep.sorties if x[2] - x[1] > world.ch.sortie_s + 1e-6]
+    ok = rep.breach_ticks == 0 and not h.flying() and not long
+    return ChangeResult(case, drop, seed, ok, rep.min_pair_m, rep.breach_ticks, rep.breaches[0] if rep.breaches else None,
+                        t_end, world.inp.t_max_s, 0, s.changes[-1][5], 0, long, [], rep.longest_sortie_s, h.t)

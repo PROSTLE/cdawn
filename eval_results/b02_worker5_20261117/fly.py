@@ -74,6 +74,8 @@ def main() -> int:
 
     def keep(job_):
         s = orig(job_)
+        if s.conveyor is not None and s.conveyor.last_landing_s() is not None:   # B02 step 2: fly until all are home
+            s.duration = max(s.duration, s.conveyor.last_landing_s() + 30.0)
         sims["sim"] = s
         return s
     batch.make_sim = keep
@@ -116,6 +118,10 @@ def main() -> int:
            "turns_missed": sum(1 for e in ev if e.get("ev") == "conveyor_turn_missed"),
            "early_exits": sum(1 for e in ev if e.get("ev") == "conveyor_early_exit"),
            "battery_short": sum(1 for e in ev if e.get("ev") == "conveyor_battery_short"),
+           "last_down_s": max((j["t"] for j in sim.rec.judge if j.get("ev") == "sortie"), default=None),
+           "mission_duration_s": sim.sc.num("mission.duration_s"),
+           "drone_lost_alarms": sum(1 for e in ev if e.get("ev") == "drone_lost_detected"),
+           "apron_timeouts": sum(1 for e in ev if e.get("ev") == "apron_timeout"),
            "tmax_replans": sorted({(e["t"], e["t_max_s"], e["effect_step"], e["n_line"], e["pauses"])
                                    for e in ev if e.get("ev") == "conveyor_tmax"}),
            "tmax_overruns": sum(1 for e in ev if e.get("ev") == "conveyor_tmax" and e.get("overrun")),

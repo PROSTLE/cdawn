@@ -1,4 +1,4 @@
-"""Brief B02 fifth session, step 1's gate in the harness (07 D111): a T_MAX_BATTERY drop to 75 % during
+"""Brief B02 fifth session, the harness gates of steps 1 and 2 (07 D111, D114): the end rule, and a T_MAX_BATTERY drop to 75 % during
 the fill and during rotation, R_COMM 100 -> 75 and R_SAFE 20 -> 25, each at beacon loss 0, 30, 60 and
 100 % (one seed at 0 %, five at the others), at R_COMM 50, 75 and 100 (the R_COMM change from 100 only).
 
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 from cdawn.config import load_params, load_scenario, parse_manifest  # noqa: E402
 from cdawn.eval.conveyor_harness import (CHANGE_CASES, GEOMETRY_CHANGES, LOSS_RATES, LOSSY_SEEDS, World,  # noqa: E402
-                                         clock_fleet, run_change_case, run_geometry_case)
+                                         clock_fleet, run_change_case, run_end_case, run_geometry_case)
 from cdawn.twin.sim import make_manifest  # noqa: E402
 from cdawn.twin.world import build_world  # noqa: E402
 
@@ -33,7 +33,9 @@ def one(job):
     W = World.build(sc, man, r, ep.r_safe_m, ep.t_max_battery_s)
     lim = 3 * W.ch.n_slots * W.ch.period_s
     t = time.time()
-    if case in GEOMETRY_CHANGES:
+    if case == "end_rule":
+        res = run_end_case(W, clock_fleet, case, drop, seed, lim)
+    elif case in GEOMETRY_CHANGES:
         res = run_geometry_case(W, clock_fleet, case, drop, seed, lim, sc.num("policy.change_effect_s"))
     else:
         res = run_change_case(W, clock_fleet, case, drop, seed, lim)
@@ -49,7 +51,7 @@ def main() -> int:
     a = ap.parse_args()
     jobs = []
     for r in (50.0, 75.0, 100.0):
-        for case in CHANGE_CASES:
+        for case in CHANGE_CASES + ("end_rule",):
             if case == "rcomm_100_to_75" and r != 100.0:
                 continue
             for drop in LOSS_RATES:
@@ -58,7 +60,7 @@ def main() -> int:
     with ProcessPoolExecutor(a.workers) as ex:
         rows = list(ex.map(one, jobs))
     Path(a.out + ".jsonl").write_text("".join(json.dumps(x, default=str) + "\n" for x in rows), encoding="utf-8")
-    lines = ["# Step 1 gate in the harness (brief B02 fifth session, 07 D111)", "",
+    lines = ["# Steps 1 and 2 in the harness (brief B02 fifth session, 07 D111, D114)", "",
              "Clock slots in metres (`cdawn/eval/conveyor_harness.py`), `uavsim_forest_500`. Pass: no tick below "
              "R_SAFE + buffer in force (for a geometry change: the old line held to the old value and to the new "
              "R_SAFE until the new line's first launch, the new line to the new value); no sortie over the limit "

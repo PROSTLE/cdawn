@@ -255,6 +255,37 @@ class Schedule:
         n2 = next((k for k in range(self.n_line(J), 0, -1) if T + k * P + ls + L <= limit), 0)
         return self._replan(J, n2, airborne, t_c, t_max_s)
 
+    def with_line_end(self, t_end: float) -> "Schedule":
+        """The end rule (brief B02 step 2, "End"; 07 D114): from the first step at or after `t_end` nobody
+        launches and the line shortens to nothing, one drone a step from the far end on pause steps (no
+        slide, no launch, each takes that step's landing window). The drones nearest the mast stay longest,
+        so the route to the mast lasts as long as anyone is on the line; and each drone leaves at the same
+        step as rotation would have taken it out (it is outboard of every drone still there), so no
+        sortie gets longer. A pure function of the clock: every drone holds the same end."""
+        J = self.clock.last_step(t_end - 1e-9) + 1
+        airborne = [e for e in range(max(1, J - 4 * self.ch.n_slots - 4), J) if self.exit_step(e) >= J
+                    and (self.last_entry is None or e <= self.last_entry)]
+        new = self._replan(J, 0, airborne, t_end, self.inp.t_max_s, kind="end")
+        new.last_entry = J - 1 if self.last_entry is None else min(self.last_entry, J - 1)
+        return new
+
+    def last_landing_s(self) -> float | None:
+        """When the last drone of this schedule is down (its landing budget over), if it has a last entry."""
+        if self.last_entry is None:
+            return None
+        lo = max(1, self.last_entry - 4 * self.ch.n_slots - 4)
+        return max(self.descent_start(e) + self.landing_budget for e in range(lo, self.last_entry + 1))
+
+    def shifted(self, dt: float) -> "Schedule":
+        """The same schedule with its clock moved by `dt` (the `uavsim` runner counts mission time from
+        `t_start`): steps, pauses, the line and the last entry are by step number and carry over."""
+        new = object.__new__(Schedule)
+        new.__dict__.update(self.__dict__)
+        ck = self.clock
+        new.clock = Clock(ck.t0 + dt, ck.fill_period_s, ck.period_s, ck.n_fill)
+        new._exit = {}
+        return new
+
     def with_change(self, t_a: float, inp: fm.ChainInputs, effect_s: float, sysids,
                     pads: dict | None = None) -> "Schedule":
         """R_COMM or R_SAFE changed; the GCS first sent the new values at `t_a` (07 D111). The line's
@@ -291,7 +322,8 @@ class Schedule:
         """Its planned sortie passes the limit in force (only a drone launched before a drop can)."""
         return self.sortie_s(e) > self.inp.t_max_s - self.inp.landing_reserve_s + 1e-6
 
-    def _replan(self, J: int, n2: int, airborne: list[int], t_c: float, t_max_s: float) -> "Schedule":
+    def _replan(self, J: int, n2: int, airborne: list[int], t_c: float, t_max_s: float,
+                kind: str = "t_max") -> "Schedule":
         new = object.__new__(Schedule)
         new.__dict__.update(self.__dict__)
         new.inp = replace(self.inp, t_max_s=t_max_s)
@@ -305,7 +337,7 @@ class Schedule:
         ck = self.clock                                 # steps before J keep their times; from J on, one period apart
         new.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, min(ck.n_fill, max(n2, J - 1)))
         new._exit = {}
-        new.changes = self.changes + (("t_max", round(t_c, 3), t_max_s, J, n2, len(excess)),)
+        new.changes = self.changes + ((kind, round(t_c, 3), t_max_s, J, n2, len(excess)),)
         return new
 
     # ------------------------------------------------------------------ where to be
@@ -340,10 +372,15 @@ class Schedule:
             return Setpoint(STATION, (x, y, self.zs), q)
         tl = ck.step_time(self.exit_step(e))             # the step at which it leaves
         lq = self.exit_q(e)
-        lx, ly = self.point(tl, lq)
+        lx, ly = self._exit_xy(tl, lq)
         up = self.zr - self.zs
         if t < tl + tm.climb_s:
-            return Setpoint(CLIMB, (lx, ly, self.zs + fm.leg_pos(up, inp.climb_max_mps, acc, t - tl)))
+            # from the last slot straight up where it stood (as flown before 07 D114); from an inner slot it
+            # keeps to its slot point as the line sweeps until it is a separation above it: its neighbours
+            # move with the sweep, and the chain keeps them apart only at the same moment (an arm slot's
+            # neighbour came within 9.5 m of a fixed climbing column, harness, 2026-11-17)
+            cx, cy = (lx, ly) if lq >= ch.n_slots - 1e-9 else self.point(t, lq)
+            return Setpoint(CLIMB, (cx, cy, self.zs + fm.leg_pos(up, inp.climb_max_mps, acc, t - tl)))
         ds = self.descent_start(e)
         if t < ds:
             go = self._home_departs(tl, lq, (lx, ly), pad)
@@ -352,6 +389,13 @@ class Schedule:
         if z > 0.0:
             return Setpoint(DESCEND, (pad[0], pad[1], z))
         return Setpoint(PAD, (pad[0], pad[1], 0.0))
+
+    def _exit_xy(self, tl: float, lq: float) -> tuple[float, float]:
+        """Where a leaver is when it reaches the return layer: over the last slot as it stood at the step,
+        or over its inner slot as it stands at the end of the climb."""
+        if lq >= self.ch.n_slots - 1e-9:
+            return self.point(tl, lq)
+        return self.point(tl + self.tm.climb_s, lq)
 
     def _home_departs(self, tl: float, lq: float, xy, pad) -> float:
         """When a leaver starts home on the return layer. From the last slot: as soon as it is up (the
@@ -368,7 +412,7 @@ class Schedule:
         """Arrival over its pad on the return layer, for the drone that entered at step e."""
         tl = self.clock.step_time(self.exit_step(e))
         lq = self.exit_q(e)
-        lx, ly = self.point(tl, lq)
+        lx, ly = self._exit_xy(tl, lq)
         return (self._home_departs(tl, lq, (lx, ly), pad)
                 + fm.leg_time(math.dist((lx, ly), pad), self.inp.v_max_mps, self.inp.a_max_mps2))
 
@@ -474,5 +518,13 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
     ch = fm.design(inp)
     tm = fm.step_timing(ch, inp)
     sysids = [v.sysid for v in manifest.vehicles]
-    return Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
-                          sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))
+    s = Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
+                       sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))
+    return s.with_line_end(line_end_s(sc, ch))
+
+
+def line_end_s(sc, ch: fm.Chain) -> float:
+    """When the line starts to unwind (07 D114): W3.4 wants it whole when the last site may appear
+    (`sites.timing.window_s[1]`) and until it has passed over the area once more (`Chain.pass_s`). The
+    last site wins over `mission.duration_s` (07 D101): the time the last drone is down is reported."""
+    return float(sc.get("sites.timing.window_s")[1]) + ch.pass_s

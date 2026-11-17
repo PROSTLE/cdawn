@@ -692,7 +692,58 @@ at both ranges and at zero, as B09 asked of this step. Still below 25 m and abov
 `baseline`/`fail1` at 50 and 22.31 m in `endurance_drop` at 50, a slide coinciding with a sweep reversal
 (step 6(b)).
 
+### Step 2: the end rule (07 D114)
+
+Commit: the one whose message starts `feat: end the conveyor line` (hash in the next docs commit).
+**For B09:** the `uavsim` runner rebuilds the schedule from its parts (`Schedule(base.ch, ...)`), so it
+flies no end rule and B09's flights are unchanged by this commit; to fly the end it should take
+`base.shifted(self.t_start)` (new here) instead. Exits from the last slot, the take-off and the analyser
+are unchanged, so **B09 need not fly it before flights 1 and 2**.
+
+Options: (a) stop launches and let the line rotate out (B08 in `uavsim`: route to the mast 69 % after the
+cut-off, because the gate end empties first); (b) stop launches and shorten the line to nothing from the
+far end, one drone a step (step 1's pause steps): the drones nearest the mast stay longest, and each
+still leaves at the step rotation would have taken it out. **Chosen: (b)**, at the first step after
+`sites.timing.window_s[1]` + one pass of the line, so W3.4 holds by construction. Ending early when
+every marker is reported needs the GCS's announcement and comes with step 5.
+
+| Attempt | What | Harness | Twin |
+|---|---|---|---|
+| 1 | pause-step unwind; a leaver from an inner slot climbs on a fixed column | end-rule test: **15.85 m** at `R_COMM` 50 (an arm slot's neighbour moved into the column as the line swept) | the four gate flights: no event (`step2_end/`) |
+| 2 | the same; an inner leaver keeps to its slot point while it climbs | **208 of 208** (`step12_gate.md`: steps 1 and 2, three ranges, four loss rates; end rule 25.00–25.02 m) | check set below |
+
+Gate: W3.4 holds (12–13 of 13 slots held from 1800 s to the unwind at 1895.7 s, `R_COMM` 100; one 1 s
+state row at 1813 s shows every chain drone ENROUTE on a GCS `hold` plan, a logging artefact of the
+GCS's frontier tasks (step 7); positions stay on the slots). Then **every drone lands on its own pad, no
+hard-constraint event, `tools/sortie_duration.py` exits 0**, in `baseline` and `fail1` at `R_COMM` 100 and
+50, and in the other seven flights of the check set too. **Last drone down: 2956.0 s at `R_COMM` 100,
+2951.4 s at 75, 2971.8 s at 50: 551–572 s after `mission.duration_s` (2400 s)**, as 07 D101 expected;
+2677.2 s and 2674.4 s in `endurance_drop` (the shorter line). Route to the mast during the unwind:
+96.2 % (100) and 93.6 % (50) of airborne time (`step2_end/`). B08's withheld take-off (`apron_timeout`)
+cannot recur here: nobody is granted a turn after the end. The GCS still logs `apron_timeout` (5–8 a
+flight, from 1253 s, before the end as well) and false `drone_lost_detected` (2–205 a flight, 1–2 after
+the end): its frontier logic, step 7.
+
+### Check set after step 2 (`check_step2/table.md`; every flight now runs until all are home)
+
+| profile | `R_COMM` | connectivity | inside 10 s | found | closest pair (m) | separation violations | flat | overtime | longest sortie (s) | all home | last down (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | 50 | 81.5 % | 8 of 10 | 8 | 22.54 | 0 | 0 | 0 | 1165.8 | yes | 2971.8 |
+| `baseline` | 75 | 96.9 % | 10 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 2951.4 |
+| `baseline` | 100 | 97.8 % | 10 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `fail1` | 50 | 66.2 % | 6 of 10 | 8 | 22.54 | 0 | 0 | 0 | 1165.8 | yes | 2971.8 |
+| `fail1` | 100 | 85.7 % | 9 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `endurance_drop` | 50 | 71.4 % | 3 of 10 | 3 | 22.31 | 0 | 0 | 0 | 818.6 | yes | 2674.4 |
+| `endurance_drop` | 100 | 84.5 % | 5 of 10 | 5 | 25.04 | 0 | 0 | 0 | 848.2 | yes | 2677.2 |
+| `fail3` | 100 | 76.4 % | 9 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `ber_1e-4` | 100 | 97.8 % | 10 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `combined` | 100 | 82.0 % | 9 of 11 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `gcs_outage` | 100 | 94.8 % | 9 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+
+No collision, fence exit or hard-constraint event anywhere; every drone home in all eleven. The
+connectivity here covers the unwind as well (the runs are longer), so it is not comparable row by row
+with the earlier tables. Gate item 2 still passes at 50, 75 and 100 (`gate2_step2_rcomm*.md`).
+
 ### Next
 
-Step 2 (the end rule): the pause step of step 1 is its mechanism (no slide, no launch, the outermost
-leaves), so the end rule is a shortening of the line to zero at the right moment.
+Step 3 (the link to the mast at `R_COMM` 50), then 4 to 8.

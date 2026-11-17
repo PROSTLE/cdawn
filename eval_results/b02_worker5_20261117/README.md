@@ -86,3 +86,14 @@ is now 85.66 s and 69.17 s with a 25.64 s take-off.
 - `check_step1/`: the eleven-flight check set after step 1 (logs gzipped); `check_set.sh` now uses `fly.py`.
 - `gate2_step1_rcomm{50,75,100}.md`: gate item 2 after step 1, all passing.
 - `verify_all_step1.txt`.
+
+## Step 2: the end rule (07 D114)
+
+- `step2_end/`: the four gate flights (`baseline`, `fail1` at 100 and 50) with attempt 1 (inner leavers
+  climbing on a fixed column); no event in the twin, but the harness found 15.85 m (attempt 2 fixes it).
+- `step12_gate.md`, `.jsonl`: steps 1 and 2 in the harness after attempt 2, 208 of 208
+  (`step1_gate.md` is the step-1 run before it).
+- `check_step2/`: the check set after step 2, every flight run until all drones are home
+  (`fly.py` extends `mission.duration_s` to the schedule's last landing); `sortie_duration.txt`: exit 0 on
+  all eleven.
+- `gate2_step2_rcomm{50,75,100}.md`; `verify_all_step2.txt`.
