@@ -151,6 +151,12 @@ class GCSBrain:
         """Hand over launch turns on this schedule (the one every drone flies)."""
         from .conveyor import TurnKeeper
         self.turns = TurnKeeper(sched, self.t_eff) if sched.t_eff is not None else None
+        if self.turns is not None:                      # for the metrics: slots, period, the line's end (07 D121)
+            self.events = [e for e in self.events if e.get("ev") != "conveyor_schedule"]
+            self.events.append({"t": 0.0, "ev": "conveyor_schedule", "n_slots": sched.ch.n_slots,
+                                "period_s": round(sched.ch.period_s, 3), "tag": sched.tag,
+                                "line_end_s": None if sched.line_end_t is None else round(sched.line_end_t, 3),
+                                "first_step_s": round(sched.clock.t0, 3)})
 
     # ------------------------------------------------------------------ inbound
     def on_packet(self, pkt: Packet, t_rx: float) -> None:
@@ -324,6 +330,8 @@ class GCSBrain:
         if t - self.t_last_plan < self.plan_period:
             return self._flush()
         self.t_last_plan = t
+        if self.turns is not None:                      # conveyor mode: no frontier planning (B02 step 7, 07 D121)
+            return self._conveyor_plan(t)
         lp = self.live.snapshot()
         r_comm, r_safe = lp["r_comm_m"], lp["r_safe_m"]
         self.air.sep = r_safe + self.buffer
@@ -572,6 +580,38 @@ class GCSBrain:
                 self.events.append({"t": t, "ev": "conveyor_tmax_gcs", "t_max_s": round(tm, 1),
                                     "effect_step": new.changes[-1][3], "kind": new.changes[-1][0]})
 
+    def _conveyor_plan(self, t: float) -> list[Packet]:
+        """The GCS in conveyor mode (brief B02 step 7, 07 D121): every drone flies the clock schedule, so the
+        frontier planner's sectors, relay slots, confirm tasks, apron grants, hold points and queue-aware returns
+        have nothing to do. What is left: who is lost (judged from the schedule, `_conveyor_turns`), the launch
+        roster, the live parameters, and the finds the drones need to stop re-reporting. Before, the frontier
+        planner kept planning for drones on their schedule and its loss alarm flagged every drone beyond a hole
+        (2-205 false `drone_lost_detected` a flight, B02 step 2; 122 in `fail1`, step 5)."""
+        lp = self.live.snapshot()
+        r_comm, r_safe = lp["r_comm_m"], lp["r_safe_m"]
+        self.air.sep = r_safe + self.buffer
+        roster = self._conveyor_turns(t)
+        known = [f["xy"] for f in self.found]
+        known_ids = [f["marker_id"] for f in self.found if f["marker_id"] is not None]
+        params = {"r_safe_m": r_safe, "r_comm_m": r_comm, "buffer_m": self.buffer,
+                  "t_max_battery_s": lp["t_max_battery_s"]}
+        for f in self.fleet.values():
+            if f.tel is None or f.lost:
+                continue
+            sig = (len(known), round(r_safe, 1), round(r_comm, 1), len(self.turns.log), len(self.turns.announced))
+            if sig != f.sent_sig or t - f.t_sent > self.plan_refresh:
+                f.version += 1
+                plan = Plan(f.name, f.version, None, False, False, known, known_ids, params, roster=roster)
+                self.outbox.append(Packet("plan", self.id, f.name, int(self.sc.get("comms.packet_bytes.report")), t,
+                                          payload=plan))
+                f.sent_sig, f.t_sent = sig, t
+        airborne = [f for f in self.fleet.values() if f.tel and not f.tel["on_ground"] and not f.lost]
+        self.status = {"t": t, "mode": "conveyor", "airborne": len(airborne), "found": len(self.found),
+                       "lost": [f.name for f in self.fleet.values() if f.lost],
+                       "handovers": len(self.turns.log), "line": self.turns.s.tag}
+        self.events.append({"t": t, "ev": "plan_status", **{k: v for k, v in self.status.items() if k != "t"}})
+        return self._flush()
+
     def _conveyor_turns(self, t: float):
         """Plan the launch turns and return the roster for every plan (`conveyor.TurnKeeper`). Fit to fly a
         turn: not lost, no battery fault, and, on its pad, heard within the heartbeat timeout and holding a
@@ -607,8 +647,11 @@ class GCSBrain:
                 continue                                 # judged lost below: until it is heard again
             self._conv_lost.pop(f.name, None)
             if tel["on_ground"]:
-                if silent or rh is None or rh < t - self.t_eff / 2.0:
-                    continue                             # gone, radio off, or it does not hear the GCS
+                if silent:
+                    self._conv_judge_lost(f, t, "silent_on_pad")
+                    continue                             # gone or radio off
+                if rh is None or rh < t - self.t_eff / 2.0:
+                    continue                             # it does not hear the GCS
             elif silent:
                 # Lost only if a route to it is expected: its scheduled position within R_COMM of the mast or of
                 # a drone heard now. Behind a hole the chain is cut and silence is expected (the frontier
@@ -622,7 +665,7 @@ class GCSBrain:
                     x, y, z = sc_.where(t, e, (f.spawn[0], f.spawn[1])).pos
                     p = (x, y, f.spawn[2] + z)
                     if math.dist(p, mast) <= r_comm or any(math.dist(p, q) <= r_comm for q in heard):
-                        self._conv_lost[f.name] = t
+                        self._conv_judge_lost(f, t, "silent_where_route_expected")
                         continue
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
@@ -630,6 +673,14 @@ class GCSBrain:
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
                                 "to": names.get(b)})
         return k.message(t)
+
+    def _conv_judge_lost(self, f: FleetEntry, t: float, why: str) -> None:
+        """Conveyor mode: judged lost until heard again (`_telemetry` clears `lost` and logs the recovery)."""
+        self._conv_lost[f.name] = t
+        if not f.lost:
+            f.lost = True
+            self.events.append({"t": t, "ev": "drone_lost_detected", "drone": f.name, "why": why,
+                                "silence_s": round(t - f.t_tel, 1), "last_task": None})
 
     def _predicted_connected(self, r_comm: float) -> set[str]:
         """Drones that *should* have a route to the GCS given their last reported positions."""
@@ -716,6 +767,11 @@ class GCSBrain:
                              self.response_delay)
 
     def feasibility(self, fleet_size: int) -> dict:
+        if self.sc.opt("policy.mode", "frontier") == "conveyor":    # the analyser the drones fly (07 D63, D121)
+            from .relay import conveyor_feasibility
+            lp = self.live.snapshot()
+            return conveyor_feasibility(self.sc, self.m, lp["r_comm_m"], lp["r_safe_m"], lp["t_max_battery_s"],
+                                        fleet_size)
         lp = self.live.snapshot()
         band = tether_band_m(self._v_cruise(), self.t_report, self.confirm_time, self.tether_margin)
         return feasibility(self.m.extent_enu, self.m.gcs_pose_enu[:2], lp["r_comm_m"], band,

@@ -21,7 +21,7 @@ from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cdawn.autonomy.formation import design, inputs_from_scenario  # noqa: E402
+from cdawn.autonomy.formation import design, inputs_from_scenario, step_timing  # noqa: E402
 from cdawn.config import load_manifest_file, load_params, load_scenario, parse_manifest  # noqa: E402
 from cdawn.twin.sim import make_manifest  # noqa: E402
 from cdawn.twin.world import build_world  # noqa: E402
@@ -85,16 +85,18 @@ def main() -> None:
           f"landing {first.landing_budget_s:.0f} s · take-off {first.takeoff_cycle_s:.0f} s · swap {first.swap_s:.0f} s · "
           f"analyser output, not a simulation")
     print("R_COMM | link + search = slots | full line | covered | period_s | hold_s | sortie_s | apron      | fleet | "
-          "pass_s | mean wait_s | closest rest / step_m | longest hop_m | limited by")
+          "pass_s | mean wait_s | closest rest / step_m | longest hop_m | timed | limited by")
     for r, inp, ch in rows:
         if not ch.feasible:
             print(f"{r:6.0f} | no conveyor line: {ch.reason} (a full line needs {ch.n_search_full} search slots)")
             continue
         hold = ch.landing_start_s - ch.time_home_s
+        tm = step_timing(ch, inp)                   # B03 review: say whether the line's step can be timed
         print(f"{r:6.0f} | {ch.n_link:4d} + {ch.n_search:6d} = {ch.n_slots:5d} | {ch.n_search_full:9d} | "
               f"{ch.covered_fraction:7.1%} | {ch.period_s:8.0f} | {hold:6.0f} | {ch.sortie_s:8.0f} | {ch.apron_mode:10s} | "
               f"{ch.fleet_needed:5d} | {ch.pass_s:6.0f} | {ch.mean_wait_s:11.0f} | "
-              f"{ch.min_pair_m:12.1f} / {ch.min_pair_step_m:5.1f} | {ch.max_hop_m:13.1f} | {ch.reason or '-'}")
+              f"{ch.min_pair_m:12.1f} / {ch.min_pair_step_m:5.1f} | {ch.max_hop_m:13.1f} | "
+              f"{'yes' if tm.ok else 'NO: ' + tm.reason} | {ch.reason or '-'}")
     if a.needs:
         print("\nR_COMM | widest line this fleet could hold (search slots, covered) | slowest landing that holds it, "
               f"take-off {first.takeoff_cycle_s:.0f} s")

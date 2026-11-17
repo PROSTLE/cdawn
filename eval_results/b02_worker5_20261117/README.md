@@ -158,3 +158,9 @@ is now 85.66 s and 69.17 s with a 25.64 s take-off.
 - `step6_evidence.sh`: step 5's hand-over matrix on the new schedule (`step6_gate.*`), gate item 2
   (`gate2_step6_*`), steps 1-2 (`step123456_gate.*`), `verify_all_step6.txt`, `frontier_hash_step6.txt`.
 - `fly.py` takes the phase of each safety-layer intervention from the agent's tag (`SafetyLayer.filter(tag=)`).
+
+## Step 7: the owed items (07 D121)
+
+- `check_step7/`: the check set on the committed tree (`step7_evidence.sh`), with `sortie_duration.txt` (exit 0 on
+  all eleven); `gate2_step7_rcomm*.md`, `verify_all_step7.txt`, `frontier_hash_step7.txt`. The new metrics
+  (`conveyor_recovery_s`, `conveyor_steps`, `emergency_response_s`) are in each flight's JSON under `metrics`.

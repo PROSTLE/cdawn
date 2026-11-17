@@ -51,6 +51,16 @@ class LiveMetrics:
         self.overtime_tolerated = 0
         self.lost_detect: dict[str, float] = {}
         self.t = 0.0
+        # conveyor mode (B02 step 7, 07 D121): the schedule the GCS logged, slots held per state row, the steps
+        self.conv: dict | None = None
+        self.conv_n: list[tuple[float, int]] = []    # (from t, slots in force): a live T_MAX_BATTERY drop shortens it
+        self.held: list[tuple[float, int]] = []      # (t, drones on station) per state row
+        self.failures: list[float] = []             # uav_failure times
+        self.steps_flown = 0
+        self.steps_handed = 0
+        self.turns_withheld = 0
+        self.turns_missed = 0
+        self.handovers = 0
 
     # ---------------------------------------------------------------- ingest
     def judge(self, r: dict) -> None:
@@ -79,6 +89,25 @@ class LiveMetrics:
         ev = e.get("ev")
         t = e.get("t", self.t)
         self.t = max(self.t, t or 0.0)
+        if ev == "conveyor_schedule" and self.conv is None:
+            self.conv = e
+            self.conv_n = [(0.0, int(e["n_slots"]))]
+        elif ev == "conveyor_entry":
+            self.steps_flown += 1
+            self.steps_handed += 1 if e.get("handed") else 0
+        elif ev == "conveyor_turn_withheld":
+            self.turns_withheld += 1
+        elif ev == "conveyor_turn_missed":
+            self.turns_missed += 1
+        elif ev == "turn_handover":
+            self.handovers += 1
+        elif ev == "conveyor_tmax" and e.get("n_line") is not None and self.conv is not None:
+            if e["n_line"] < self.conv_n[-1][1]:
+                self.conv_n.append((t, int(e["n_line"])))
+        elif ev == "state" and "drones" in e and self.conv is not None:
+            self.held.append((t, sum(1 for d in e["drones"].values() if d.get("state") == "WORKING")))
+        if ev == "disturbance" and e.get("kind") == "uav_failure":
+            self.failures.append(t)
         if ev == "gcs_report":
             self.reports.append(e)
         elif ev == "gcs_image_complete":
@@ -178,6 +207,36 @@ class LiveMetrics:
                         "in_deadline": bool(lat is not None and lat <= self.deadline)})
         return out
 
+    def _conveyor_recovery(self) -> list:
+        """Per failure (B02 step 7, 07 D121): seconds from the failure until every slot is held again, that is the
+        end of the last period-long window before the line's end in which some slot was never held (0: the line
+        was never short). None if the line stayed short until its end. Replaces the old planner's
+        `recovery_mean_s`, which counted to the next planning cycle (9 s where the chain took 460 s)."""
+        if self.conv is None or not self.held:
+            return []
+        P = float(self.conv["period_s"])
+        end = self.conv.get("line_end_s") or self.held[-1][0]
+        end = min(end, self.held[-1][0])
+
+        def n_at(t: float) -> int:
+            n = self.conv_n[0][1]
+            for t0, k in self.conv_n:
+                if t0 <= t:
+                    n = k
+            return n
+        out = []
+        for tf in self.failures:
+            if tf >= end:
+                continue
+            short = _windows_short(self.held, tf, end, P, n_at)
+            if not short:
+                out.append(0.0)
+            elif short[-1][1] + P > end + 1e-9:
+                out.append(None)
+            else:
+                out.append(round(short[-1][1] - tf, 1))
+        return out
+
     def summary(self) -> dict:
         m = self.match()
         hits = [x for x in m if x.get("match") is not None]
@@ -193,6 +252,11 @@ class LiveMetrics:
         ttf = [h["t_detect"] - h["spawn_t"] for h in hits if h["spawn_t"] is not None]
         lat = [h["img_latency_s"] for h in hits if h["img_latency_s"] is not None]
         rec = [r["recovery_s"] for r in self.recoveries]
+        conv_rec = self._conveyor_recovery()
+        if self.conv is not None:                      # the conveyor's own measure replaces the old planner's
+            rec = [r for r in conv_rec if r is not None]
+        emerg = [h["t"] - h["spawn_t"] for h in hits
+                 if h["spawn_t"] is not None and self.sites[h["match"]].get("emergency")]
         return {
             "t": self.t,
             "sites_spawned": len(spawned), "sites_found": len(hits),
@@ -206,8 +270,15 @@ class LiveMetrics:
             "geoloc_err_mean_m": round(float(np.mean([h["err_m"] for h in hits])), 2) if hits else None,
             "connectivity": round(self.conn_time / self.air_time, 4) if self.air_time > 0 else None,
             "downtime_s": round(self.downtime, 1), "outages": self.outages, "longest_outage_s": round(self.longest, 1),
-            "relay_reallocations": self.reallocs, "planned_reallocations": self.planned_reallocs,
+            "relay_reallocations": self.steps_flown if self.conv is not None else self.reallocs,
+            "planned_reallocations": (self.steps_flown - self.steps_handed) if self.conv is not None
+            else self.planned_reallocs,
             "recovery_mean_s": round(float(np.mean(rec)), 1) if rec else None, "recoveries": len(rec),
+            "conveyor_recovery_s": conv_rec if self.conv is not None else None,
+            "conveyor_steps": None if self.conv is None else {
+                "flown": self.steps_flown, "handed_over": self.steps_handed, "withheld": self.turns_withheld,
+                "missed": self.turns_missed, "handovers_planned": self.handovers},
+            "emergency_response_s": round(float(np.mean(emerg)), 1) if emerg else None,
             "collisions": self.collisions, "geofence_exits": self.geofence, "out_of_charge": self.ooc,
             "separation_violations": self.sep_viol,
             "longest_sortie_s": round(self.longest_sortie, 1),
@@ -216,6 +287,20 @@ class LiveMetrics:
             "safety_interventions_acting": getattr(self, "safety_interventions_acting", None),
             "all_home": getattr(self, "all_home", None),
         }
+
+
+def _windows_short(held, t0: float, t1: float, period: float, n_at) -> list[tuple[float, float]]:
+    """Period-long windows from t0 to t1 in which some slot was never held: drones slide between slot points
+    and the entrant and the leaver are off station during a step, but every period has a rest after its step,
+    so the most drones on station in any window one period long equals the slots exactly when no slot is a hole
+    (as `conveyor_harness.Harness.full_since`)."""
+    out, a = [], t0
+    while a + period <= t1 + 1e-9:
+        top = max((k for t, k in held if a <= t < a + period), default=0)
+        if top < n_at(a):
+            out.append((a, a + period))
+        a += period
+    return out
 
 
 def from_logs(events: list[dict], judge: list[dict], scoring: dict, types: list[str], deadline: float) -> dict:

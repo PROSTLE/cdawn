@@ -542,6 +542,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 4**: a faster fill, and the drop it exposed | **`5a2ece6`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
 | **Step 5**: repair by launch turns handed over by the GCS | **`08fad24`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
 | **Step 6**: the safety layer and the sweep's turns | **`196eb6c`** | 07 D119, D120; **changes the schedule** (the sweep turns and starts at `sweep_accel`; a pass is 3.4 s longer) and what the safety layer watches: a later `uavsim` flight should fly it |
+| **Step 7**: the owed items (GCS mode, analyser, metrics) | **`STEP7HASH`** | 07 D121; no change to the schedule, the take-off or the line; B09 need not fly it |
 
 ### The take-off: options and choice (07 D109)
 
@@ -1066,6 +1067,58 @@ failure profiles. The turns add 3.4 s a pass, so the line is over each marker at
 the hand-overs land differently. One seed per profile cannot tell this from noise; the gate batch (item 4, ten
 seeds) will.
 
+### Step 7: the owed items (07 D121)
+
+Commit: **`STEP7HASH`**. **For B09:** no change to the schedule, the take-off or the analyser's line. The GCS in
+conveyor mode stops planning frontier tasks; in `uavsim` its plans carry no task, as before for a conveyor drone,
+which never read them. `GCSBrain.feasibility` (the runner logs it in the provenance) now returns the conveyor
+analyser's numbers in conveyor mode. B09 need not fly it.
+
+Options for the GCS mode selection: (a) a conveyor branch in `GCSBrain.step` that plans nothing of the frontier's
+(**chosen**: the conveyor drones never read those tasks, and the frontier loss alarm was what flagged every drone
+beyond a hole); (b) keep the frontier planner and filter its output (its loss alarm and apron grants would still
+run); (c) a separate GCS class (two classes to keep in step for live changes). The metrics read only logged
+events: the GCS logs its schedule once (`conveyor_schedule`), and the agents' `conveyor_entry` events say whether
+the step was the drone's own by the manifest (`handed`).
+
+One more change, found by the check set: `combined` fails a drone by role (relay at 600 s, searcher at 1200 s), and
+the batch reads the role from the agent's task. With no frontier tasks no drone matched, and no failure was injected:
+a first flight read 97.5 %. A conveyor drone now labels its own task from its slot: a link slot is a relay, a search
+slot a sweep. Plans no longer overwrite the label. So `combined` now fails a link-slot drone and then a search drone;
+before this step its failures fell on whichever drones the frontier planner had labelled, labels the conveyor
+drones never read. Its figures are not comparable with the earlier rows.
+
+**Check set after step 7** (`check_step7/table.md`; brackets: step 6):
+
+| profile | `R_COMM` | connectivity | inside 10 s | found | closest pair (m) | separation violations | flat | longest sortie (s) | all home | loss alarms (step 6) | `apron_timeout` (step 6) | recovery, `conveyor_recovery_s` (s) | steps flown / handed over |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | 50 | 93.6 % | 8 of 10 | 8 | 25.01 | 0 | 0 | 1165.8 | yes | 7 (57) | 0 (8) | – | 36 / 0 |
+| `baseline` | 75 | 97.0 % | 10 of 10 | 10 | 25.0 | 0 | 0 | 1165.8 | yes | 4 (4) | 0 (0) | – | 35 / 0 |
+| `baseline` | 100 | 97.5 % | 10 of 10 | 10 | 25.02 | 0 | 0 | 1165.8 | yes | 1 (0) | 0 (9) | – | 33 / 0 |
+| `ber_1e-4` | 100 | 97.5 % | 10 of 10 | 10 | 25.02 | 0 | 0 | 1165.8 | yes | 1 (0) | 0 (9) | – | 33 / 0 |
+| `combined` | 100 | 78.9 % | 10 of 11 | 10 | 25.02 | 0 | 0 | 1165.8 | yes | 6 (61) | 0 (11) | 1033, 397.3 | 32 / 2 |
+| `endurance_drop` | 50 | 98.1 % | 4 of 10 | 4 | 25.01 | 0 | 0 | 865.8 | yes | 4 (11) | 0 (15) | – | 30 / 8 |
+| `endurance_drop` | 100 | 99.4 % | 8 of 10 | 8 | 25.02 | 0 | 0 | 865.8 | yes | 0 (1) | 0 (15) | – | 31 / 8 |
+| `fail1` | 50 | 79.3 % | 7 of 10 | 7 | 25.01 | 0 | 0 | 1165.8 | yes | 11 (121) | 0 (8) | not whole again before the line ends | 35 / 0 |
+| `fail1` | 100 | 87.5 % | 9 of 10 | 10 | 25.02 | 0 | 0 | 1165.8 | yes | 7 (58) | 0 (8) | 1033 | 33 / 1 |
+| `fail3` | 100 | 81.6 % | 9 of 10 | 10 | 25.02 | 0 | 0 | 1165.8 | yes | 13 (67) | 0 (9) | not whole again before the line ends, not whole again before the line ends, not whole again before the line ends | 31 / 1 |
+| `gcs_outage` | 100 | 93.7 % | 9 of 10 | 10 | 25.02 | 0 | 0 | 1165.8 | yes | 6 (15) | 0 (9) | – | 33 / 0 |
+
+No collision, fence exit or hard-constraint event in any flight; no safety-layer command change; every drone home;
+`tools/sortie_duration.py` exits 0 on all eleven. Apart from `combined`, every flight is identical to step 6's in
+its flown figures. The GCS's loss alarms fell from 0-121 a flight to 0-13, and `apron_timeout` from 0-15 to 0.
+**Recovery** (`conveyor_recovery_s`, new): 1033 s for `fail1` at 100 and 1033 s / 397 s for `combined`'s two
+failures. The line is not whole again before its end in `fail1` at 50 and `fail3`: with a fleet of exactly
+`fleet_needed`, the lost drones' own holes and their unflown turns keep a slot empty. The old measure read 9 s.
+`emergency_response_s` is None: `combined`'s emergency survivor (the 11th site) was not reported. The sweep does not
+turn toward an emergency (not built), so it is found only if the line passes over it and decodes it.
+
+Gate item 2 passes at 50, 75 and 100 (368, 352, 336 runs, 0 failed; `gate2_step7_rcomm*.md`). `verify_all`: 248
+passed, 1 skipped. Frontier mode's state hashes are unchanged (`frontier_hash_step7.txt`). Tests:
+`tests/test_conveyor_gcs.py` (plans carry rosters and no tasks; the feasibility answer is the analyser's line; no
+`role_change` or `apron_timeout`) and `tests/test_conveyor_metrics.py` (recovery until every slot is held again,
+steps planned and handed over, emergency response).
+
 ### Next
 
-Step 7 (the owed items), then 8.
+Step 8 (one holder per confirm task).

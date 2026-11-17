@@ -231,6 +231,11 @@ class Agent:
         self.known_sites = list(plan.known_sites)
         self.known_ids = set(plan.known_ids)
         self.params = dict(plan.params)
+        if self.conv is not None:            # conveyor mode: the GCS sends no task; the drone labels its own (07 D121)
+            if "r_safe_m" in self.params and "buffer_m" in self.params:
+                self.sep = self.params["r_safe_m"] + self.params["buffer_m"]
+                self.air.sep = self.sep
+            return
         if "r_safe_m" in self.params and "buffer_m" in self.params:
             self.sep = self.params["r_safe_m"] + self.params["buffer_m"]     # live R_SAFE (S22, S25)
             self.air.sep = self.sep
@@ -639,7 +644,7 @@ class Agent:
                 elif t >= t_to:
                     self._go("TAKEOFF", t, "clock_turn")
                     self.events.append({"t": t, "ev": "conveyor_entry", "drone": self.name, "entry": self.conv_entry,
-                                        "tag": s.tag})
+                                        "tag": s.tag, "handed": s.roster.owner(self.conv_entry) != self.sysid})
             if self.state != "TAKEOFF":
                 self._telemetry(t, own)
                 return None
@@ -667,6 +672,14 @@ class Agent:
         target = (sp.pos[0], sp.pos[1], z0 + sp.pos[2])
         ff = (np.array(nx.pos) - np.array(sp.pos)) / 0.5
         state = self.CONV_STATE[sp.phase]
+        # what it does, as a task label (telemetry, the console, a batch's role-targeted failure): a link slot is a
+        # relay, a search slot a sweep (B02 step 7, 07 D121)
+        if sp.phase == cv.STATION:
+            kind = "relay" if sp.q < s.ch.n_link + 1 - 1e-9 else "sweep"
+            if self.task is None or self.task.kind != kind:
+                self.task = Task(kind, f"slot:{kind}", (sp.pos[0], sp.pos[1]))
+        elif self.task is not None:
+            self.task = None
         if sp.phase == cv.PAD:                           # past its descent: settle on the pad
             target = (pad[0], pad[1], z0)
         elif sp.phase in (cv.TAKEOFF, cv.WAIT):

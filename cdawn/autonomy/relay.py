@@ -75,3 +75,28 @@ def feasibility(extent, gcs_xy, r_comm: float, band: float, spacing: float, flee
                      if feasible_full else
                      "INFEASIBLE to hold the whole area within the deadline at once: the swarm "
                      "searches a moving frontier and reports the rest by store-and-forward")}
+
+
+def conveyor_feasibility(sc, manifest, r_comm: float, r_safe: float, t_max_s: float, fleet: int | None = None) -> dict:
+    """The conveyor line's analyser in plain numbers (07 D63; B02 step 7, 07 D121): `formation.design` and
+    `formation.step_timing` for the live parameters and the fleet, the same functions the drones fly by, so
+    the estimate (`tools/conveyor_estimate.py`, `tools/sweep_line_estimate.py`) and the code cannot disagree.
+    Search and link slots, airborne drones, rotation period, the fleet the line needs, the share of the width
+    it covers, what stopped it being wider (`apron`, `fleet`, `battery...`), and whether its step can be timed."""
+    from . import formation as fm
+    inp = fm.inputs_from_scenario(sc, manifest, r_comm, r_safe, t_max_s, fleet)
+    ch = fm.design(inp)
+    if not ch.feasible:
+        return {"mode": "conveyor", "feasible": False, "reason": ch.reason, "search_slots_full": ch.n_search_full}
+    tm = fm.step_timing(ch, inp)
+    return {"mode": "conveyor", "feasible": bool(tm.ok), "reason": ch.reason or ("" if tm.ok else tm.reason),
+            "search_slots": ch.n_search, "search_slots_full": ch.n_search_full, "link_slots": ch.n_link,
+            "airborne": ch.n_slots, "period_s": round(ch.period_s, 2), "fill_period_s": round(tm.fill_period_s, 2),
+            "fleet_needed": ch.fleet_needed, "fleet": fleet if fleet is not None else len(manifest.vehicles),
+            "covered_fraction": round(ch.covered_fraction, 4), "apron_mode": ch.apron_mode,
+            "sortie_s": round(ch.sortie_s, 1), "pass_s": round(ch.pass_s, 1), "timed": bool(tm.ok),
+            # for the console's situation report (cdawn/server/sitrep.py reads these two)
+            "full_area_reachable_simultaneously": bool(ch.covered_fraction >= 1.0 - 1e-9),
+            "note": (f"conveyor line: {ch.n_link} link + {ch.n_search} of {ch.n_search_full} search slots, "
+                     f"{ch.covered_fraction:.0%} of the width, fleet needed {ch.fleet_needed}"
+                     + ("" if not ch.reason else f", limited by {ch.reason}"))}
