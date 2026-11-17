@@ -131,6 +131,8 @@ this brief from this section; it does not need the old conversation.
 - B02 review follow-up 5: the runner builds `SafetyConfig.from_scenario` (`9a13cb8`).
 - Step 3, W2.2 check: `eval_results/uavsim_w22_check_20261116/`, `tools/uavsim_report_route.py`.
 
+**Update 2026-11-17 05:00 IST: the 23-drone and 4-drone runs below are done, copied, checked and recorded (scale README addendum); items 1–4 are done. What remains is step 3 on the machine, step 4 and the Result.**
+
 **Flying on the simulator machine (detached, queue `test/b03_chain8.sh` in the organisers' repo,
 log `test/cdawn_runs/b03_chain8.log`).** 23 drones (`b03_scale23`, started 17:50 UTC 2026-11-16,
 expected done about 23:00 UTC), then a 4-drone baseline (`b03_dead4`, about 20 min). Both log

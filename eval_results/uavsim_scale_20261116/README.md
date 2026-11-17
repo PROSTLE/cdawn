@@ -31,8 +31,7 @@ Recompute with `python tools/uavsim_scale_table.py eval_results/uavsim_scale_202
 
 **The gate is met:** the table exists for 4, 8, 12 and 16 drones, and every archive passes
 `tools/uavsim_bag_check.py --r-safe 20 --t-max-s 1200` (listed below). The `uavsim` hand-in fleet
-(00 §8 row 6) is applied below. A run at the analyser's `R_COMM` 50 fleet, 23 drones (07 D83), is
-flying and is added here when it lands. No 24-drone run (D83).
+(00 §8 row 6) is applied below. The analyser's `R_COMM` 50 fleet, 23 drones (07 D83), is in the addendum below. No 24-drone run (D83).
 
 **A drone on its pad slows the simulator more than one in the air.** Measured factor by number of
 drones on their pads, the rest airborne (simulated s / wall s over every second in that state):
@@ -107,3 +106,49 @@ the faster descent).** Plan about four wall hours per full run, and run them det
 `fleet4/` … `fleet16/`: `events.jsonl` (every command and phase mark, one `clock` row per simulated
 second with wall time, airborne count and CPU), `summary.json` (hold window, frames, marks,
 sorties), `bag_check.json`, `pad_check.json`, `tracks.png` (`uavsim review`).
+
+## Addendum 2026-11-17: 23 drones, a 4-drone repeat, and the command dead time
+
+Flown after the gate, with the tool also logging each command's response (B02 review follow-up 4).
+`fleet23/`: the analyser's `R_COMM` 50 fleet with the faster-descent apron values (07 D83).
+`dead4/`: four drones again, as a baseline for the response times and a repeat of `fleet4/`.
+
+| Fleet | Hold: sim s / wall s | **Factor, all airborne** | Take-offs / landings | Closest airborne pair (m) | Longest airborne (s), limit 1200 | On own pad | Whole run: sim s / wall h |
+|---|---|---|---|---|---|---|---|
+| 23 | 180.00 / 906.35 | **0.199** | 0.092 / 0.107 | 24.99 | 1072.1 | 23 of 23 (≤ 0.02 m) | 1879.6 / 5.03 |
+| 4 (repeat) | 180.00 / 187.54 | **0.960** | 0.557 / 0.639 | 29.84 | 335.2 | 4 of 4 | — |
+
+- **Repeatable:** four drones gave 0.960 against 0.957 the first time.
+- **Against the fit (D83's trigger):** the fit made from 4–16 drones predicted 0.226 with 23 airborne;
+  measured 0.199, 12 % slower, inside the 25 % D83 allows. A fit over all six runs has a largest
+  residual of 1.5 wall s per sim s: the cost is no longer linear at 23, so **no figure above 23
+  drones is given, not even as an estimate**.
+- **Row 6 at the conveyor's own mix, measured:** with 18 drones airborne and 5 on pads (the
+  analyser's slots for 23) the factor was **0.138** (73 simulated s in that state); a 2400 s mission at
+  that rate is about 4.8 wall hours (estimate from a measured factor). Still under eight: row 6 does
+  not trigger at 23 either.
+- **The last drone was close to the tool's battery margin:** 1081 s airborne by the runner's clock
+  (1072.1 s by the judges'), against the tool's land-in-place threshold of 1080 s (`T_MAX_BATTERY`
+  − 120 s). One-at-a-time out and back with 23 drones is near the limit of a 20-minute battery;
+  the conveyor does not fly everyone out and back at once.
+
+**Command → first response (B02 review follow-up 4):** from the first setpoint of a new command to
+the first telemetry sample with velocity 0.3 m/s toward it, simulated seconds on the drone's own
+clock (`python tools/uavsim_scale_table.py … dead4 fleet23`, last table of `scale_table.md`):
+
+| Fleet | Commands | Median (s) | 90th percentile (s) | Max (s) |
+|---|---|---|---|---|
+| 4 | 16 | 0.75 | 1.0 | 1.0 |
+| 23 | 92 | 0.75 | 1.0 | 2.0 |
+
+Every response above 1.0 s at 23 drones (7 of 92, 1.25–2.0 s) is a `descend` command, which by
+design holds height until the drone is within `uavsim.land_capture_r_m` of the pad: that is the
+procedure waiting, not the airframe. The other commands (`hold`, `return_layer`, `over_pad`) took at
+most 1.0 s. **Load does not lengthen the response: the median is 0.75 s at 4 and at 23 drones**, and
+it includes the 10 Hz telemetry sampling and the time to reach 0.3 m/s, so the dead time itself is
+shorter. Below the 1.0 s the review set: `vehicle.response_delay_s` (0.55 s) need not rise.
+
+| Run | Archive | SHA-256 | `uavsim_bag_check.py --r-safe 20 --t-max-s 1200` |
+|---|---|---|---|
+| `fleet23/` | `cdawn_20261116T175037Z` | `630a5a5d21b9c32e26f6c570b4176ddbcc2e1b020c2f796370ad94ad86d579e9` | exit 0; closest 24.99 m; longest 1072.1 s |
+| `dead4/` | `cdawn_20261116T230331Z` | `2edbce61bdd04b2cd7eb46e1035e2b97c7782e1fb429aa4a95720fad1749628b` | exit 0; closest 29.84 m; longest 335.2 s |

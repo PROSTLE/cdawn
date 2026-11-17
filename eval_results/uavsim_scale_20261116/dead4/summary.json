@@ -1,0 +1,176 @@
+{
+ "fleet": 4,
+ "r_safe_m": 20.0,
+ "t_max_battery_s": 1200.0,
+ "hold_points": {
+  "ardupilot_iris_gimbal_0": [
+   -296.0,
+   -51.0
+  ],
+  "ardupilot_iris_gimbal_1": [
+   -296.0,
+   39.0
+  ],
+  "ardupilot_iris_gimbal_2": [
+   -296.0,
+   -21.0
+  ],
+  "ardupilot_iris_gimbal_3": [
+   -296.0,
+   9.0
+  ]
+ },
+ "gz_pids": [
+  307754
+ ],
+ "sitl_pids": 4,
+ "clock_offsets_s": {
+  "ardupilot_iris_gimbal_0": -0.21,
+  "ardupilot_iris_gimbal_1": -0.18,
+  "ardupilot_iris_gimbal_2": -0.072,
+  "ardupilot_iris_gimbal_3": 0.0
+ },
+ "hold": {
+  "t0": 132.235,
+  "wall0": 2891051.95823657,
+  "t1": 312.235,
+  "complete": true,
+  "sim_s": 180.0,
+  "wall_s": 187.54,
+  "rtf": 0.9598,
+  "cpu": {
+   "gz_cores": 2.35,
+   "sitl_cores": 0.22,
+   "tool_cores": 0.17,
+   "machine_busy_frac": 0.129
+  },
+  "frames": {
+   "ardupilot_iris_gimbal_0": {
+    "received": 1706,
+    "dropped": 0,
+    "decoded": 1706
+   },
+   "ardupilot_iris_gimbal_1": {
+    "received": 1732,
+    "dropped": 0,
+    "decoded": 1732
+   },
+   "ardupilot_iris_gimbal_2": {
+    "received": 1745,
+    "dropped": 0,
+    "decoded": 1745
+   },
+   "ardupilot_iris_gimbal_3": {
+    "received": 1638,
+    "dropped": 0,
+    "decoded": 1638
+   }
+  },
+  "frames_per_sim_s_mean": 9.47,
+  "wall_s_for_2400_sim_s": 2501.0
+ },
+ "sim_s_total": 437.5,
+ "wall_s_total": 635.34,
+ "rtf_whole_run": 0.6886,
+ "marks": {
+  "ardupilot_iris_gimbal_0": {
+   "launch_cmd": 14.985,
+   "arming": 15.235,
+   "takeoff_cmd": 28.485,
+   "air": 34.986,
+   "at_hold": 54.486,
+   "home_start": 312.235,
+   "over_pad": 334.485,
+   "descent_start": 334.485,
+   "handoff": 357.985,
+   "land_cmd": 358.235,
+   "disarmed": 363.485
+  },
+  "ardupilot_iris_gimbal_1": {
+   "launch_cmd": 54.486,
+   "arming": 54.736,
+   "takeoff_cmd": 54.986,
+   "air": 61.736,
+   "at_hold": 81.486,
+   "home_start": 334.485,
+   "over_pad": 360.985,
+   "descent_start": 363.485,
+   "handoff": 387.235,
+   "land_cmd": 387.485,
+   "disarmed": 392.985
+  },
+  "ardupilot_iris_gimbal_2": {
+   "launch_cmd": 81.486,
+   "arming": 81.736,
+   "takeoff_cmd": 82.485,
+   "air": 88.735,
+   "at_hold": 107.235,
+   "home_start": 363.485,
+   "over_pad": 388.735,
+   "descent_start": 392.985,
+   "handoff": 416.735,
+   "land_cmd": 416.985,
+   "disarmed": 422.485
+  },
+  "ardupilot_iris_gimbal_3": {
+   "launch_cmd": 107.235,
+   "arming": 107.485,
+   "takeoff_cmd": 108.236,
+   "air": 114.236,
+   "at_hold": 132.235,
+   "home_start": 392.985,
+   "over_pad": 417.985,
+   "descent_start": 422.485,
+   "handoff": 446.485,
+   "land_cmd": 446.735,
+   "disarmed": 452.235
+  }
+ },
+ "sortie_s": {
+  "ardupilot_iris_gimbal_0": 335.0,
+  "ardupilot_iris_gimbal_1": 338.0,
+  "ardupilot_iris_gimbal_2": 340.0,
+  "ardupilot_iris_gimbal_3": 344.0
+ },
+ "landed_in_place": [],
+ "min_sep_telemetry": {
+  "m": 29.84,
+  "t": 130.736,
+  "a": "ardupilot_iris_gimbal_2",
+  "b": "ardupilot_iris_gimbal_3"
+ },
+ "decodes": {
+  "ardupilot_iris_gimbal_0": 0,
+  "ardupilot_iris_gimbal_1": 0,
+  "ardupilot_iris_gimbal_2": 0,
+  "ardupilot_iris_gimbal_3": 0
+ },
+ "camera_total": {
+  "ardupilot_iris_gimbal_0": {
+   "received": 4238,
+   "dropped": 34,
+   "taken": 4204,
+   "queued": 0
+  },
+  "ardupilot_iris_gimbal_1": {
+   "received": 4302,
+   "dropped": 33,
+   "taken": 4269,
+   "queued": 0
+  },
+  "ardupilot_iris_gimbal_2": {
+   "received": 4304,
+   "dropped": 32,
+   "taken": 4272,
+   "queued": 0
+  },
+  "ardupilot_iris_gimbal_3": {
+   "received": 3968,
+   "dropped": 20,
+   "taken": 3948,
+   "queued": 0
+  }
+ },
+ "camera_errors": [],
+ "pass": true
+}
