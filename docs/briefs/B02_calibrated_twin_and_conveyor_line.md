@@ -536,6 +536,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | Item | Commit | What |
 |---|---|---|
 | **Take-off** (B08 review F1, F5; the first item of "From the conveyor's first flight"), done before step 3 | **`d2c4d97`** (`feat: launch conveyor entrants early enough for ArduCopter's own take-off and let them stop at the waiting point`); brief B09's flights 1 and 2 need it on `main` | 07 D109, D110 |
+| **Step 1**: live changes and leaving the schedule | **`898e31b`** | 07 D111–D113; B09 need not fly it (normal rotation unchanged) |
 
 ### The take-off: options and choice (07 D109)
 
@@ -626,8 +627,7 @@ Gate item 3: frontier mode replays bit for bit with the twin's take-off delay of
 
 ### Step 1: leaving the schedule and live changes (07 D111–D113)
 
-Commit: the one whose message starts `feat: rebuild the conveyor schedule on a live limit change`
-(this note is in it; hash in the next docs commit). **Normal rotation is unchanged** (every flight of the
+Commit: **`898e31b`**. **Normal rotation is unchanged** (every flight of the
 check set without a live change is identical to the take-off change's); so **B09 need not fly it**:
 `3348fde` stays the commit for B09's flights 1 and 2.
 
