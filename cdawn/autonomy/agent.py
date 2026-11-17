@@ -156,6 +156,8 @@ class Agent:
         self.rosters: dict[float, tuple[float, dict[int, int]]] = {}   # schedule tag -> (h, hand-overs), 07 D99
         self._conv_changes: set = set()          # R_COMM / R_SAFE announcements applied (t_a, tag)
         self._conv_held = 0.0                    # how long its launch was held on the apron (07 D127)
+        self._conv_e_prev: float | None = None   # its battery energy on the last tick (07 D130)
+        self._conv_drop_t: float | None = None   # when its charge vanished on the pad: a drop it could not read yet
         self._conv_late: float | None = None     # its take-off's lag behind the clock, once handed over (07 D127)
         self._conv_hold_logged: int | None = None
 
@@ -673,7 +675,7 @@ class Agent:
         hover = max(self.power.hover, 1e-6)
         e = self.conv_entry
         t_down = s.descent_start(e) + fm.leg_time(s.zr, s.descent, s.inp.a_max_mps2)     # planned touchdown
-        # backstop (07 D94, changed by 07 D112): the battery must carry the rest of the drone's own schedule
+        # backstop (07 D94, changed by 07 D113): the battery must carry the rest of the drone's own schedule
         # plus the landing reserve at hover power. A normal sortie never trips it, nor a live T_MAX_BATTERY
         # drop (the schedule is rebuilt, `_conveyor_tmax`). If a battery fault trips it, the drone stays on
         # its schedule and says so: every landing window is planned (the apron is the line's limit), so it
@@ -819,12 +821,22 @@ class Agent:
         (`Battery.full`, `rescale_capacity`). Every drone sees it at the same tick and builds the same new
         schedule (`Schedule.with_tmax`, 07 D111): no message, so none can be lost."""
         if own.battery_frac <= 1e-6:
+            # 07 D130: a drone on its pad that had already used more than the new limit reads an empty battery at the
+            # drop and cannot see the new capacity until its next battery; it keeps the moment its charge vanished,
+            # so it builds the same schedule as everyone else then (it built a different one 48 s later before)
+            if own.on_ground and self._conv_e_prev is not None and self._conv_e_prev > 0.0 and own.battery_j <= 0.0:
+                self._conv_drop_t = t
+            self._conv_e_prev = own.battery_j
             return
+        self._conv_e_prev = own.battery_j
         cap = own.battery_j / own.battery_frac
         old, self._conv_cap = self._conv_cap, cap
         if old is None or abs(cap - old) <= 1e-6 * old:
+            self._conv_drop_t = None
             return
-        new = self.conv.with_tmax(t, cap / max(self.power.hover, 1e-6))
+        t_c = t if self._conv_drop_t is None else self._conv_drop_t
+        self._conv_drop_t = None
+        new = self.conv.with_tmax(t_c, cap / max(self.power.hover, 1e-6))
         if new is self.conv:
             return
         J = new.changes[-1][3]

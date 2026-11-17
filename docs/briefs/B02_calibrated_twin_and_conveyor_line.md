@@ -666,3 +666,68 @@ descent start, go back to 40 s.
 **For brief B09:** flight 3 should fly **`24713cf`** (F1, D128 and D129; or a later `main` commit), not `1d771bc` alone: at
 `R_COMM` 50 with 36.5 s the analyser's fleet is 20 and the line 16 slots. Measure every landing from the scheduled
 descent start to disarm against the 34.5 s tripwire.
+
+### F2: a live `T_MAX_BATTERY` drop at any time (07 D130)
+
+Done before the gate batch had finished, on a branch, while the batch flew `8d8df0a` from the main checkout.
+Evidence in `eval_results/b02_worker6_20261118/` (`f2_before/`, `f2_try1/`, `f2_try2/`, `check_f2/`, `f2_bound.py`).
+
+**The problem, measured on `8d8df0a`** (drop to 15 min, seed 1; flat batteries with the twin's `tolerated` count):
+
+| Drop | `R_COMM` | separation violations (closest) | flat (tolerated) | `f374eeb` (review) |
+|---|---|---|---|---|
+| 900 s | 100 | 0 (24.14 m) | 8 (0) | 1 violation (12.78 m), 9 flat |
+| 900 s | 50 | **1 (15.25 m)** | 9 (0) | not flown |
+| 1200 s | 100 | **1 (10.47 m)** | 8 (6) | 0, 8 flat |
+| 1200 s | 50 | 0 (24.72 m) | 10 (7) | 0, 15 flat |
+
+**Cause.** Both breaches are a drone that ran flat on its way home and fell past a drone on the line (`uav_0` past
+`uav_1` at 1547.2 s, 1.4 s after it ran flat; `uav_12` past `uav_1` at 1177.2 s). The flat drones are mostly ones
+that could have landed in time: at 900 s none is past the new limit at the drop. The unwind (07 D117) took its first
+leaver a full period after the drop's effect step, oldest first, about 42 s a landing; the oldest drones needed to
+leave within about 43 s of the drop, and a drone that could not make it still took a window from one that could. One
+drone on its pad, with more than the new limit already used, read an empty battery, did not see the drop until its
+swap 48 s later and built a different schedule (successor clock 1995.3 s against 1918.4 s).
+
+**What limits it, by arithmetic** (`f2_bound.py`, from each flight's own state at the drop: each drone's flight time
+left, its trip home if it left at once, the twin's measured landing; one landing per 36.5 s; the best order, giving up
+whoever must be given up): at best **2** drones run flat at 900 s and `R_COMM` 100 (16 airborne), **1** at 900 s and
+50 (18), **2** at 1200 s and 100 (16), **4** at 1200 s and 50 (17). Zero is out of reach because several drones are
+short at once and the apron lands one at a time. Estimate, not flown.
+
+**Options** (`cdawn-ideate`; 08 I21–I23):
+(a) nothing: 8–10 flat, a breach in two of four;
+(b) the energy backstop of D94 back (leave off-window when short): it broke `R_SAFE` on the apron (D94: 19.74 m,
+8.19 m), so no;
+(c) **chosen**: re-plan the unwind, first exit as soon as the step under way ends, order by the latest moment each
+drone may leave (its deadline less its trip home), a drone late anyway moved to the end where it holds its slot (D125),
+and a pad drone that reads an empty battery keeps the moment its charge vanished;
+(d) two landings at once on corner pads 25–35 m apart (I21): not built;
+(e) land a drone that cannot make it in open ground (I22): not built.
+
+**Attempts** (drop to 15 min, seed 1; flat (tolerated) / separation violations (closest)):
+
+| Attempt | 900 s, 100 | 900 s, 50 | 1200 s, 100 | 1200 s, 50 | `endurance_drop` 300 s, 100 / 50 |
+|---|---|---|---|---|---|
+| before (`8d8df0a`) | 8 (0) / 0 (24.14 m) | 9 (0) / **1 (15.25 m)** | 8 (6) / **1 (10.47 m)** | 10 (7) / 0 (24.72 m) | 0 / 0 |
+| 1: start at once, latest-departure order, late detection | 7 (0) / **2 (5.08 m)** | 7 (0) / **1 (15.19 m)** | 7 (6) / **1 (19.70 m)** | 8 (7) / **1 (7.11 m)** | 0 / 0 |
+| **2: + a drone late anyway goes last and holds its slot** | **3 (0) / 0 (25.06 m)** | **3 (0) / 0 (25.01 m)** | **4 (6) / 0 (25.02 m)** | **5 (7) / 0 (25.01 m)** | 0 / 0 |
+| best by arithmetic | 2 | 1 | 2 | 4 | |
+
+Attempt 1 alone was worse: on this geometry the latest-departure order is oldest first, so it changed only the start,
+and drones still ran flat on their way home over the line. **Attempt 2 meets F2's gate: 0 separation violations in
+all four.** Every flat drone in attempt 2 is one the schedule gave up (it ran flat on its slot, on the search layer,
+25 m from its neighbours); every drone it meant to land landed in time. **One overtime sortie** (900 s, `R_COMM` 100):
+a given-up drone holding its slot used less than hover power and lasted 902 s before it ran flat, so that one sortie
+counts as both flat and overtime. `endurance_drop` at 300 s: 0 events at both ranges; at 100 it finds 8 sites, not 9.
+The gap to the bound: the first exit waits for the step under way (up to its climb and slide, about 52 s at 100), and
+the unwind spaces landings by the slowest and fastest pad, not the leaver's own (I23).
+
+**Check set on F2** (`check_f2/`): 0 hard-constraint events in all thirteen; identical to F3's flights except
+`endurance_drop` (above).
+**Gate item 2 on F2**: 0 failed of 384 / 352 / 352 runs at `R_COMM` 50 / 75 / 100 (`gate2_f2_rcomm*.md`; flown
+while the batch used the CPU, so the wall times are long). New tests: `tests/test_conveyor_tmax_unwind.py` (5). `python tools/verify_all.py`: exit 0, 339 passed, 1 skipped (`verify_all_f2.txt`). Task
+item 5 is in the same commit: `formation.design` says `fleet` only when more drones would lengthen the line (at
+`R_COMM` 75 a fleet of 18 now says `apron`; at 50 a fleet of 19 still says `fleet`, as 20 gives 16 slots); the
+agent's backstop comment cites D113. The last drone down in STATUS and 01: neither carries the step-2 figure any
+more (the fifth review corrected STATUS), so nothing to change.

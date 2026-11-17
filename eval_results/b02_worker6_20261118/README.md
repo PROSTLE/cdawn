@@ -26,3 +26,16 @@ the brief. All flights are in the **twin** (calibrated, `uavsim_forest_500`, `po
 - `budget_f3.py [budgets]` → `budget_f3.txt`: the analyser's line for budgets 34–45 s **after D128**.
 - A check set flown with 38 s while D128 was being written was set aside (some of its flights started on the old
   analyser, some on the new); it is not evidence.
+
+## F2: a live `T_MAX_BATTERY` drop at any time (07 D130)
+
+Flown from a worktree on branch `b02-f2` while the gate batch flew `8d8df0a` from the main checkout. Each flight
+`../b02_review5_20261118/fly_extra.py --profile drop_rot900|drop_rot1200` (15 min) or `fly.py --profile
+endurance_drop`, seed 1; run logs local only.
+
+- `f2_before/`: the four drops on `8d8df0a` (before F2).
+- `f2_try1/`: attempt 1 (first exit at once, latest-departure order, the pad drone's late rebuild fixed): worse.
+- `f2_try2/`: attempt 2 (+ a drone late anyway goes last and holds its slot): 0 separation violations in all four.
+- `f2_bound.py` → `f2_bound.txt`: the best count of flat batteries by arithmetic, from `f2_before`'s states at the drop.
+- `check_f2/`: the thirteen-flight check set on attempt 2 (two edits that change only the analyser's `fleet` label
+  and a comment were made while it flew). `gate2_f2_rcomm{50,75,100}.*`: gate item 2. `verify_all_f2.txt`.

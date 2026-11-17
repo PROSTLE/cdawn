@@ -409,9 +409,26 @@ class Schedule:
         # the far end (oldest first: earliest deadline first) at the apron's landing rate, as no one takes
         # off meanwhile; a successor schedule for the new limit refills the line after the last landing.
         # Taken only if fewer drones overrun.
-        unwind = self._replan(J, 0, airborne, t_c, t_max_s, kind="t_max_unwind")
-        unwind.last_entry = J - 1 if self.last_entry is None else min(self.last_entry, J - 1)
-        unwind._space_unwind(J, sorted(p for p in unwind.pause_exit if p >= J), airborne)
+        start = self._unwind_start(J, t_c)
+        order = self._unwind_order(J, airborne, start, t_max_s)
+
+        def build(order_):
+            u = self._replan(J, 0, airborne, t_c, t_max_s, kind="t_max_unwind", order=order_)
+            u.last_entry = J - 1 if self.last_entry is None else min(self.last_entry, J - 1)
+            u._space_unwind(J, sorted(p for p in u.pause_exit if p >= J), airborne, start=start)
+            return u
+        # 07 D130 (D125): a drone that would overrun even in its turn does not take a landing window from one that
+        # need not; it goes to the end of the unwind and holds its slot meanwhile. Repeated until every drone
+        # before the given-up ones is in time (each pass gives up at most one more, so at most len(order) passes)
+        given_up: list[int] = []
+        unwind = build(order)
+        for _ in range(len(order)):
+            keep = [e for e in order if e not in given_up]
+            first_late = next((e for e in keep if unwind.overruns(e)), None)
+            if first_late is None:
+                break
+            given_up.append(first_late)
+            unwind = build([e for e in order if e not in given_up] + given_up)
         if sum(1 for e in airborne if unwind.overruns(e)) >= len(late):
             return part
         last = unwind.last_entry
@@ -502,7 +519,35 @@ class Schedule:
                                        round(old.successor.clock.t0, 2)),)
         return old
 
-    def _space_unwind(self, J: int, steps: list[int], airborne: list[int]) -> None:
+    def _unwind_start(self, J: int, t_c: float) -> float:
+        """The earliest an unwind after a drop at `t_c` may take its first leaver (07 D130): at once, but not before
+        step J-1's slide is over and its entrant holds slot 1 (that step launched before the drop and goes on)."""
+        if J <= 1:
+            return t_c
+        c, sl = self.phases(J - 1)
+        return max(t_c, self.clock.step_time(J - 1) + c + sl, self.enter_start(J - 1) + self.tm.enter_s)
+
+    def _unwind_order(self, J: int, airborne: list[int], start: float, t_max_s: float) -> list[int]:
+        """Who leaves first in an unwind after a drop (07 D130): the drone that must leave soonest to start its
+        descent within the new limit (`takeoff_at` + limit - reserve - landing budget), less its climb and its trip
+        home from where it stands, to its pad by the manifest's roster (the longest trip if that pad is not known);
+        ties outermost first. Oldest first (07 D117) made a far drone with a long trip home wait behind none, but
+        took the first window up to a period after the drop and let drones nearer the apron with less time left run
+        flat (twin, `R_COMM` 100, drop to 15 min at 900 s: 8 flat). A function of the schedule: every drone computes
+        the same order."""
+        lim = t_max_s - self.inp.landing_reserve_s - self.landing_budget
+        c = self.tm.climb_s
+
+        def key(e: int):
+            q = 1 + self.slides(e, J - 1)
+            xy = self.point(start, float(q))
+            pad = self.pads.get(self.roster.owner(e))
+            leg = (fm.leg_time(math.dist(xy, pad), self.inp.v_max_mps, self.inp.a_max_mps2) if pad is not None
+                   else self._legs(xy)[1])
+            return (self.takeoff_at(e) + lim - c - leg, -q)
+        return sorted(airborne, key=key)
+
+    def _space_unwind(self, J: int, steps: list[int], airborne: list[int], start: float | None = None) -> None:
         """Time an unwind's pause steps (07 D117). Each leaver climbs where it is, flies home at once and
         descends on arrival (`fast`), so nobody waits on the return layer; each step comes as soon as its
         leaver's earliest arrival over any pad is at least one landing budget after the latest arrival of
@@ -518,7 +563,10 @@ class Schedule:
         free = max((self.descent_start(e) + L for e in before if self.exit_step(e) < J), default=-math.inf)
         prev = J - 1
         for j in steps:
-            base = self.clock.step_time(prev) + (P if j == J else max(L, c))
+            if j == J and start is not None:            # 07 D130: the first leaver at once after the drop
+                base = max(start, self.clock.step_time(prev) + 1e-3)
+            else:
+                base = self.clock.step_time(prev) + (P if j == J else max(L, c))
             dt = base - self.clock.step_time(prev)
             for _ in range(20):                         # its exit point moves with the sweep: settle the time,
                 tl = self.clock.step_time(prev) + dt    # erring late (UNWIND_SETTLE_S)
@@ -539,13 +587,15 @@ class Schedule:
         return self.sortie_s(e) > self.inp.t_max_s - self.inp.landing_reserve_s + 1e-6
 
     def _replan(self, J: int, n2: int, airborne: list[int], t_c: float, t_max_s: float,
-                kind: str = "t_max") -> "Schedule":
+                kind: str = "t_max", order: list[int] | None = None) -> "Schedule":
         new = object.__new__(Schedule)
         new.__dict__.update(self.__dict__)
         new.inp = replace(self.inp, t_max_s=t_max_s)
         new.line = tuple((j0, k) for j0, k in self.line if j0 < J) + ((J, n2),)
         slot_at = {e: 1 + self.slides(e, J - 1) for e in airborne}
         excess = sorted((e for e in airborne if slot_at[e] > n2), key=lambda e: -slot_at[e])
+        if order is not None:                           # 07 D130: an unwind's own order
+            excess = [e for e in order if slot_at[e] > n2]
         new.pause_exit = {p: e for p, e in self.pause_exit.items() if p < J}
         for i, e in enumerate(excess):
             new.pause_exit[J + i] = e

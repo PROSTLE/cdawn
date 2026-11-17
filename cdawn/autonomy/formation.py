@@ -1079,7 +1079,23 @@ def _covered(inp: ChainInputs, search_u: tuple[float, ...], width: float) -> flo
 
 
 def design(inp: ChainInputs) -> Chain:
-    """The longest conveyor line these inputs can sustain, or `feasible=False` with the reason."""
+    """The longest conveyor line these inputs can sustain, or `feasible=False` with the reason. A line said to be
+    limited by the fleet is so only if more drones would make it longer: otherwise the reason is the one the same
+    question gives with no limit on the fleet (07 D130; at R_COMM 50 a fleet of 19 said `fleet` for the same line that
+    fleets 20-24 said was limited by the apron)."""
+    ch = _design(inp)
+    if ch.reason != "fleet":
+        return ch
+    free = _design(replace(inp, fleet=FLEET_UNBOUNDED))
+    if free.feasible == ch.feasible and (not ch.feasible or free.n_slots == ch.n_slots):
+        return replace(ch, reason=free.reason)
+    return ch
+
+
+FLEET_UNBOUNDED = 10 ** 6   # "no limit on the fleet", for `design`'s label only
+
+
+def _design(inp: ChainInputs) -> Chain:
     _axis, _sign, _u_near, width, _gap, _w_min, _w_max = _frame(inp)
     hop, sep = inp.hop_m, inp.min_sep_m
     lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)
