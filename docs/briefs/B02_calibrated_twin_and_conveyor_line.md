@@ -541,7 +541,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 3**: the link to the mast at `R_COMM` 50 | **`9164544`** | 07 D115; **changes the schedule and the analyser** (the entrant's start time): B09 should keep flights 1 and 2 on `3348fde`, see below |
 | **Step 4**: a faster fill, and the drop it exposed | **`5a2ece6`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
 | **Step 5**: repair by launch turns handed over by the GCS | **`08fad24`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
-| **Step 6**: the safety layer and the sweep's turns | **`STEP6HASH`** | 07 D119, D120; **changes the schedule** (the sweep turns and starts at `sweep_accel`; a pass is 3.4 s longer) and what the safety layer watches: a later `uavsim` flight should fly it |
+| **Step 6**: the safety layer and the sweep's turns | **`196eb6c`** | 07 D119, D120; **changes the schedule** (the sweep turns and starts at `sweep_accel`; a pass is 3.4 s longer) and what the safety layer watches: a later `uavsim` flight should fly it |
 
 ### The take-off: options and choice (07 D109)
 
@@ -988,7 +988,7 @@ are step 4's.
 
 ### Step 6: the safety layer and the sweep's turns (07 D119, D120)
 
-Commit: **`STEP6HASH`**.
+Commit: **`196eb6c`**.
 **For B09: this commit changes the schedule.** The sweep now slows to rest at each edge and comes back at
 `formation.sweep_accel` (1.77 m/s² at `R_COMM` 100), and it starts from rest after the fill. A pass is 3.4 s
 longer, so the line's end moves by as much. A drone on its schedule now leaves its neighbours on their schedules
