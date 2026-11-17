@@ -697,15 +697,45 @@ class Agent:
         v_des[2] = max(-self.cfg.descent_max, min(self.cfg.climb_max, v_des[2]))
         landing = state in ("LANDING", "TAKEOFF")
         floor = -1e9 if landing else self._floor(pos[0], pos[1], self._look_r())
-        sp_out = self.safety.filter(t, self.sysid, pos, v_des, beacons, floor, landing=landing, on_final=on_final,
+        traffic = self._conv_traffic(t, pos, beacons, s, z0)
+        sp_out = self.safety.filter(t, self.sysid, pos, v_des, traffic, floor, landing=landing, on_final=on_final,
                                     floor_margin=self.cfg.clearance, v_now=own.vel, v_cap=self.cfg.v_max,
                                     own_landing=state == "LANDING",
-                                    own_endurance_s=own.battery_j / max(self.power.hover, 1e-6))
+                                    own_endurance_s=own.battery_j / max(self.power.hover, 1e-6),
+                                    tag=cv.PHASE_NAME[sp.phase])
         self._record(t, own)
         self._telemetry(t, own)
         return sp_out
 
     CONV_GAIN = 0.8          # 1/s: position error to velocity on the clock path (tracking, not a world value)
+
+    def _conv_traffic(self, t: float, pos, beacons: list[Beacon], s, z0: float) -> list[Beacon]:
+        """The neighbours the safety layer must watch (B02 step 6(a), 07 D119). On the clock schedule every
+        pair of scheduled points is at least R_SAFE + buffer apart at every instant (gate items 1 and 2), so a
+        pair that are both within a quarter of the buffer of their scheduled points are at least R_SAFE + half
+        the buffer apart, the other half left for the airframe's dead time: the layer leaves that pair to the
+        schedule. Any drone off its schedule by more, or one this drone cannot place (no pad known, a turn it
+        does not know of, another schedule), stays traffic, and so does every neighbour while this drone
+        itself is off its schedule. Before, the layer changed a command 2713-5317 times a flight on pairs
+        flying their schedules 24.99-25.05 m apart (08 I20)."""
+        e = self.conv_entry
+        if e is None or not s.pads:
+            return beacons
+        tol = s.inp.buffer_m / 4.0
+        here = s.where(t, e, (float(self.home[0]), float(self.home[1]))).pos
+        if math.dist(pos, (here[0], here[1], z0 + here[2])) > tol:
+            return beacons
+        view = self._roster_view()
+        out = []
+        for b in beacons:
+            pad = s.pads.get(b.sysid)
+            eb = None if pad is None else s.flying_entry(b.sysid, b.t, view)
+            if eb is not None:
+                q = s.where(b.t, eb, pad).pos
+                if math.dist(b.pos, (q[0], q[1], z0 + q[2])) <= tol:
+                    continue                             # both on their schedules: the schedule keeps them apart
+            out.append(b)
+        return out
 
     def _conveyor_tmax(self, t: float, own: OwnState) -> None:
         """A live T_MAX_BATTERY change (S22), seen in its own battery: capacity = hover power x the limit

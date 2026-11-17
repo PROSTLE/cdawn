@@ -541,6 +541,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 3**: the link to the mast at `R_COMM` 50 | **`9164544`** | 07 D115; **changes the schedule and the analyser** (the entrant's start time): B09 should keep flights 1 and 2 on `3348fde`, see below |
 | **Step 4**: a faster fill, and the drop it exposed | **`5a2ece6`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
 | **Step 5**: repair by launch turns handed over by the GCS | **`08fad24`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
+| **Step 6**: the safety layer and the sweep's turns | **`STEP6HASH`** | 07 D119, D120; **changes the schedule** (the sweep turns and starts at `sweep_accel`; a pass is 3.4 s longer) and what the safety layer watches: a later `uavsim` flight should fly it |
 
 ### The take-off: options and choice (07 D109)
 
@@ -985,6 +986,86 @@ turn came 243 s later, inside `T_eff`. `endurance_drop` shows 35 and 50 hand-ove
 silent and handed back when heard again, around the unwind and the successor line. No double launch, and the finds
 are step 4's.
 
+### Step 6: the safety layer and the sweep's turns (07 D119, D120)
+
+Commit: **`STEP6HASH`**.
+**For B09: this commit changes the schedule.** The sweep now slows to rest at each edge and comes back at
+`formation.sweep_accel` (1.77 m/s² at `R_COMM` 100), and it starts from rest after the fill. A pass is 3.4 s
+longer, so the line's end moves by as much. A drone on its schedule now leaves its neighbours on their schedules
+to the schedule (the safety layer). Flying the turns at the vehicle's limit is what ArduCopter followed worst in
+B08 (up to 24.8 m off at sweep turns, `uavsim`), so a later `uavsim` flight should fly this commit.
+`tools/uavsim_line_check.py` takes positions from `Schedule.where`, so it follows the ramp with no change.
+
+**(b) The turns.** At a turn every slot's velocity flipped at once, by twice the search speed (12 m/s). Twin, step 5's
+code, `baseline` seed 1: drones on station were up to **28.2 m** (`R_COMM` 100) and **34.9 m** (50) off their
+points within 20 s of a turn, for up to 11-14 s, against at most 6.7 m away from the turns (`track_turns.py`).
+Options:
+- **(b1) a ramp in `sweep_w`:** the line slows to rest at each limit and comes back, at the acceleration that
+  keeps every slot within the vehicle's `a_max / SLIDE_MARGIN` (`sweep_accel`: a_max × search speed / (1.1 × the
+  fastest slot speed)). The limits, so the coverage, do not move, and it stays a pure function of time. **Chosen.**
+- (b2) a feed-forward of the reversal in the agent (start braking early): the schedule would still ask for an
+  instant flip, and the harness and the analyser would not see what is flown.
+- (b3) turning short of the limit and coasting: it moves the coverage edge.
+Cost: 3.4 s a pass (75.5 → 78.9 s at `R_COMM` 100).
+
+**(a) The safety layer.** It changed a command 2973-4914 times a flight in step 5's check set (08 I20). Pairs on
+the chain are planned exactly `R_SAFE + buffer` apart at some moments: a slide, the entry following the gate drone,
+a leaver climbing. Any tracking error then puts a pair inside `sep`, the layer's own threshold. Options:
+- **(a1) leave pairs on their schedules to the schedule:** a pair both within a quarter of the buffer of their
+  scheduled points cannot be closer than `R_SAFE` + half the buffer, because every pair of scheduled points is
+  at least `R_SAFE + buffer` apart at every instant (gate items 1 and 2). The other half of the buffer is left for
+  the dead time between the check and its effect. A drone off its schedule by more, or one this drone cannot place
+  (no pad known, a turn it does not know of, another schedule), stays traffic. So does every neighbour while the
+  drone itself is off its schedule. **Chosen**, with (b1).
+- (a2) the ramp alone: it removes the turn errors, but leaves 2610 command changes at `R_COMM` 100 and 1126 at 50
+  (`step6_ramp_only/`).
+- (a3) a smaller threshold for conveyor drones: that hides a breach rather than preventing one (rejected).
+
+| Attempt | What | Twin `baseline`, seed 1, `R_COMM` 100 / 50 |
+|---|---|---|
+| step 5 | instant turns; the layer watches every neighbour | interventions changing a command 3549 / 4914; turn error 28.2 / 34.9 m; closest pair 25.02 / 24.07 m |
+| 1a | ramp only | 2610 / 1126; turn error 1.9 / 2.9 m; closest pair 25.02 / 25.01 m |
+| 1 | ramp + (a1) | **0 / 0**; turn error **1.9 / 1.9 m** (seconds above 5 m after a turn: 0); closest pair 25.02 / **25.01 m**; connectivity 97.5 / 93.6 %, finds 10 / 8 |
+
+Fence (step 6(b) asks for the overshoot against the fence): the closest any airborne drone came to the analyser's
+geofence box is 23.6-23.9 m inside, against 17.3-18.0 m inside with step 5's code (`track_turns_step6.txt`,
+`track_turns_step5.txt`; 1 s samples, twin).
+
+**Gate** (brief: target 0 in `baseline`, the layer still acting on a drone not where its schedule puts it):
+**met**. 0 command changes in `baseline` at 50, 75 and 100, and in all eleven check-set flights. The layer still
+watches a drone two tolerances off its point, and every neighbour while the drone itself is off its point
+(`tests/test_conveyor_safety_traffic.py`). The ramp's property tests pass (`tests/test_formation.py`: the rate
+is the search speed between the turns and never jumps by more than `sweep_accel` × dt). Harness on this schedule: step 5's hand-over matrix 454 of 454 (`step6_gate.md`, closest pair 25.00 m), gate item 2 368, 352 and 336 runs with 0 failed (`gate2_step6_rcomm*.md`), steps 1-2 208 of 208 (`step123456_gate.md`); `verify_all` 244 passed, 1 skipped; frontier mode's state hashes unchanged (`frontier_hash_step6.txt`).
+
+The check set (below) was flown from a copy of the working tree. Its files under `cdawn/`, `scenarios/`, `tools/`
+and `tests/` are byte-identical to this commit (compared with `cmp`), but its provenance says `nogit`. It ran
+while step 5's harness evidence held the Mac, which saved about half an hour. The flights replay from seed and
+commit (07 D39).
+
+### Check set after step 6 (`check_step6/table.md`)
+
+| profile | `R_COMM` | connectivity | inside 10 s | found | closest pair (m) | separation violations | flat | overtime | longest sortie (s) | interventions changing a command | all home |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | 50 | 93.6 % | 8 of 10 | 8 | **25.01** (24.07) | 0 | 0 | 0 | 1165.8 | **0** (4914) | yes |
+| `baseline` | 75 | 97.0 % (96.2) | 10 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1165.8 | **0** (4629) | yes |
+| `baseline` | 100 | 97.5 % (97.9) | 10 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1165.8 | **0** (3549) | yes |
+| `fail1` | 50 | 79.3 % (80.9) | 7 of 10 | 7 (8) | 25.01 (24.07) | 0 | 0 | 0 | 1165.8 | 0 | yes |
+| `fail1` | 100 | 87.5 % (89.0) | 9 of 10 (10) | 10 | 25.02 | 0 | 0 | 0 | 1165.8 | 0 | yes |
+| `endurance_drop` | 50 | 98.1 % | 4 of 10 | 4 | 25.01 | 0 | 0 | 0 | 865.8 | 0 | yes |
+| `endurance_drop` | 100 | 99.4 % (98.7) | 8 of 10 | 8 | 25.02 | 0 | 0 | 0 | 865.8 | 0 | yes |
+| `fail3` | 100 | 81.6 % (82.2) | 9 of 10 (10) | 10 | 25.02 | 0 | 0 | 0 | 1165.8 | 0 | yes |
+| `ber_1e-4` | 100 | 97.5 % (97.9) | 10 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1165.8 | 0 | yes |
+| `combined` | 100 | 84.1 % (88.9) | 9 of 11 (10) | 10 | 25.02 | 0 | 0 | 0 | 1165.8 | 0 | yes |
+| `gcs_outage` | 100 | 93.7 % (94.1) | 9 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1165.8 | 0 | yes |
+
+Brackets give step 5's figure where it changed. **No collision, fence exit or hard-constraint event in any flight;
+every closest pair is at least 25.0 m; no safety-layer command change in any flight; every drone home;
+`tools/sortie_duration.py` exits 0 on all eleven.** What got worse: reports inside 10 s fell by one in `fail1` and
+`fail3` at 100 and in `combined`, one find fewer in `fail1` at 50, and connectivity fell 0.4–4.8 points in the
+failure profiles. The turns add 3.4 s a pass, so the line is over each marker at a slightly different moment, and
+the hand-overs land differently. One seed per profile cannot tell this from noise; the gate batch (item 4, ten
+seeds) will.
+
 ### Next
 
-Step 6 (the safety layer and the sweep's turns), then 7 and 8.
+Step 7 (the owed items), then 8.

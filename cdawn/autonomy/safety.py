@@ -211,7 +211,7 @@ class SafetyLayer:
     def filter(self, t: float, sysid: int, pos, v_des, beacons: list[Beacon], floor_z: float,
                landing: bool = False, on_final: bool = False, floor_margin: float | None = None,
                v_now=None, v_cap: float | None = None, own_landing: bool = False,
-               own_endurance_s: float = math.inf) -> SafeSetpoint:
+               own_endurance_s: float = math.inf, tag: str | None = None) -> SafeSetpoint:
         """`floor_margin`: the clearance `floor_z` carries above the highest obstacle near the vehicle
         (floor = obstacle top + margin). Below the floor the ground speed is scaled by
         1 - deficit / margin: full speed at the floor, none at or below the obstacle top, so the
@@ -228,7 +228,8 @@ class SafetyLayer:
         `v_now`: the vehicle's measured velocity (reciprocal avoidance needs it; v_des if absent).
         `v_cap`: ground-speed limit below v_max, from `horizon_speed` (07 D36).
         `own_landing`: the vehicle is in LANDING (not TAKEOFF): it keeps its path; only a lander with less
-        `own_endurance_s` (hover time left) than it, sysid breaking ties, is avoided (D40)."""
+        `own_endurance_s` (hover time left) than it, sysid breaking ties, is avoided (D40).
+        `tag`: what the vehicle was doing, kept with an intervention (B02 step 6(a): where they happen)."""
         v_lim = self.cfg.v_max if v_cap is None else min(self.cfg.v_max, v_cap)
         p = np.asarray(pos, float)
         v = np.asarray(v_des, float).copy()
@@ -247,7 +248,8 @@ class SafetyLayer:
             floor_lim = None if landing else floor_z
             v, worst = self._avoid(p, v, v_now, traffic, floor_lim, None if landing else floor_margin, v_lim)
             self.interventions.append({"t": t, "sysid": sysid, "min_cpa_m": round(worst, 2),
-                                       "dv": [round(float(x), 2) for x in v - np.asarray(v_des, float)]})
+                                       "dv": [round(float(x), 2) for x in v - np.asarray(v_des, float)],
+                                       "tag": tag})
         # geofence: keep the stopping point inside an inset fence (stopping distance with the
         # airframe's dead time and lag, plus half a second of reaction as before)
         hs = float(np.linalg.norm(v[:2]))

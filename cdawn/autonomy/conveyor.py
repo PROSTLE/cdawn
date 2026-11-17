@@ -183,6 +183,7 @@ class Schedule:
         # manifest's roster for as long as it flies (as before brief B02 step 5)
         self.t_eff = t_eff
         self.fleet_sysids: tuple[int, ...] = roster.sysids
+        self.pads: dict[int, tuple[float, float]] = {}  # sysid -> pad (manifest): where another drone's schedule is
         self.descent = descent_mps
         self.landing_budget = landing_budget_s
         self.swap = swap_s
@@ -222,6 +223,20 @@ class Schedule:
         """Which schedule this is, for a roster (07 D118): its clock origin. A live change that keeps the
         clock keeps the tag (the step numbers keep their meaning); a successor has its own."""
         return round(self.clock.t0, 3)
+
+    def flying_entry(self, sysid: int, t: float, roster=None) -> int | None:
+        """The step `sysid` flies at time t by `roster` (the latest of its turns whose launch is not after t),
+        or None. A drone that missed or withheld that turn is not where this says: callers treat that as off
+        its schedule (B02 step 6(a))."""
+        r = roster or self.roster
+        lo = max(0, self.clock.last_step(t + self.tm.takeoff_s) - 4 * self.ch.n_slots - 8)
+        last = None
+        for j in r.turns(sysid, lo):
+            if self.takeoff_at(j) > t:
+                break
+            if self.launches_on(j) and (self.last_entry is None or j <= self.last_entry):
+                last = j
+        return last
 
     def may_launch(self, j: int, h: float | None) -> bool:
         """07 D99's launch rule: a drone that holds a roster for this schedule, sent by the GCS at h, launches
@@ -409,6 +424,7 @@ class Schedule:
             succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s, self.roster.sysids,
                                   self.descent, self.landing_budget, self.swap)
             succ.t_eff = self.t_eff
+            succ.pads = self.pads
             unwind.successor = succ.with_line_end(self.line_end_t) if self.line_end_t is not None else succ
         except ValueError:
             unwind.successor = None                     # no line for the new limit: nobody relaunches
@@ -475,6 +491,7 @@ class Schedule:
             old.successor = Schedule.build(ch, inp, tm, max(free, t_a + effect_s) + tm.takeoff_s, sysids,
                                            self.descent, self.landing_budget, self.swap)
             old.successor.t_eff = self.t_eff
+            old.successor.pads = self.pads
             if self.line_end_t is not None:             # the successor ends when this one would have (07 D114)
                 old.successor = old.successor.with_line_end(self.line_end_t)
         except ValueError as err:                      # no line for the new values: the old one unwinds, nobody relaunches
@@ -908,6 +925,7 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
     s = Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
                        sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))
     s.t_eff = sc.num("policy.change_effect_s")          # T_eff of 07 D99 (D118)
+    s.pads = {v.sysid: (float(v.spawn_enu[0]), float(v.spawn_enu[1])) for v in manifest.vehicles}
     return s.with_line_end(line_end_s(sc, ch))
 
 

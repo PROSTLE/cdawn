@@ -197,15 +197,76 @@ def _xy(ch: Chain, u: float, w: float) -> tuple[float, float]:
     return (a, w) if ch.axis == 0 else (w, a)
 
 
+def sweep_accel(ch: Chain, inp: ChainInputs) -> float:
+    """The sweep's acceleration at its turns and its start (B02 step 6(b), 07 D120): the fastest at which no
+    slot needs more than the vehicle's `a_max / SLIDE_MARGIN`. A slot moves `max_slot_speed_mps /
+    search_speed_mps` times as fast as the line, so the line may change speed at `a_max x search speed /
+    (SLIDE_MARGIN x max_slot_speed)`. Infinite (the old instant turn) for a chain without a slot speed."""
+    if ch.max_slot_speed_mps <= 0.0 or inp.search_speed_mps <= 0.0:
+        return math.inf
+    return inp.a_max_mps2 * inp.search_speed_mps / (SLIDE_MARGIN * ch.max_slot_speed_mps)
+
+
+def sweep_pass_s(ch: Chain, inp: ChainInputs) -> float:
+    """One pass of the line from edge to edge, with its turns (`sweep_w`)."""
+    span, v = ch.w_hi - ch.w_lo, inp.search_speed_mps
+    if v <= 0.0:
+        return math.inf
+    a = sweep_accel(ch, inp)
+    if not math.isfinite(a):
+        return span / v
+    if v * v / a > span:                               # it never reaches the search speed
+        return 2.0 * math.sqrt(span / a)
+    return span / v + v / a
+
+
 def sweep_w(ch: Chain, inp: ChainInputs, t: float, offset_m: float = 0.0) -> tuple[float, float]:
-    """Sweep coordinate of the line and its rate at mission time `t`: a triangle wave between the
-    limits at the search speed. `offset_m` shifts the phase (a turn toward an emergency region is a
-    new offset, chosen by the caller and shared in beacons)."""
+    """Sweep coordinate of the line and its rate, `t` seconds after the sweep starts from rest at `w_start`.
+
+    Between the limits at the search speed; at each limit the line slows to rest and comes back at
+    `sweep_accel` (B02 step 6(b), 07 D120: the instant reversal of the triangle wave flipped every slot's
+    velocity at once and left the drones up to 28.9-33.0 m off their slots for about 12 s, twin), and it
+    starts from rest the same way. The limits, so the coverage, are as before; a pass takes `sweep_pass_s`.
+    A pure function of time. `offset_m` shifts the phase by that distance at the search speed (a turn toward
+    an emergency region is a new offset, chosen by the caller and shared in beacons)."""
     span = ch.w_hi - ch.w_lo
     if span <= 0.0:
         return ch.w_lo, 0.0
-    s = (ch.w_start - ch.w_lo + inp.search_speed_mps * t + offset_m) % (2.0 * span)
-    return (ch.w_lo + s, inp.search_speed_mps) if s <= span else (ch.w_lo + 2.0 * span - s, -inp.search_speed_mps)
+    v = inp.search_speed_mps
+    a = sweep_accel(ch, inp)
+    if not math.isfinite(a) or v <= 0.0:              # the triangle wave (hand-built chains)
+        s = (ch.w_start - ch.w_lo + v * t + offset_m) % (2.0 * span)
+        return (ch.w_lo + s, v) if s <= span else (ch.w_lo + 2.0 * span - s, -v)
+    if v * v / a > span:                              # too short a span to reach the search speed
+        v = math.sqrt(a * span)
+    tr, dr = v / a, v * v / (2.0 * a)                 # time and distance to reach the search speed from rest
+    th = 2.0 * tr + (span - 2.0 * dr) / v             # one pass, rest to rest
+
+    def leg(tau: float) -> tuple[float, float]:       # rest at 0 -> rest at span
+        if tau < tr:
+            return a * tau * tau / 2.0, a * tau
+        if tau > th - tr:
+            u = th - tau
+            return span - a * u * u / 2.0, a * u
+        return dr + v * (tau - tr), v
+
+    x0 = min(max(ch.w_start - ch.w_lo, 0.0), span)
+    if x0 + 2.0 * dr <= span:                         # start from rest, then join the pass at the search speed
+        if t < tr:
+            return ch.w_lo + x0 + a * t * t / 2.0, a * t
+        tau = tr + x0 / v + (t - tr)
+    else:                                             # too near the far limit to start from rest: join the pass
+        lo, hi = 0.0, th
+        for _ in range(60):
+            mid = (lo + hi) / 2.0
+            lo, hi = (mid, hi) if leg(mid)[0] < x0 else (lo, mid)
+        tau = lo + t
+    tau = (tau + offset_m / v) % (2.0 * th)
+    if tau <= th:
+        x, r = leg(tau)
+        return ch.w_lo + x, r
+    x, r = leg(tau - th)
+    return ch.w_hi - x, -r
 
 
 # ------------------------------------------------------------------ the arm
@@ -987,7 +1048,7 @@ def design(inp: ChainInputs) -> Chain:
         if isinstance(size, str):
             last_reason = size
             continue
-        pass_s = (g.w_hi - g.w_lo) / inp.search_speed_mps if inp.search_speed_mps > 0 else math.inf
+        pass_s = sweep_pass_s(g, inp)
         return replace(g, reason="" if full else last_reason, covered_fraction=_covered(inp, g.search_u, width),
                        pass_s=pass_s, mean_wait_s=MEAN_WAIT_FACTOR * pass_s, **size)
     return Chain(False, last_reason, n_search_full=n_full)

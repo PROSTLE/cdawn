@@ -49,9 +49,11 @@ def _by_state(sim, acting: bool = False) -> dict:
     for r in sim.safety.interventions:
         if acting and max(abs(x) for x in r["dv"]) <= 0.01:
             continue
-        a = names[r["sysid"]]
-        e = a.conv_entry
-        ph = "?" if e is None else cv.PHASE_NAME[sim.conveyor.where(r["t"], e, tuple(a.home[:2])).phase]
+        ph = r.get("tag")                       # B02 step 6(a): the agent says what it was doing
+        if ph is None:
+            a = names[r["sysid"]]
+            e = a.conv_entry
+            ph = "?" if e is None else cv.PHASE_NAME[sim.conveyor.where(r["t"], e, tuple(a.home[:2])).phase]
         out[ph] = out.get(ph, 0) + 1
     return out
 

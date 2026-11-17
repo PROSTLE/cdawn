@@ -151,7 +151,11 @@ def test_search_slots_sweep_together_at_the_search_speed_between_the_inset_edges
         assert min(ws) == pytest.approx(ch.w_lo, abs=2.0) and max(ws) == pytest.approx(ch.w_hi, abs=2.0)
         t = rng.uniform(0.0, 10.0 * ch.pass_s)
         w, rate = fm.sweep_w(ch, inp, t)
-        assert ch.w_lo - 1e-9 <= w <= ch.w_hi + 1e-9 and abs(rate) == pytest.approx(inp.search_speed_mps)
+        assert ch.w_lo - 1e-9 <= w <= ch.w_hi + 1e-9 and abs(rate) <= inp.search_speed_mps + 1e-9
+        a = fm.sweep_accel(ch, inp)
+        ramp = inp.search_speed_mps ** 2 / (2.0 * a)
+        if t > inp.search_speed_mps / a and ch.w_lo + ramp + 1e-6 < w < ch.w_hi - ramp - 1e-6:
+            assert abs(rate) == pytest.approx(inp.search_speed_mps)    # at the search speed between the turns
         coords = {round(p[1 - ch.axis], 6) for p in fm.slots_at(ch, w)[ch.n_link:]}
         assert coords == {round(w, 6)}, "search slots are not abreast on one line"
 
@@ -645,3 +649,25 @@ def test_a_fill_slide_stays_within_the_vehicles_speed_and_acceleration(entry_cas
         assert max(v) <= inp.v_max_mps * (1 + 1e-6)
         acc = [abs(b - a) / dt for a, b in zip(v, v[1:])]
         assert max(acc) <= inp.a_max_mps2 * (1 + 1e-2)
+
+
+def test_the_sweep_turns_and_starts_at_a_rate_every_slot_can_follow():
+    """B02 step 6(b), 07 D120: the line slows to rest at each limit and starts from rest at `sweep_accel`, so
+    no slot needs more than a_max / SLIDE_MARGIN from the sweep; its rate never jumps, and a pass takes
+    `sweep_pass_s`."""
+    rng = random.Random(21)
+    for inp, ch in FEASIBLE[:30]:
+        a = fm.sweep_accel(ch, inp)
+        assert math.isfinite(a) and a * ch.max_slot_speed_mps / inp.search_speed_mps <= inp.a_max_mps2 / fm.SLIDE_MARGIN + 1e-9
+        dt = 0.05
+        assert fm.sweep_w(ch, inp, 0.0) == (pytest.approx(ch.w_start), pytest.approx(0.0))
+        for _ in range(40):
+            t = rng.uniform(0.0, 6.0 * ch.pass_s)
+            (w0, r0), (w1, r1) = fm.sweep_w(ch, inp, t), fm.sweep_w(ch, inp, t + dt)
+            assert abs(r1 - r0) <= a * dt + 1e-6, "the sweep's rate jumps"
+            assert abs((w1 - w0) / dt - (r0 + r1) / 2.0) <= a * dt + 1e-6, "rate and position disagree"
+        span = ch.w_hi - ch.w_lo
+        near = [fm.sweep_w(ch, inp, k * 0.1) for k in range(1, int(4 * ch.pass_s / 0.1))]
+        at_ends = [abs(r) for w, r in near if min(w - ch.w_lo, ch.w_hi - w) < 1e-3 * span + a * 0.01]
+        assert at_ends and min(at_ends) <= a * 0.1 + 1e-9, "the line does not come to rest at a limit"
+        assert ch.pass_s == pytest.approx(fm.sweep_pass_s(ch, inp)) and ch.pass_s >= span / inp.search_speed_mps

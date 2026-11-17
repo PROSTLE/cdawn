@@ -143,3 +143,18 @@ is now 85.66 s and 69.17 s with a 25.64 s take-off.
   the take-off change's reference.
 - `step5_evidence.sh`: the runs above, one after the other. `fly.py` gained `--t-eff` and counts hand-overs,
   withheld turns and double launches.
+
+## Step 6: the safety layer and the sweep's turns (07 D119, D120)
+
+- `track_turns.py`: the distance of drones on station from their scheduled points within 20 s of each turn of
+  the sweep, and how close any airborne drone came to the analyser's geofence, from a run's state log.
+  `track_turns_step5.txt` holds step 5's `baseline` logs, measured with step 5's code (`git archive 08fad24`).
+  `track_turns_step6.txt` holds this step's.
+- `step6_a1/`: attempt 1 (ramp and exemption), `baseline` at 100 and 50. `step6_ramp_only/` is the ramp alone,
+  with the exemption switched off in a scratch copy.
+- `check_step6/`: the check set. It was flown from a copy of the working tree whose `cdawn/`, `scenarios/`,
+  `tools/` and `tests/` are byte-identical to the step's commit (provenance says `nogit`); `sortie_duration.txt`
+  is exit 0 on all eleven.
+- `step6_evidence.sh`: step 5's hand-over matrix on the new schedule (`step6_gate.*`), gate item 2
+  (`gate2_step6_*`), steps 1-2 (`step123456_gate.*`), `verify_all_step6.txt`, `frontier_hash_step6.txt`.
+- `fly.py` takes the phase of each safety-layer intervention from the agent's tag (`SafetyLayer.filter(tag=)`).
