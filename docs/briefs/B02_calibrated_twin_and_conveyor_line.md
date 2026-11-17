@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **open: sixth worker session, in progress** (F1 done in `1d771bc`, 07 D127; `## Progress, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **open: sixth worker session, in progress** (F1 done in `1d771bc`, 07 D127; F3 in `ebfdc2f` and `24713cf`, 07 D128, D129; `## Progress, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -628,7 +628,7 @@ with its limit; it would chase slot 1). In `uavsim` the take-off is measured, no
 `R_COMM` 100, 23.7–26.4 s at 75, 31.0–31.4 s at 50. `uavsim`: 27.3–28.0 s for the conveyor's own landings (B08, B09;
 34), 29.5–36.25 s for B03's scripted ones.
 
-**The defect (07 D128, commit below).** With 38 s, gate item 2 failed (`lost_slot_8`, no loss: 5.93 m). The plain
+**The defect (07 D128, commit `ebfdc2f`).** With 38 s, gate item 2 failed (`lost_slot_8`, no loss: 5.93 m). The plain
 `rotations` case fails too: the analyser had each lander hold over its own pad on the return layer for 53.6 s, until a
 later step, and the next leaver arrived over the next pad, 6 m away, while the first was still there or descending.
 **The scenario's own 45 s does the same at other ranges the evaluators may set: 11.43 m at `R_COMM` 80 and 13.42 m at 90,
@@ -663,6 +663,6 @@ descent start, go back to 40 s.
 | Twin landings | 22.3–31.7 s from the scheduled descent start | `landing_times_f3.txt` |
 | `python tools/verify_all.py` | exit 0, 334 passed, 1 skipped. The first run failed 2 pinned figures, both updated: `test_formation.py::test_infeasible_configurations_say_why` (a 120 s battery read `apron`, not `battery`, with a 36.5 s landing: the limit is now derived from the scenario's own take-off, landing and reserve) and `test_uavsim_conveyor_hook.py` (the B08 case's period 85.66 → 87.08 s) | `verify_all_f3_first.txt`, `verify_all_f3.txt` |
 
-**For brief B09:** flight 3 should fly the commit that carries D128 and D129 (named below), not `1d771bc` alone: at
+**For brief B09:** flight 3 should fly **`24713cf`** (F1, D128 and D129; or a later `main` commit), not `1d771bc` alone: at
 `R_COMM` 50 with 36.5 s the analyser's fleet is 20 and the line 16 slots. Measure every landing from the scheduled
 descent start to disarm against the 34.5 s tripwire.
