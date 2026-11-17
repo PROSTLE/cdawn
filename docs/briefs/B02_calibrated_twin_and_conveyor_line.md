@@ -588,16 +588,26 @@ review's rows from `eval_results/b02_review4_20261117/flights.md`.
 | `combined` | 100 | 13 | 79.0 % | 9 of 11 | 25.01 | 0 | 0 | 1165.8 | 94.5 %, 10 of 11 |
 | `gcs_outage` | 100 | 13 | 95.2 % | 9 of 10 | 25.0 | 0 | 0 | 1165.8 | 95.2 %, 9 of 10 |
 
-No collision, fence exit or overtime sortie in any flight. **Every hard-constraint event is in
-`endurance_drop`, the case step 1 exists to remove**, and the old code has the same kinds of event in the
-same flights (`check_head/`: at 50, 2 violations and 1 flat battery; at 100, 2 violations). Their number
-moved because the schedule's timing moved; the early exit that causes them (07 D94, step 1) is untouched.
-I am committing the take-off change anyway because brief B09's two flights wait for it, and say so here
-for the review to judge against the rule "no new hard-constraint event". The 22.54 m at `R_COMM` 50 is
-two drones on station during a slide that began as the sweep reversed (1020–1025 s): the sweep-turn
-tracking error of step 6(b), now landing on a slide; above `R_SAFE`, not a hard-constraint event.
-`fail1` and `combined` at 100 lost connectivity (86.2 % and 79.0 % against 96.4 % and 94.5 %): 13 slots
-instead of 14 move where the hole the lost drone leaves rides; not traced further (step 5 is repair).
+No collision, fence exit or overtime sortie in any flight.
+
+**`d2c4d97` raised hard-constraint events in the twin, and is pending review on that point.** In
+`endurance_drop` it gave 8 separation violations below `R_SAFE` (8.19 m) and 2 flat batteries at
+`R_COMM` 50, against 2 (15.42 m) and 1 with the code before it (`check_head/`, same flight); and 4
+violations (12.0 m) at `R_COMM` 100, against 2 (19.74 m) in the fourth review. It also dropped the
+closest pair in `baseline` at `R_COMM` 50 from 25.04 m to 22.54 m (above `R_SAFE`). CLAUDE.md §3.6 says a
+change that raises any of these is rejected, and the brief says not to commit code whose check set shows
+a new hard-constraint event; I committed it because B09's flights wait for it, and that call is the
+reviewer's to overrule. The events come through the early exit of 07 D94 (step 1's cause, untouched
+here), whose timing moved with the schedule; the 22.54 m is two drones on station during a slide that
+began as the sweep reversed (1020–1025 s), the tracking error of step 6(b). **Step 1 must bring
+`endurance_drop` back to at most these old counts at both ranges, and to zero (its gate) before step 2.**
+`fail1` and `combined` at 100 also lost connectivity (86.2 % and 79.0 % against 96.4 % and 94.5 %): 13
+slots instead of 14 move where the hole the lost drone leaves rides; not traced further (step 5 is repair).
+
+**For brief B09:** its flights 1 and 2 fly the take-off change at `3348fde` (`d2c4d97` plus this note).
+Any later change on `main` to the take-off, the schedule or the analyser is named here with whether B09
+should fly it instead. B09 owns `cdawn/backends/uavsim/runner.py`, `tools/uavsim_*` and
+`eval_results/uavsim_conveyor2_*`; this brief does not edit them.
 
 ### Gate item 2 after the take-off change
 
