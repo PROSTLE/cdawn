@@ -636,3 +636,33 @@ later step, and the next leaver arrived over the next pad, 6 m away, while the f
 no check-set flight showed it. Fixed in the analyser (`formation._period`, `_apron_reach`): the next leaver may come
 within `R_SAFE + buffer` of any pad only after the previous lander is `R_SAFE + buffer` below the return layer. After:
 all ten points re-flown at 25.02–26.00 m, 0 breach ticks; the three check-set lines unchanged.
+
+**The decision (07 D129): `apron.landing_budget_s` 36.5 s** (was 45 s), counted from the scheduled descent start to
+disarm. The analyser after D128 (`budget_f3.txt`, estimate):
+
+| budget | `R_COMM` 50 | 75 | 100 |
+|---|---|---|---|
+| 45 s (before) | 15 slots, 67.5 %, fleet 19 | 14, 96.25 %, 18 | 13, 96.25 %, 17 |
+| 40 / 38 / 37 s | 15, 67.5 %, 19 | 14, 96.25 %, 18 | 14, **100 %**, 18 |
+| **36.5 s** | **16, 75.5 %, 20** | 14, 96.25 %, 18 | 14, **100 %**, 18 |
+| 35 s | 16, 75.5 %, 20 | 15, 100 %, 19 | 14, 100 %, 18 |
+
+36.5 s is the longest budget that widens the line at the organisers' default range and covers every landing measured
+(`uavsim` worst 36.25 s, the conveyor's own 28.0 s; twin 31.7 s). 35 s would give the full width at 75 too, but is
+below a measured landing. **Tripwire:** should a conveyor landing in `uavsim` take more than 34.5 s from its scheduled
+descent start, go back to 40 s.
+
+| Check (36.5 s, twin, seed 1) | Result | Evidence |
+|---|---|---|
+| Thirteen-flight check set | 0 hard-constraint events, closest pair 25.00–25.02 m | `check_f3/table.md` |
+| `baseline` at 50 / 75 / 100 | 92.5 % / 96.5 % / 98.0 %; 9 / 10 / 10 of 10 inside 10 s (45 s: 93.6 / 97.0 / 97.5 %, 8 / 10 / 10) | same |
+| `fail1` / `fail3` / `combined` at 100 | 95.8 % / 83.0 % / 92.8 % (45 s: 87.5 / 81.6 / 78.9 %) | same |
+| Delayed take-offs at 50 / 100 | 25.01 / 25.01 m, chain whole 391.8 / 315.8 s | `check_f3/delayed/` |
+| Last drone down (`mission.duration_s` 2400 s) | 2668–3015 s | `check_f3/*.json` |
+| Gate item 2 | 0 failed of 384 / 352 / 352 runs | `gate2_f3_rcomm{50,75,100}.md` |
+| Twin landings | 22.3–31.7 s from the scheduled descent start | `landing_times_f3.txt` |
+| `python tools/verify_all.py` | exit 0, 334 passed, 1 skipped. The first run failed 2 pinned figures, both updated: `test_formation.py::test_infeasible_configurations_say_why` (a 120 s battery read `apron`, not `battery`, with a 36.5 s landing: the limit is now derived from the scenario's own take-off, landing and reserve) and `test_uavsim_conveyor_hook.py` (the B08 case's period 85.66 → 87.08 s) | `verify_all_f3_first.txt`, `verify_all_f3.txt` |
+
+**For brief B09:** flight 3 should fly the commit that carries D128 and D129 (named below), not `1d771bc` alone: at
+`R_COMM` 50 with 36.5 s the analyser's fleet is 20 and the line 16 slots. Measure every landing from the scheduled
+descent start to disarm against the 34.5 s tripwire.

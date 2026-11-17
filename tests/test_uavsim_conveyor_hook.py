@@ -70,8 +70,9 @@ def test_schedule_is_the_twins_with_origin_at_connect(b08_params, tmp_path):
     assert (s.ch.n_slots, s.ch.n_link) == (twin.ch.n_slots, twin.ch.n_link) == (5, 4)
     # B08 flew 86.0 s and 69.86 s; since the take-off counts ArduCopter's arm-to-air time (B02 fifth session,
     # 07 D109) the same case is 85.66 s and 69.17 s, with the take-off 25.6 s instead of 19.0 s; since the fill
-    # holds the sweep and has no phase 1 (07 D116) a fill step is the apron's take-off hold, not a rotation step
-    assert s.ch.period_s == pytest.approx(85.66, abs=0.05) and s.tm.step_s == pytest.approx(69.17, abs=0.05)
+    # holds the sweep and has no phase 1 (07 D116) a fill step is the apron's take-off hold, not a rotation step;
+    # with the 36.5 s landing budget (07 D129) the period of this fleet-limited line is 87.08 s
+    assert s.ch.period_s == pytest.approx(87.08, abs=0.05) and s.tm.step_s == pytest.approx(69.17, abs=0.05)
     assert s.tm.fill_period_s == pytest.approx(s.ch.apron_hold_s) and s.tm.fill_period_s < s.tm.step_s
     assert s.tm.takeoff_s == pytest.approx(25.64, abs=0.05)
     for j in range(1, 20):                       # same schedule, moved by t_start

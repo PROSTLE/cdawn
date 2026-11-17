@@ -466,7 +466,8 @@ def test_turning_or_mirroring_the_world_changes_nothing_but_the_frame():
 def test_infeasible_configurations_say_why():
     tiny = fm.design(base(r_comm=0.2 * CEILING))
     assert not tiny.feasible and "R_SAFE + buffer" in tiny.reason
-    flat = fm.design(base(t_max_s=120.0))
+    b = base()          # no time on station at all, whatever the scenario's apron values (120 s was enough at a 45 s landing)
+    flat = fm.design(base(t_max_s=b.takeoff_cycle_s + b.landing_budget_s + b.landing_reserve_s))
     assert not flat.feasible and flat.reason.startswith("battery")
     wide = fm.design(base(r_safe_m=3.0 * EP.r_safe_m))
     assert not wide.feasible and wide.reason

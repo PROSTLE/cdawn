@@ -1,0 +1,3 @@
+R_COMM 100: budget 36.5 s, 35 landings, descent start -> touchdown 22.3-25.2 s (median 23.6)
+R_COMM 50: budget 36.5 s, 38 landings, descent start -> touchdown 31.0-31.7 s (median 31.1)
+R_COMM 75: budget 36.5 s, 34 landings, descent start -> touchdown 23.5-26.3 s (median 24.8)
