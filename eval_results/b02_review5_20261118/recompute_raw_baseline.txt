@@ -1,0 +1,26 @@
+== uavsim_forest_500_baseline_R_COMM50_n19_s1_20261118T002507
+connectivity 0.9357; closest airborne pair 25.04 m at (1661.0, 'uav_13', 'uav_17', 'WORKING', 'RETURNING'); line reach x -325.2 .. 56.5 m; longest sortie 1165.8 s; sorties 36
+  marker 0: xy ( -200.6,   153.0) appears     0.2  detected   391.4  reported   391.6  inside 10 s True
+  marker 1: xy (  105.2,  -166.6) appears   235.8  detected -  reported -  inside 10 s False
+  marker 2: xy (   42.3,   191.7) appears   444.8  detected   555.6  reported   555.8  inside 10 s True
+  marker 3: xy (   86.2,    14.4) appears  1800.0  detected  1863.4  reported  1863.6  inside 10 s True
+  marker 4: xy (  184.7,  -119.2) appears    50.4  detected -  reported -  inside 10 s False
+  marker 5: xy ( -133.6,  -194.4) appears     0.2  detected   477.2  reported   477.4  inside 10 s True
+  marker 6: xy (  -94.6,   148.2) appears    41.8  detected   390.6  reported   390.8  inside 10 s True
+  marker 7: xy (    2.6,    46.1) appears   916.4  detected   916.4  reported   916.6  inside 10 s True
+  marker 8: xy (   70.6,  -240.9) appears   339.6  detected   485.0  reported   485.2  inside 10 s True
+  marker 9: xy ( -228.6,   145.2) appears   606.4  detected   705.8  reported   706.0  inside 10 s True
+  reports inside 10 s: 8 of 10
+== uavsim_forest_500_baseline_R_COMM100_n17_s1_20261118T002451
+connectivity 0.9748; closest airborne pair 25.05 m at (1538.0, 'uav_11', 'uav_14', 'WORKING', 'RETURNING'); line reach x -304.3 .. 200.1 m; longest sortie 1165.8 s; sorties 33
+  marker 0: xy ( -200.6,   153.0) appears     0.2  detected   317.0  reported   317.2  inside 10 s True
+  marker 1: xy (  105.2,  -166.6) appears   235.8  detected   397.0  reported   397.2  inside 10 s True
+  marker 2: xy (   42.3,   191.7) appears   444.8  detected   481.8  reported   482.0  inside 10 s True
+  marker 3: xy (   86.2,    14.4) appears  1800.0  detected  1872.6  reported  1872.8  inside 10 s True
+  marker 4: xy (  184.7,  -119.2) appears    50.4  detected   391.0  reported   391.2  inside 10 s True
+  marker 5: xy ( -133.6,  -194.4) appears     0.2  detected   402.6  reported   402.8  inside 10 s True
+  marker 6: xy (  -94.6,   148.2) appears    41.8  detected   316.2  reported   316.4  inside 10 s True
+  marker 7: xy (    2.6,    46.1) appears   916.4  detected   930.6  reported   930.8  inside 10 s True
+  marker 8: xy (   70.6,  -240.9) appears   339.6  detected   409.8  reported   410.0  inside 10 s True
+  marker 9: xy ( -228.6,   145.2) appears   606.4  detected   634.8  reported   635.0  inside 10 s True
+  reports inside 10 s: 10 of 10

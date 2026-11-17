@@ -60,6 +60,16 @@ B02's end rule is on `main` too, use it; otherwise end the run as B08 did (`--la
    so that the two 16-drone flights differ only by the code.
 3. **If a flight breaches or cannot be completed**, that is a result: keep the archive and report.
    One more attempt is allowed after a fix that lies in the files this brief owns.
+4. **Flight 3, added by B02's fifth review on 2026-11-18 (07 D124): the first `main` commit that carries B02's
+   follow-up F1, not `59930d6`.** B02's Progress note names it. `59930d6`'s fill (B02 step 4) breaks `R_SAFE` on
+   the apron in the twin when the run's first take-off is as slow as B03 measured here (12.38 m with 20.25 s;
+   `eval_results/b02_review5_20261118/slow_takeoff/`). Case: `R_COMM` 50, the analyser's fleet, `T_MAX_BATTERY`
+   20 min, `R_SAFE` 20, the end rule, until every drone is home; twin dry run on the same commit beside it.
+   Before it, the runner gives the GCS the drones' shifted schedule (`self.gcs.attach_conveyor(s)` in
+   `_attach_conveyor`): since B02 step 7 the GCS judges a silent drone lost from where its own schedule puts it,
+   and its schedule starts at mission time 0, not `t_start` (B02 review, finding 5). What to measure is in
+   B02's `## Review, fifth session`, "Brief B09's next flight". If F1 is not on `main` once flight 2 is
+   checked, the machine waits.
 
 ## What to measure and report
 
