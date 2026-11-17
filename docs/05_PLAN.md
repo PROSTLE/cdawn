@@ -50,7 +50,7 @@ development Mac ("any") and the simulator machine ("ubuntu": campus network only
 | [B06](briefs/B06_evidence_and_control_panel.md) | Fixed-role baseline, fleet curve, control panel essentials, final batch, report assets by script | W5.3, W6.2–W6.4, W7.1–W7.5 | any | step 1 with B04; the rest when B04 is accepted | final batch started Wed 25 Nov |
 | [B07](briefs/B07_report_video_handin.md) | Report on the template, video, package, hand-in checklist | W8.1–W8.5 | any | Thu 26 Nov (outline earlier) | Tue 01 Dec |
 | [B08](briefs/B08_first_conveyor_flight_in_uavsim.md) | The conveyor's first flight in the organisers' simulator: 8 drones, `R_COMM` 100, 10 min battery; measured against the same flight in the twin (07 D102; step 1 of B05 brought forward) | W2.7 ☑ | ubuntu | flown and reviewed 2026-11-17 (07 D105) | done |
-| [B09](briefs/B09_second_conveyor_flight_in_uavsim.md) | The conveyor's second flight in the organisers' simulator: B08's case again after B02's take-off change, then 16 drones at `R_COMM` 100 with a 20 min battery (07 D105) | W2.8 | ubuntu | B02's take-off change is on `main` | Fri 20 Nov |
+| [B09](briefs/B09_second_conveyor_flight_in_uavsim.md) | The conveyor's second flight in the organisers' simulator: B08's case again after B02's take-off change, then 16 drones at `R_COMM` 100 with a 20 min battery (07 D105) | W2.8 | ubuntu | scouting flight (16 drones, today's code): now (07 D108); flights 1 and 2: B02's take-off change is on `main` | Fri 20 Nov |
 
 **B04 to B07 are sketches** (07 D91): they were written before the conveyor had flown and assume
 it works. The reviewer who accepts the brief before each one rewrites it against what was
