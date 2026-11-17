@@ -14,7 +14,15 @@ rest) or `params.yaml` (docs/04). Nothing here reads simulator truth (S17) or co
 Run inside the organisers' container while `uavsim up` is running:
 
     python3 -m cdawn.backends.uavsim.runner --out <dir> [--params params.yaml] [--duration S]
-                                            [--launch-until S]
+                                            [--launch-until S] [--policy-mode conveyor] [--schedule-only]
+
+Conveyor mode (brief B08, 07 D92): with `policy.mode: conveyor` (from the scenario, or
+`--policy-mode conveyor` on the command line so the scenario file keeps its default) every agent
+flies the clock schedule the twin builds (`cdawn/twin/sim.py`, "brief B02 step 3"). The schedule's
+clock is the runner's **mission time**: simulation seconds since the end of `connect()` (`t_start`,
+logged in the `conveyor_schedule` event). In that mode `--duration` and `--launch-until` count from
+`t_start` too. After `--launch-until` no drone on its pad gets a further turn; a drone in the air
+flies out its own turn and lands in its own landing window.
 """
 
 from __future__ import annotations
@@ -224,9 +232,14 @@ class Pilot:
 class Runner:
     def __init__(self, *, scenario: str, out: Path | None, manifest: Manifest | None = None,
                  params_path: str | None = None, seed: int = 0, links: dict | None = None,
-                 feed: Any = None, decoder: Any = None):
+                 feed: Any = None, decoder: Any = None, overrides: dict | None = None):
         sc = load_scenario(scenario)
+        if overrides:
+            sc = sc.with_overrides(overrides)
         self.sc = sc
+        self.mode = sc.opt("policy.mode", "frontier")
+        self.conveyor = None                     # the clock schedule in conveyor mode (attached in connect)
+        self.t_start: float | None = None        # mission time 0 on the runner's clock
         self.cfg = RunnerConfig.from_scenario(sc)
         self.m = manifest or load_manifest_file()
         ep = load_params(params_path)
@@ -303,6 +316,40 @@ class Runner:
             self.rec.event({"t": L.t, "ev": "drone_ready", "drone": name, "pos": L.tel.pos,
                             "pad": v.spawn_enu[:3]})
         self.t = self._clock()
+        self.t_start = self.t
+        if self.mode == "conveyor":
+            self._attach_conveyor()
+
+    def _attach_conveyor(self) -> None:
+        """Brief B08 step 1: the twin's schedule (`schedule_from_scenario`, as `cdawn/twin/sim.py` builds
+        it, step 1's take-off at mission time 0) with its clock origin moved to `t_start`, attached to
+        every agent."""
+        from cdawn.autonomy.conveyor import Schedule, schedule_from_scenario
+        base = schedule_from_scenario(self.sc, self.m, self.live.r_comm_m, self.live.r_safe_m,
+                                      self.live.t_max_battery_s)
+        self.conveyor = s = Schedule(base.ch, base.inp, base.tm, base.clock.t0 + self.t_start, base.roster,
+                                     base.descent, base.landing_budget, base.swap)
+        for ag in self.agents.values():
+            ag.attach_conveyor(s)
+        self.rec.event({"t": self.t, "ev": "conveyor_schedule", **self.schedule_summary()})
+
+    def schedule_summary(self, steps: int | None = None) -> dict:
+        """The schedule in mission seconds: chain, timing and the first `steps` turns (default two rounds
+        of the roster)."""
+        s = self.conveyor
+        ts = self.t_start or 0.0
+        k = len(s.roster.sysids)
+        names = {v.sysid: v.name for v in self.m.vehicles}
+        turns = []
+        for j in range(1, (steps or 2 * k) + 1):
+            turns.append({"step": j, "drone": names.get(s.roster.owner(j)),
+                          "takeoff": round(s.takeoff_at(j) - ts, 2), "step_time": round(s.clock.step_time(j) - ts, 2),
+                          "descent_start": round(s.descent_start(j) - ts, 2), "ready": round(s.ready_at(j) - ts, 2)})
+        return {"t_start": ts, "n_slots": s.ch.n_slots, "n_link": s.ch.n_link, "period_s": round(s.ch.period_s, 2),
+                "fill_period_s": round(s.tm.fill_period_s, 2), "n_fill": s.clock.n_fill,
+                "takeoff_s": round(s.tm.takeoff_s, 2), "fleet_needed": s.ch.fleet_needed,
+                "roster": [names.get(i) for i in s.roster.sysids], "search_agl_m": s.zs, "return_agl_m": s.zr,
+                "landing_budget_s": s.landing_budget, "swap_s": s.swap, "turns": turns}
 
     def _pump_all(self) -> None:
         for L in self.links.values():
@@ -354,6 +401,11 @@ class Runner:
                 self.net.send(p)
             for e in ag.take_events():
                 self.rec.event(e)
+            if (self.conveyor is not None and not allow_launch and pil.phase == GROUND
+                    and ag.state in ("CHARGING", "PAD_READY") and ag.conv_entry is not None):
+                # B08 step 2: after --launch-until a drone on its pad gets no further turn
+                self.rec.event({"t": t, "ev": "conveyor_turn_withheld", "drone": n, "entry": ag.conv_entry})
+                ag.conv_entry = None
             pil.update(t, ag.state, sp, allow_launch)
             for e in pil.events:
                 self.rec.event(e)
@@ -410,7 +462,9 @@ class Runner:
                          "task": ag.task.key if ag.task else None, "task_kind": ag.task.kind if ag.task else None,
                          "connected": self.net.connected(n), "hops": self.net.hops.get(n),
                          "armed": L.tel.armed, "mode": L.tel.mode}
-        self.rec.event({"t": t, "ev": "state", "drones": drones})
+        clocks = [L.t for L in self.links.values() if L.t is not None]
+        self.rec.event({"t": t, "ev": "state", "drones": drones,
+                        "clock_spread_s": round(max(clocks) - min(clocks), 3) if clocks else None})
         airborne = [n for n, p in self.pilots.items() if p.airborne]
         self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
                         "connected": [n for n in airborne if self.net.connected(n)],
@@ -449,27 +503,40 @@ def main() -> int:
     ap.add_argument("--launch-until", type=float, default=math.inf,
                     help="no new take-off after this simulation time; the run ends when every drone is home")
     ap.add_argument("--seed", type=int, default=0, help="for the radio model's random draws")
+    ap.add_argument("--policy-mode", choices=("frontier", "conveyor"),
+                    help="override the scenario's policy.mode (B08); in conveyor mode times count from t_start")
+    ap.add_argument("--schedule-only", action="store_true",
+                    help="connect, build and print the conveyor schedule, then stop: no take-off")
     args = ap.parse_args()
 
     r = Runner(scenario=args.scenario, out=Path(args.out),
                manifest=load_manifest_file(args.manifest) if args.manifest else None,
-               params_path=args.params, seed=args.seed)
+               params_path=args.params, seed=args.seed,
+               overrides={"policy": {"mode": args.policy_mode}} if args.policy_mode else None)
     end = args.duration if args.duration is not None else r.sc.num("mission.duration_s")
+    launch_until = args.launch_until
     why = "duration"
     wall0 = time.monotonic()
     next_print = -math.inf
     try:
         r.connect()
         t0 = r.t
+        if r.conveyor is not None:                     # mission time: count from t_start
+            end, launch_until = t0 + end, t0 + launch_until
+        if args.schedule_only:
+            if r.conveyor is None:
+                raise SystemExit("--schedule-only needs conveyor mode")
+            print(json.dumps(r.schedule_summary(), indent=1), flush=True)
+            why, end = "schedule_only", t0
         while r.t < end:
-            allow = r.t < args.launch_until
+            allow = r.t < launch_until
             r.step(allow_launch=allow)
             if not allow and r.all_home():
                 why = "all_home_after_launch_cutoff"
                 break
             if r.t >= next_print:
                 next_print = r.t + r.sc.num("mission.telemetry_log_period_s") * 60
-                print(json.dumps({"t": round(r.t, 1), "found": len(r.gcs.found),
+                print(json.dumps({"t": round(r.t, 1), "mt": round(r.t - t0, 1), "found": len(r.gcs.found),
                                   "phases": {n: p.phase for n, p in r.pilots.items()},
                                   "states": {n: a.state for n, a in r.agents.items()},
                                   "rtf": round((r.t - t0) / max(time.monotonic() - wall0, 1e-6), 2)}), flush=True)

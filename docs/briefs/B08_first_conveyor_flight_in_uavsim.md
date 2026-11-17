@@ -1,6 +1,6 @@
 # B08 · The conveyor's first flight in the organisers' simulator (8 drones)
 
-Status: **open, can start now** · written 2026-11-17 by the reviewer (07 D102) · plan step **W2.7**
+Status: **in progress** (worker started 2026-11-17) · written 2026-11-17 by the reviewer (07 D102) · plan step **W2.7**
 in [05](../05_PLAN.md) (step 1 of brief B05, brought forward) · machine: **the simulator machine**
 (campus network; not 00:00–06:00; Docker only) · runs in parallel with brief B02's fifth session.
 
@@ -113,3 +113,14 @@ SHA-256, the table above filled in, the list of differences between the twin and
 with a guess at the cause of each (labelled as a guess), what the autonomy must change, and whether
 a larger chain (the analyser's fleet at `R_COMM` 100 is 18) looks flyable. Records as usual: 06 §D,
 07, 05 (◐), STATUS. Status **done, awaiting review**.
+
+## Progress
+
+Worker, 2026-11-17 (Mac, simulator machine free: B03's queue ended with `ALL_DONE`).
+
+- **Steps 1–2 done** (07 D103): the hook in `cdawn/backends/uavsim/runner.py`. `--policy-mode conveyor`
+  attaches the twin's schedule with its clock origin at `t_start` (the runner's clock at the end of
+  `connect()`); `--duration` and `--launch-until` then count from `t_start`; after `--launch-until` a
+  drone on its pad gets no further turn (`conveyor_turn_withheld`). B02's end rule is not on `main`.
+  `--schedule-only` prints the schedule and stops. Tests: `tests/test_uavsim_conveyor_hook.py`.
+- Next: step 3 (twin dry run, then a schedule-only start on the machine), then the flight.
