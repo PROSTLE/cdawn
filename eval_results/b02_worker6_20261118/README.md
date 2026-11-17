@@ -12,3 +12,17 @@ the brief. All flights are in the **twin** (calibrated, `uavsim_forest_500`, `po
   turn to a GCS roster, flew uncommitted code and was not kept; Progress gives its chain-whole time).
 - `gate2_f1_rcomm{50,75,100}.md`, `.jsonl`, `.log`: gate item 2 (`tools/conveyor_gate.py`).
 - `verify_all_f1.txt`: `python tools/verify_all.py` on F1.
+
+## F3 and the analyser's apron rule (07 D128, D129)
+
+- `landing_times.py` → twin landings, scheduled descent start → touchdown, from `check_f1`'s logs: 23.1–25.7 s at
+  `R_COMM` 100, 23.7–26.4 s at 75, 31.0–31.4 s at 50 (printed in the brief's Progress).
+- `budget_gate2_probe.py` → `budget_gate2_probe.txt`: gate item 2's `rotations` case at budgets 45/40/38/36 s and
+  `R_COMM` 50/75/100, **on `1d771bc` (before D128)**: a planned hold over the pad of 51–54 s breaks `R_SAFE`.
+- `hold_sweep.py [budget]`: the analyser's planned hold over the pad for `R_COMM` 40–120 and `T_MAX_BATTERY` 10–20
+  min. `hold_sweep_38_before.txt` and `hold_sweep_45.txt`: before D128; `hold_sweep_45_after.txt`: after.
+- `hold_gate2.py b:r:t ...` → `hold_gate2_45.txt` (before D128: 11.43 m at 45 s, `R_COMM` 80, 20 min) and
+  `hold_gate2_after.txt` (after: every point ≥ 25.02 m).
+- `budget_f3.py [budgets]` → `budget_f3.txt`: the analyser's line for budgets 34–45 s **after D128**.
+- A check set flown with 38 s while D128 was being written was set aside (some of its flights started on the old
+  analyser, some on the new); it is not evidence.

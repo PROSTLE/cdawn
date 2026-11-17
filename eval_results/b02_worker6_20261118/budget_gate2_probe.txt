@@ -1,0 +1,12 @@
+budget 45 s R_COMM 50: slots 15, period 69.46 s, hold over pad 2.3 s; rotations: closest pair 25.34 m, breach ticks 0
+budget 45 s R_COMM 75: slots 14, period 73.83 s, hold over pad 0.0 s; rotations: closest pair 25.60 m, breach ticks 0
+budget 45 s R_COMM 100: slots 13, period 79.37 s, hold over pad 0.0 s; rotations: closest pair 25.71 m, breach ticks 0
+budget 40 s R_COMM 50: slots 15, period 69.77 s, hold over pad 2.6 s; rotations: closest pair 25.36 m, breach ticks 0
+budget 40 s R_COMM 75: slots 15, period 65.67 s, hold over pad 51.4 s; rotations: closest pair 18.37 m, breach ticks 29 (apron, first at 557.0 s)
+budget 40 s R_COMM 100: slots 14, period 73.91 s, hold over pad 0.0 s; rotations: closest pair 25.11 m, breach ticks 0
+budget 38 s R_COMM 50: slots 16, period 62.13 s, hold over pad 53.6 s; rotations: closest pair 7.67 m, breach ticks 63 (apron, first at 564.6 s)
+budget 38 s R_COMM 75: slots 15, period 65.79 s, hold over pad 51.6 s; rotations: closest pair 18.08 m, breach ticks 29 (apron, first at 557.2 s)
+budget 38 s R_COMM 100: slots 14, period 74.05 s, hold over pad 0.0 s; rotations: closest pair 25.14 m, breach ticks 0
+budget 36 s R_COMM 50: slots 16, period 65.60 s, hold over pad 0.0 s; rotations: closest pair 25.25 m, breach ticks 0
+budget 36 s R_COMM 75: slots 15, period 65.91 s, hold over pad 51.9 s; rotations: closest pair 17.79 m, breach ticks 31 (apron, first at 557.2 s)
+budget 36 s R_COMM 100: slots 14, period 74.19 s, hold over pad 0.0 s; rotations: closest pair 25.13 m, breach ticks 0

@@ -101,6 +101,7 @@ class ChainInputs:
     a_max_mps2: float = math.inf                   # vehicle.a_max_mps2: legs flown on the clock speed up and slow down at it
     arm_to_air_s: float = 0.0                      # vehicle.takeoff.arm_to_air_s: launch command -> velocity control (07 D106)
     takeoff_handoff_m: float = 0.0                 # vehicle.takeoff.handoff_m: the autopilot's own climb ends here
+    descent_mps: float = math.inf                  # vehicle.descent_max_mps: a lander leaves the return layer at it (07 D128)
 
     @property
     def min_sep_m(self) -> float:
@@ -621,6 +622,24 @@ def leg_pos(d: float, v: float, a: float, tau: float) -> float:
     return d - 0.5 * a * r * r
 
 
+def leg_time_to(d: float, v: float, a: float, s: float) -> float:
+    """Seconds after a leg of `d` metres began (at rest, `leg_pos`) until `s` metres of it are covered."""
+    s = min(max(s, 0.0), d)
+    if d <= 0.0 or s <= 0.0:
+        return 0.0
+    if not math.isfinite(a):
+        return s / v
+    vp = min(v, math.sqrt(a * d))
+    ta = vp / a
+    da = 0.5 * a * ta * ta
+    if s <= da:
+        return math.sqrt(2.0 * s / a)
+    total = leg_time(d, v, a)
+    if s <= d - da:
+        return ta + (s - da) / vp
+    return total - math.sqrt(max(2.0 * (d - s) / a, 0.0))
+
+
 def smoothstep(x: float) -> float:
     """0 -> 1 with zero rate at both ends (a slide starts and ends at rest relative to the chain)."""
     x = min(max(x, 0.0), 1.0)
@@ -919,35 +938,74 @@ def _launch_order(m: list[list[bool]], pads: list[int], size: int, lag: int) -> 
 
 
 def _period(n_slots: int, budget_s: float, t_home: float, landing: float, takeoff: float,
-            overlap: bool, p_floor: float = 0.0) -> tuple[float, float] | None:
+            overlap: bool, p_floor: float = 0.0, apron: tuple[float, float] | None = None) -> tuple[float, float] | None:
     """Longest rotation period (and the landing start it implies) that fits `n_slots` periods on
     station into the battery, with the apron working one period at a time: a landing starts on
     arrival if it then ends before the next take-off must begin (or, when they may overlap, before
     the next step), otherwise it waits for the next step time. No period below `p_floor` (the time a
-    step takes, `step_timing`)."""
+    step takes, `step_timing`).
+    `apron` (07 D128): (the earliest a leaver comes within R_SAFE + buffer of any pad, after the step at
+    which it left; the time a lander takes to descend R_SAFE + buffer from the return layer). The next
+    leaver, one period later, must not reach the apron before this lander is that far below the return
+    layer: start - reach + clear <= period. A lander holding over its pad on the return layer met the
+    next one arriving over the next pad, 6 m away: 11.43 m at R_COMM 80 (gate item 2's `rotations`)."""
     busy = landing if overlap else landing + takeoff          # a landing must start this long before a step
     p_min = max(max(landing, takeoff) if overlap else landing + takeoff, p_floor)
     top = (budget_s - t_home) / n_slots                       # no waiting at all
     if top <= 0.0:
         return None
+
+    def apron_ok(p: float, start: float) -> bool:
+        return apron is None or start - apron[0] + apron[1] <= p + TOL_M
+
     best: tuple[float, float] | None = None
     j = 0
     while j <= n_slots:                                       # land on arrival, j whole periods after leaving
         lo = (t_home + busy) / (j + 1)
         hi = math.inf if j == 0 else t_home / j
         p = min(hi, top)
-        if p >= max(lo, p_min) - TOL_M and (best is None or p > best[0]):
+        if p >= max(lo, p_min) - TOL_M and apron_ok(p, t_home) and (best is None or p > best[0]):
             best = (p, t_home)
         if hi < p_min:
             break
         j += 1
     for n in range(1, n_slots + 2):                           # wait for step n after leaving
         p = budget_s / (n_slots + n)
-        if n * p >= t_home:
-            if p >= p_min - TOL_M and (best is None or p > best[0]):
+        if p < p_min - TOL_M:
+            break
+        if n * p >= t_home and apron_ok(p, n * p):            # the first n that is late enough and keeps the apron
+            if best is None or p > best[0]:
                 best = (p, n * p)
             break
     return best
+
+
+def _apron_reach(inp: "ChainInputs", g: "Chain") -> tuple[float, float]:
+    """`_period`'s `apron` (07 D128), from the step at which a drone leaves the last slot: it climbs to the return
+    layer there, then flies straight to its own pad; the earliest, over the sweep and every pad, that it comes
+    within R_SAFE + buffer (horizontally) of any pad. And the time a lander takes to descend R_SAFE + buffer from
+    the return layer at `descent_mps`."""
+    sep = inp.min_sep_m
+    pads = np.array(inp.pads_xy or (inp.gcs_xy,), float)
+    climb = leg_time(sep, inp.climb_max_mps, inp.a_max_mps2)
+    reach = math.inf
+    for w in _sweep_samples(g):
+        a = np.array(_xy(g, g.search_u[-1], w), float)
+        for b in pads:
+            d = float(np.linalg.norm(b - a))
+            if d <= 0.0:
+                return climb, 0.0
+            u = (b - a) / d
+            rel = pads - a
+            proj = rel @ u
+            perp2 = np.maximum((rel * rel).sum(-1) - proj * proj, 0.0)
+            hit = perp2 <= sep * sep
+            if not hit.any():
+                continue
+            s = float(np.clip(proj[hit] - np.sqrt(sep * sep - perp2[hit]), 0.0, d).min())
+            reach = min(reach, leg_time_to(d, inp.v_max_mps, inp.a_max_mps2, s))
+    clear = leg_time_to(inp.return_agl_m, inp.descent_mps, inp.a_max_mps2, sep) if math.isfinite(inp.descent_mps) else 0.0
+    return climb + (0.0 if not math.isfinite(reach) else reach), clear
 
 
 def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
@@ -977,11 +1035,12 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
     budget = inp.t_max_s - takeoff - landing - inp.landing_reserve_s
     if budget - t_home <= 0.0:
         return "battery: no time on station after take-off, flight home and landing"
+    reach, clear = _apron_reach(inp, g)
     matrix = overlap_matrix(g, inp) if inp.pads_xy else []
     core = _overlap_core(matrix)
     short_of_fleet = False
     for overlap in (False, True):
-        got = _period(n, budget, t_home + lead, landing, takeoff, overlap, tm.step_s)
+        got = _period(n, budget, t_home + lead, landing, takeoff, overlap, tm.step_s, (reach + lead, clear))
         if got is None:
             continue
         period, start = got                                    # start: from the shifted step
@@ -1075,4 +1134,4 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         swap_s=sc.num("vehicle.battery_swap_s"), landing_budget_s=sc.num("apron.landing_budget_s"),
         takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"),
         a_max_mps2=sc.num("vehicle.a_max_mps2"), arm_to_air_s=float(tk.get("arm_to_air_s", 0.0)),
-        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)))
+        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps"))

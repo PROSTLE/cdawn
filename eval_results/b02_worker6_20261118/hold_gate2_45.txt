@@ -1,0 +1,8 @@
+budget 45 R_COMM 80 T_MAX 20: slots 14, period 69.51, hold 58.0 s; closest 11.43 m, breach ticks 50 (apron at 530.8 s)
+budget 45 R_COMM 90 T_MAX 20: slots 14, period 69.54, hold 56.9 s; closest 13.42 m, breach ticks 45 (apron at 525.0 s)
+budget 45 R_COMM 100 T_MAX 15: slots 10, period 73.89, hold 7.2 s; closest 25.02 m, breach ticks 0
+budget 45 R_COMM 50 T_MAX 15: slots 10, period 73.76, hold 22.6 s; closest 25.06 m, breach ticks 0
+budget 45 R_COMM 100 T_MAX 10: slots 6, period 73.25, hold 23.0 s; closest 26.00 m, breach ticks 0
+budget 45 R_COMM 110 T_MAX 12: slots 5, period 105.44, hold 55.8 s; closest 25.10 m, breach ticks 0
+budget 45 R_COMM 70 T_MAX 18: slots 12, period 76.24, hold 8.0 s; closest 25.63 m, breach ticks 0
+budget 45 R_COMM 100 T_MAX 12: slots 8, period 70.31, hold 12.4 s; closest 26.00 m, breach ticks 0

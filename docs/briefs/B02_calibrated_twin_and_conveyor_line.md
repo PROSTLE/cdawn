@@ -621,3 +621,18 @@ with its limit; it would chase slot 1). In `uavsim` the take-off is measured, no
 
 **For brief B09:** flight 3 should fly `1d771bc` (or a later `main` commit that carries it). Watch `conveyor_launch_held` and
 `conveyor_takeoff_late` in the event log beside the apron's closest pair.
+
+### F3: the landing budget, and a defect in the analyser found on the way (07 D128, D129)
+
+**Twin landings** (`landing_times.py` on `check_f1`'s logs; scheduled descent start → touchdown): 23.1–25.7 s at
+`R_COMM` 100, 23.7–26.4 s at 75, 31.0–31.4 s at 50. `uavsim`: 27.3–28.0 s for the conveyor's own landings (B08, B09;
+34), 29.5–36.25 s for B03's scripted ones.
+
+**The defect (07 D128, commit below).** With 38 s, gate item 2 failed (`lost_slot_8`, no loss: 5.93 m). The plain
+`rotations` case fails too: the analyser had each lander hold over its own pad on the return layer for 53.6 s, until a
+later step, and the next leaver arrived over the next pad, 6 m away, while the first was still there or descending.
+**The scenario's own 45 s does the same at other ranges the evaluators may set: 11.43 m at `R_COMM` 80 and 13.42 m at 90,
+`T_MAX_BATTERY` 20 min, no disturbance** (`hold_gate2_45.txt`). At 50, 75 and 100 it plans no long hold, which is why
+no check-set flight showed it. Fixed in the analyser (`formation._period`, `_apron_reach`): the next leaver may come
+within `R_SAFE + buffer` of any pad only after the previous lander is `R_SAFE + buffer` below the return layer. After:
+all ten points re-flown at 25.02–26.00 m, 0 breach ticks; the three check-set lines unchanged.
