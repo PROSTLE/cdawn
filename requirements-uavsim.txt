@@ -1,0 +1,5 @@
+# Our extra Python packages inside the organisers' container (07 D56, docs/10 §2). Their image ships
+# Python 3.10.12 with numpy 2.2.6 and Ubuntu's scipy 1.8.0, which cannot import with that numpy.
+# Installed with --no-deps into test/cdawn_deps (scripts/install_in_container.sh), never into the
+# image's own site-packages: their numpy, OpenCV, pymavlink, PyYAML and pytest are used as shipped.
+scipy==1.15.3

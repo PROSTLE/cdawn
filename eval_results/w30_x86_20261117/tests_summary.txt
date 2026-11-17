@@ -1,0 +1,8 @@
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_twin_calibration.py::test_scenario_rows_are_the_pooled_evidence
+FAILED tests/test_twin_calibration.py::test_twin_decode_inside_the_measured_range
+FAILED tests/test_twin_calibration.py::test_velocity_step_matches_ardupilot
+FAILED tests/test_twin_calibration.py::test_dead_time_is_the_one_record_fit
+4 failed, 171 passed, 7 skipped, 1 warning in 112.09s (0:01:52)

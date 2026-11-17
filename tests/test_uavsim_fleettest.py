@@ -3,7 +3,11 @@
 import itertools
 import math
 
-from cdawn.backends.uavsim.fleettest import FlightLimits, closing_on, hold_grid, velocity_toward
+import pytest
+
+pytest.importorskip("pymavlink")          # the twin image has no pymavlink; the organisers' image has
+
+from cdawn.backends.uavsim.fleettest import FlightLimits, closing_on, hold_grid, velocity_toward  # noqa: E402
 
 LIM = FlightLimits(cruise_mps=10.0, climb_mps=3.0, descent_mps=2.0, accel_mps2=3.0, gain=0.8, tol_m=1.0,
                    guard_m=22.5, approach_mps=0.5)

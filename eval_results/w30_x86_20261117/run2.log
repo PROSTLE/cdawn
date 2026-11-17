@@ -1,0 +1,36 @@
+start 03:15:00 x86_64 Docker version 29.6.0, build fb59821
+#16 DONE 0.0s
+
+#17 [13/13] RUN useradd --create-home --uid 1000 cdawn     && mkdir -p /app/runs /out     && chmod -R a+rwX /app     && chmod 1777 /app/runs /out     && chmod 755 /usr/local/bin/cdawn-entrypoint
+#17 DONE 0.2s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 0.2s done
+#18 exporting manifest sha256:5379cedd07212b2672b82edbf1007a11e89af753504ccb1a34f73febc78ccb8e done
+#18 exporting config sha256:92842d55b64f5d04b6c5b52725ac4bf305d7e99966f1d53f84f160f9a9fc5818 done
+#18 exporting attestation manifest sha256:60273d2cb0f0b3baa87ba91b19ad95a2fb012c4e3d7468eb1f0462c3cc7dc405 done
+#18 exporting manifest list sha256:26d23328ad9ca5d2622a402bb2a55b4ed4b062bd7f4d2b11e1af8b1658b5c5ec done
+#18 naming to docker.io/library/cdawn-twin:b03 done
+#18 unpacking to docker.io/library/cdawn-twin:b03 0.1s done
+#18 DONE 0.3s
+build exit=0 03:15:04
+sha256:26d23328ad9ca5d2622a402bb2a55b4ed4b062bd7f4d2b11e1af8b1658b5c5ec amd64 123333641
+=========================== short test summary info ============================
+FAILED tests/test_twin_calibration.py::test_scenario_rows_are_the_pooled_evidence
+FAILED tests/test_twin_calibration.py::test_twin_decode_inside_the_measured_range
+FAILED tests/test_twin_calibration.py::test_velocity_step_matches_ardupilot
+FAILED tests/test_twin_calibration.py::test_dead_time_is_the_one_record_fit
+4 failed, 171 passed, 7 skipped, 1 warning in 112.56s (0:01:52)
+tests exit=1 03:16:58
+1 runs on 22 workers -> /out/batch_20261117T031658
+  baseline     seed=1   R_COMM=None found=10/10 in10s=0 score=0.1462 minsep=17.87 bad=0/0/0 (30.0 s)
+summary: /out/batch_20261117T031658/summary.md
+batch exit=0 03:17:29
+out:
+batch_20261117T031658
+
+out/batch_20261117T031658:
+runs.jsonl
+summary.md
+ALL_DONE

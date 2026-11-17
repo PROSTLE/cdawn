@@ -7,6 +7,9 @@ case "$verb" in
   console)
     exec python -m cdawn.server "$@" ;;
   tests)
+    # the suite is tests/: with no path, pytest would also collect tools/*_test.py (measurement tools,
+    # not tests), which need pymavlink, absent from this image (B03 step 3, 2026-11-17)
+    [ $# -eq 0 ] && set -- tests
     exec python -m pytest -q -p no:cacheprovider "$@" ;;
   batch)
     # results and logs go to the mounted /out unless --out is given

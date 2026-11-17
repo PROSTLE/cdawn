@@ -1,6 +1,6 @@
 # B03 · In the organisers' simulator: how fast it runs with a real fleet, and an apron that holds `R_SAFE`
 
-Status: **open** · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
+Status: **done, awaiting review** (2026-11-17; step 4 not done) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W2.2 (check), W2.5 (first half), W5.2 (`uavsim` side), W3.0 follow-up** in
 [05](../05_PLAN.md) · machine: **the simulator machine** (x86-64, Docker only; reachable from the
 campus network; **not available 00:00–06:00**) · runs in parallel with B02 · decisions: 07 **D62,
@@ -114,7 +114,7 @@ change-log rows, 05 marks as ◐. The reviewing session sets ☑.
 4. Every archive made, with its SHA-256, and its `uavsim_bag_check.py` output.
 5. What you could not do and why.
 
-## Worker progress and handoff (2026-11-17 02:10 IST; the brief is not finished)
+## Worker progress and handoff (2026-11-17 02:10 IST; superseded by the Result below)
 
 The first worker session hands over here because its context is full. A new worker session continues
 this brief from this section; it does not need the old conversation.
@@ -171,3 +171,79 @@ Machine rules learnt here: `pkill -f` inside `docker exec … bash -c` kills its
 PID (`docker exec <ctr> ps -eo pid,args`). Files the container writes belong to another user:
 the host account cannot rename them. With more than 10 drones only the B03 scenario copies work
 (D77).
+
+## Result
+
+Worker, 2026-11-16 18:30 IST → 2026-11-17 09:00 IST, one session. Status: **done, awaiting review**;
+optional step 4 not done.
+
+**1. Real-time factor and the fleet the hand-in run can afford**
+(`eval_results/uavsim_scale_20261116/README.md`). All drones airborne, every camera decoded:
+
+| Fleet | 4 | 8 | 12 | 16 | 23 |
+|---|---|---|---|---|---|
+| Factor, all airborne | 0.957 (repeat 0.960) | 0.670 | 0.450 | 0.317 | 0.199 |
+| Factor, take-offs / landings | 0.57 / 0.64 | 0.31 / 0.35 | 0.21 / 0.23 | 0.15 / 0.16 | 0.09 / 0.11 |
+
+A drone on its pad slows the simulator far more than one in the air; the Gazebo server stays at
+2.3–2.7 cores (the machine ≤ 18 % busy), so more cores would not help. The 0.33 on record for four
+drones was a progress print, not the factor. **00 §8 row 6 does not trigger**: at the conveyor's own
+mix with 23 drones (18 airborne, 5 on pads) the measured factor is 0.138, about 4.8 wall hours per
+2400 s mission (estimate from that factor); with today's 2 m/s descent the fleet is 20 and the fit
+gives about 3.7 h (estimate). The `uavsim` hand-in run is sized for `R_COMM` 50. No 24-drone run
+(07 D83, decided in a separate session at the user's request).
+
+**2. Apron** (`eval_results/uavsim_apron_20261116/README.md`). D62 procedure, four drones on
+neighbouring pads: arrival over the pad → disarm **34.25–37.0 s** over 12 landings (target ≤ 40 s
+met); 37.25–38.0 s with the agents' 1 m rule; descent 2/3 of it, centring 0.25 s, ArduCopter's LAND
+5 s. Shortest safe take-off interval 17.5–18.5 s. **`apron.landing_budget_s` = 45,
+`apron.takeoff_cycle_s` = 19**, in STATUS for B02 (entered by B02). Trial at 3 m/s descent: 27.25–29.5 s
+over 4 landings, budget 36 s if the scenario adopts that descent (analyser fleet then 23). Simultaneous
+landing on far-apart pads: not testable with this fleet (its pads are at most 18 m apart).
+
+**3. Packaging, command by command** (`eval_results/w25_packaging_20261117/README.md`). Inside the
+organisers' container, from our code in `test/cdawn`:
+`bash scripts/install_in_container.sh` (scipy 1.15.3 into `/workspace/test/cdawn_deps`, nothing else
+touched), then for every run `source /opt/ros/humble/setup.bash` and
+`export PYTHONPATH=/workspace/test/cdawn_deps:$PYTHONPATH`. From a fresh container: one command,
+about 3 s, then 31 `uavsim` tests pass on their pytest 6.2.5. **Twin image on x86-64**
+(`eval_results/w30_x86_20261117/`): builds; batch runs; tests 171 passed, 4 failed — B02's
+`tests/test_twin_calibration.py` reads `eval_results/`, which the image excludes (to B02). The image's
+test command had been collecting `tools/*_test.py` and erroring before any test: fixed.
+**W2.2** (`eval_results/uavsim_w22_check_20261116/`): both W2.1 reports were delivered only once our
+radio model gave a route (the 28 s report: no route in 26 state rows, one hop at the next).
+
+**4. Every archive** (in `../uavsim_runs/`; `python tools/uavsim_bag_check.py <archive> --r-safe 20
+--t-max-s 1200`, exit 0 for all):
+
+| Archive | What | SHA-256 | Closest airborne pair | Longest airborne (s) |
+|---|---|---|---|---|
+| `cdawn_20261116T124644Z` | idle check, 16 drones (void, scratch) | `02ce5c2bdbd484c7bd41b11ad23e7f4b95f574f7fb575faa280f290addd8278c` | — (nothing flew) | 0 |
+| `cdawn_20261116T130011Z` | apron run 1 | `a3fa3759b33c4133ce5c3dceef6166acc884ae6e1952c41a15b64d1c400d2fab` | 25.72 m | 164.4 |
+| `cdawn_20261116T130818Z` | apron run 2 | `04bcd22b4e30b6608cecd3a804be7e75bc7538398ab1acd40438d3130a752d8a` | 25.72 m | 164.7 |
+| `cdawn_20261116T131556Z` | apron run 3 (1 m rule) | `78324fcaf8cca318b4cb5ab4c5c068c20b9c28e83f399d4bb375604e8dc131d9` | 25.73 m | 172.2 |
+| `cdawn_20261116T132345Z` | apron run 4 | `9d2341d56281aef0abaf0cd7b4c423c3ba242ffc5472e63c4426ea7e6d38b0be` | 25.73 m | 163.1 |
+| `cdawn_20261116T133120Z` | scale, 4 drones | `d416ffbac2a7ced5de5dd64803d832c3e084a0778cc64b1bad3f570e6296e84d` | 28.72 m | 345.4 |
+| `cdawn_20261116T134245Z` | scale, 8 drones | `b0ceb905c03afb3b35d0412eca02ef421e18685cf78979d27f76ca2edbe0a88e` | **20.06 m** (no margin; D82) | 476.2 |
+| `cdawn_20261116T141533Z` | aborted start, 16 drones | `d77b0c2c221daff0b2d08b254b97df869e6403e0b87019166bc6618b36e9c511` | — (nothing flew) | 0 |
+| `cdawn_20261116T141844Z` | scale, 12 drones | `f2bb22fbd7adc615fcc1df03c82cab5ea885e8f419b5eda1d731563a0256efc3` | 25.00 m | 588.7 |
+| `cdawn_20261116T152701Z` | apron run 5, 3 m/s descent | `2410b947c2bad9caf540cdc2b867b6afa9260b7c5c1c36ced0614683556d704b` | 25.73 m | 143.5 |
+| `cdawn_20261116T153409Z` | scale, 16 drones | `ea3d418dcb18636a62c43697205b8d08dda4aebf5723f61a73543c443a96ba43` | 25.01 m | 764.7 |
+| `cdawn_20261116T174536Z` | aborted start, 23 drones | `78df9ff8ed34a00f9c7960c7f992071390ccf0ea96cd69bb5230ea9e69c47585` | — (nothing flew) | 0 |
+| `cdawn_20261116T175037Z` | scale, 23 drones | `630a5a5d21b9c32e26f6c570b4176ddbcc2e1b020c2f796370ad94ad86d579e9` | 24.99 m | 1072.1 |
+| `cdawn_20261116T230331Z` | scale, 4 drones (repeat, response baseline) | `2edbce61bdd04b2cd7eb46e1035e2b97c7782e1fb429aa4a95720fad1749628b` | 29.84 m | 335.2 |
+
+Also made and never packed: `cdawn_20261116T141427Z` (aborted 12-drone start, nothing flew; folder
+on the simulator machine only). No flight broke `R_SAFE` or `T_MAX_BATTERY`; no 06 §D breach row.
+Every drone that flew landed on its own pad.
+
+**5. Not done, and why.**
+- **Step 4** (detector tuning on the saved frames): optional; not started, to hand in steps 1–3.
+- **B02's four calibration tests fail in the twin image** (they need `eval_results/`): B02's file.
+- **The organisers' image digest** on this machine (`d72f77cf…`) differs from the one recorded in
+  docs/10 (`fffd75d1…`), probably the `skopeo` copy: recheck before the hand-in (W9).
+- **Follow-up 6 of the B02 review** (fly D79/D80 in `uavsim`) needs our agents to fly: B05.
+- Also done for the B02 review: follow-up 4 (command → first response median 0.75 s at 4 and at 23
+  drones; `vehicle.response_delay_s` need not rise) and follow-up 5 (`SafetyConfig.from_scenario` in
+  the runner). The organisers' reference scenario breaks fleets above 10 drones (D77): worth a
+  line in the organiser e-mail.

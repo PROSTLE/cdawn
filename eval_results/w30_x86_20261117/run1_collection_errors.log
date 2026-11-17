@@ -1,0 +1,36 @@
+start 03:13:01 x86_64 Docker version 29.6.0, build fb59821
+
+#17 [13/13] RUN useradd --create-home --uid 1000 cdawn     && mkdir -p /app/runs /out     && chmod -R a+rwX /app     && chmod 1777 /app/runs /out     && chmod 755 /usr/local/bin/cdawn-entrypoint
+#17 DONE 0.2s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 5.3s done
+#18 exporting manifest sha256:e615ac98790b7de3cd1fa3f727cccfed92f3ec4aaa1ea97192fdfaa9acfcd4c4 done
+#18 exporting config sha256:c248717e96139132981421b1c97ecd2a18daa120f0cb7a21f22eed0a2205570e done
+#18 exporting attestation manifest sha256:cdf87de2253372b3dad02db4375ebcb5fb792650d478aeedf2c13c8603689f9b done
+#18 exporting manifest list sha256:ed66804a1550bde7f02bac71247cbd05d51023a035bfe3478295d4b98d589943 done
+#18 naming to docker.io/library/cdawn-twin:b03 done
+#18 unpacking to docker.io/library/cdawn-twin:b03
+#18 unpacking to docker.io/library/cdawn-twin:b03 1.2s done
+#18 DONE 6.6s
+build exit=0 03:13:25
+sha256:ed66804a1550bde7f02bac71247cbd05d51023a035bfe3478295d4b98d589943 amd64 123333469
+ERROR tests/test_uavsim_fleettest.py
+ERROR tools/uavsim_apron_test.py
+ERROR tools/uavsim_marker_test.py
+ERROR tools/uavsim_scale_test.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 4 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 skipped, 1 warning, 4 errors in 10.50s
+tests exit=2 03:13:36
+1 runs on 22 workers -> /out/batch_20261117T031337
+  baseline     seed=1   R_COMM=None found=10/10 in10s=0 score=0.1462 minsep=17.87 bad=0/0/0 (29.8 s)
+summary: /out/batch_20261117T031337/summary.md
+batch exit=0 03:14:07
+out:
+batch_20261117T031337
+
+out/batch_20261117T031337:
+runs.jsonl
+summary.md
+ALL_DONE
