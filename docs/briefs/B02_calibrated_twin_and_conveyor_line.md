@@ -535,7 +535,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 
 | Item | Commit | What |
 |---|---|---|
-| **Take-off** (B08 review F1, F5; the first item of "From the conveyor's first flight"), done before step 3 | **carried by the commit `feat: launch conveyor entrants early enough for ArduCopter's own take-off and let them stop at the waiting point`** (hash in the row below once pushed) | 07 D109, D110 |
+| **Take-off** (B08 review F1, F5; the first item of "From the conveyor's first flight"), done before step 3 | **`d2c4d97`** (`feat: launch conveyor entrants early enough for ArduCopter's own take-off and let them stop at the waiting point`); brief B09's flights 1 and 2 need it on `main` | 07 D109, D110 |
 
 ### The take-off: options and choice (07 D109)
 
