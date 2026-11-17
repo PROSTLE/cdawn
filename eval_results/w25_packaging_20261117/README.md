@@ -51,7 +51,7 @@ with `source /opt/ros/humble/setup.bash` and `export PYTHONPATH=/workspace/test/
 **Image digest.** docs/10 §2 recorded `sha256:fffd75d1…` on 2026-11-16; the image on this machine,
 same tag and creation date, reports `d72f77cf…` as both its id and its repository digest. It was
 copied in with `skopeo` when Docker Hub's DNS failed (docs/10 §2), which can rewrite the manifest.
-Which digest the organisers' machine will have is unknown; check it again before the hand-in (W9).
+Checked the same day: verified 2026-11-17: the contents are the published image's — all 31 layer ids (`rootfs.diff_ids` of Docker Hub's config `sha256:4ca40d4a…dac5a7` against `docker image inspect` on the machine) are identical; only the manifest digest differs, because `skopeo` re-packed the manifest.
 
 Not done here: the other half of W2.5 (a one-command start of our whole stack and a one-page
 runbook) belongs to B05.

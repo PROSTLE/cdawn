@@ -240,8 +240,8 @@ Every drone that flew landed on its own pad.
 **5. Not done, and why.**
 - **Step 4** (detector tuning on the saved frames): optional; not started, to hand in steps 1–3.
 - **B02's four calibration tests fail in the twin image** (they need `eval_results/`): B02's file.
-- **The organisers' image digest** on this machine (`d72f77cf…`) differs from the one recorded in
-  docs/10 (`fffd75d1…`), probably the `skopeo` copy: recheck before the hand-in (W9).
+- **The organisers' image digest** on this machine (`d72f77cf…`) differs from Docker Hub's (`fffd75d1…`) only
+  because `skopeo` re-packed the manifest: all 31 layer ids are identical (checked 2026-11-17). Not an issue.
 - **Follow-up 6 of the B02 review** (fly D79/D80 in `uavsim`) needs our agents to fly: B05.
 - Also done for the B02 review: follow-up 4 (command → first response median 0.75 s at 4 and at 23
   drones; `vehicle.response_delay_s` need not rise) and follow-up 5 (`SafetyConfig.from_scenario` in
