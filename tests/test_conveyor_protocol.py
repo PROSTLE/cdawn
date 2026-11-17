@@ -136,3 +136,43 @@ def test_gate_item_2_full_matrix(tmp_path):
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stdout[-4000:]
     assert len(matrix(W.ch.n_slots)) == sum(1 for _ in open(out.with_suffix(".jsonl")))
+
+
+# ---------------------------------------------------------------------------------------- step 1 (07 D111)
+@pytest.mark.parametrize("case", ["tmax_drop_fill", "tmax_drop_rotation"])
+def test_a_live_tmax_drop_keeps_separation_and_never_lengthens_a_sortie(case):
+    """Brief B02 fifth session, step 1: every drone sees the drop at once (its battery) and builds the same
+    schedule; the line shortens, drones beyond it leave one per pause step, oldest first."""
+    from cdawn.eval.conveyor_harness import run_change_case
+    res = run_change_case(W, clock_fleet, case, 0.0, 1, FILL_LIMIT)
+    assert res.passed, (res.first_breach, res.over_limit, res.longer_than_planned)
+    assert res.min_pair_m >= W.min_sep - fm.TOL_M
+    assert res.n_line is not None and 0 < res.n_line < W.ch.n_slots
+    if case == "tmax_drop_fill":
+        assert res.pauses == 0 and res.tolerated == 0          # a drop during the fill is honoured in full
+
+
+@pytest.mark.parametrize("case", ["rcomm_100_to_75", "rsafe_20_to_25"])
+def test_a_geometry_change_unwinds_the_old_line_before_the_new_one_launches(case):
+    """From R_COMM 100 (the R_COMM change is defined from it). At R_COMM 50 an R_SAFE of 25 leaves no line:
+    the old one unwinds and nobody relaunches (eval_results/b02_worker5_20261117/step1_gate.md)."""
+    from cdawn.eval.conveyor_harness import run_geometry_case
+    w100 = World.build(SC, MANIFEST, 100.0, EP.r_safe_m, EP.t_max_battery_s)
+    lim = 3.0 * w100.ch.n_slots * w100.ch.period_s
+    res = run_geometry_case(w100, clock_fleet, case, 0.0, 1, lim, SC.num("policy.change_effect_s"))
+    assert res.passed, res.first_breach
+    assert res.gap_s is not None and res.new_line_whole_s is not None
+    assert res.min_pair_new_line_m >= w100.inp.buffer_m + w100.inp.r_safe_m + (5.0 if case == "rsafe_20_to_25" else 0.0) - fm.TOL_M
+
+
+def test_a_tmax_drop_is_the_same_schedule_on_every_drone_and_a_rise_changes_nothing():
+    s = schedule()
+    t = s.clock.step_time(s.ch.n_slots + 3) + 7.0
+    a, b = s.with_tmax(t, 0.75 * s.inp.t_max_s), s.with_tmax(t, 0.75 * s.inp.t_max_s)
+    assert a.changes == b.changes and a.pause_exit == b.pause_exit
+    assert all(a.where(t + k, e, (0.0, 0.0)) == b.where(t + k, e, (0.0, 0.0))
+               for e in range(1, 3 * s.ch.n_slots) for k in (0.0, 100.0, 900.0))
+    assert s.with_tmax(t, 1.1 * s.inp.t_max_s) is s
+    J = a.changes[-1][3]
+    assert all(not a.launches_on(j) for j in a.pause_exit) and min(a.pause_exit) == J
+    assert all(a.takeoff_at(j) == s.takeoff_at(j) for j in range(1, J))   # the past is not rewritten

@@ -38,7 +38,7 @@ agent's safety layer in flight. Rule 3: nothing here moves a drone off its sched
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import formation as fm
 
@@ -126,6 +126,16 @@ class Schedule:
         self.zs, self.zr = inp.search_agl_m, inp.return_agl_m
         self._w_t = None
         self._arm = None
+        # live changes (brief B02 fifth session, step 1; 07 D111). `line`: (from step, slots in force);
+        # `pause_exit`: pause step -> the entry that leaves at it (no slide, no launch on a pause step);
+        # `last_entry`: no launch after it (a change that needs a new schedule); `changes`: a log
+        self.line: tuple[tuple[int, int], ...] = ((1, ch.n_slots),)
+        self.pause_exit: dict[int, int] = {}
+        self.exit_by_entry: dict[int, int] = {}
+        self.last_entry: int | None = None
+        self.successor: "Schedule | None" = None
+        self.changes: tuple = ()
+        self._exit: dict[int, int] = {}
 
     @staticmethod
     def build(ch, inp, timing, t0: float, sysids, descent_mps: float, landing_budget_s: float,
@@ -139,17 +149,52 @@ class Schedule:
         w = fm.sweep_w(self.ch, self.inp, t)[0]
         return fm.slot_point(self.ch, w, q)
 
+    # ------------------------------------------------------------------ steps, slides and exits
+    def n_line(self, j: int) -> int:
+        """Slots in force at step j (the line is shortened by a live drop of T_MAX_BATTERY)."""
+        n = self.line[0][1]
+        for j0, k in self.line:
+            if j0 <= j:
+                n = k
+        return n
+
+    def is_pause(self, j: int) -> bool:
+        return j in self.pause_exit
+
+    def slides(self, e: int, j: int) -> int:
+        """Steps after step e up to step j at which the chain slid (every step but a pause step)."""
+        return (j - e) - sum(1 for p in self.pause_exit if e < p <= j)
+
+    def exit_step(self, e: int) -> int:
+        """The step at whose phase 1 the drone that entered at step e climbs out of the line: its
+        pause step, or the first slide step that would carry it beyond the line in force. With no
+        change: e + n_slots."""
+        if e in self._exit:
+            return self._exit[e]
+        if e in self.exit_by_entry:
+            j = self.exit_by_entry[e]
+        else:
+            j = e + 1
+            while self.is_pause(j) or 1 + self.slides(e, j) <= self.n_line(j):
+                j += 1
+        self._exit[e] = j
+        return j
+
+    def exit_q(self, e: int) -> float:
+        """The slot it climbs out of."""
+        return float(1 + self.slides(e, self.exit_step(e) - 1))
+
     def slot_q(self, t: float, e: int) -> float | None:
         """Slot coordinate of the drone that entered at step e, or None if it is not on station."""
-        c, s, n = self.tm.climb_s, self.tm.slide_s, self.ch.n_slots
+        c, s = self.tm.climb_s, self.tm.slide_s
         j = self.clock.last_step(t)
-        if j < e:
+        if j < e or j >= self.exit_step(e):
             return None
-        k = j - e                                       # steps since its entry: it holds slot k + 1 after them
-        if k >= n:
-            return None
+        k = self.slides(e, j)                           # slides since its entry: it holds slot k + 1 after them
         if k == 0:
             return 1.0
+        if self.is_pause(j):
+            return float(k + 1)
         f = fm.smoothstep((t - self.clock.step_time(j) - c) / s)
         return float(k) + f
 
@@ -158,18 +203,110 @@ class Schedule:
         return self.descent_start(e) + self.landing_budget + self.swap
 
     def descent_start(self, e: int) -> float:
-        return self.clock.step_time(e + self.ch.n_slots) + self.ch.landing_start_s
+        return self.clock.step_time(self.exit_step(e)) + self.ch.landing_start_s
 
     def takeoff_at(self, e: int) -> float:
         return self.clock.step_time(e) - self.tm.takeoff_s
 
+    def sortie_s(self, e: int) -> float:
+        """Planned sortie of the drone that entered at step e: launch command to the end of its landing
+        budget (as `formation.design`'s `sortie_s`)."""
+        return self.descent_start(e) + self.landing_budget - self.takeoff_at(e)
+
+    def launches_on(self, j: int) -> bool:
+        return not self.is_pause(j) and (self.last_entry is None or j <= self.last_entry)
+
     def next_entry(self, sysid: int, ready_t: float, after: int = 0) -> int | None:
-        """The first step after `after` that belongs to `sysid` and whose take-off is not before
-        `ready_t`."""
+        """The first step after `after` that belongs to `sysid`, on which anyone launches, and whose
+        take-off is not before `ready_t`. None after this schedule's last entry."""
         for j in self.roster.turns(sysid, after):
-            if self.takeoff_at(j) >= ready_t - 1e-9:
+            if self.last_entry is not None and j > self.last_entry:
+                return None
+            if self.launches_on(j) and self.takeoff_at(j) >= ready_t - 1e-9:
                 return j
         return None
+
+    # ------------------------------------------------------------------ live changes (step 1, 07 D111)
+    def effect_step(self, t: float) -> int:
+        """The first step whose take-off is at or after t: every launch before t belongs to an earlier
+        step, which goes on as planned."""
+        return self.clock.last_step(t + self.tm.takeoff_s - 1e-9) + 1
+
+    def with_tmax(self, t_c: float, t_max_s: float) -> "Schedule":
+        """T_MAX_BATTERY fell to `t_max_s` at `t_c` (every drone sees it at once in its own battery
+        capacity, 07 D111). Same clock period, same geometry; from the effect step J the line is the
+        longest n' whose planned sortie fits `t_max_s - landing_reserve_s`. Drones then beyond slot n'
+        leave one per step from the outermost, on pause steps J, J+1, ... (no slide, no launch: each
+        takes that step's landing window); the rest go on and leave at slot n'.
+
+        A drone launched before the drop may not fit the new limit, and at the apron's rate nothing can
+        make all of them fit: with one landing per period and the line sized to the apron, the drone in
+        slot s has flown about (s - 1) periods and can leave at the earliest after the drones outboard of
+        it, so whatever the order it lands about when the old plan had it. Oldest first (outermost
+        first) is earliest-deadline-first and gives the smallest worst overrun; no planned sortie gets
+        longer than the old plan made it (`overruns`). A rise changes nothing."""
+        if t_max_s >= self.inp.t_max_s - 1e-6:
+            return self
+        J = self.effect_step(t_c)
+        limit = t_max_s - self.inp.landing_reserve_s + 1e-6
+        P, ls, L, T = self.ch.period_s, self.ch.landing_start_s, self.landing_budget, self.tm.takeoff_s
+        airborne = [e for e in range(max(1, J - 4 * self.ch.n_slots - 4), J) if self.exit_step(e) >= J
+                    and (self.last_entry is None or e <= self.last_entry)]
+        n2 = next((k for k in range(self.n_line(J), 0, -1) if T + k * P + ls + L <= limit), 0)
+        return self._replan(J, n2, airborne, t_c, t_max_s)
+
+    def with_change(self, t_a: float, inp: fm.ChainInputs, effect_s: float, sysids,
+                    pads: dict | None = None) -> "Schedule":
+        """R_COMM or R_SAFE changed; the GCS first sent the new values at `t_a` (07 D111). The line's
+        geometry changes with them, so the two lines must not fly at once. From the first step whose
+        take-off is at least `effect_s` after `t_a` (J) nobody launches on this schedule; the drones in
+        the air need no message: they fly this schedule to its end, the line unwinding from the far end
+        at its own clock, so one that never heard the change does exactly what the others do. The new
+        line (`formation.design` for the new values, with its own clock and roster) has its first launch
+        when this one's last landing budget is over. Returns this schedule with `last_entry` and
+        `successor` set; a pad drone takes its next turn on the successor. A pad drone that missed the
+        change must not launch after J: that is D99's launch rule (B02 step 5)."""
+        J = self.effect_step(t_a + effect_s)
+        old = object.__new__(Schedule)
+        old.__dict__.update(self.__dict__)
+        old._exit = {}
+        old.last_entry = J - 1 if self.last_entry is None else min(self.last_entry, J - 1)
+        last = old.last_entry
+        free = max(old.descent_start(e) + old.landing_budget for e in range(max(1, last - 4 * self.ch.n_slots), last + 1)) \
+            if last >= 1 else t_a + effect_s
+        ch = fm.design(inp)
+        tm = fm.step_timing(ch, inp)
+        try:
+            old.successor = Schedule.build(ch, inp, tm, max(free, t_a + effect_s) + tm.takeoff_s, sysids,
+                                           self.descent, self.landing_budget, self.swap)
+        except ValueError as err:                      # no line for the new values: the old one unwinds, nobody relaunches
+            old.successor = None
+            old.changes = self.changes + (("geometry", round(t_a, 3), inp.r_comm_m, inp.r_safe_m, J, None, str(err)),)
+            return old
+        old.changes = self.changes + (("geometry", round(t_a, 3), inp.r_comm_m, inp.r_safe_m, J,
+                                       round(old.successor.clock.t0, 2)),)
+        return old
+
+    def overruns(self, e: int) -> bool:
+        """Its planned sortie passes the limit in force (only a drone launched before a drop can)."""
+        return self.sortie_s(e) > self.inp.t_max_s - self.inp.landing_reserve_s + 1e-6
+
+    def _replan(self, J: int, n2: int, airborne: list[int], t_c: float, t_max_s: float) -> "Schedule":
+        new = object.__new__(Schedule)
+        new.__dict__.update(self.__dict__)
+        new.inp = replace(self.inp, t_max_s=t_max_s)
+        new.line = tuple((j0, k) for j0, k in self.line if j0 < J) + ((J, n2),)
+        slot_at = {e: 1 + self.slides(e, J - 1) for e in airborne}
+        excess = sorted((e for e in airborne if slot_at[e] > n2), key=lambda e: -slot_at[e])
+        new.pause_exit = {p: e for p, e in self.pause_exit.items() if p < J}
+        for i, e in enumerate(excess):
+            new.pause_exit[J + i] = e
+        new.exit_by_entry = {e: p for p, e in new.pause_exit.items()}
+        ck = self.clock                                 # steps before J keep their times; from J on, one period apart
+        new.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, min(ck.n_fill, max(n2, J - 1)))
+        new._exit = {}
+        new.changes = self.changes + (("t_max", round(t_c, 3), t_max_s, J, n2, len(excess)),)
+        return new
 
     # ------------------------------------------------------------------ where to be
     def where(self, t: float, e: int, pad: tuple[float, float]) -> Setpoint:
@@ -201,24 +338,39 @@ class Schedule:
         if q is not None:
             x, y = self.point(t, q)
             return Setpoint(STATION, (x, y, self.zs), q)
-        tl = ck.step_time(e + ch.n_slots)                # the step at which it leaves
-        lx, ly = self.point(tl, float(ch.n_slots))
+        tl = ck.step_time(self.exit_step(e))             # the step at which it leaves
+        lq = self.exit_q(e)
+        lx, ly = self.point(tl, lq)
         up = self.zr - self.zs
         if t < tl + tm.climb_s:
             return Setpoint(CLIMB, (lx, ly, self.zs + fm.leg_pos(up, inp.climb_max_mps, acc, t - tl)))
         ds = self.descent_start(e)
         if t < ds:
-            return Setpoint(HOME, (*_along((lx, ly), pad, vm, acc, t - tl - tm.climb_s), self.zr))
+            go = self._home_departs(tl, lq, (lx, ly), pad)
+            return Setpoint(HOME, (*_along((lx, ly), pad, vm, acc, t - go), self.zr))
         z = self.zr - fm.leg_pos(self.zr, self.descent, acc, t - ds)
         if z > 0.0:
             return Setpoint(DESCEND, (pad[0], pad[1], z))
         return Setpoint(PAD, (pad[0], pad[1], 0.0))
 
+    def _home_departs(self, tl: float, lq: float, xy, pad) -> float:
+        """When a leaver starts home on the return layer. From the last slot: as soon as it is up (the
+        schedule as flown before 07 D111). From an inner slot (a shortened line, a pause step): it waits
+        over the point it climbed out of and leaves so as to arrive over its pad when a leaver from the
+        last slot at the farthest point of the sweep would (`time_home_s`): never earlier over the apron
+        than the analyser's landing pattern allows."""
+        if lq >= self.ch.n_slots - 1e-9:
+            return tl + self.tm.climb_s
+        leg = fm.leg_time(math.dist(xy, pad), self.inp.v_max_mps, self.inp.a_max_mps2)
+        return max(tl + self.tm.climb_s, tl + self.ch.time_home_s - leg)
+
     def arrives_home_s(self, e: int, pad: tuple[float, float]) -> float:
         """Arrival over its pad on the return layer, for the drone that entered at step e."""
-        tl = self.clock.step_time(e + self.ch.n_slots)
-        lx, ly = self.point(tl, float(self.ch.n_slots))
-        return tl + self.tm.climb_s + fm.leg_time(math.dist((lx, ly), pad), self.inp.v_max_mps, self.inp.a_max_mps2)
+        tl = self.clock.step_time(self.exit_step(e))
+        lq = self.exit_q(e)
+        lx, ly = self.point(tl, lq)
+        return (self._home_departs(tl, lq, (lx, ly), pad)
+                + fm.leg_time(math.dist((lx, ly), pad), self.inp.v_max_mps, self.inp.a_max_mps2))
 
 
 def _along(p0, p1, v: float, a: float, tau: float) -> tuple[float, float]:
@@ -246,6 +398,8 @@ class ClockPilot:
         self.sysid, self.pad, self.s = sysid, pad, sched
         self.max_age = heard_max_age_s
         self.entry: int | None = sched.next_entry(sysid, 0.0)
+        self._ready_t = 0.0
+        self.tolerated: list = []               # (entry, old plan, new plan): a drop it cannot honour (step 1)
         self.heard: dict[int, Beacon] = {}
         self.alerts = 0
         self._last_pos = (pad[0], pad[1], 0.0)
@@ -257,9 +411,39 @@ class ClockPilot:
         sp = self.s.where(t, self.entry, self.pad)
         if sp.phase == PAD and t >= self.s.descent_start(self.entry):      # landed: plan the next turn
             last = self.entry
-            self.entry = self.s.next_entry(self.sysid, self.s.ready_at(last), after=last)
+            self._ready_t = self.s.ready_at(last)
+            self.entry = self.s.next_entry(self.sysid, self._ready_t, after=last)
+            if self.entry is None and self.s.successor is not None:      # its next turn is on the new line
+                self.s = self.s.successor
+                self.entry = self.s.next_entry(self.sysid, self._ready_t)
             return self._current(t) if self.entry is not None else sp
         return sp
+
+    def on_tmax(self, t: float, t_max_s: float) -> None:
+        """T_MAX_BATTERY changed at t: seen in its own battery at the same instant as every other drone
+        (07 D111). The new schedule is the same pure function of what every drone holds."""
+        new = self.s.with_tmax(t, t_max_s)
+        if new is self.s:
+            return
+        J = new.changes[-1][3]
+        e = self.entry
+        if e is not None and e >= J:                    # not launched yet: its turn may be a pause now
+            self.entry = new.next_entry(self.sysid, max(self._ready_t, t), after=e - 1)
+        elif e is not None and new.overruns(e):
+            self.tolerated.append((e, self.s.sortie_s(e), new.sortie_s(e)))
+        self.s = new
+
+    def on_change(self, t_a: float, inp: fm.ChainInputs, effect_s: float, sysids) -> None:
+        """R_COMM or R_SAFE changed, announced at t_a (07 D111): see `Schedule.with_change`."""
+        new = self.s.with_change(t_a, inp, effect_s, sysids)
+        e = self.entry
+        self.s = new
+        if e is None or e > new.last_entry:                 # on its pad, its turn not yet flown: the new line
+            if new.successor is None:
+                self.entry = None
+                return
+            self.s = new.successor
+            self.entry = self.s.next_entry(self.sysid, max(self._ready_t, t_a))
 
     def setpoint(self, t, pos):
         sp = self._current(t)

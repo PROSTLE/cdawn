@@ -101,6 +101,7 @@ class Report:
     breach_ticks: int = 0
     breaches: list[Breach] = field(default_factory=list)   # first few, for tracing
     longest_sortie_s: float = 0.0
+    sorties: list[tuple[int, float, float]] = field(default_factory=list)   # (sysid, lift-off, touchdown)
     occupied: list[tuple[float, int]] = field(default_factory=list)   # (t, occupied slots) per beacon tick
     doubled: list[tuple[float, int]] = field(default_factory=list)    # (t, slot) with two drones on it
 
@@ -126,6 +127,12 @@ class Harness:
 
     def radio_off(self, sysid: int, off: bool = True) -> None:
         self.bodies[sysid].radio = not off
+
+    def set_tmax(self, t_max_s: float) -> None:
+        """A live T_MAX_BATTERY change (S22): every drone sees it at once in its own battery (07 D111)."""
+        for p in self.pilots.values():
+            if hasattr(p, "on_tmax"):
+                p.on_tmax(self.t, t_max_s)
 
     # ------------------------------------------------------------------ the loop
     def run(self, seconds: float) -> Report:
@@ -160,6 +167,7 @@ class Harness:
                 b.airborne_since = t
             elif not flying and b.airborne_since is not None:
                 self.rep.longest_sortie_s = max(self.rep.longest_sortie_s, t - b.airborne_since)
+                self.rep.sorties.append((s, b.airborne_since, t))
                 b.airborne_since = None
         self._measure(t)
         if t >= self.next_beacon - 1e-9:
@@ -437,3 +445,135 @@ def clock_fleet(world: World, n_drones: int | None = None) -> Fleet:
                            world.descent_mps, world.landing_budget_s, world.swap_s)
     pilots = [ClockPilot(s, world.pads[s], sched, heard_max_age_s=world.beacon_s) for s in sysids]
     return Fleet(pilots, sched.clock.next_step)
+
+
+# ---------------------------------------------------------------------------------------- step 1 (07 D111)
+CHANGE_CASES = ("tmax_drop_fill", "tmax_drop_rotation", "rcomm_100_to_75", "rsafe_20_to_25")
+GEOMETRY_CHANGES = {"rcomm_100_to_75": {"r_comm_m": 75.0}, "rsafe_20_to_25": {"r_safe_m": 25.0}}
+TMAX_DROP_TO = 0.75                         # brief B02 step 1: "a drop of T_MAX_BATTERY to 75 %"
+
+
+@dataclass
+class ChangeResult:
+    case: str
+    drop: float
+    seed: int
+    passed: bool
+    min_pair_m: float
+    breach_ticks: int
+    first_breach: Breach | None
+    changed_at_s: float | None
+    t_max_s: float                              # the limit in force after the change
+    n_line: int | None                          # slots after the change
+    pauses: int                                 # drones that left on pause steps
+    tolerated: int                              # sorties launched before the drop whose plan overruns it
+    over_limit: list = field(default_factory=list)   # (sysid, start, end, length): over the limit, not tolerated
+    longer_than_planned: list = field(default_factory=list)   # tolerated, but longer than the old plan
+    longest_sortie_s: float = 0.0
+    end_s: float = 0.0
+    gap_s: float | None = None                  # geometry change: announcement -> the new line's first launch
+    new_line_whole_s: float | None = None       # ... -> the new line whole
+    min_pair_old_line_m: float | None = None
+    min_pair_new_line_m: float | None = None
+
+
+def world_with(world: World, **inp_changes) -> World:
+    """The same world with new evaluator values (R_COMM, R_SAFE): the analyser's line for them."""
+    from dataclasses import replace as _replace
+    inp = _replace(world.inp, **inp_changes)
+    ch = fm.design(inp)
+    return _replace(world, ch=ch, inp=inp, timing=fm.step_timing(ch, inp))
+
+
+def run_geometry_case(world: World, make_fleet, case: str, drop: float, seed: int, fill_limit_s: float,
+                      effect_s: float) -> ChangeResult:
+    """R_COMM 100 -> 75 or R_SAFE 20 -> 25 announced mid-rotation to every pilot (07 D111; a pilot that
+    misses it is D99's launch rule, step 5). Pass: until the new line's first launch no tick below the old
+    R_SAFE + buffer nor below the new R_SAFE; from it, none below the new R_SAFE + buffer."""
+    new_world = world_with(world, **GEOMETRY_CHANGES[case])
+    fleet = make_fleet(world)
+    h = Harness(world, fleet.pilots, seed=seed, drop=drop)
+    h.hooks.extend(fleet.hooks)
+    P = world.ch.period_s
+    if _wait_full(h, fill_limit_s) is None:
+        return ChangeResult(case, drop, seed, False, h.rep.min_pair_m, h.rep.breach_ticks, None, None,
+                            world.inp.t_max_s, None, 0, 0)
+    h.run(P / 3.0)
+    t_a = h.t
+    sysids = sorted(world.pads)[: len(fleet.pilots)]
+    for p in fleet.pilots:
+        p.on_change(t_a, new_world.inp, effect_s, sysids)
+    succ = fleet.pilots[0].s.successor
+    sep_old = min(world.min_sep, new_world.inp.r_safe_m)
+    if succ is None:                                    # no line for the new values: the old one unwinds and stops
+        h.w = _replace_min_sep(world, sep_old)
+        h.run((world.ch.n_slots + 4) * P + world.inp.t_max_s)
+        ok = h.rep.breach_ticks == 0 and not h.flying()
+        return ChangeResult(case, drop, seed, ok, h.rep.min_pair_m, h.rep.breach_ticks,
+                            h.rep.breaches[0] if h.rep.breaches else None, t_a, world.inp.t_max_s, 0, 0, 0, [], [],
+                            h.rep.longest_sortie_s, h.t, min_pair_old_line_m=round(h.rep.min_pair_m, 2))
+    first = succ.takeoff_at(1)
+    rep_old = h.rep
+    h.w = _replace_min_sep(world, sep_old)
+    h.run_until(first)
+    old_min, old_ticks, old_first = h.rep.min_pair_m, h.rep.breach_ticks, (h.rep.breaches[0] if h.rep.breaches else None)
+    h.rep = Report()
+    h.w = new_world
+    h.run((new_world.ch.n_slots + 3) * new_world.ch.period_s + new_world.ch.n_slots * new_world.timing.fill_period_s)
+    full = h.full_since(first)
+    ticks = old_ticks + h.rep.breach_ticks
+    ok = ticks == 0 and full is not None
+    return ChangeResult(case, drop, seed, ok, min(old_min, h.rep.min_pair_m), ticks,
+                        old_first or (h.rep.breaches[0] if h.rep.breaches else None), t_a, world.inp.t_max_s,
+                        new_world.ch.n_slots, 0, 0, [], [], max(rep_old.longest_sortie_s, h.rep.longest_sortie_s), h.t,
+                        gap_s=round(first - t_a, 1), new_line_whole_s=None if full is None else round(full - t_a, 1),
+                        min_pair_old_line_m=round(old_min, 2), min_pair_new_line_m=round(h.rep.min_pair_m, 2))
+
+
+def _replace_min_sep(world: World, sep: float) -> World:
+    """The world with the breach threshold `sep` (R_SAFE + buffer = sep): the old line while it unwinds."""
+    from dataclasses import replace as _replace
+    return _replace(world, inp=_replace(world.inp, r_safe_m=sep - world.inp.buffer_m))
+
+
+def run_change_case(world: World, make_fleet, case: str, drop: float, seed: int, fill_limit_s: float) -> ChangeResult:
+    """A live change (brief B02 step 1). The fleet's pilots learn a T_MAX_BATTERY drop all at once
+    (`Harness.set_tmax`). Pass: no tick below R_SAFE + buffer; no sortie longer than the limit in force
+    when it ended, except a drone launched before the drop whose plan overruns it (the pilots say which:
+    `tolerated`), and none of those longer than its plan before the drop (07 D111: at the apron's rate
+    a drop during rotation cannot be honoured for them; the drop must not make it worse)."""
+    fleet = make_fleet(world)
+    h = Harness(world, fleet.pilots, seed=seed, drop=drop)
+    h.hooks.extend(fleet.hooks)
+    P, n = world.ch.period_s, world.ch.n_slots
+    t_new = TMAX_DROP_TO * world.inp.t_max_s
+    if case == "tmax_drop_fill":
+        h.run_until(fleet.next_step(0.0) + (n // 3) * world.timing.fill_period_s + world.timing.climb_s
+                    + world.timing.slide_s / 2.0)              # a third of the way into the fill, mid-slide
+    else:
+        if _wait_full(h, fill_limit_s) is None:
+            return ChangeResult(case, drop, seed, False, h.rep.min_pair_m, h.rep.breach_ticks,
+                                h.rep.breaches[0] if h.rep.breaches else None, None, t_new, None, 0, 0)
+        h.run(P / 3.0)
+    t_c = h.t
+    h.set_tmax(t_new)
+    s = fleet.pilots[0].s
+    ch = s.changes[-1] if s.changes else None
+    n2 = ch[4] if ch else None
+    x = ch[5] if ch else 0
+    h.run((n + x + 4) * P)
+    tol = {p.sysid: old for p in fleet.pilots for (_e, old, _new) in getattr(p, "tolerated", [])}
+    over, longer = [], []
+    for sid, a, b in h.rep.sorties:
+        limit = t_new if b > t_c else world.inp.t_max_s
+        if b - a <= limit + 1e-6:
+            continue
+        if sid in tol and a < t_c:
+            if b - a > tol[sid] + 1e-6:
+                longer.append((sid, round(a, 1), round(b, 1), round(b - a, 1), round(tol[sid], 1)))
+        else:
+            over.append((sid, round(a, 1), round(b, 1), round(b - a, 1)))
+    rep = h.rep
+    ok = rep.breach_ticks == 0 and not over and not longer
+    return ChangeResult(case, drop, seed, ok, rep.min_pair_m, rep.breach_ticks, rep.breaches[0] if rep.breaches else None,
+                        t_c, t_new, n2, x, len(tol), over, longer, rep.longest_sortie_s, h.t)

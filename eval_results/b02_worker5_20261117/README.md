@@ -76,3 +76,13 @@ is a frontier-mode figure; frontier mode is not this brief's.
 
 `tests/test_uavsim_conveyor_hook.py` pinned the B08 schedule (period 86.0 s, fill 69.9 s); the same case
 is now 85.66 s and 69.17 s with a 25.64 s take-off.
+
+## Step 1: live changes (07 D111–D113)
+
+- `step1_gate.py` → `step1_gate.md`, `.jsonl`: the step-1 cases in the harness (`T_MAX_BATTERY` to 75 %
+  during the fill and during rotation, `R_COMM` 100 → 75, `R_SAFE` 20 → 25), four loss rates, three ranges:
+  160 of 160 pass.
+- `fly.py`: the fourth session's flight driver, also counting `conveyor_tmax` and `conveyor_battery_short`.
+- `check_step1/`: the eleven-flight check set after step 1 (logs gzipped); `check_set.sh` now uses `fly.py`.
+- `gate2_step1_rcomm{50,75,100}.md`: gate item 2 after step 1, all passing.
+- `verify_all_step1.txt`.

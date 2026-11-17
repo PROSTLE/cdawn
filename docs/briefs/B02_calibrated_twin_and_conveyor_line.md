@@ -624,6 +624,75 @@ should fly it instead. B09 owns `cdawn/backends/uavsim/runner.py`, `tools/uavsim
 Gate item 3: frontier mode replays bit for bit with the twin's take-off delay off
 (`frontier_hash.txt`).
 
+### Step 1: leaving the schedule and live changes (07 D111–D113)
+
+Commit: the one whose message starts `feat: rebuild the conveyor schedule on a live limit change`
+(this note is in it; hash in the next docs commit). **Normal rotation is unchanged** (every flight of the
+check set without a live change is identical to the take-off change's); so **B09 need not fly it**:
+`3348fde` stays the commit for B09's flights 1 and 2.
+
+Options considered for a live change: (a) rebuild every drone's schedule at once from what each sees;
+(b) a GCS-announced effect time for every change (07 D99); (c) unwind the line and refill it. Chosen:
+**(a) for `T_MAX_BATTERY`**, because every drone sees it in its own battery capacity at the same tick, so
+no message can be lost (same clock period and geometry, the line shortened to the longest n' that fits,
+drones beyond it leaving one per **pause step**, oldest first); **(b) + (c) for `R_COMM` and `R_SAFE`**,
+whose new geometry cannot share the sky with the old: launches stop at the effect step, the old line
+unwinds on its own clock (an airborne drone that never heard does what the others do), and the new line
+starts after the old one's last landing. For early exits: no drone can land before its own window
+without a message (the apron's windows are all planned; idle 12.1 s per period at `R_COMM` 100, 0.8 s at
+50, against a 45 s landing), so D94's off-window exit, the cause of the breaches, is removed and a
+drone short of battery stays on its schedule and logs it (07 D113); an earlier window is the GCS's to
+make by withholding a launch (step 5).
+
+| Attempt | What | Harness (step-1 gate) | Twin `endurance_drop` seed 1 |
+|---|---|---|---|
+| 1 | shorten the line to the n' that fits **every** drone in the air, or drain the whole line | drop during rotation fell to n' = 0; 13–16 sorties over the limit | not flown |
+| 2 | the longest n' that fits the new limit; drones in the air before the drop flagged when their plan overruns, none longer than planned (07 D112) | **160 of 160** runs pass: 4 cases × 4 loss rates × 3 ranges (`step1_gate.md`) | **0 hard-constraint events at 100 and 50** |
+
+Gate (restated where shown unreachable, 07 D112):
+- **Harness** (`eval_results/b02_worker5_20261117/step1_gate.md`): `T_MAX_BATTERY` to 75 % during the
+  fill (every sortie honoured; 9, 9 and 10 slots after it at 100, 75, 50) and during rotation (4–5 pause
+  steps; 14–16 sorties launched before the drop overrun the new limit, none longer than planned: no
+  order can do better at the apron's rate); `R_COMM` 100 → 75 and `R_SAFE` 20 → 25: closest pair
+  25.00–26.00 m on the unwinding line, 25.04 m and 30.01 m on the new one. The new line's first launch
+  comes about 1230 s after the announcement and it is whole after 1980–2120 s: the price of never flying
+  two geometries at once. At `R_COMM` 50 an `R_SAFE` of 25 leaves no line at all: nobody relaunches.
+  Closest pair ≥ the limit in force at every tick of all 160 runs, at 0, 30, 60 and 100 % loss.
+- **"Every chain drone leaving early": nothing to measure** under 07 D113 (no drone leaves off its
+  schedule; the wait is its own window, at most `n_slots` periods).
+- **Twin**: `endurance_drop`, seed 1: **0 separation violations, 0 flat batteries, 0 overtime sorties,
+  0 early exits** at `R_COMM` 100 (closest 25.23 m, longest sortie 848.2 s of 900) and at 50 (22.31 m,
+  818.6 s). Reported, not asserted: the line after the drop covers less (5 and 3 of 10 found;
+  connectivity 96.5 % and 81.8 %).
+- Gate item 2 still passes at 50, 75 and 100 (368, 352, 336 runs; `gate2_step1_rcomm*.md`).
+
+**Built and not built.** `T_MAX_BATTERY`: schedule, harness pilot and agent. `R_COMM`/`R_SAFE`: schedule
+and harness pilot only; the agent and the GCS get the announcement with step 5, together with D99's
+launch rule that keeps a pad drone that missed it on the ground. In `uavsim` a live `T_MAX_BATTERY`
+change reaches no drone yet (the runner's battery model is not rescaled; B09/B05's file).
+
+### Check set after step 1 (`check_step1/table.md`)
+
+| profile | `R_COMM` | slots | connectivity | inside 10 s | closest pair (m) | separation violations | flat | overtime | longest sortie (s) | after the take-off change |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | 50 | 15 | 75.5 % | 8 of 10 | 22.54 | 0 | 0 | 0 | 1165.8 | identical |
+| `baseline` | 75 | 14 | 97.2 % | 10 of 10 | 25.02 | 0 | 0 | 0 | 1165.8 | identical |
+| `baseline` | 100 | 13 | 98.3 % | 10 of 10 | 25.0 | 0 | 0 | 0 | 1165.8 | identical |
+| `fail1` | 50 | 15 | 60.1 % | 6 of 10 | 22.54 | 0 | 0 | 0 | 1165.6 | identical |
+| `fail1` | 100 | 13 | 86.2 % | 9 of 10 | 25.01 | 0 | 0 | 0 | 1165.8 | identical |
+| `endurance_drop` | 50 | 15 → 10 | 81.8 % | 3 of 10 | **22.31** | **0** | **0** | 0 | 818.6 | was 8 violations (8.19 m), 2 flat |
+| `endurance_drop` | 100 | 13 → 9 | 96.5 % | 5 of 10 | **25.23** | **0** | 0 | 0 | 848.2 | was 4 violations (12.0 m) |
+| `fail3` | 100 | 13 | 76.9 % | 9 of 10 | 25.01 | 0 | 0 | 0 | 1165.8 | identical |
+| `ber_1e-4` | 100 | 13 | 98.3 % | 10 of 10 | 25.0 | 0 | 0 | 0 | 1165.8 | identical |
+| `combined` | 100 | 13 | 79.0 % | 9 of 11 | 25.01 | 0 | 0 | 0 | 1165.8 | identical |
+| `gcs_outage` | 100 | 13 | 95.2 % | 9 of 10 | 25.0 | 0 | 0 | 0 | 1165.8 | identical |
+
+**No hard-constraint event in any of the eleven flights.** `endurance_drop` is back below its old counts
+at both ranges and at zero, as B09 asked of this step. Still below 25 m and above `R_SAFE`: 22.54 m in
+`baseline`/`fail1` at 50 and 22.31 m in `endurance_drop` at 50, a slide coinciding with a sweep reversal
+(step 6(b)).
+
 ### Next
 
-Step 1 (leaving the schedule and live changes with no hard-constraint event), then step 2.
+Step 2 (the end rule): the pause step of step 1 is its mechanism (no slide, no launch, the outermost
+leaves), so the end rule is a shortening of the line to zero at the right moment.

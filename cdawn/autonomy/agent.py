@@ -150,6 +150,8 @@ class Agent:
         self.conv: cv.Schedule | None = None     # conveyor mode (policy.mode: conveyor, 07 D92): the clock schedule
         self.conv_entry: int | None = None       # the step this drone flies (its own turn on the roster)
         self.conv_exit: tuple[float, float, float] | None = None   # early exit (energy backstop): where it began
+        self._conv_cap: float | None = None      # battery capacity last seen (a live T_MAX_BATTERY change shows here)
+        self._conv_ready = 0.0                   # when it was last ready on its pad
 
     def attach_conveyor(self, sched: "cv.Schedule") -> None:
         """Fly the conveyor line on the clock (brief B02 step 3). Spares (no turn on the roster) stay
@@ -539,6 +541,7 @@ class Agent:
         and 3, D93). Underneath: the safety layer, and the energy trigger as a backstop: a drone on
         station that hits it leaves from where it is (straight up to the return layer, home on that
         layer, down when the apron is free) and its slot becomes a hole."""
+        self._conveyor_tmax(t, own)
         s = self.conv
         self._service_reports(t, connected)
         if own.on_ground:
@@ -548,7 +551,8 @@ class Agent:
                     last = self.conv_entry
                     self.conv_exit = None
                     if last is not None:
-                        self.conv_entry = s.next_entry(self.sysid, s.ready_at(last), after=last)
+                        self._conv_ready = s.ready_at(last)
+                        self.conv_entry = s.next_entry(self.sysid, self._conv_ready, after=last)
             if self.state == "CHARGING" and own.battery_frac >= 0.999:
                 self._go("PAD_READY", t, "battery_swapped")
             if self.state == "PAD_READY" and self.conv_entry is not None:
@@ -570,42 +574,29 @@ class Agent:
         hover = max(self.power.hover, 1e-6)
         e = self.conv_entry
         t_down = s.descent_start(e) + fm.leg_time(s.zr, s.descent, s.inp.a_max_mps2)     # planned touchdown
-        # backstop (07 D94): the battery must carry the rest of the drone's own schedule plus the landing
-        # reserve at hover power (flight on the line draws less). A normal sortie never trips it: the
-        # schedule already ends landing_reserve_s inside T_MAX_BATTERY. A battery fault does.
+        # backstop (07 D94, changed by 07 D112): the battery must carry the rest of the drone's own schedule
+        # plus the landing reserve at hover power. A normal sortie never trips it, nor a live T_MAX_BATTERY
+        # drop (the schedule is rebuilt, `_conveyor_tmax`). If a battery fault trips it, the drone stays on
+        # its schedule and says so: every landing window is planned (the apron is the line's limit), so it
+        # cannot land earlier without a message, and leaving the line off-window broke R_SAFE (07 D94's
+        # path, `endurance_drop`: 19.74 m, 8.19 m). An earlier window is the GCS's to make (B02 step 5).
         if (self.conv_exit is None and self.state == "WORKING"
                 and own.battery_j < hover * (t_down - t + self.cfg.landing_reserve_s)):
-            self.conv_exit = (float(pos[0]), float(pos[1]), t)
-            self.events.append({"t": t, "ev": "conveyor_early_exit", "drone": self.name, "entry": e,
-                                "why": "energy_trigger", "battery_s": round(own.battery_j / hover, 1),
-                                "schedule_s": round(t_down - t, 1)})
+            self.conv_exit = (float(pos[0]), float(pos[1]), t)        # marks the shortfall, once per sortie
+            self.events.append({"t": t, "ev": "conveyor_battery_short", "drone": self.name, "entry": e,
+                                "battery_s": round(own.battery_j / hover, 1), "schedule_s": round(t_down - t, 1)})
         stop_at = None                                       # a leg's end point it must be able to stop at
-        if self.conv_exit is not None:                       # backstop: leave from where it is
-            ex, ey, _t0 = self.conv_exit
-            zr = z0 + s.zr
-            if pos[2] < zr - 1.0 and math.dist(pos[:2], pad) > 1.0:
-                target, ff, state = (ex, ey, zr), np.zeros(3), "RETURNING"
-            elif math.dist(pos[:2], pad) > 1.0:
-                target, ff, state = (pad[0], pad[1], zr), np.zeros(3), "RETURNING"
-            elif t < s.descent_start(e) and own.battery_j >= hover * (t_down - t + self.cfg.landing_reserve_s) * self.cfg.k_safety:
-                # its own landing window is free (it left early): wait for it over its pad on the return layer
-                target, ff, state = (pad[0], pad[1], zr), np.zeros(3), "HOLDING"
-            elif self._apron_busy(beacons) and pos[2] > z0 + s.zs:
-                target, ff, state = (pad[0], pad[1], pos[2]), np.zeros(3), "HOLDING"
-            else:
-                target, ff, state = (pad[0], pad[1], z0), np.zeros(3), "LANDING"
-        else:
-            sp = s.where(t + lead, self.conv_entry, pad)
-            nx = s.where(t + lead + 0.5, self.conv_entry, pad)
-            target = (sp.pos[0], sp.pos[1], z0 + sp.pos[2])
-            ff = (np.array(nx.pos) - np.array(sp.pos)) / 0.5
-            state = self.CONV_STATE[sp.phase]
-            if sp.phase == cv.PAD:                           # past its descent: settle on the pad
-                target = (pad[0], pad[1], z0)
-            elif sp.phase in (cv.TAKEOFF, cv.WAIT):
-                stop_at = s.tm.entry_xy
-            elif sp.phase == cv.ENTER:
-                stop_at = s.ch.gate_xy
+        sp = s.where(t + lead, self.conv_entry, pad)
+        nx = s.where(t + lead + 0.5, self.conv_entry, pad)
+        target = (sp.pos[0], sp.pos[1], z0 + sp.pos[2])
+        ff = (np.array(nx.pos) - np.array(sp.pos)) / 0.5
+        state = self.CONV_STATE[sp.phase]
+        if sp.phase == cv.PAD:                           # past its descent: settle on the pad
+            target = (pad[0], pad[1], z0)
+        elif sp.phase in (cv.TAKEOFF, cv.WAIT):
+            stop_at = s.tm.entry_xy
+        elif sp.phase == cv.ENTER:
+            stop_at = s.ch.gate_xy
         if state != self.state:
             self._go(state, t, "clock")
         pred = pos + np.asarray(own.vel, float) * lead
@@ -639,6 +630,29 @@ class Agent:
         return sp_out
 
     CONV_GAIN = 0.8          # 1/s: position error to velocity on the clock path (tracking, not a world value)
+
+    def _conveyor_tmax(self, t: float, own: OwnState) -> None:
+        """A live T_MAX_BATTERY change (S22), seen in its own battery: capacity = hover power x the limit
+        (`Battery.full`, `rescale_capacity`). Every drone sees it at the same tick and builds the same new
+        schedule (`Schedule.with_tmax`, 07 D111): no message, so none can be lost."""
+        if own.battery_frac <= 1e-6:
+            return
+        cap = own.battery_j / own.battery_frac
+        old, self._conv_cap = self._conv_cap, cap
+        if old is None or abs(cap - old) <= 1e-6 * old:
+            return
+        new = self.conv.with_tmax(t, cap / max(self.power.hover, 1e-6))
+        if new is self.conv:
+            return
+        J = new.changes[-1][3]
+        e = self.conv_entry
+        if e is not None and e >= J:                         # not launched yet: its turn may be a pause now
+            self.conv_entry = new.next_entry(self.sysid, max(self._conv_ready, t), after=e - 1)
+        self.events.append({"t": t, "ev": "conveyor_tmax", "drone": self.name, "t_max_s": round(new.inp.t_max_s, 1),
+                            "effect_step": J, "n_line": new.changes[-1][4], "pauses": new.changes[-1][5],
+                            "entry": self.conv_entry,
+                            "overrun": bool(e is not None and e < J and new.overruns(e))})
+        self.conv = new
 
     def _land_time_s(self, pos, z_hold: float) -> float:
         """Time from the current position to touchdown on the own pad (the LANDING branch)."""

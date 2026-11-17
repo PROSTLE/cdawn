@@ -9,7 +9,7 @@ rows = sorted((json.loads(p.read_text(encoding="utf-8")) for p in d.glob("*_s*_r
               key=lambda r: (r["profile"], r["r_comm"]))
 print("| profile | `R_COMM` | seed | fleet | slots | connectivity | inside 10 s | found | appearance → detection (s) | "
       "closest pair (m) | separation violations | longest sortie (s) | overtime | flat | fence | collisions | "
-      "interventions changing a command | early exits | chain first whole (s) | all home |")
+      "interventions changing a command | early exits / battery short | chain first whole (s) | all home |")
 print("|" + "---|" * 20)
 for r in rows:
     m = r["metrics"]
@@ -21,5 +21,5 @@ for r in rows:
           f"{'' if cov is None else f'{100 * cov:.1f} %'} | {ind} of {sites} | {r['sites_found']} | "
           f"{'None' if det is None else f'{det:.1f}'} | {r['min_sep_m']} | {r['separation_violations']} | "
           f"{r['longest_sortie_s']} | {r['sortie_overtime']} | {r['out_of_charge']} | {r['geofence_exits']} | "
-          f"{r['collisions']} | {r['safety_interventions_acting']} | {r['early_exits']} | {r['chain_full_first_s']} | "
+          f"{r['collisions']} | {r['safety_interventions_acting']} | {r['early_exits']} / {r.get('battery_short', '–')} | {r['chain_full_first_s']} | "
           f"{r['all_home']} |")
