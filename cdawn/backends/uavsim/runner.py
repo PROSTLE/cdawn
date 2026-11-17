@@ -22,7 +22,9 @@ flies the clock schedule the twin builds (`cdawn/twin/sim.py`, "brief B02 step 3
 clock is the runner's **mission time**: simulation seconds since the end of `connect()` (`t_start`,
 logged in the `conveyor_schedule` event). In that mode `--duration` and `--launch-until` count from
 `t_start` too. After `--launch-until` no drone on its pad gets a further turn; a drone in the air
-flies out its own turn and lands in its own landing window.
+flies out its own turn and lands in its own landing window. Without `--launch-until` the schedule's own
+end rule ends the line (brief B02 step 2, 07 D114; brief B09 flight 2) and the run stops once the
+schedule's last landing window is over and every drone is home.
 """
 
 from __future__ import annotations
@@ -323,12 +325,12 @@ class Runner:
     def _attach_conveyor(self) -> None:
         """Brief B08 step 1: the twin's schedule (`schedule_from_scenario`, as `cdawn/twin/sim.py` builds
         it, step 1's take-off at mission time 0) with its clock origin moved to `t_start`, attached to
-        every agent."""
-        from cdawn.autonomy.conveyor import Schedule, schedule_from_scenario
+        every agent. `Schedule.shifted` keeps the end rule's line end (brief B09 flight 2); rebuilding the
+        schedule from its parts, as B08 did, would drop it."""
+        from cdawn.autonomy.conveyor import schedule_from_scenario
         base = schedule_from_scenario(self.sc, self.m, self.live.r_comm_m, self.live.r_safe_m,
                                       self.live.t_max_battery_s)
-        self.conveyor = s = Schedule(base.ch, base.inp, base.tm, base.clock.t0 + self.t_start, base.roster,
-                                     base.descent, base.landing_budget, base.swap)
+        self.conveyor = s = base.shifted(self.t_start)
         for ag in self.agents.values():
             ag.attach_conveyor(s)
         self.rec.event({"t": self.t, "ev": "conveyor_schedule", **self.schedule_summary()})
@@ -522,7 +524,12 @@ def main() -> int:
         r.connect()
         t0 = r.t
         if r.conveyor is not None:                     # mission time: count from t_start
-            end, launch_until = t0 + end, t0 + launch_until
+            end = t0 + end
+            if launch_until is not None:
+                launch_until = t0 + launch_until
+        if launch_until is None:
+            launch_until = math.inf
+        last_down = r.conveyor.last_landing_s() if r.conveyor is not None else None
         if args.schedule_only:
             if r.conveyor is None:
                 raise SystemExit("--schedule-only needs conveyor mode")
@@ -533,6 +540,9 @@ def main() -> int:
             r.step(allow_launch=allow)
             if not allow and r.all_home():
                 why = "all_home_after_launch_cutoff"
+                break
+            if last_down is not None and r.t > last_down and r.all_home():
+                why = "all_home_after_line_end"
                 break
             if r.t >= next_print:
                 next_print = r.t + r.sc.num("mission.telemetry_log_period_s") * 60
