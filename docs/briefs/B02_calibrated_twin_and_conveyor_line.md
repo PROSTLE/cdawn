@@ -540,7 +540,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 2**: the end rule | **`77e4ed2`** | 07 D114; B09 need not fly it (its runner flies no end; `Schedule.shifted` lets it) |
 | **Step 3**: the link to the mast at `R_COMM` 50 | **`9164544`** | 07 D115; **changes the schedule and the analyser** (the entrant's start time): B09 should keep flights 1 and 2 on `3348fde`, see below |
 | **Step 4**: a faster fill, and the drop it exposed | **`5a2ece6`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
-| **Step 5**: repair by launch turns handed over by the GCS | **`STEP5HASH`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
+| **Step 5**: repair by launch turns handed over by the GCS | **`08fad24`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
 
 ### The take-off: options and choice (07 D109)
 
@@ -888,7 +888,7 @@ Brackets give step 3's figure where it changed. There is no collision, fence exi
 
 ### Step 5: repair by launch turns handed over by the GCS (07 D118)
 
-Commit: **`STEP5HASH`**.
+Commit: **`08fad24`**.
 **For B09:** normal rotation, the take-off and the analyser are unchanged, and in `uavsim` nothing changes
 unless the runner gives the GCS the drones' own schedule. Its GCS builds a schedule of its own from mission time
 0; the runner's drones fly `base.shifted(t_start)`. The tags differ, so the drones never hear a roster for their
