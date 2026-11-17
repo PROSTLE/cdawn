@@ -81,6 +81,20 @@ in your Progress note which commit carries it. Evidence and tables: the `## Revi
 - **Say what moved drone 7** up to 10.3 m off its slot for about 5 s while drone 0 entered
   (`eval_results/uavsim_conveyor_20261117/gate_encounter.txt`).
 
+**From the review of brief B03 (2026-11-17, 07 D107).** Figures for the items above, all from flights in the
+organisers' simulator; scripts and output in `eval_results/b03_review_20261117/`. No gate is added.
+
+- **Take-off, measured 87 times:** launch command → velocity control 6.95–7.30 s (76 take-offs, the same at 4 and at
+  23 drones); the first take-off of a run 17.5–20.25 s, of which 10.8–13.5 s is the pre-arm wait (`takeoff_delay.txt`).
+- **Stopping at a point:** braking toward a point at 3 m/s² from 10 m/s, ArduCopter ran 8.4–10.6 m past it in 11 of 12
+  arrivals; at 1 m/s² at most 0.95 m in 55 arrivals (`overshoot.txt`). Not measured at the scenario's 2.25 m/s².
+- **The landing budget and the line at `R_COMM` 50:** the schedule counts `landing_budget_s` from the start of the
+  descent; there B03 measured 29.5–36.25 s (its 45 s is from arrival over the pad). But every budget below 45 s gives
+  a line at 50 that `step_timing` rejects: a step needs 59.5 s (9.7 climb + 28.0 slide + 9.8 entry + 20.0 take-off −
+  8.0) and the wider lines rotate in 59.0 s or less. Only a shorter step widens the line at 50. With take-off 27 s the
+  line at 50 is 59.5 % of the width against 75.5 % today (`budget_timing.txt`; `apron_sizing.txt` of the B08 review
+  also changed `landing_reserve_s`, hence its 67.5 %). `tools/conveyor_estimate.py` should say whether a line can be timed.
+
 1. **Leaving the schedule, and a live change, with no hard-constraint event.** Today a live drop of
    `T_MAX_BATTERY` breaks `R_SAFE`: `endurance_drop`, `R_COMM` 100, seed 1: 2 violations, 19.74 m,
    33 early exits, nothing found (`eval_results/b02_review4_20261117/twin/endurance_drop_s1_r100.json`;

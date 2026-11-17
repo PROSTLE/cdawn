@@ -1,6 +1,6 @@
 # B03 · In the organisers' simulator: how fast it runs with a real fleet, and an apron that holds `R_SAFE`
 
-Status: **done, awaiting review** (2026-11-17; step 4 not done) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
+Status: **reviewed 2026-11-17, accepted with follow-ups** (07 D107; `## Review` at the bottom; step 4 not done) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W2.2 (check), W2.5 (first half), W5.2 (`uavsim` side), W3.0 follow-up** in
 [05](../05_PLAN.md) · machine: **the simulator machine** (x86-64, Docker only; reachable from the
 campus network; **not available 00:00–06:00**) · runs in parallel with B02 · decisions: 07 **D62,
@@ -247,3 +247,92 @@ Every drone that flew landed on its own pad.
   drones; `vehicle.response_delay_s` need not rise) and follow-up 5 (`SafetyConfig.from_scenario` in
   the runner). The organisers' reference scenario breaks fleets above 10 drones (D77): worth a
   line in the organiser e-mail.
+
+## Review
+
+Reviewer, 2026-11-17, a fresh session on the Mac with one check on the simulator machine. Evidence:
+[`eval_results/b03_review_20261117/`](../../eval_results/b03_review_20261117/) (scripts and their
+output). Decision 07 D107.
+
+**Verdict: accepted with follow-ups.** Steps 1 to 3 met their gates and every number recomputed below
+reproduces. Three things that were in B03's own logs did not reach brief B02 with the two apron
+values, and one figure in the Result rests on a line that cannot be timed (findings 1 to 4). **This
+review adds no gate.**
+
+**Re-run, not read:**
+
+| Check | How | Outcome |
+|---|---|---|
+| All 14 archives of Result item 4 | `shasum -a 256`; `tools/uavsim_bag_check.py <archive> --r-safe 20 --t-max-s 1200` on each (`bag_check_all.txt`) | Every SHA-256 matches. Exit 0 for all 14. Closest pairs 25.72, 25.72, 25.73, 25.73, 28.72, **20.06**, 25.00, 25.73, 25.01, 24.99, 29.84 m as reported; longest sortie 1072.0 s (23 drones); every drone that flew ends within 0.03 m of where it started; the three void archives have nothing airborne |
+| Step 1 table, recomputed | Own script from the `clock` rows of each `events.jsonl` and from the pose bag (`recompute.py scale`, `recompute_scale.txt`), not `tools/uavsim_scale_table.py` | Hold factor 0.9573 / 0.6700 / 0.4503 / 0.3172 / 0.1986 for 4 / 8 / 12 / 16 / 23 and 0.9599 for the repeat: the Result's figures. The pose bag shows every drone airborne at 19.7–19.9 m for the whole hold window in all six runs |
+| Step 2 table, recomputed | Own script from the pose bag alone (`recompute.py apron`, `recompute_apron.txt`): over the pad on the return layer → on the ground | Runs 1, 2, 4: 31.66–34.68 s (12 landings); run 3: 34.67–35.78 s; run 5: 24.95–27.05 s. Each is 2.07–2.84 s under the reported arrival → disarm, which is touchdown → disarm. Lift-off → next lift-off 18.47–19.26 s (15 intervals) |
+| Step 3, packaging gate | On the simulator machine: a new container of the organisers' image, their repository mounted read-only, `bash scripts/install_in_container.sh /tmp/deps`, then `python3 -m pytest -q -p no:cacheprovider tests/test_uavsim_*.py`; container removed | Before the install `import scipy.spatial` fails there; install 3.7 s, scipy 1.15.3 in `/tmp/deps`, the image's own scipy 1.8.0 untouched; **34 passed** (31 at the time plus B08's three); image id `d72f77cf…` as recorded |
+| Step 3, W2.2 | `python tools/uavsim_report_route.py eval_results/uavsim_w21_20261116/run2/events.jsonl` | PASS: 26 rows before delivery, a route in 0 of them |
+| Suite and audits | `python tools/verify_all.py` at `cd4cc01` (`verify_all.txt`) | 202 passed, 1 skipped; hardcode, fair-play, ledger and upstream checks pass |
+| Diff | `cdawn/backends/uavsim/fleettest.py`, `tools/uavsim_scale_test.py`, `tools/uavsim_apron_test.py`, `scripts/install_in_container.sh`, `requirements-uavsim.txt` | No RTL (NAV_LAND only), no truth read during a run, values from the scenario, `params.yaml` and the manifest. No machine address, login or host name in any tracked file; no `run_info.json` tracked |
+
+**Findings, largest first.**
+
+1. **At `R_COMM` 50 a shorter landing budget does not widen the line; the step time does.** The
+   Result and STATUS say the 3 m/s descent (budget 36 s) makes the analyser's fleet 23, and 07 D83
+   sized the last scale run on that. With only `landing_budget_s` changed, every value below 45 s
+   (40, 38, 36, 34) gives a wider line at `R_COMM` 50 that the analyser's own timing check rejects: a
+   step needs 59.5 s and the rotation period is 59.0 s or less (`budget_timing.txt`). Today's 16
+   slots (75.5 % of the width, fleet 20, period 65.6 s) is the widest line that can be timed. The
+   59.5 s is 9.7 s climb + 28.0 s slide + 9.8 s entry + 20.0 s take-off − 8.0 s. At `R_COMM` 75 and
+   100 the line is already full width at 45 s and stays timed down to 34 s. **Is the gate wrong, or
+   the work?** Neither: `tools/conveyor_estimate.py` prints `formation.design` without
+   `formation.step_timing`, so the worker could not see it. The review of B08 found the same fault
+   (its finding a); its `apron_sizing.py` also sets `landing_reserve_s` to the landing value, so its
+   rows read 67.5 % and fleet 19 where the scenario gives 75.5 % and fleet 20; its conclusion holds.
+   What does not change: 00 §8 row 6. The mix measured at 0.138 (18 airborne, 5 on pads) is slower
+   than today's 16 + 4, so a full mission still fits in about 5 wall hours.
+2. **The take-off dead time was measured here 87 times and not handed over.** From `summary.json`
+   of the ten flights (`takeoff_delay.txt`): launch command → velocity control **6.95–7.30 s** for
+   76 take-offs, the same at 4 and at 23 drones; the first take-off of a run **17.5–20.25 s** (11
+   runs), of which 10.8–13.5 s is ArduCopter's pre-arm wait. `apron.takeoff_cycle_s` 19 is "take-off
+   command → 25 m clear of the next climb" (17.5–18.5 s): it says when the next drone may start, not
+   when this one is where a schedule expects it, and it has no margin (lift-off to lift-off reached
+   19.26 s). The brief's rule asked for exactly that, so the gap is the brief's. B08 then met it as
+   23.56 m at the gate. Brief B02 already has the take-off item from B08; these are the figures for
+   it. Putting 8 s into the take-off time (19 → 27 s) costs width: 59.5 % instead of 75.5 % at
+   `R_COMM` 50, 85.7 % at 75, 96.2 % at 100 (`budget_timing.txt`, analyser output).
+3. **ArduCopter does not stop on a 3 m/s² profile; on 1 m/s² it does.** From the pose bags
+   (`overshoot.txt`): the 4- and 8-drone flights braked toward their hold points at the scenario's
+   `vehicle.a_max_mps2` of that day (3 m/s²) and ran **8.4–10.6 m past the point in 11 of 12
+   arrivals**. After 07 D82 (1 m/s², from 10 m/s) the overshoot is **at most 0.95 m in 55 arrivals**
+   (12, 16, 23 drones and the repeat). The same shows over the pad: the first drone home, arriving
+   from a 10 m/s crossing, went 9.4–10.3 m past it in every run. This is the flown reference for
+   "arrive able to stop" in B02's take-off item. Not measured: the scenario's present 2.25 m/s².
+4. **`landing_budget_s` is counted from a later moment than B03 measured it.** B03: arrival over the
+   pad → disarm, 34.25–37.0 s, which includes 5.5–6.25 s of waiting for the drone before.
+   `cdawn/autonomy/conveyor.py` spends the budget from the start of the descent. In B03's logs that
+   is 29.5–36.25 s (12 landings at 2 m/s; the three above 34 s are the first drones home, which began
+   descending while 9.4–10.3 m past the pad; the other nine 29.5–31.0 s). B08 measured 27.36–27.86 s.
+   So 45 s is safe and about 9 s generous. By finding 1 that costs nothing at `R_COMM` 50 today.
+5. **The 8-drone flight's 20.06 m** is confirmed from poses (drones 4 and 6, 214.7 s). Not a breach.
+   Stopping the 12-drone flight before take-off and changing the tool first (D82) was right; the
+   three flights after it kept 24.99 m or more.
+6. **No start with all 24 pads.** The brief asked for 20 and 24; 23 was flown (D83, the user's
+   decision). The evaluators change the fleet: one `uavsim up` with 24 drones, connect, `down`, no
+   flight, belongs to B05's portability check (W9.2).
+7. **Simultaneous landings on far pads were not tested** and need not be now: the analyser chooses
+   the `sequential` apron at all three ranges for a fleet of 24.
+8. Step 4 (detector tuning) stays optional; its trigger is 00 §8 row 2.
+
+**Not verified:** the twin image's build and test run on x86-64 (logs read, not re-run); `uavsim
+review`'s own output (it needs ROS 2; the bag check applies its definitions); the folders that exist
+only on the simulator machine.
+
+**Follow-ups.**
+
+| # | What | To |
+|---|---|---|
+| 1 | Findings 2 and 3: the take-off figures and the braking reference | B02, with its take-off item (added to its brief) |
+| 2 | Findings 1 and 4: decide `apron.landing_budget_s` on the schedule's own definition; at `R_COMM` 50 only a shorter step widens the line; `tools/conveyor_estimate.py` should print whether the line can be timed | B02 (step 1, with B08's finding a) |
+| 3 | The run's first take-off needs 10.8–13.5 s before it can arm | B09's worker (the runner starts the mission clock at the end of `connect()`); B02 if the schedule is to carry it |
+| 4 | Finding 6: a start with 24 drones | B05 |
+| 5 | Four calibration tests fail inside the twin image | B02 (already in STATUS) |
+
+Plan marks set by this review: W2.2 ☑. W2.5 and W5.2 stay ◐: their `uavsim` halves are accepted, the
+rest is B05's and B02's.

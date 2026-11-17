@@ -1,0 +1,7 @@
+first launch of a run  launch command -> NAV_TAKEOFF sent   n= 11 min 10.83 median 13.50 p95 13.50 max 13.50
+first launch of a run  launch command -> velocity control   n= 11 min 17.50 median 19.50 p95 20.00 max 20.25
+first launch of a run  NAV_TAKEOFF -> velocity control      n= 11 min 6.00 median 6.25 p95 6.75 max 6.87
+later launches         launch command -> NAV_TAKEOFF sent   n= 76 min 0.41 median 0.79 p95 1.25 max 1.26
+later launches         launch command -> velocity control   n= 76 min 6.95 median 7.10 p95 7.28 max 7.30
+later launches         NAV_TAKEOFF -> velocity control      n= 76 min 5.75 median 6.25 p95 6.75 max 6.87
+later launches, launch command -> velocity control, by fleet (n, min, median, max): {4: (21, 7.0, 7.0, 7.25), 8: (7, 7.0, 7.25, 7.25), 12: (11, 7.0, 7.25, 7.25), 16: (15, 7.0, 7.09, 7.29), 23: (22, 6.95, 7.1, 7.3)}

@@ -1,0 +1,45 @@
+== run1
+  ardupilot_iris_gimbal_0: lift-off 31.4, over pad 132.1, descent starts 133.3, on the ground 165.9: arrival->ground 33.76 s, wait 1.19 s, descent->ground 32.56 s, wander in descent 10.31 m
+  ardupilot_iris_gimbal_1: lift-off 50.4, over pad 162.2, descent starts 169.7, on the ground 196.6: arrival->ground 34.41 s, wait 7.43 s, descent->ground 26.98 s, wander in descent 3.51 m
+  ardupilot_iris_gimbal_2: lift-off 69.4, over pad 193.3, descent starts 200.2, on the ground 225.7: arrival->ground 32.40 s, wait 6.94 s, descent->ground 25.47 s, wander in descent 2.31 m
+  ardupilot_iris_gimbal_3: lift-off 87.9, over pad 222.7, descent starts 229.6, on the ground 255.4: arrival->ground 32.66 s, wait 6.87 s, descent->ground 25.78 s, wander in descent 1.37 m
+  take-off ardupilot_iris_gimbal_0 -> clear of ardupilot_iris_gimbal_1's climb: 14.75 s after lift-off; next lift-off 18.99 s later
+  take-off ardupilot_iris_gimbal_1 -> clear of ardupilot_iris_gimbal_2's climb: 14.70 s after lift-off; next lift-off 18.97 s later
+  take-off ardupilot_iris_gimbal_2 -> clear of ardupilot_iris_gimbal_3's climb: 14.44 s after lift-off; next lift-off 18.51 s later
+  arrival->ground min 32.40 max 34.41 (n=4)
+== run2
+  ardupilot_iris_gimbal_0: lift-off 31.9, over pad 133.2, descent starts 134.3, on the ground 164.8: arrival->ground 31.66 s, wait 1.17 s, descent->ground 30.49 s, wander in descent 9.86 m
+  ardupilot_iris_gimbal_1: lift-off 50.6, over pad 161.0, descent starts 168.6, on the ground 195.7: arrival->ground 34.68 s, wait 7.65 s, descent->ground 27.03 s, wander in descent 3.47 m
+  ardupilot_iris_gimbal_2: lift-off 69.4, over pad 191.8, descent starts 199.1, on the ground 224.9: arrival->ground 33.06 s, wait 7.30 s, descent->ground 25.76 s, wander in descent 0.71 m
+  ardupilot_iris_gimbal_3: lift-off 87.9, over pad 221.4, descent starts 228.7, on the ground 255.6: arrival->ground 34.16 s, wait 7.28 s, descent->ground 26.88 s, wander in descent 3.64 m
+  take-off ardupilot_iris_gimbal_0 -> clear of ardupilot_iris_gimbal_1's climb: 14.53 s after lift-off; next lift-off 18.76 s later
+  take-off ardupilot_iris_gimbal_1 -> clear of ardupilot_iris_gimbal_2's climb: 14.75 s after lift-off; next lift-off 18.79 s later
+  take-off ardupilot_iris_gimbal_2 -> clear of ardupilot_iris_gimbal_3's climb: 14.49 s after lift-off; next lift-off 18.48 s later
+  arrival->ground min 31.66 max 34.68 (n=4)
+== run3
+  ardupilot_iris_gimbal_0: lift-off 31.2, over pad 131.4, descent starts 138.6, on the ground 167.2: arrival->ground 35.78 s, wait 7.18 s, descent->ground 28.60 s, wander in descent 3.91 m
+  ardupilot_iris_gimbal_1: lift-off 49.9, over pad 163.8, descent starts 170.9, on the ground 199.5: arrival->ground 35.67 s, wait 7.10 s, descent->ground 28.56 s, wander in descent 3.45 m
+  ardupilot_iris_gimbal_2: lift-off 69.0, over pad 196.1, descent starts 205.5, on the ground 230.9: arrival->ground 34.80 s, wait 9.36 s, descent->ground 25.44 s, wander in descent 0.14 m
+  ardupilot_iris_gimbal_3: lift-off 87.5, over pad 228.0, descent starts 236.8, on the ground 262.7: arrival->ground 34.67 s, wait 8.78 s, descent->ground 25.89 s, wander in descent 0.29 m
+  take-off ardupilot_iris_gimbal_0 -> clear of ardupilot_iris_gimbal_1's climb: 14.59 s after lift-off; next lift-off 18.73 s later
+  take-off ardupilot_iris_gimbal_1 -> clear of ardupilot_iris_gimbal_2's climb: 14.97 s after lift-off; next lift-off 19.09 s later
+  take-off ardupilot_iris_gimbal_2 -> clear of ardupilot_iris_gimbal_3's climb: 14.40 s after lift-off; next lift-off 18.47 s later
+  arrival->ground min 34.67 max 35.78 (n=4)
+== run4
+  ardupilot_iris_gimbal_0: lift-off 31.1, over pad 132.2, descent starts 133.3, on the ground 164.0: arrival->ground 31.81 s, wait 1.09 s, descent->ground 30.72 s, wander in descent 9.42 m
+  ardupilot_iris_gimbal_1: lift-off 49.9, over pad 160.0, descent starts 167.6, on the ground 193.6: arrival->ground 33.59 s, wait 7.59 s, descent->ground 25.99 s, wander in descent 3.04 m
+  ardupilot_iris_gimbal_2: lift-off 68.6, over pad 189.8, descent starts 197.2, on the ground 222.9: arrival->ground 33.07 s, wait 7.34 s, descent->ground 25.72 s, wander in descent 0.63 m
+  ardupilot_iris_gimbal_3: lift-off 87.2, over pad 219.3, descent starts 226.7, on the ground 253.4: arrival->ground 34.05 s, wait 7.37 s, descent->ground 26.68 s, wander in descent 3.51 m
+  take-off ardupilot_iris_gimbal_0 -> clear of ardupilot_iris_gimbal_1's climb: 14.55 s after lift-off; next lift-off 18.81 s later
+  take-off ardupilot_iris_gimbal_1 -> clear of ardupilot_iris_gimbal_2's climb: 14.75 s after lift-off; next lift-off 18.74 s later
+  take-off ardupilot_iris_gimbal_2 -> clear of ardupilot_iris_gimbal_3's climb: 14.52 s after lift-off; next lift-off 18.55 s later
+  arrival->ground min 31.81 max 34.05 (n=4)
+== run5_descent3
+  ardupilot_iris_gimbal_0: lift-off 31.2, over pad 131.9, descent starts 133.1, on the ground 158.9: arrival->ground 27.05 s, wait 1.23 s, descent->ground 25.82 s, wander in descent 10.31 m
+  ardupilot_iris_gimbal_1: lift-off 50.2, over pad 158.5, descent starts 165.4, on the ground 184.3: arrival->ground 25.82 s, wait 6.86 s, descent->ground 18.96 s, wander in descent 3.14 m
+  ardupilot_iris_gimbal_2: lift-off 69.5, over pad 184.1, descent starts 190.3, on the ground 209.1: arrival->ground 24.95 s, wait 6.20 s, descent->ground 18.75 s, wander in descent 2.48 m
+  ardupilot_iris_gimbal_3: lift-off 88.0, over pad 209.3, descent starts 215.4, on the ground 234.4: arrival->ground 25.13 s, wait 6.10 s, descent->ground 19.04 s, wander in descent 1.43 m
+  take-off ardupilot_iris_gimbal_0 -> clear of ardupilot_iris_gimbal_1's climb: 14.81 s after lift-off; next lift-off 19.04 s later
+  take-off ardupilot_iris_gimbal_1 -> clear of ardupilot_iris_gimbal_2's climb: 14.93 s after lift-off; next lift-off 19.26 s later
+  take-off ardupilot_iris_gimbal_2 -> clear of ardupilot_iris_gimbal_3's climb: 14.40 s after lift-off; next lift-off 18.51 s later
+  arrival->ground min 24.95 max 27.05 (n=4)

@@ -1,0 +1,6 @@
+fleet4: brake None m/s2; run past the hold point (m), worst first: [10.2, 9.93, 9.7, 9.12]; top speed 10.1 m/s
+fleet8: brake None m/s2; run past the hold point (m), worst first: [10.56, 10.47, 10.07, 9.97, 9.92, 9.05, 8.41, 0.0]; top speed 10.1 m/s
+fleet12: brake 1.0 m/s2; run past the hold point (m), worst first: [0.95, 0.76, 0.75, 0.68, 0.58, 0.52, 0.5, 0.49, 0.46, 0.42, 0.4, 0.31]; top speed 10.1 m/s
+fleet16: brake 1.0 m/s2; run past the hold point (m), worst first: [0.6, 0.59, 0.58, 0.58, 0.56, 0.54, 0.53, 0.52, 0.51, 0.5, 0.5, 0.5, 0.49, 0.48, 0.44, 0.42]; top speed 10.1 m/s
+fleet23: brake 1.0 m/s2; run past the hold point (m), worst first: [0.69, 0.57, 0.57, 0.56, 0.56, 0.56, 0.54, 0.54, 0.54, 0.54, 0.53, 0.53, 0.51, 0.51, 0.5, 0.5, 0.5, 0.5, 0.48, 0.47, 0.46, 0.46, 0.44]; top speed 10.1 m/s
+dead4: brake 1.0 m/s2; run past the hold point (m), worst first: [0.88, 0.78, 0.47, 0.12]; top speed 9.8 m/s

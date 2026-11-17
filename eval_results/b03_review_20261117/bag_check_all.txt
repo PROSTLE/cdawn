@@ -1,0 +1,67 @@
+== cdawn_20261116T124644Z
+733 samples, simulation time 3.3 to 76.5 s
+exit=0
+  vehicles 16 | longest sortie (s) 0 | farthest from own start at the end (m) 0
+== cdawn_20261116T130011Z
+2431 samples, simulation time 3.2 to 258.4 s
+  closest airborne pair: 25.72 m (ardupilot_iris_gimbal_2 / ardupilot_iris_gimbal_3, t = 105.3 s)
+exit=0
+  vehicles 4 | longest sortie (s) 164.3 | farthest from own start at the end (m) 0.02
+== cdawn_20261116T130818Z
+2437 samples, simulation time 3.2 to 258.7 s
+  closest airborne pair: 25.72 m (ardupilot_iris_gimbal_2 / ardupilot_iris_gimbal_3, t = 106.1 s)
+exit=0
+  vehicles 4 | longest sortie (s) 164.6 | farthest from own start at the end (m) 0.02
+== cdawn_20261116T131556Z
+2501 samples, simulation time 3.2 to 265.4 s
+  closest airborne pair: 25.73 m (ardupilot_iris_gimbal_2 / ardupilot_iris_gimbal_3, t = 104.8 s)
+exit=0
+  vehicles 4 | longest sortie (s) 172.1 | farthest from own start at the end (m) 0.01
+== cdawn_20261116T132345Z
+2417 samples, simulation time 3.3 to 256.7 s
+  closest airborne pair: 25.73 m (ardupilot_iris_gimbal_2 / ardupilot_iris_gimbal_3, t = 105.2 s)
+exit=0
+  vehicles 4 | longest sortie (s) 163 | farthest from own start at the end (m) 0.02
+== cdawn_20261116T133120Z
+4271 samples, simulation time 3.3 to 456.5 s
+  closest airborne pair: 28.72 m (ardupilot_iris_gimbal_0 / ardupilot_iris_gimbal_2, t = 101.8 s)
+exit=0
+  vehicles 4 | longest sortie (s) 345.3 | farthest from own start at the end (m) 0.01
+== cdawn_20261116T134245Z
+6724 samples, simulation time 3.3 to 700.0 s
+  closest airborne pair: 20.06 m (ardupilot_iris_gimbal_4 / ardupilot_iris_gimbal_6, t = 214.7 s)
+exit=0
+  vehicles 8 | longest sortie (s) 476.1 | farthest from own start at the end (m) 0.02
+== cdawn_20261116T141533Z
+19 samples, simulation time 0.1 to 9.5 s
+exit=0
+  vehicles 16 | longest sortie (s) 0 | farthest from own start at the end (m) 0
+== cdawn_20261116T141844Z
+9340 samples, simulation time 3.3 to 959.0 s
+  closest airborne pair: 25.00 m (ardupilot_iris_gimbal_0 / ardupilot_iris_gimbal_8, t = 586.1 s)
+exit=0
+  vehicles 12 | longest sortie (s) 588.6 | farthest from own start at the end (m) 0.02
+== cdawn_20261116T152701Z
+2229 samples, simulation time 3.2 to 237.4 s
+  closest airborne pair: 25.73 m (ardupilot_iris_gimbal_2 / ardupilot_iris_gimbal_3, t = 105.4 s)
+exit=0
+  vehicles 4 | longest sortie (s) 143.3 | farthest from own start at the end (m) 0.03
+== cdawn_20261116T153409Z
+12778 samples, simulation time 3.3 to 1298.0 s
+  closest airborne pair: 25.01 m (ardupilot_iris_gimbal_5 / ardupilot_iris_gimbal_11, t = 943.0 s)
+exit=0
+  vehicles 16 | longest sortie (s) 764.6 | farthest from own start at the end (m) 0.02
+== cdawn_20261116T174536Z
+155 samples, simulation time 3.3 to 18.8 s
+exit=0
+  vehicles 23 | longest sortie (s) 0 | farthest from own start at the end (m) 0
+== cdawn_20261116T175037Z
+18797 samples, simulation time 3.3 to 1895.1 s
+  closest airborne pair: 24.99 m (ardupilot_iris_gimbal_5 / ardupilot_iris_gimbal_17, t = 1280.7 s)
+exit=0
+  vehicles 23 | longest sortie (s) 1072 | farthest from own start at the end (m) 0.02
+== cdawn_20261116T230331Z
+4242 samples, simulation time 3.2 to 452.4 s
+  closest airborne pair: 29.84 m (ardupilot_iris_gimbal_2 / ardupilot_iris_gimbal_3, t = 130.7 s)
+exit=0
+  vehicles 4 | longest sortie (s) 335.1 | farthest from own start at the end (m) 0.01
