@@ -186,8 +186,10 @@ which one you are from the request.
   brief allows, keep its Progress note current, push after every step, and fly the brief's check
   set after each one. The review comes when the brief's steps are done.
   **If you think a gate, a rule or the brief's design is wrong**, or that two gates cannot both be
-  met, stop and say so in the Result with the evidence. That is not weakening a gate; trying fix
-  after fix for a gate you no longer believe in is the failure (07 D90).
+  met, say so with the evidence: restate the gate and go on where the brief lets you (07 D102),
+  otherwise stop and write it in the Result. Hard constraints (§3.6) are never restated. That is
+  not weakening a gate; trying fix after fix for a gate you no longer believe in is the failure
+  (07 D90).
 - **Reviewer** (asked to review, or starting a session after a brief was finished): use the
   `cdawn-review` skill. Check the result against the brief and §3 by **re-running the gates and
   reading the diff**, not by trusting the report; recompute at least one table from the raw
