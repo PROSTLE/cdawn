@@ -98,8 +98,11 @@ def main() -> int:
     cs = next(e for e in ev if e.get("ev") == "conveyor_schedule")
     t_start = cs["t_start"]
     base = cv.schedule_from_scenario(sc, man, live.r_comm_m, live.r_safe_m, live.t_max_battery_s)
-    s = cv.Schedule(base.ch, base.inp, base.tm, base.clock.t0 + t_start, base.roster, base.descent,
-                    base.landing_budget, base.swap)
+    if hasattr(base, "shifted"):                 # keeps the end rule's line end (B09 flight 2)
+        s = base.shifted(t_start)
+    else:                                          # code from before the end rule (B08, scouting flight)
+        s = cv.Schedule(base.ch, base.inp, base.tm, base.clock.t0 + t_start, base.roster, base.descent,
+                        base.landing_budget, base.swap)
     for tr in cs["turns"]:                                  # the schedule the runner flew
         assert abs(s.takeoff_at(tr["step"]) - t_start - tr["takeoff"]) < 0.02, tr
     pads = {v.name: tuple(v.spawn_enu[:3]) for v in man.vehicles}

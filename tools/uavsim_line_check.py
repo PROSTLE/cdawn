@@ -76,8 +76,11 @@ def main() -> int:
            else a.events.read_text(encoding="utf-8"))
     ev = [json.loads(x) for x in raw.splitlines() if x.strip()]
     base = cv.schedule_from_scenario(sc, man, live.r_comm_m, live.r_safe_m, live.t_max_battery_s)
-    s = cv.Schedule(base.ch, base.inp, base.tm, base.clock.t0 + t_start, base.roster, base.descent,
-                    base.landing_budget, base.swap)
+    if hasattr(base, "shifted"):                 # keeps the end rule's line end (B09 flight 2)
+        s = base.shifted(t_start)
+    else:                                          # code from before the end rule (B08, scouting flight)
+        s = cv.Schedule(base.ch, base.inp, base.tm, base.clock.t0 + t_start, base.roster, base.descent,
+                        base.landing_budget, base.swap)
     pads = {v.name: tuple(v.spawn_enu[:3]) for v in man.vehicles}
     gx, gy, gz = man.gcs_pose_enu
     mast = (gx, gy, gz + sc.num("comms.gcs_antenna_m"))
