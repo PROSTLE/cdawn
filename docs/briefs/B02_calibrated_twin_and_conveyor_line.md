@@ -539,7 +539,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 1**: live changes and leaving the schedule | **`898e31b`** | 07 D111–D113; B09 need not fly it (normal rotation unchanged) |
 | **Step 2**: the end rule | **`77e4ed2`** | 07 D114; B09 need not fly it (its runner flies no end; `Schedule.shifted` lets it) |
 | **Step 3**: the link to the mast at `R_COMM` 50 | **`9164544`** | 07 D115; **changes the schedule and the analyser** (the entrant's start time): B09 should keep flights 1 and 2 on `3348fde`, see below |
-| **Step 4**: a faster fill, and the drop it exposed | **`STEP4_COMMIT`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
+| **Step 4**: a faster fill, and the drop it exposed | **`5a2ece6`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
 
 ### The take-off: options and choice (07 D109)
 
@@ -819,7 +819,7 @@ sweep-turn tracking error of step 6b, unchanged. Safety-layer command changes at
 
 ### Step 4: a faster fill (07 D116), and the drop it exposed (07 D117)
 
-Commit: **`STEP4_COMMIT`**.
+Commit: **`5a2ece6`**.
 **For B09:** this commit changes the schedule and the analyser:
 - **Fill timing.** `StepTiming` gains `step_s`, `fill_slide_s` and `fill_lead_s`, and `fill_period_s` is now the fill's own, shorter period.
 - **The sweep.** It is held at `w_start` until `Schedule.sweep_t0` and sweeps from there (`Schedule.w_at`), not from mission time 0.
