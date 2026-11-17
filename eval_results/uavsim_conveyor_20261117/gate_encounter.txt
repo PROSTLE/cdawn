@@ -1,0 +1,55 @@
+gate encounter, drone 0 (entry 9) and drone 7 (entry 8): mission t, pose, scheduled point, phase, distance between the pair
+step 9 time (mission): 642.45  waiting point (-309.0, 10.0)
+ 628.0  d0 [-356.0, -15.0, 0.2] sched [-356.0, -15.0] takeoff | d7 [-285.0, -0.0, 20.2] sched [-285.0, 0.0] station q=1.00 | pair 75.27 sched pair 72.57
+ 630.0  d0 [-356.0, -15.0, 0.6] sched [-356.0, -15.0] takeoff | d7 [-285.0, -0.0, 20.2] sched [-285.0, 0.0] station q=1.00 | pair 75.16 sched pair 72.57
+ 632.0  d0 [-356.0, -15.0, 4.0] sched [-355.7, -14.9] takeoff | d7 [-285.0, -0.0, 20.2] sched [-285.0, 0.0] station q=1.00 | pair 74.34 sched pair 72.26
+ 638.0  d0 [-334.6, -3.6, 11.2] sched [-319.2, 4.6] takeoff | d7 [-285.0, -0.0, 20.2] sched [-285.0, 0.0] station q=1.00 | pair 50.57 sched pair 34.53
+ 640.0  d0 [-319.2, 4.6, 15.4] sched [-310.5, 9.2] takeoff | d7 [-284.4, -0.2, 20.1] sched [-285.0, 0.0] station q=1.00 | pair 35.49 sched pair 27.13
+ 648.0  d0 [-308.4, 10.3, 20.2] sched [-309.0, 10.0] wait    | d7 [-276.8, -4.7, 19.7] sched [-285.0, 0.0] station q=1.00 | pair 34.99 sched pair 26.00
+ 650.0  d0 [-308.9, 10.0, 19.2] sched [-309.0, 10.0] wait    | d7 [-281.7, -1.8, 20.5] sched [-285.0, 0.0] station q=1.00 | pair 29.76 sched pair 26.00
+ 652.0  d0 [-309.0, 10.0, 19.8] sched [-309.0, 10.0] wait    | d7 [-284.0, -0.4, 20.2] sched [-285.0, 0.0] station q=1.00 | pair 27.05 sched pair 26.00
+ 654.0  d0 [-309.0, 10.0, 19.6] sched [-309.0, 10.0] wait    | d7 [-284.6, -0.2, 20.2] sched [-284.7, -0.2] station q=1.01 | pair 26.47 sched pair 26.34
+ 660.0  d0 [-309.0, 10.0, 20.2] sched [-309.0, 10.0] wait    | d7 [-282.3, -4.8, 20.2] sched [-282.3, -4.8] station q=1.09 | pair 30.48 sched pair 30.59
+ 662.0  d0 [-309.0, 10.0, 20.2] sched [-309.0, 10.0] wait    | d7 [-282.4, -8.0, 20.2] sched [-282.3, -8.0] station q=1.14 | pair 32.12 sched pair 32.17
+ 664.0  d0 [-309.0, 10.0, 20.2] sched [-309.0, 10.0] wait    | d7 [-283.3, -11.6, 20.2] sched [-283.3, -11.6] station q=1.19 | pair 33.52 sched pair 33.56
+
+every 0.5 s, mission 640-648 (d0 = drone 0 entry 9, d7 = drone 7 entry 8):
+Traceback (most recent call last):
+  File "<stdin>", line 17, in <module>
+KeyError: 't'
+
+every 0.5 s, mission 636-650 (d0 = drone 0 entry 9, d7 = drone 7 entry 8):
+d0 events (mission t): [(623.56, 'conveyor_entry'), (623.56, 'pilot_arming'), (626.56, 'pilot_takeoff'), (632.56, 'pilot_air')]
+agent states d0/d7: [(637, 'TAKEOFF', 'WORKING'), (639, 'TAKEOFF', 'WORKING'), (641, 'TAKEOFF', 'WORKING'), (643, 'ENROUTE', 'WORKING'), (645, 'ENROUTE', 'WORKING'), (647, 'ENROUTE', 'WORKING'), (649, 'ENROUTE', 'WORKING')]
+ 637.5  d0 [-338.3, -5.6, 10.2] off-sched  17.6 | d7 [-285.0, -0.0, 20.2] off-slot  0.0 | pair 54.55 (sched 37.91)
+ 638.0  d0 [-334.6, -3.6, 11.2] off-sched  17.5 | d7 [-285.0, -0.0, 20.2] off-slot  0.0 | pair 50.57 (sched 34.53)
+ 638.5  d0 [-330.3, -1.3, 12.1] off-sched  15.9 | d7 [-285.0, -0.0, 20.1] off-slot  0.0 | pair 46.00 (sched 31.81)
+ 640.0  d0 [-319.2, 4.6, 15.4] off-sched   9.9 | d7 [-284.4, -0.2, 20.1] off-slot  0.6 | pair 35.49 (sched 27.13)
+ 640.5  d0 [-315.2, 6.7, 16.3] off-sched   6.4 | d7 [-284.3, -0.0, 20.2] off-slot  0.7 | pair 31.87 (sched 26.37)
+ 641.0  d0 [-311.4, 8.7, 17.7] off-sched   2.6 | d7 [-284.5, -0.1, 20.3] off-slot  0.5 | pair 28.41 (sched 26.03)
+ 642.5  d0 [-304.4, 12.4, 20.1] off-sched   5.2 | d7 [-285.4, -2.4, 20.4] off-slot  2.4 | pair 24.06 (sched 26.00)
+ 643.0  d0 [-303.1, 13.1, 20.3] off-sched   6.6 | d7 [-285.1, -2.2, 20.6] off-slot  2.2 | pair 23.58 (sched 26.00)
+ 643.5  d0 [-302.5, 13.5, 20.3] off-sched   7.4 | d7 [-284.4, -2.0, 20.5] off-slot  2.1 | pair 23.79 (sched 26.00)
+ 645.0  d0 [-303.7, 13.3, 20.1] off-sched   6.2 | d7 [-279.3, -4.3, 20.2] off-slot  7.1 | pair 30.05 (sched 26.00)
+ 645.5  d0 [-304.8, 12.7, 20.1] off-sched   5.0 | d7 [-277.3, -5.2, 20.4] off-slot  9.3 | pair 32.82 (sched 26.00)
+ 647.5  d0 [-308.2, 10.3, 20.2] off-sched   0.9 | d7 [-276.3, -5.4, 19.8] off-slot 10.3 | pair 35.58 (sched 26.00)
+ 648.0  d0 [-308.4, 10.3, 20.2] off-sched   0.7 | d7 [-276.8, -4.7, 19.7] off-slot  9.5 | pair 34.99 (sched 26.00)
+ 648.5  d0 [-308.7, 10.2, 20.2] off-sched   0.4 | d7 [-277.8, -4.0, 19.9] off-slot  8.3 | pair 34.02 (sched 26.00)
+ 649.5  d0 [-309.0, 9.9, 19.7] off-sched   0.1 | d7 [-280.4, -2.7, 20.5] off-slot  5.3 | pair 31.28 (sched 26.00)
+ 650.0  d0 [-308.9, 10.0, 19.2] off-sched   0.1 | d7 [-281.7, -1.8, 20.5] off-slot  3.8 | pair 29.76 (sched 26.00)
+
+per entry: arming -> pilot_air (s), max overshoot of the waiting point toward the line after first reaching within 2 m of it (m), and when (mission t)
+slot-1 point now: [-285.0, 0.0] waiting point (-309.0, 10.0) distance 26.0
+0 entry  1: arm->air 15.11 s, reached waiting point 4.37 s vs step time, worst 6.78 m at 26.0
+1 entry  2: arm->air  7.00 s, reached waiting point -0.85 s vs step time, worst 1.99 m at 88.0
+2 entry  3: arm->air  7.00 s, reached waiting point 0.3 s vs step time, worst 1.79 m at 159.0
+3 entry  4: arm->air  7.00 s, reached waiting point 2.49 s vs step time, worst 1.95 m at 231.1
+4 entry  5: arm->air  7.00 s, reached waiting point -2.75 s vs step time, worst 3.07 m at 297.7
+5 entry  6: arm->air  6.75 s, reached waiting point -0.93 s vs step time, worst 1.94 m at 383.5
+6 entry  7: arm->air  7.00 s, reached waiting point 2.12 s vs step time, worst 1.94 m at 472.6
+7 entry  8: arm->air  7.00 s, reached waiting point 0.49 s vs step time, worst 1.96 m at 556.9
+0 entry  9: arm->air  9.00 s, reached waiting point -1.32 s vs step time, worst 7.51 m at 643.8
+1 entry 10: arm->air  9.00 s, reached waiting point -0.94 s vs step time, worst 1.60 m at 727.5
+2 entry 11: arm->air  9.00 s, reached waiting point -1.05 s vs step time, worst 1.98 m at 813.4
+3 entry 12: arm->air  9.00 s, reached waiting point 0.47 s vs step time, worst 1.81 m at 900.9
+4 entry 13: arm->air  9.00 s, reached waiting point 2.94 s vs step time, worst 1.91 m at 989.4

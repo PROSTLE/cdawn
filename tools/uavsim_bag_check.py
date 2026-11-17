@@ -10,9 +10,11 @@ machine. It applies the judges' definitions (S47, `uavsim/uavsim/review.py`): a 
 when more than AIRBORNE_M above its own lowest logged point; separation is the 3D distance between
 airborne vehicles at each sample.
 
-Prints, per vehicle: airborne seconds, first and last airborne time, peak height, final position and
-distance from its first logged position (its pad). Prints the closest airborne pair. Exit code 1 if
-`--r-safe` or `--t-max-s` is given and broken. Read it only after a run has ended (S17).
+Prints, per vehicle: airborne seconds, number of sorties and the longest (one continuous airborne
+stretch), first and last airborne time, peak height, final position and distance from its first
+logged position (its pad). Prints the closest airborne pair. Exit code 1 if `--r-safe` or
+`--t-max-s` is given and broken; `--t-max-s` is judged per sortie, as `T_MAX_BATTERY` is (until
+2026-11-17 it was judged on a vehicle's total airborne time, which fails any drone flying twice). Read it only after a run has ended (S17).
 
 Brief B08 additions, all from poses alone:
 - `--r-comm R --gcs X Y Z`: the share of airborne vehicle-time with a route to the mast at (X, Y, Z)
@@ -179,14 +181,27 @@ def analyse(samples, *, r_comm=None, gcs=None, layers=None, near_m=None, top=0) 
     z_min = {n: min(p[n][2] for _, p in samples if n in p) for n in names}
     first_pos = {n: next(p[n] for _, p in samples if n in p) for n in names}
     air = dict.fromkeys(names, 0.0)
+    sortie = dict.fromkeys(names, 0.0)                    # current continuous airborne stretch
+    longest = dict.fromkeys(names, 0.0)                   # longest continuous stretch (one sortie)
+    n_sorties = dict.fromkeys(names, 0)
+    was_up: set = set()
     first, last, peak = {}, {}, dict.fromkeys(names, 0.0)
     closest = {"d_m": math.inf}
     prev_t = None
     for t, poses in samples:
         up = [n for n in poses if poses[n][2] > z_min[n] + AIRBORNE_M]
+        for n in names:
+            if n not in up:
+                sortie[n] = 0.0
         for n in up:
+            if n not in was_up:
+                n_sorties[n] += 1
+                sortie[n] = 0.0
             if prev_t is not None:
                 air[n] += t - prev_t
+                if n in was_up:
+                    sortie[n] += t - prev_t
+                    longest[n] = max(longest[n], sortie[n])
             first.setdefault(n, t)
             last[n] = t
             peak[n] = max(peak[n], poses[n][2] - z_min[n])
@@ -195,8 +210,10 @@ def analyse(samples, *, r_comm=None, gcs=None, layers=None, near_m=None, top=0) 
             if d < closest["d_m"]:
                 closest = {"d_m": d, "a": a, "b": b, "t_s": t, "a_xyz": poses[a], "b_xyz": poses[b]}
         prev_t = t
+        was_up = set(up)
     end = samples[-1][1]
-    vehicles = {n: {"airborne_s": round(air[n], 1), "first_airborne_s": first.get(n), "last_airborne_s": last.get(n),
+    vehicles = {n: {"airborne_s": round(air[n], 1), "sorties": n_sorties[n], "longest_sortie_s": round(longest[n], 1),
+                    "first_airborne_s": first.get(n), "last_airborne_s": last.get(n),
                     "peak_height_m": round(peak[n], 1),
                     "final_xyz": [round(c, 2) for c in end[n]] if n in end else None,
                     "final_offset_from_start_m": round(math.dist(end[n][:2], first_pos[n][:2]), 2) if n in end else None,
@@ -217,7 +234,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("run", type=Path, help="run folder or .tar.gz archive")
     ap.add_argument("--r-safe", type=float, help="fail if the closest airborne pair is nearer than this (m)")
-    ap.add_argument("--t-max-s", type=float, help="fail if any vehicle is airborne longer than this (s)")
+    ap.add_argument("--t-max-s", type=float,
+                    help="fail if any sortie (one continuous airborne stretch) is longer than this (s)")
     ap.add_argument("--json", type=Path, help="also write the result here")
     ap.add_argument("--r-comm", type=float, help="radio range for the route-to-mast share (m); needs --gcs")
     ap.add_argument("--gcs", type=float, nargs=3, metavar=("X", "Y", "Z"), help="mast antenna position, ENU m")
@@ -232,7 +250,8 @@ def main() -> int:
                       layers=layers, near_m=(a.r_safe or 20.0) + 15.0, top=a.top)
     print(f"{res['samples']} samples, simulation time {res['t_start_s']:.1f} to {res['t_end_s']:.1f} s")
     for n, v in res["vehicles"].items():
-        print(f"  {n}: airborne {v['airborne_s']} s ({v['first_airborne_s']} to {v['last_airborne_s']}), "
+        print(f"  {n}: airborne {v['airborne_s']} s in {v['sorties']} sorties (longest {v['longest_sortie_s']} s; "
+              f"{v['first_airborne_s']} to {v['last_airborne_s']}), "
               f"peak {v['peak_height_m']} m, ends {v['final_offset_from_start_m']} m from its start"
               f"{' STILL AIRBORNE' if v['still_airborne_at_end'] else ''}")
     c = res["closest_airborne_pair"]
@@ -251,8 +270,8 @@ def main() -> int:
     if a.r_safe is not None and c and c["d_m"] < a.r_safe:
         bad.append(f"separation {c['d_m']:.2f} m < R_SAFE {a.r_safe}")
     if a.t_max_s is not None:
-        bad += [f"{n} airborne {v['airborne_s']} s > {a.t_max_s}" for n, v in res["vehicles"].items()
-                if v["airborne_s"] > a.t_max_s]
+        bad += [f"{n} sortie of {v['longest_sortie_s']} s > {a.t_max_s}" for n, v in res["vehicles"].items()
+                if v["longest_sortie_s"] > a.t_max_s]
     for b in bad:
         print("  FAIL:", b)
     if a.json:

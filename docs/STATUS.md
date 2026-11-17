@@ -10,7 +10,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 |---|---|
 | **Development machine** | **Brief B02** (`docs/briefs/B02_calibrated_twin_and_conveyor_line.md`): **fourth session reviewed 2026-11-17, accepted with follow-ups (07 D98–D101); the fifth worker session is next**, task in the brief; it runs without a review between steps and flies a check set after each (07 D102). Built and reviewed: clock slots (`cdawn/autonomy/conveyor.py`, 07 D92), gate item 2 in metres passes, the agent flies the conveyor in the twin (`policy.mode: conveyor`). Twelve review flights (`eval_results/b02_review4_20261117/flights.md`): at `R_COMM` 100 connectivity 98.2 %, 10 of 10 inside 10 s, closest pair 25.0 m; **but** a live `T_MAX_BATTERY` drop breaks `R_SAFE` (19.74 m), `R_COMM` 50 holds 73.1 % and 6 of 10, `fail3` 77.0 %. **Kill criterion 2026-11-19** (00 §4): what is still at stake is zero separation violations in every profile. Fifth session, in order: leaving the schedule and live changes safely; the end rule; the mast link at 50; a faster fill; repair by a hand-over of launch turns (07 D99); then the owed items |
 | **Simulator machine** | **Brief B03** (`docs/briefs/B03_apron_and_fleet_scaling_in_uavsim.md`): **in progress.** Step 2 (apron) done, awaiting review; steps 1–3 done, awaiting review (Result in the brief); step 4 optional. **Next worker: start at the brief's "Worker progress and handoff".** Campus network only. Runs in parallel with B02; the two briefs own different files |
-| **Simulator machine, in parallel** | **Brief B08** (`docs/briefs/B08_first_conveyor_flight_in_uavsim.md`, 07 D102): **open, can start now.** The conveyor's first flight in the organisers' simulator: 8 drones, `R_COMM` 100, 10 min battery, measured beside the twin's flight of the same case. One flight at a time with B03 |
+| **Simulator machine, in parallel** | **Brief B08** (`docs/briefs/B08_first_conveyor_flight_in_uavsim.md`, 07 D103–D104): **flown 2026-11-17, done, awaiting review.** The conveyor's first flight in the organisers' simulator, 8 drones, `R_COMM` 100, 10 min battery: closest pair 23.56 m (twin 25.02 m), longest sortie 553.25 s, every drone home on its pad (`eval_results/uavsim_conveyor_20261117/`). Its findings for the autonomy are in "What does not" and go to B02. Next: a fresh session reviews B08 |
 | **Then** | B04 (disturbances) → B05 (real fleet, packaging) → B06 (evidence, console) → B07 (report, hand-in). These four are **sketches**, rewritten by the reviewer when reached (07 D91). Order, dates and checkpoints: 05 §2 |
 | **Needs the user** | (1) The **Stage 2 report template**: not in `../organiser_docs/`, no session has seen it since 2026-11-08; B07 cannot follow it without it. (2) The two-question e-mail (`docs/drafts/organiser_email.md`) from the team leader's address: **not sent**. (3) Submission instructions when the organisers send them `[S53]`. (4) Whether the repository stays public (05 W0.3). (5) Being on the campus network to start simulator-machine sessions |
 
@@ -21,7 +21,8 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 - **Conveyor line on clock slots** (`cdawn/autonomy/formation.py`, `conveyor.py`, 07 D68–D70, D92): 45
   property tests; gate item 2 in metres passes; flown in the twin at `R_COMM` 50, 75 and 100. With fixed
   parameters no pair closer than 24.99 m in eleven flights, and both of the worker's flights reproduce
-  exactly on a second machine (`eval_results/b02_review4_20261117/`). Twin only: nothing in `uavsim` yet.
+  exactly on a second machine (`eval_results/b02_review4_20261117/`). **First flight in `uavsim` (B08, awaiting review)**: 8 drones,
+  `R_COMM` 100, 13 sorties, none over 600 s, no pair below `R_SAFE`, all home within 0.02 m, landings 27.4–27.9 s from descent start.
 - Reviewed and accepted on 2026-11-16 ([R01](briefs/R01_review_20261116.md)): the sortie cap, the
   RGB-only 500 m mirror, the Docker image of the twin (B01); the `uavsim` link, camera, decoder
   and fleet runner (W1.1–W1.5, W2.1).
@@ -51,6 +52,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 | Connectivity 15 % at `R_COMM` 50, 43 % at 100; reports inside 10 s: 0.0 and 2.8 of 10; appearance → detection 326 s and 266 s; recovery 199–252 s at 50 | `eval_results/w31_20261116` | B02 Part 2 (conveyor line, 00 §4) |
 | **The apron decides how wide the conveyor line is.** Analyser with B03's measured 45 s landing + 19 s take-off (now the scenario values): full width at `R_COMM` 75 and 100 (fleets 19 and 18); **75.5 % at 50**, apron-limited (16 airborne, fleet 20). Full width at 50 needs a landing ≤ 15 s | `eval_results/w33cal_20261116/conveyor_estimate_45_19.txt`; 00 §4 table (estimate) | B02 Part 2: the reduced line at 50 and the frontier split (00 §8 row 15) |
 | **Real-time factor (B03 step 1, measured):** all airborne 0.957 / 0.670 / 0.450 / 0.317 / 0.199 for 4 / 8 / 12 / 16 / 23 drones; 0.138 at the conveyor's mix (18 airborne, 5 on pads). 00 §8 row 6 does not trigger: a 2400 s mission ≈ 4–5 wall h (estimate), so the hand-in run is sized for `R_COMM` 50. Command response median 0.75 s at 4 and 23 drones: `vehicle.response_delay_s` need not rise (B02 review follow-up 4 answered) | `eval_results/uavsim_scale_20261116/` | B03 step 1, done; follow-up 5 done |
+| **Conveyor in `uavsim` (B08, one flight): 23.56 m at the gate** against 26 m planned: ArduCopter takes 7–9 s from arming to velocity control, the schedule none, so an entrant climbs up to 53 m behind, chases at full speed and overshot the waiting point by 7.5 m into slot 1's drone. Off the schedule up to 24.8 m at sweep turns. After the launch cut-off the route to the mast falls to 69.7 % (no end rule). Landing budget 45 s, used 27.9 s | `eval_results/uavsim_conveyor_20261117/README.md`, `gate_encounter.txt` | B02: arm early or budget it in `takeoff_s`; stop-able approach to the waiting point; end rule (step 2); landing budget towards 34 s |
 | 8–12 false "drone lost" alarms per `uavsim` run | `uavsim_w21_…` | B04 step 2 |
 | Bit-error rate tested only to 1e-4; 5 of 11 disturbance profiles never batch-tested (`gcs_outage` could not run at all until 2026-11-17: its `on` key was read as a boolean); no packet-loss or link-cut input; emergency response and end-of-mission not measured | `scenarios/eval_profiles.yaml` | B04 |
 | No failure injection or control panel on the real fleet | — | B05 |
@@ -66,8 +68,6 @@ competition page is the closed Stage 1 form, `[S66]`, 03 C11).
 
 ## Handoff notes
 
-- 2026-11-16: review R01, decisions D58–D67, the **conveyor line** as the search mode (00 §4), briefs
-  B02–B07, plan and calendar (05 §2).
 - 2026-11-16 evening (reviewer): the conveyor head start was repaired and tested (07 D68–D70).
   **Still unreviewed line by line** after two B02 reviews: the Part 2 review owes it.
 - **B03 → B02, measured 2026-11-16: `apron.landing_budget_s` = 45, `apron.takeoff_cycle_s` = 19.**

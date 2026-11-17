@@ -117,6 +117,18 @@ The event log is `cdawn/eval/recorder.py::EventRecorder` (moved there 2026-11-16
 every backend uses; the truth log (`judge.jsonl`) is added only by `cdawn/twin/recorder.py::Recorder`,
 which the fair-play audit keeps out of `cdawn/backends/uavsim*`.
 
+**Conveyor mode in the runner (brief B08, 07 D103).** `--policy-mode conveyor` (or `policy.mode:
+conveyor` in the scenario) attaches the twin's clock schedule (`schedule_from_scenario`) to every
+agent, its origin moved to `t_start`: the runner's clock (the latest SITL time over the drones'
+links) at the end of `connect()`. Step 1's take-off is at mission time 0, and `--duration` and
+`--launch-until` count from `t_start`. After `--launch-until` a drone on its pad gets no further
+turn (`conveyor_turn_withheld`); a drone in the air flies out its turn. `--schedule-only` connects,
+prints the schedule and stops. One process runs every agent on one clock; the drones' own clocks
+differ by `clock_spread_s` (logged in each `state` event). After the run,
+`tools/uavsim_conveyor_check.py` compares the pose log with the schedule, and
+`tools/uavsim_bag_check.py --r-comm R --gcs X Y Z --layers 20,45 --top N` gives the route to the
+mast, the height held on each layer and the closest encounters from poses alone.
+
 ## 4. Modules to write
 
 `cdawn/backends/uavsim/` (the fair-play audit already lists `cdawn/backends/uavsim*`, 04 §3):

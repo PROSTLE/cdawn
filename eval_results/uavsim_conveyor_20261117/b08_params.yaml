@@ -1,0 +1,4 @@
+# B08: the conveyor first flight in uavsim (8 drones). Evaluator parameters for this run.
+R_SAFE: 20
+R_COMM: 100
+T_MAX_BATTERY: 10
