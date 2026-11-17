@@ -183,7 +183,7 @@ end rule: B02's step 2 note says the runner rebuilt the schedule from its parts 
 `--launch-until` it ends when the schedule's last landing window is over and every drone is home; new test
 `tests/test_uavsim_runner_end_rule.py`, full suite 222 passed. Its twin dry run on that code: no
 hard-constraint event, 25.0 m, longest sortie 1166.2 s of 1200, 10 of 10 sites, route to the mast 97.85 %,
-25 sorties. **`9451622` is committed locally and not pushed** (pushing code waits for the user). Flight 2 started on the simulator machine at 14:28 UTC from that commit
+25 sorties. `9451622` is on `main` through the merge `ec6cdba` (pushed on the user's word; full suite on the merge with B02's step 4: 229 passed). Flight 2 started on the simulator machine at 14:28 UTC from that commit
 (`b09_flight2.sh`, which also keeps the run's manifest): schedule check passed (13 slots, 4 link, period
 79.46 s, fill 69.71 s, take-off 26.19 s). Estimate: about 3000 mission seconds at about 0.16 of real time,
 so it ends after midnight IST; it runs detached.

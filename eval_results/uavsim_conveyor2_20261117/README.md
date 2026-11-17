@@ -55,4 +55,4 @@ Archive `cdawn_20261117T123259Z.tar.gz`, SHA-256 `3f99fabee73abdb228756d91f02afe
 
 The parallel copy (`b09_par1.sh`) froze at start-up twice (brief, Progress); nothing from it is kept here.
 Flight 2's script `b09_flight2.sh` and twin dry run `twin_flight2_fleet16_r100_tmax20_main.json` are in
-commit `9451622` (local, not pushed).
+commit `9451622` (on `main` through the merge `ec6cdba`).
