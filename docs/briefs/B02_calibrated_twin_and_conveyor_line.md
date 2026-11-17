@@ -536,7 +536,7 @@ Every figure here is from the **twin** unless it says `uavsim`; nothing in this 
 1. **What changed, per step** (commits on `main`; each step's design choice and options are in its section below):
    take-off `d2c4d97` (07 D109, D110); step 1 `898e31b` (D111-D113); step 2 `77e4ed2` (D114); step 3 `9164544`
    (D115); step 4 `5a2ece6` (D116, D117); step 5 `08fad24` (D118); step 6 `196eb6c` (D119, D120); step 7 `359fd57`
-   (D121); step 8 `STEP8HASH` (D122). Each has a `docs:` commit after it naming the hash.
+   (D121); step 8 `59930d6` (D122). Each has a `docs:` commit after it naming the hash.
 2. **Gates:**
    - Step 1: `endurance_drop` at 100 and 50 with 0 hard-constraint events; harness 160 of 160. **Pass**; restated
      in 07 D112.
@@ -593,7 +593,7 @@ Every figure here is from the **twin** unless it says `uavsim`; nothing in this 
 | **Step 5**: repair by launch turns handed over by the GCS | **`08fad24`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
 | **Step 6**: the safety layer and the sweep's turns | **`196eb6c`** | 07 D119, D120; **changes the schedule** (the sweep turns and starts at `sweep_accel`; a pass is 3.4 s longer) and what the safety layer watches: a later `uavsim` flight should fly it |
 | **Step 7**: the owed items (GCS mode, analyser, metrics) | **`359fd57`** | 07 D121; no change to the schedule, the take-off or the line; B09 need not fly it |
-| **Step 8**: one holder per confirm task | **`STEP8HASH`** | 07 D122; frontier mode only: B09 need not fly it |
+| **Step 8**: one holder per confirm task | **`59930d6`** | 07 D122; frontier mode only: B09 need not fly it |
 
 ### The take-off: options and choice (07 D109)
 
@@ -1172,7 +1172,7 @@ steps planned and handed over, emergency response).
 
 ### Step 8: one holder per confirm task (07 D122)
 
-Commit: **`STEP8HASH`**. Frontier mode only; nothing the conveyor or B09 flies.
+Commit: **`59930d6`**. Frontier mode only; nothing the conveyor or B09 flies.
 
 Options: (a) the GCS takes a drone whose last telemetry says CONFIRM to hold the cue it is near, heard since or
 not, and sends no second drone there (**chosen**: rule 3, a silent holder may be orbiting still); (b) a hand-over
