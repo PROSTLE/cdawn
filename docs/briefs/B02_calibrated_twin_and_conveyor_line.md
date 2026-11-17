@@ -542,7 +542,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 4**: a faster fill, and the drop it exposed | **`5a2ece6`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
 | **Step 5**: repair by launch turns handed over by the GCS | **`08fad24`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
 | **Step 6**: the safety layer and the sweep's turns | **`196eb6c`** | 07 D119, D120; **changes the schedule** (the sweep turns and starts at `sweep_accel`; a pass is 3.4 s longer) and what the safety layer watches: a later `uavsim` flight should fly it |
-| **Step 7**: the owed items (GCS mode, analyser, metrics) | **`STEP7HASH`** | 07 D121; no change to the schedule, the take-off or the line; B09 need not fly it |
+| **Step 7**: the owed items (GCS mode, analyser, metrics) | **`359fd57`** | 07 D121; no change to the schedule, the take-off or the line; B09 need not fly it |
 
 ### The take-off: options and choice (07 D109)
 
@@ -1069,7 +1069,7 @@ seeds) will.
 
 ### Step 7: the owed items (07 D121)
 
-Commit: **`STEP7HASH`**. **For B09:** no change to the schedule, the take-off or the analyser's line. The GCS in
+Commit: **`359fd57`**. **For B09:** no change to the schedule, the take-off or the analyser's line. The GCS in
 conveyor mode stops planning frontier tasks; in `uavsim` its plans carry no task, as before for a conveyor drone,
 which never read them. `GCSBrain.feasibility` (the runner logs it in the provenance) now returns the conveyor
 analyser's numbers in conveyor mode. B09 need not fly it.
