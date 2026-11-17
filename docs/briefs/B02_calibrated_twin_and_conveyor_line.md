@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **open: sixth worker session, in progress** (F1 done in `1d771bc`, 07 D127; F3 in `ebfdc2f` and `24713cf`, 07 D128, D129; `## Progress, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **done, awaiting review** (sixth worker session, 2026-11-18: F1 `1d771bc`, F3 `ebfdc2f` + `24713cf`, the gate batch on `8d8df0a`, F2 and task item 5 `487ddea`; 07 D127–D130; `## Result, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -565,10 +565,34 @@ turns. If F1 is not on `main` when flight 2 has been checked, the machine waits:
 
 ---
 
-## Progress, sixth session
+## Result, sixth session
 
-Worker, 2026-11-18, on the Mac (macOS arm64, `.venv`). Every figure is from the **twin** unless it says `uavsim`.
-Evidence: [`eval_results/b02_worker6_20261118/`](../../eval_results/b02_worker6_20261118/README.md).
+Worker, 2026-11-18, on the Mac (macOS arm64, `.venv`). Every figure is from the **twin** unless it says `uavsim`;
+nothing in this session was flown in `uavsim`. Evidence:
+[`eval_results/b02_worker6_20261118/`](../../eval_results/b02_worker6_20261118/README.md) and the gate batch
+[`eval_results/w33_20261118/`](../../eval_results/w33_20261118/README.md). This section was the Progress note; the
+parts below are in the order they were done.
+
+**In short.**
+
+| Task item | Outcome | Commit | Decision |
+|---|---|---|---|
+| 1. F1, the fill and a late take-off | **gate met**: the thirteen-flight check set has no hard-constraint event; with `uavsim`'s take-off delays 25.02 m at `R_COMM` 100 (was 12.38 m) and 25.01 m at 50; gate item 2 passes at 50, 75, 100 | `1d771bc` | 07 D127 |
+| (found on the way) the analyser let a lander hold over its pad while the next one arrived: 11.43 m at `R_COMM` 80 with the 45 s budget, no disturbance | fixed | `ebfdc2f` | 07 D128 |
+| 2. F3, `apron.landing_budget_s` | **36.5 s**: 16 slots, 75.5 % of the width at `R_COMM` 50 (67.5 %), full width at 100; check set clean | `24713cf` | 07 D129 |
+| 3. the gate batch (gate item 4, read as 07 D126) | **PASS**: 180 runs, 0 hard-constraint events in every run; `baseline` and `ber_1e-4` at 100: 98.0 %, 10 of 10 inside 10 s | flown on `8d8df0a` | |
+| 4. F2, a `T_MAX_BATTERY` drop at any time | **gate met**: 0 separation violations in all four drops (was 15.25 m and 10.47 m); flat batteries 3–5 (was 8–10; best possible by arithmetic 1–4) | `487ddea` | 07 D130 |
+| 5. small items | the `fleet` label, the D113 comment; the last-drone figure needed no edit | `487ddea` | 07 D130 |
+
+**Kill criterion (00 §4): not met.** At `R_COMM` 100 the conveyor beats the Part 1 baseline on connectivity and
+in-deadline reports by far (paired, seeds 1–5: 93.5 % against 43.3 %, 9.6 of 10 against 3.5), and zero separation
+violations holds in every one of the 180 batch runs and, after F2, in every drop flight. The two separation failures
+of the batch's reported drop flights were on `8d8df0a`, before F2. The decision is the review's (07 D126).
+
+**For brief B09:** flight 3 should fly `487ddea` (or a later `main` commit); with no `T_MAX_BATTERY` drop it flies
+exactly as `24713cf`. At `R_COMM` 50 the analyser's fleet is 20 and the line 16 slots. Watch `conveyor_launch_held`
+and `conveyor_takeoff_late` beside the apron's closest pair, and every landing (scheduled descent start → disarm)
+against D129's 34.5 s tripwire.
 
 ### F1: the fill and a late take-off: done (07 D127)
 
@@ -667,7 +691,7 @@ descent start, go back to 40 s.
 `R_COMM` 50 with 36.5 s the analyser's fleet is 20 and the line 16 slots. Measure every landing from the scheduled
 descent start to disarm against the 34.5 s tripwire.
 
-### F2: a live `T_MAX_BATTERY` drop at any time (07 D130)
+### F2: a live `T_MAX_BATTERY` drop at any time (07 D130; `487ddea`)
 
 Done before the gate batch had finished, on a branch, while the batch flew `8d8df0a` from the main checkout.
 Evidence in `eval_results/b02_worker6_20261118/` (`f2_before/`, `f2_try1/`, `f2_try2/`, `check_f2/`, `f2_bound.py`).
@@ -731,3 +755,70 @@ item 5 is in the same commit: `formation.design` says `fleet` only when more dro
 `R_COMM` 75 a fleet of 18 now says `apron`; at 50 a fleet of 19 still says `fleet`, as 20 gives 16 slots); the
 agent's backstop comment cites D113. The last drone down in STATUS and 01: neither carries the step-2 figure any
 more (the fifth review corrected STATUS), so nothing to change.
+
+### The gate batch (gate item 4, 07 D126)
+
+`eval_results/w33_20261118/`: seeds 1–10 × `baseline, ber_1e-4, fail1, fail3, combined, endurance_drop` × `R_COMM`
+100, 75, 50, fleet from the analyser (18 / 18 / 20), each run flown until every drone is home, code `8d8df0a` (F1, D128,
+F3; F2 was not yet in). 180 runs; logs kept locally. The first launch of the script ran without the virtualenv and
+failed at once; it was relaunched.
+
+| Gate item 4, as read by 07 D126 | Result | Evidence |
+|---|---|---|
+| `R_COMM` 100, `baseline` and `ber_1e-4`: connectivity ≥ 90 %, reports inside 10 s ≥ 9 of 10 (asserted) | **98.0 %, 10.0 of 10** (both) | `gate4.md` |
+| Every run at every range: 0 collisions, separation violations, fence exits, flat batteries, overtime sorties; every drone home (asserted) | **0 in all 180**, all home; closest pair 24.99 m (`endurance_drop` at 75) to 25.04 m | `gate4.md` |
+| `tools/sortie_duration.py` on the logs exits 0 | **exit 0**, longest sortie 19.59 min, none over | `sortie_duration.txt` |
+| Mean appearance → detection ≤ 80 s for sites after the chain is first whole, `R_COMM` 100 (target) | **52.2 s** (`baseline`, mean of per-run means, 63 sites; chain whole at 315.8 s); all sites 146.4 s | `detection.md` |
+| The other profiles at 100 (reported) | `fail1` 95.8 %, 9.9; `fail3` 83.0 %, 8.6; `combined` 92.8 %, 8.9; `endurance_drop` 99.4 %, 7.7 | `gate4.md` |
+| Recovery after `fail1` / `fail3` (targets: ≤ 15 s at 100, ≤ 30 s at 50) | **missed at 100**: 35.0 s / 109.0 s; at 50: 18.0 s (met) / 72.0 s (missed) (seconds until every slot is held again) | `gate4.md` |
+| Safety-layer command changes | 0.0 a run in every group | `gate4.md` |
+
+Per range (`gate4.md`; mean over 10 seeds, connectivity, reports inside 10 s of 10, found):
+
+| `R_COMM` | `baseline` | `fail1` | `fail3` | `combined` | `endurance_drop` |
+|---|---|---|---|---|---|
+| 100 | 98.0 %, 10.0, 10.0 | 95.8 %, 9.9, 10.0 | 83.0 %, 8.6, 9.8 | 92.8 %, 8.9, 10.0 | 99.4 %, 7.7, 7.7 |
+| 75 | 96.5 %, 9.9, 9.9 | 85.0 %, 8.6, 9.9 | 78.4 %, 7.5, 9.4 | 75.9 %, 7.3, 9.9 | 98.2 %, 7.4, 7.4 |
+| 50 | 92.5 %, 7.6, 7.7 | 78.6 %, 6.9, 7.7 | 72.7 %, 6.0, 7.4 | 70.4 %, 5.5, 7.7 | 97.8 %, 4.1, 4.1 |
+
+**Against the Part 1 baseline** (`tools/compare_batches.py`, paired: seeds 1–5, Part 1's five profiles; the
+calibrated old planner, `eval_results/w33cal_20261116/`):
+
+| | `R_COMM` 100: Part 1 | conveyor | `R_COMM` 50: Part 1 | conveyor |
+|---|---|---|---|---|
+| found (of 10.2) | 8.9 | **10.0** | **9.5** | 7.9 |
+| reports inside 10 s | 3.5 | **9.6** | 0.0 | **6.9** |
+| connectivity | 43.3 % | **93.5 %** | 14.5 % | **81.3 %** |
+| appearance → detection, all sites | 281.0 s | **166.8 s** | 413.5 s | **250.1 s** |
+| closest pair, worst run | 4.7 m | **25.0 m** | 10.9 m | **25.0 m** |
+| separation violations (total) / runs with any | 575 / 21 of 25 | **0 / 0** | 38 / 13 of 25 | **0 / 0** |
+| longest sortie | 1147.2 s | 1174.4 s | 1108.8 s | 1174.8 s |
+| fleet | 8 (the scenario's default) | 18 | 8 | 20 |
+
+The fleets differ: Part 1 flew the scenario's default 8 drones, the conveyor the analyser's 18–20, so this is the comparison gate item 6 asks for, not a like-for-like one at equal fleet. Recovery is not compared: the old planner's measure counted to its next planning cycle (07 D121). At `R_COMM` 50 the
+conveyor finds fewer sites than the old planner (7.9 against 9.5): the line covers 75.5 % of the width there, so
+markers in the eastern quarter are never found. That is F6, the next review's design question.
+
+**Reported only, seed 1** (`extra/table.md`): `baseline` with `uavsim`'s take-off delays: 25.01 m at 50 and 100, no
+hard-constraint event. The four `T_MAX_BATTERY` drops on `8d8df0a` (before F2): 1 separation violation at 900 s / 50
+(15.25 m) and at 1200 s / 100 (10.47 m), flat 8–10; after F2 (`487ddea`, `f2_try2/`): 0 violations, flat 3–5. No
+batch run broke a hard constraint, so no trace goes to the review under task item 3.
+
+### What I could not verify, what surprised me, and what lies outside the brief
+
+- **Nothing here has flown in `uavsim`.** The late take-off (D127) rests on the twin's stand-in for ArduCopter's
+  slow first arming (`fly_extra.py`); B09's flight 3 is the test. The hand-over height test (`handoff_m` less 0.5 m)
+  copies the runner's own; in the twin it fixes the lag about 2 s early on a 20.25 s arming, and the drone then
+  chases those 2 s straight up over its own pad.
+- **The analyser defect (D128) was on `main` until `ebfdc2f`** (shown on `1d771bc`) and is not covered by the check
+  set's three ranges: any `R_COMM` the evaluators set between them could have produced it (80 and 90 did). Gate item
+  2 runs at one range per call; a sweep over `R_COMM` (and `T_MAX_BATTERY`) of its `rotations` case would have found
+  it earlier. Worth adding to the review's checks.
+- **F2's flat batteries are deliberate**: a drone that cannot land in time is left on its slot and runs flat there
+  (in the twin it falls straight down, 25 m from its neighbours). No flat drone fell past another after F2, but zero
+  flat batteries after a drop with several drones short at once is out of reach with one landing at a time
+  (`f2_bound.txt`). 08 I21 (two landings at once on corner pads) and I22 (landing in open ground) are the ideas left.
+  How `uavsim` would enforce a `T_MAX_BATTERY` drop on a battery is not known.
+- `endurance_drop` at 300 s after F2: still 0 events, but one site fewer at `R_COMM` 100 (8 against 9, seed 1).
+- Landing budget: the tripwire is mine (34.5 s); B03's worst scripted landing (36.25 s) is 0.25 s inside the budget.
+- The branch worktree: F2 was built on `b02-f2` and fast-forwarded into `main`; the branch can be deleted.
