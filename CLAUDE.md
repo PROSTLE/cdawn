@@ -58,6 +58,17 @@ or that it does not.
    many seeds. It never signs off a safety or timing result. No new work on the twin itself beyond
    the calibration of brief B02 Part 1. Fly in `uavsim` as soon as a behaviour survives the twin,
    half-finished if need be, not at the end; runs go detached on the university machine (§5).
+   **Two simulators, one code base.** The names are fixed: **twin** (ours, `cdawn/twin`, runs on
+   the Mac) and **`uavsim`** (the organisers': Gazebo + ArduCopter, on the simulator machine).
+   Never write "the simulator" alone.
+
+   | Carries over from the twin (same code in both) | Does not carry over (measured in `uavsim` only) |
+   |---|---|
+   | swarm logic and roles; the clock schedule | how closely ArduCopter follows the schedule |
+   | the radio model and relaying | separation between drones |
+   | reporting; failure handling | take-off, landing and flight times |
+
+   Write the simulator's name beside every number: in docs, briefs, the report and messages.
 2. **Fair play** (`S17`). Autonomy code sees only its own camera, its own telemetry, the radio and
    the manifest. Nothing under `cdawn/autonomy`, `cdawn/comms` or `cdawn/backends` imports
    `cdawn.twin` or reads ground truth. Never issue RTL (`S6`).
@@ -209,7 +220,9 @@ reviewer rewrites it against what the briefs before it actually delivered. **A b
 current task only**: when a review changes the task, the reviewer moves the finished sessions,
 word for word, to a `B##_history_*.md` file beside it and leaves a short brief a new session can
 read in one go. If something new needs a brief, the reviewer writes it: why, required behaviour, where,
-gates, rules, report format. Number them on from `B08`; never reuse a number.
+gates, rules, report format. Number them on from `B08`; never reuse a number. A brief that changes
+how drones fly says which `uavsim` flight will show it (one flight can cover several changes), and
+its Result table has separate twin and `uavsim` columns.
 
 **When the brief does not say** (there is no one above you to ask about design):
 1. Look in `docs/00_STRATEGY.md` §8. If the choice is there, use its default.
