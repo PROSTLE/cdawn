@@ -56,3 +56,17 @@ Archive `cdawn_20261117T123259Z.tar.gz`, SHA-256 `3f99fabee73abdb228756d91f02afe
 The parallel copy (`b09_par1.sh`) froze at start-up twice (brief, Progress); nothing from it is kept here.
 Flight 2's script `b09_flight2.sh` and twin dry run `twin_flight2_fleet16_r100_tmax20_main.json` are in
 commit `9451622` (on `main` through the merge `ec6cdba`).
+
+### Flight 2 files (flown 2026-11-17 14:28–19:39 UTC, commit `9451622`)
+
+Archive `cdawn_20261117T142822Z.tar.gz`, SHA-256 `e975e5416b8680ef09e5cdbf604a1f36b0787ee408a867ebe9ac7c3480756416`
+(same on both machines). Script `b09_flight2.sh` (no `--launch-until`: the run ends on the schedule's line end).
+Checks run from a checkout of `9451622` with the tools' `Schedule.shifted` change; the scouting flight's
+commands with `--launch-until 1875.5` for the line check (the line end, as a split point only).
+
+| File | What |
+|---|---|
+| `b09_flight2_…_schedule.txt` | The `--schedule-only` start: 13 slots (4 link), period 79.46 s, fill 69.71 s, take-off 26.19 s |
+| `b09_flight2_manifest_….json` | The run's manifest, kept by the script after `up`; reproduces `manifest_sha256` `a073f678…` |
+| `flight2/` | Runner events (gzipped), `tracks.png`, `pad_check.json`, `bag_check.json` as run on the machine |
+| `bag_check_flight2.*`, `conveyor_check_flight2.*`, `line_check_flight2.*` | The three checks |

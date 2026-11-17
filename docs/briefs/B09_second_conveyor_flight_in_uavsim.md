@@ -1,6 +1,6 @@
 # B09 · The conveyor's second flight in the organisers' simulator: the gate after the fix, then 16 drones
 
-Status: **open: scouting flight and flight 1 flown and checked (Progress below); flight 2 flying** · written 2026-11-17 by the reviewer of B08
+Status: **open: all three flights flown and checked (Progress below); the Result is next** · written 2026-11-17 by the reviewer of B08
 (07 D105), scouting flight added the same day on the user's decision (07 D108) · plan step **W2.8** in [05](../05_PLAN.md) ·
 machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
@@ -197,3 +197,45 @@ hard-constraint event, 25.0 m, longest sortie 1166.2 s of 1200, 10 of 10 sites, 
 (`b09_flight2.sh`, which also keeps the run's manifest): schedule check passed (13 slots, 4 link, period
 79.46 s, fill 69.71 s, take-off 26.19 s). Estimate: about 3000 mission seconds at about 0.16 of real time,
 so it ends after midnight IST; it runs detached.
+
+### Flight 2 (2026-11-17/18): the scouting flight's case on today's code, checked
+
+Commit `9451622` (on `main` through `ec6cdba`): `main` at `971f6b7` (B02's take-off change and steps 1–3: live
+changes, the end rule, the entrant following the gate drone in) plus this brief's runner change, which flies
+the end rule. 16 drones, `R_COMM` 100, `T_MAX_BATTERY` 20 min, `R_SAFE` 20, the scouting flight's scenario
+and `b09_params.yaml`, **no `--launch-until`**: the run ended on the schedule's own end
+(`all_home_after_line_end`, mission time 2976.1 s; scheduled last landing 2970.1 s). Flown 14:28–19:39 UTC.
+Archive `cdawn_20261117T142822Z.tar.gz`, SHA-256
+`e975e5416b8680ef09e5cdbf604a1f36b0787ee408a867ebe9ac7c3480756416`; manifest kept by the script, reproduces
+the provenance hash. Checks from a checkout of `9451622`, line check split at the line end (1875.5 s:
+`sites.timing.window_s[1]` 1800 + one pass 75.5 s; last take-off 1790.1 s). **The two schedule-rebuilding
+checks needed a fix** (this brief's `tools/`): like the runner, they rebuilt the schedule from its parts and
+so dropped the line end; they now take `Schedule.shifted` where it exists and rebuild as before where it does
+not (code before the end rule), which reproduces the scouting flight's check files byte for byte. Twin column:
+the dry run on `9451622` (`twin_flight2_fleet16_r100_tmax20_main.json`, 3600 s).
+
+| Quantity | Scouting flight (`uavsim`, `fbb6132`) | Twin (`9451622`) | **`uavsim`, flight 2 (`9451622`)** |
+|---|---|---|---|
+| Hard-constraint events | none | none | **none**: no pair below 20 m, no sortie over 1200 s, 16 of 16 on their own pads (0.01–0.04 m) |
+| Closest airborne pair, where | 25.08 m at the gate | 25.0 m | **25.02 m between layers** (drone 9 home on 45 m over drone 2 on station, mission 1712.2 s); the next five 25.04–25.37 m, all between layers, so nothing at the gate comes closer than 25.37 m |
+| Longest sortie; over the limit | 1153.17 s; 0 (21) | 1166.2 s; 0 (25) | **1153.23 s; 0** (25 sorties) |
+| Arrival at the waiting point | median 5.0 m/s, max 8.84 m/s; up to 5.64 m past along the line | — | **median 3.66, max 5.83 m/s; none over 6.2 m/s**. Distance past the waiting point is no longer a measure: since B02 step 3 the entrant leaves it for the gate (26 m on) before its entry by design, so the line check reports about 26 m for every take-off. Against the schedule instead: wait median 0.01, 95 % 2.73, max 7.93 m; enter 0.24 / 2.18 / 3.30 m |
+| Take-off point tracking, median / 95 % / max | 11.94 / 19.70 / 47.05 m | — | **1.15 / 6.84 / 14.49 m** (the run's first take-off: 14.49 m) |
+| Arming → velocity control | median 7.0, 95 % 9.0, first 13.25 s | — | median 7.0, 95 % 9.01, first 13.5 s |
+| Slot keeper's distance from its slot while a drone enters | slot 1: 0.12 / 2.05 / 3.84 m | — | **slot 1: 0.09 / 0.96 / 2.10 m**; any slot max 33.49 m (drone 6 at the far end, at a turn, mission 701.9 s) |
+| Neighbours in the line: smallest, largest; seconds a hop is over `R_COMM` | to the cut-off 25.27 / 85.49 m, 0 s; after it max 610.1 m, **896.5 s over** | — | to the line end **25.98 / 83.31 m, 0 s**; while the line shortens 49.91 / 80.65 m, **0 s over** |
+| Route to the mast at `R_COMM` 100 | 74.6 % of airborne time | 97.85 % | **98.2 %** of airborne time; 4 `drone_lost_detected` (scouting: 31) |
+| Sites reported to the GCS | 10 of 10; appearance → report median 94.7, max 2216.2 s | 10 of 10 | **9 of 10**; median 65.3, 95 % 337.5, max 964.7 s (marker 8, present from the start); report error 2.9–6.0 m. Not reported: marker 6 (far corner, 232, 192 m), appeared at 1516.8 s |
+| Station tracking, median / 95 % / max; at turns | 0.33 / 17.24 / 36.22 m; turns max 25.67 m | — | 0.35 / 15.48 / 33.44 m; turns (3336) median 1.02, 95 % 18.18, max 24.71 m |
+| Climb and home while the line shortens | — | — | climb max 27.12 m, home max 25.85 m (drone 13 at the far corner, mission 1985 s); 95 %: 16.71 and 4.15 m |
+| Scheduled descent start → disarm | median 27.34, max 27.98 s (21) | — | median 27.40, max 28.03 s (25) |
+| Turns | 21, 0 missed, 15 withheld after the cut-off | 25 sorties, 0 missed | 25, 0 missed, 0 early exits, 0 withheld, 0 runner errors. 8 `apron_timeout` (GCS bookkeeping: after the line end a drone on its pad, 9 and later 0, kept asking for take-off clearance and the grant lapsed every 120 s; nobody took off) |
+| Real-time factor | 0.16 | — | **0.168** (2976.1 mission s in 294.7 wall min); the runner's running figure was 0.11–0.12 over the first 400 s, and the rate was about 0.12 from mission 2467 to 2811 s |
+
+**What it shows.** With B02's changes the 16-drone line in `uavsim` keeps its route to the mast for the
+whole run, the end included (0 s with a hop over `R_COMM`, against 896.5 s in the scouting flight), lands
+every drone on its own pad when the schedule says, and no pair comes within 25 m at the gate; every close
+pair is between the two layers, as in the twin. Arrivals stay under 6 m/s. Still open: the sweep turns
+(about 25 m off the schedule at worst, unchanged) and the far end while the line shortens (27 m on the climb
+at the far corner). For brief B02, not a fault: a drone on its pad asks for take-off clearance after the line
+has ended (the `apron_timeout` events); in the twin, a flight run past its line end should show the same.
