@@ -549,8 +549,15 @@ def test_a_step_and_an_entry_fit_inside_every_period(entry_case):
     assert inp.arm_to_air_s > 0.0, "the organisers' world flies ArduCopter's take-off (scenario vehicle.takeoff)"
     assert fm.takeoff_vertical_s(inp) == pytest.approx(up)
     assert tm.climb_s == pytest.approx(fm.leg_time(inp.min_sep_m, inp.climb_max_mps, a))
-    assert tm.fill_period_s == pytest.approx(tm.climb_s + tm.slide_s + tm.enter_s + tm.takeoff_s - up)
-    assert tm.fill_period_s <= ch.period_s + fm.TOL_M
+    assert tm.step_s == pytest.approx(tm.climb_s + tm.slide_s + tm.enter_s + tm.takeoff_s - up)
+    assert tm.step_s <= ch.period_s + fm.TOL_M
+    # the fill (07 D116): no phase 1, the sweep held, so a slide at the vehicle's limits; one slide ends before
+    # the next begins, the next entrant leaves its pad's column once this one is at the gate, one take-off
+    # clears the apron before the next
+    assert 0.0 < tm.fill_slide_s <= tm.slide_s and 0.0 <= tm.fill_lead_s <= tm.fill_slide_s
+    assert tm.fill_period_s == pytest.approx(max(tm.fill_slide_s, tm.fill_slide_s - tm.fill_lead_s + tm.enter_s
+                                                 + tm.takeoff_s - up, fm.takeoff_apron_s(inp, tm.entry_xy)))
+    assert tm.fill_period_s <= tm.step_s + fm.TOL_M
     assert tm.takeoff_s >= fm.takeoff_apron_s(inp, tm.entry_xy) >= inp.takeoff_cycle_s
     assert tm.takeoff_s == pytest.approx(ch.takeoff_s)
     out = max(fm.leg_time(math.dist(p, tm.entry_xy), inp.v_max_mps, a) for p in inp.pads_xy)
@@ -624,3 +631,17 @@ def test_entrant_hears_the_drone_leaving_the_gate_before_it_passes_radio_range_o
             if math.dist(p, inp.gcs_xy) > inp.r_comm_m:
                 assert math.dist(p, tm.entry_xy) <= inp.r_comm_m
     assert math.dist(tm.entry_xy, inp.gcs_xy) <= inp.r_comm_m
+
+
+def test_a_fill_slide_stays_within_the_vehicles_speed_and_acceleration(entry_case):
+    """07 D116: with the sweep held at w_start a fill slide is a smoothstep between standing slots; its
+    peak speed and acceleration, sampled along every slot's path, are within v_max and a_max."""
+    inp, ch, tm = entry_case
+    T = tm.fill_slide_s
+    dt = T / 400.0
+    for k in range(1, ch.n_slots):
+        pts = [fm.slot_point(ch, ch.w_start, k + fm.smoothstep(i * dt / T)) for i in range(401)]
+        v = [math.dist(a, b) / dt for a, b in zip(pts, pts[1:])]
+        assert max(v) <= inp.v_max_mps * (1 + 1e-6)
+        acc = [abs(b - a) / dt for a, b in zip(v, v[1:])]
+        assert max(acc) <= inp.a_max_mps2 * (1 + 1e-2)

@@ -6,7 +6,8 @@ it (rule 1). It replaces the shared event log of 07 D81 (kept in
 `eval_results/b02_worker4_20261117/d81_conveyor.py`).
 
 The clock. Step j (j = 1, 2, ...) happens at `Clock.step_time(j)`: the first `n_slots` steps (the
-chain filling, no landings yet) one fill period apart, then one rotation period apart
+chain filling, no landings yet; no phase 1, a faster slide, the sweep held at `w_start` until the
+chain is whole: 07 D116) one fill period apart, then one rotation period apart
 (`formation.step_timing`, `formation.design`). Both are functions of the live parameters and the
 manifest, so every drone computes the same times.
 
@@ -47,6 +48,7 @@ PAD, TAKEOFF, WAIT, ENTER, STATION, CLIMB, HOME, DESCEND = range(8)
 PHASE_NAME = ("pad", "takeoff", "wait", "enter", "station", "climb", "home", "descend")
 AT_M = 0.05                                     # "is there" for a point mass tracking a setpoint (harness)
 ENTER_W_DT_S = 1.0                              # `enter_start` samples the sweep through phase 2 this often
+UNWIND_SETTLE_S = 0.05                          # `_space_unwind` settles a moving exit point to this late
 
 
 @dataclass(frozen=True)
@@ -55,20 +57,35 @@ class Clock:
     fill_period_s: float
     period_s: float
     n_fill: int                 # steps 1 .. n_fill are fill steps (the chain filling)
+    # runs of steps closer than a period (an unwind with no take-off, 07 D117): (a, b, dt) makes steps
+    # a + 1 .. b each dt after the one before; always after the fill
+    runs: tuple[tuple[int, int, float], ...] = ()
 
-    def step_time(self, j: int) -> float:
+    def _base(self, j: int) -> float:
         if j <= self.n_fill:
             return self.t0 + (j - 1) * self.fill_period_s
         return self.t0 + (self.n_fill - 1) * self.fill_period_s + (j - self.n_fill) * self.period_s
+
+    def step_time(self, j: int) -> float:
+        t = self._base(j)
+        for a, b, dt in self.runs:
+            t -= (self.period_s - dt) * max(0, min(j, b) - a)
+        return t
 
     def last_step(self, t: float) -> int:
         """The latest step j with step_time(j) <= t; 0 before step 1."""
         if t < self.t0:
             return 0
-        tf = self.step_time(self.n_fill)
+        tf = self._base(self.n_fill)
         if t < tf:
             return 1 + int(math.floor((t - self.t0) / self.fill_period_s + 1e-9))
-        return self.n_fill + int(math.floor((t - tf) / self.period_s + 1e-9))
+        j = self.n_fill + int(math.floor((t - tf) / self.period_s + 1e-9))
+        if self.runs:                                   # steps only come earlier: walk on from the base answer
+            while self.step_time(j + 1) <= t + 1e-9:
+                j += 1
+            while j > 0 and self.step_time(j) > t + 1e-9:
+                j -= 1
+        return j
 
     def next_step(self, t: float) -> float:
         return self.step_time(self.last_step(t) + 1)
@@ -139,6 +156,13 @@ class Schedule:
         self.changes: tuple = ()
         self._exit: dict[int, int] = {}
         self._enter: dict[int, float] = {}
+        self.line_end_t: float | None = None           # `with_line_end`'s time, kept for a successor (07 D117)
+        self.fast: frozenset[int] = frozenset()         # pause steps of an unwind at the apron's rate (07 D117)
+        # the fill (07 D116): the sweep is held at w_start until the last fill entrant is at the gate; with a
+        # timing that has no fill slide (built by hand) the line sweeps from mission time 0 as before
+        tm = timing
+        self.sweep_t0 = (self.clock.step_time(self.clock.n_fill) + tm.fill_slide_s - tm.fill_lead_s + tm.enter_s
+                         if tm.fill_slide_s > 0.0 else 0.0)
 
     @staticmethod
     def build(ch, inp, timing, t0: float, sysids, descent_mps: float, landing_budget_s: float,
@@ -148,9 +172,20 @@ class Schedule:
         return Schedule(ch, inp, timing, t0, Roster(ids), descent_mps, landing_budget_s, swap_s)
 
     # ------------------------------------------------------------------ chain points
+    def w_at(self, t: float) -> float:
+        """The line's sweep coordinate at time t: held at `Chain.w_start` while the chain fills, then
+        sweeping from there (07 D116)."""
+        return fm.sweep_w(self.ch, self.inp, max(0.0, t - self.sweep_t0))[0]
+
     def point(self, t: float, q: float) -> tuple[float, float]:
-        w = fm.sweep_w(self.ch, self.inp, t)[0]
-        return fm.slot_point(self.ch, w, q)
+        return fm.slot_point(self.ch, self.w_at(t), q)
+
+    def phases(self, j: int) -> tuple[float, float]:
+        """(phase 1, phase 2) of step j in seconds. A fill step has no phase 1 (nobody leaves during the
+        first n_slots steps) and a faster slide (the sweep is held): 07 D116."""
+        if j <= self.clock.n_fill and self.tm.fill_slide_s > 0.0:
+            return 0.0, self.tm.fill_slide_s
+        return self.tm.climb_s, self.tm.slide_s
 
     # ------------------------------------------------------------------ steps, slides and exits
     def n_line(self, j: int) -> int:
@@ -189,7 +224,6 @@ class Schedule:
 
     def slot_q(self, t: float, e: int) -> float | None:
         """Slot coordinate of the drone that entered at step e, or None if it is not on station."""
-        c, s = self.tm.climb_s, self.tm.slide_s
         j = self.clock.last_step(t)
         if j < e or j >= self.exit_step(e):
             return None
@@ -198,6 +232,7 @@ class Schedule:
             return 1.0
         if self.is_pause(j):
             return float(k + 1)
+        c, s = self.phases(j)
         f = fm.smoothstep((t - self.clock.step_time(j) - c) / s)
         return float(k) + f
 
@@ -206,7 +241,18 @@ class Schedule:
         return self.descent_start(e) + self.landing_budget + self.swap
 
     def descent_start(self, e: int) -> float:
-        return self.clock.step_time(self.exit_step(e)) + self.ch.landing_start_s
+        """When its descent begins at the latest (for any pad: a fast exit descends on arrival, 07 D117)."""
+        j = self.exit_step(e)
+        tl = self.clock.step_time(j)
+        if j in self.fast:
+            return tl + self.tm.climb_s + self._legs(self._exit_xy(tl, self.exit_q(e)))[1]
+        return tl + self.ch.landing_start_s
+
+    def _legs(self, xy) -> tuple[float, float]:
+        """(shortest, longest) flight on the return layer from xy to any pad, at rest at both ends."""
+        pads = self.inp.pads_xy or (self.inp.gcs_xy,)
+        legs = [fm.leg_time(math.dist(xy, p), self.inp.v_max_mps, self.inp.a_max_mps2) for p in pads]
+        return min(legs), max(legs)
 
     def enter_start(self, e: int) -> float:
         """When the entrant of step e leaves its waiting point for the gate (07 D115): before phase 2 of its
@@ -216,13 +262,16 @@ class Schedule:
         if e in self._enter:
             return self._enter[e]
         tm, ch = self.tm, self.ch
-        p2 = self.clock.step_time(e) + tm.climb_s
-        end = p2 + tm.slide_s
+        c, sl = self.phases(e)
+        p2 = self.clock.step_time(e) + c
+        end = p2 + sl
         lead = tm.enter_lead_s
-        if tm.enter_lead_w and ch.w_hi > ch.w_lo:
+        if e <= self.clock.n_fill and tm.fill_slide_s > 0.0:
+            lead = tm.fill_lead_s                       # a fill step: the line held at w_start (07 D116)
+        elif tm.enter_lead_w and ch.w_hi > ch.w_lo:
             n = len(tm.enter_lead_w)
-            k = max(2, int(math.ceil(tm.slide_s / ENTER_W_DT_S)))
-            wv = [fm.sweep_w(ch, self.inp, p2 + tm.slide_s * i / k)[0] for i in range(k + 1)]
+            k = max(2, int(math.ceil(sl / ENTER_W_DT_S)))
+            wv = [self.w_at(p2 + sl * i / k) for i in range(k + 1)]
             pos = [(x - ch.w_lo) / (ch.w_hi - ch.w_lo) * (n - 1) for x in wv]
             lo, hi = max(0, int(math.floor(min(pos))) - 1), min(n - 1, int(math.ceil(max(pos))) + 1)
             lead = min(tm.enter_lead_w[lo:hi + 1])
@@ -277,7 +326,33 @@ class Schedule:
         airborne = [e for e in range(max(1, J - 4 * self.ch.n_slots - 4), J) if self.exit_step(e) >= J
                     and (self.last_entry is None or e <= self.last_entry)]
         n2 = next((k for k in range(self.n_line(J), 0, -1) if T + k * P + ls + L <= limit), 0)
-        return self._replan(J, n2, airborne, t_c, t_max_s)
+        part = self._replan(J, n2, airborne, t_c, t_max_s)
+        late = [e for e in airborne if part.overruns(e)]
+        if not late:
+            return part
+        # 07 D117: the line cannot keep everyone it has within the new limit (after a fast fill the airborne
+        # drones are close in age, and one exit a period lands too few in time). Unwind it all instead, from
+        # the far end (oldest first: earliest deadline first) at the apron's landing rate, as no one takes
+        # off meanwhile; a successor schedule for the new limit refills the line after the last landing.
+        # Taken only if fewer drones overrun.
+        unwind = self._replan(J, 0, airborne, t_c, t_max_s, kind="t_max_unwind")
+        unwind.last_entry = J - 1 if self.last_entry is None else min(self.last_entry, J - 1)
+        unwind._space_unwind(J, sorted(p for p in unwind.pause_exit if p >= J), airborne)
+        if sum(1 for e in airborne if unwind.overruns(e)) >= len(late):
+            return part
+        last = unwind.last_entry
+        free = max((unwind.descent_start(e) + L for e in range(max(1, last - 4 * self.ch.n_slots - 4), last + 1)),
+                   default=t_c)
+        inp2 = replace(self.inp, t_max_s=t_max_s)
+        ch2 = fm.design(inp2)
+        tm2 = fm.step_timing(ch2, inp2)
+        try:
+            succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s, self.roster.sysids,
+                                  self.descent, self.landing_budget, self.swap)
+            unwind.successor = succ.with_line_end(self.line_end_t) if self.line_end_t is not None else succ
+        except ValueError:
+            unwind.successor = None                     # no line for the new limit: nobody relaunches
+        return unwind
 
     def with_line_end(self, t_end: float) -> "Schedule":
         """The end rule (brief B02 step 2, "End"; 07 D114): from the first step at or after `t_end` nobody
@@ -291,6 +366,7 @@ class Schedule:
                     and (self.last_entry is None or e <= self.last_entry)]
         new = self._replan(J, 0, airborne, t_end, self.inp.t_max_s, kind="end")
         new.last_entry = J - 1 if self.last_entry is None else min(self.last_entry, J - 1)
+        new.line_end_t = t_end
         return new
 
     def last_landing_s(self) -> float | None:
@@ -306,7 +382,9 @@ class Schedule:
         new = object.__new__(Schedule)
         new.__dict__.update(self.__dict__)
         ck = self.clock
-        new.clock = Clock(ck.t0 + dt, ck.fill_period_s, ck.period_s, ck.n_fill)
+        new.clock = Clock(ck.t0 + dt, ck.fill_period_s, ck.period_s, ck.n_fill, ck.runs)
+        new.line_end_t = None if self.line_end_t is None else self.line_end_t + dt
+        new.sweep_t0 = self.sweep_t0 + dt
         new._exit = {}
         new._enter = {}
         return new
@@ -336,6 +414,8 @@ class Schedule:
         try:
             old.successor = Schedule.build(ch, inp, tm, max(free, t_a + effect_s) + tm.takeoff_s, sysids,
                                            self.descent, self.landing_budget, self.swap)
+            if self.line_end_t is not None:             # the successor ends when this one would have (07 D114)
+                old.successor = old.successor.with_line_end(self.line_end_t)
         except ValueError as err:                      # no line for the new values: the old one unwinds, nobody relaunches
             old.successor = None
             old.changes = self.changes + (("geometry", round(t_a, 3), inp.r_comm_m, inp.r_safe_m, J, None, str(err)),)
@@ -343,6 +423,38 @@ class Schedule:
         old.changes = self.changes + (("geometry", round(t_a, 3), inp.r_comm_m, inp.r_safe_m, J,
                                        round(old.successor.clock.t0, 2)),)
         return old
+
+    def _space_unwind(self, J: int, steps: list[int], airborne: list[int]) -> None:
+        """Time an unwind's pause steps (07 D117). Each leaver climbs where it is, flies home at once and
+        descends on arrival (`fast`), so nobody waits on the return layer; each step comes as soon as its
+        leaver's earliest arrival over any pad is at least one landing budget after the latest arrival of
+        the leaver before it (or the end of the landing budget of anyone who left before J), so the apron
+        takes one lander at a time. Steps closer than a period are clock runs; a pure function of the
+        schedule, so every drone computes the same times."""
+        if not steps:
+            return
+        self.fast = frozenset(self.fast | set(steps))
+        L, c, P = self.landing_budget, self.tm.climb_s, self.ch.period_s
+        before = [e for e in range(max(1, J - 4 * self.ch.n_slots - 4), J) if e not in airborne
+                  and (self.last_entry is None or e <= self.last_entry)]
+        free = max((self.descent_start(e) + L for e in before if self.exit_step(e) < J), default=-math.inf)
+        prev = J - 1
+        for j in steps:
+            base = self.clock.step_time(prev) + (P if j == J else max(L, c))
+            dt = base - self.clock.step_time(prev)
+            for _ in range(20):                         # its exit point moves with the sweep: settle the time,
+                tl = self.clock.step_time(prev) + dt    # erring late (UNWIND_SETTLE_S)
+                lo = self._legs(self._exit_xy(tl, self.exit_q(self.pause_exit[j])))[0]
+                need = free - (tl + c + lo)
+                if need <= 0.0:
+                    break
+                dt += need + UNWIND_SETTLE_S
+            ck = self.clock
+            self.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, ck.n_fill, ck.runs + ((prev, j, dt),))
+            self._exit, self._enter = {}, {}
+            tl = self.clock.step_time(j)
+            free = tl + c + self._legs(self._exit_xy(tl, self.exit_q(self.pause_exit[j])))[1] + L
+            prev = j
 
     def overruns(self, e: int) -> bool:
         """Its planned sortie passes the limit in force (only a drone launched before a drop can)."""
@@ -361,7 +473,7 @@ class Schedule:
             new.pause_exit[J + i] = e
         new.exit_by_entry = {e: p for p, e in new.pause_exit.items()}
         ck = self.clock                                 # steps before J keep their times; from J on, one period apart
-        new.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, min(ck.n_fill, max(n2, J - 1)))
+        new.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, min(ck.n_fill, max(n2, J - 1)), ck.runs)
         new._exit = {}
         new._enter = {}
         new.changes = self.changes + ((kind, round(t_c, 3), t_max_s, J, n2, len(excess)),)
@@ -408,9 +520,14 @@ class Schedule:
             # neighbour came within 9.5 m of a fixed climbing column, harness, 2026-11-17)
             cx, cy = (lx, ly) if lq >= ch.n_slots - 1e-9 else self.point(t, lq)
             return Setpoint(CLIMB, (cx, cy, self.zs + fm.leg_pos(up, inp.climb_max_mps, acc, t - tl)))
-        ds = self.descent_start(e)
+        if self.exit_step(e) in self.fast:              # an unwind at the apron's rate: home at once, down on arrival
+            go = tl + tm.climb_s
+            ds = go + fm.leg_time(math.dist((lx, ly), pad), vm, acc)
+        else:
+            go = None
+            ds = self.descent_start(e)
         if t < ds:
-            go = self._home_departs(tl, lq, (lx, ly), pad)
+            go = self._home_departs(tl, lq, (lx, ly), pad) if go is None else go
             return Setpoint(HOME, (*_along((lx, ly), pad, vm, acc, t - go), self.zr))
         z = self.zr - fm.leg_pos(self.zr, self.descent, acc, t - ds)
         if z > 0.0:
@@ -430,7 +547,7 @@ class Schedule:
         over the point it climbed out of and leaves so as to arrive over its pad when a leaver from the
         last slot at the farthest point of the sweep would (`time_home_s`): never earlier over the apron
         than the analyser's landing pattern allows."""
-        if lq >= self.ch.n_slots - 1e-9:
+        if lq >= self.ch.n_slots - 1e-9 or self.clock.last_step(tl + 1e-6) in self.fast:
             return tl + self.tm.climb_s
         leg = fm.leg_time(math.dist(xy, pad), self.inp.v_max_mps, self.inp.a_max_mps2)
         return max(tl + self.tm.climb_s, tl + self.ch.time_home_s - leg)
@@ -500,6 +617,10 @@ class ClockPilot:
         e = self.entry
         if e is not None and e >= J:                    # not launched yet: its turn may be a pause now
             self.entry = new.next_entry(self.sysid, max(self._ready_t, t), after=e - 1)
+            if self.entry is None and new.successor is not None:    # the line unwinds (07 D117): the new line
+                self.s = new.successor
+                self.entry = self.s.next_entry(self.sysid, max(self._ready_t, t))
+                return
         elif e is not None and new.overruns(e):
             self.tolerated.append((e, self.s.sortie_s(e), new.sortie_s(e)))
         self.s = new

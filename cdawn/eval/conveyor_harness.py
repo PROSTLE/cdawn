@@ -141,6 +141,11 @@ class Harness:
             self._substep()
         return self.rep
 
+    def w_at(self, t: float) -> float:
+        """The line's sweep coordinate at t, from the schedule the drones fly (held during the fill, 07 D116)."""
+        s = getattr(next(iter(self.pilots.values()), None), "s", None)
+        return s.w_at(t) if s is not None else fm.sweep_w(self.w.ch, self.w.inp, t)[0]
+
     def run_until(self, t: float) -> Report:
         return self.run(max(t - self.t, 0.0))
 
@@ -218,7 +223,7 @@ class Harness:
     def _occupancy(self, t: float) -> None:
         """Slots with a drone on them (within 1 m, at the search height), and slots with two."""
         ch = self.w.ch
-        wv = fm.sweep_w(ch, self.w.inp, t)[0]
+        wv = self.w_at(t)
         slots = np.array(fm.slots_at(ch, wv))
         fl = [b for b in self.flying() if abs(b.pos[2] - self._search_z) < 0.5]
         if not fl or not len(slots):
@@ -312,7 +317,7 @@ def cases(n_slots: int) -> list[str]:
 def _at_slot(h: Harness, k: int) -> int | None:
     """The drone flying nearest to slot k now, from its true position (the case driver may look)."""
     ch, inp = h.w.ch, h.w.inp
-    p = np.array(fm.slot_point(ch, fm.sweep_w(ch, inp, h.t)[0], k))
+    p = np.array(fm.slot_point(ch, h.w_at(h.t), k))
     fl = [b for b in h.flying() if abs(b.pos[2] - inp.search_agl_m) < 0.5]
     if not fl:
         return None
@@ -354,7 +359,10 @@ def run_case(world: World, make_fleet, case: str, drop: float, seed: int, fill_l
             after = (n - k + 3) * P                     # long enough for the hole to ride out
         elif case == "lost_during_step":
             ts = fleet.next_step(h.t)
-            h.run_until(ts + world.timing.climb_s + world.timing.slide_s / 2.0)
+            s0 = getattr(fleet.pilots[0], "s", None)
+            c, sl = (s0.phases(s0.clock.last_step(ts + 1e-6)) if s0 is not None
+                     else (world.timing.climb_s, world.timing.slide_s))
+            h.run_until(ts + c + sl / 2.0)
             v = _at_slot_moving(h, n // 2)
             if v is not None:
                 h.kill(v)
@@ -417,7 +425,7 @@ def _to_rest(h: Harness, fleet: Fleet) -> None:
 def _at_slot_moving(h: Harness, k: int) -> int | None:
     """During a step: the drone between slots k and k + 1 (nearest to slot k + 0.5)."""
     ch, inp = h.w.ch, h.w.inp
-    p = np.array(fm.slot_point(ch, fm.sweep_w(ch, inp, h.t)[0], k + 0.5))
+    p = np.array(fm.slot_point(ch, h.w_at(h.t), k + 0.5))
     fl = [b for b in h.flying() if abs(b.pos[2] - inp.search_agl_m) < 0.5]
     if not fl:
         return None
@@ -548,8 +556,10 @@ def run_change_case(world: World, make_fleet, case: str, drop: float, seed: int,
     P, n = world.ch.period_s, world.ch.n_slots
     t_new = TMAX_DROP_TO * world.inp.t_max_s
     if case == "tmax_drop_fill":
-        h.run_until(fleet.next_step(0.0) + (n // 3) * world.timing.fill_period_s + world.timing.climb_s
-                    + world.timing.slide_s / 2.0)              # a third of the way into the fill, mid-slide
+        s0 = fleet.pilots[0].s
+        j = s0.clock.last_step(fleet.next_step(0.0) + 1e-6) + n // 3
+        c, sl = s0.phases(j)
+        h.run_until(s0.clock.step_time(j) + c + sl / 2.0)       # a third of the way into the fill, mid-slide
     else:
         if _wait_full(h, fill_limit_s) is None:
             return ChangeResult(case, drop, seed, False, h.rep.min_pair_m, h.rep.breach_ticks,

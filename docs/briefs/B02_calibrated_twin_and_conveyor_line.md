@@ -539,6 +539,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 1**: live changes and leaving the schedule | **`898e31b`** | 07 D111–D113; B09 need not fly it (normal rotation unchanged) |
 | **Step 2**: the end rule | **`77e4ed2`** | 07 D114; B09 need not fly it (its runner flies no end; `Schedule.shifted` lets it) |
 | **Step 3**: the link to the mast at `R_COMM` 50 | **`9164544`** | 07 D115; **changes the schedule and the analyser** (the entrant's start time): B09 should keep flights 1 and 2 on `3348fde`, see below |
+| **Step 4**: a faster fill, and the drop it exposed | **`STEP4_COMMIT`** | 07 D116, D117; **changes the schedule and the analyser** (fill timing, the sweep's start, a drop's unwind): B09 should keep flights 1 and 2 on `3348fde`, see below |
 
 ### The take-off: options and choice (07 D109)
 
@@ -816,6 +817,74 @@ on all eleven (`check_step3/sortie_duration.txt`). The closest pair at 50 (22.54
 sweep-turn tracking error of step 6b, unchanged. Safety-layer command changes at 50 rose from 4092 to
 4547 in `baseline` (step 6a's measure).
 
+### Step 4: a faster fill (07 D116), and the drop it exposed (07 D117)
+
+Commit: **`STEP4_COMMIT`**.
+**For B09:** this commit changes the schedule and the analyser:
+- **Fill timing.** `StepTiming` gains `step_s`, `fill_slide_s` and `fill_lead_s`, and `fill_period_s` is now the fill's own, shorter period.
+- **The sweep.** It is held at `w_start` until `Schedule.sweep_t0` and sweeps from there (`Schedule.w_at`), not from mission time 0.
+- **Fill slides.** They are 10.8–13.4 s at peak speed v_max / 1.1 and peak acceleration a_max / 1.1. The sweep starts from rest in one step.
+- **Drops.** A live drop can unwind the whole line (`Clock.runs`, `Schedule.fast`, `successor`).
+
+**B09 should keep flights 1 and 2 on `3348fde`.** Flying the fill at the vehicle's limits, and the sweep's start, is new to ArduCopter and should be its own `uavsim` flight. The runner builds its schedule from the analyser's parts, so it gets all of this on this commit. `tools/uavsim_line_check.py` should also stop assuming a phase 1 on fill steps: `Schedule.phases(j)` gives both phases of any step.
+
+**Options for the fill** (fill period at `R_COMM` 100 was 69.7 s = climb 9.7 + slide 42.4 + entry 6.8 + the take-off's horizontal part 10.9):
+- **(a) No phase 1 on a fill step.** Nobody leaves during the first `n_slots` steps, so this is free. But one slide must end before the next begins, so the slide (42.4 s) becomes the floor.
+- **(b) The entry lead of step 3 in the fill.**
+- **(c) Hold the sweep during the fill (08 I19).** The slots stand still, so a slide can use the vehicle's whole speed and acceleration: 13.4 s instead of 42.4 s at 100 (both limits with a 1.1 margin; the speed limit alone would give 10.1 s, which asks for 3.6 m/s² against a_max 2.25).
+- **(d) Overlapping take-offs** from far-apart pads, which would take the fill below the apron hold. Not built: the overlap matrix finds few such pairs on a compact apron.
+
+**Chosen: (a) + (b) + (c).** The fill period is then the take-off's apron hold: 21.6 s at 100, 23.0 at 75, 23.6 at 50.
+
+**What it exposed** (attempt 1 in the table): the check set's `endurance_drop`, the limit falling to 15 min at 300 s, now came just after the chain was whole. 13 drones were airborne, launched 21.6 s apart. Step 1's replan, which exits one drone a period (79.5 s), can land only about 7 of them in time, and the twin ran **5 batteries flat at `R_COMM` 100 and 3 at 50**. That is rejected under CLAUDE.md §3.6. The defect predates this step: with the slow fill, `endurance_drop`'s drop fell in the fill and never met a whole line.
+
+The fix (07 D117): when the partial replan leaves anyone over the new limit and a complete unwind leaves fewer, the line unwinds completely.
+- **Order:** far end first, which is oldest first, i.e. earliest deadline first.
+- **Rate:** the apron's landing rate. Nobody takes off meanwhile.
+- **Each leaver:** flies home at once and descends on arrival. Each arrival is at least a landing budget after the one before, over any pad.
+- **Afterwards:** a successor line for the new limit.
+
+Attempt 2 kept the waiting over the exit point from step 1. The harness found 6.7 m above the gate: an arm leaver flying home over the climbing gate leaver. Attempt 3 is the version described above.
+
+| Attempt | What | Harness | Twin |
+|---|---|---|---|
+| 1 | fast fill (a + b + c); drops as step 1 | 208 of 208; gate item 2 passes | `endurance_drop`: **5 flat (100), 3 flat (50)**; the rest as below (`step4_a/`) |
+| 2 | + full unwind at the landing budget, leavers waiting over their exit point | rotation drop: **6.7 m** above the gate | `endurance_drop`: 0 flat; closest pair **23.67 m (100), 23.29 m (50)** (`step4_b/`) |
+| 3 | + each leaver home at once, down on arrival, steps spaced by arrivals | **208 of 208** (`step1234_gate.md`); gate item 2 0 failed runs at 50, 75, 100 | check set below: **0 hard-constraint events**; `endurance_drop` 25.02 / 25.0 m, 0 flat, longest sortie 865.8 s |
+
+**Gate** (`step4_gate.md`, raw logs): twin `baseline`, `R_COMM` 100. Mean appearance → detection for sites that appear after the chain is first whole, against the gate's ≤ 80 s:
+
+| seed | after whole (s) | over all sites (s) | Part 1 baseline (s) | chain first whole |
+|---|---|---|---|---|
+| 1 | **30.4** | 163.0 | 229.5 | 293.8 s (was 894.0) |
+| 2 | **58.2** | 150.8 | 237.0 | 293.8 s |
+| 3 | **21.4** | 169.9 | 204.4 | 293.8 s |
+
+The gate passes on all three seeds. The mean over all sites is below the Part 1 baseline on every seed. The step-3 code at seed 1 gave 356.5 s; the review measured 382.9, 270.7 and 309.3 s.
+
+**Open:**
+- **A drop in rotation now ends the line.** At `R_COMM` 100, 10 of 13 drones overrun under the unwind, against 13 under the partial replan: the far-end drones have already flown more than the new limit, which nothing can change. The successor would start after the end rule, so the line does not come back. A partial unwind followed by a regrowth would keep coverage; it is not built.
+- **At `R_COMM` 50 the margin is thin.** Just after the fill, the youngest drone's planned sortie ends 1.1 s past T − reserve, still 19 s inside T. The spacing assumes the farthest and the nearest pad.
+- **Not tried in `uavsim`.** The sweep now starts from rest in one step, and fill slides run at the vehicle's limits.
+
+### Check set after step 4 (`check_step4/table.md`)
+
+| profile | `R_COMM` | connectivity | inside 10 s | found | appearance → detection (s) | closest pair (m) | separation violations | flat | overtime | longest sortie (s) | all home | chain whole (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | 50 | 93.5 % | 8 of 10 | 8 | 199.4 (393.1) | 24.07 (22.54) | 0 | 0 | 0 | 1165.8 | yes | 367.8 (890.0) |
+| `baseline` | 75 | 96.2 % | 10 of 10 | 10 | 195.0 (319.9) | 25.09 | 0 | 0 | 0 | 1166.2 | yes | 331.8 (803.0) |
+| `baseline` | 100 | 97.9 % | 10 of 10 | 10 | 163.0 (356.5) | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 293.8 (894.0) |
+| `fail1` | 50 | 80.9 % (76.5) | 7 of 10 | 8 | 199.4 | 24.07 | 0 | 0 | 0 | 1165.8 | yes | 367.8 |
+| `fail1` | 100 | **80.8 % (86.0)** | 10 of 10 (9) | 10 | 163.0 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 293.8 |
+| `endurance_drop` | 50 | 97.8 % (79.8) | 4 of 10 (3) | 4 | 482.6 | 25.0 | 0 | **0** | 0 | 865.8 | yes | – |
+| `endurance_drop` | 100 | 98.7 % (84.5) | 8 of 10 (5) | 8 | 202.1 | 25.02 | 0 | **0** | 0 | 865.8 | yes | 293.8 |
+| `fail3` | 100 | **72.9 % (76.7)** | 10 of 10 (9) | 10 | 163.0 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 293.8 |
+| `ber_1e-4` | 100 | 97.9 % | 10 of 10 | 10 | 163.0 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 293.8 |
+| `combined` | 100 | 80.3 % (82.9) | 10 of 11 (9) | 10 | 163.0 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 293.8 |
+| `gcs_outage` | 100 | 94.1 % (94.8) | 9 of 10 | 10 | 163.0 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 293.8 |
+
+Brackets give step 3's figure where it changed. There is no collision, fence exit or hard-constraint event in any of the eleven flights or the two extra gate seeds. Every drone is home, and `tools/sortie_duration.py` exits 0 on all thirteen. **Connectivity fell in `fail1` and `fail3` at 100** (86.0 → 80.8 %, 76.7 → 72.9 %), though reports inside 10 s rose. With no repair, a lost drone's hole now rides along a line that is whole for longer. Step 5 (the hand-over of launch turns) is the fix. Safety-layer command changes rose (3549 against 2723 in `baseline` at 100; step 6a's measure).
+
 ### Next
 
-Step 4 (a faster fill), then 5 to 8.
+Step 5 (launch turns handed over by the GCS), then 6 to 8.

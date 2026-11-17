@@ -553,6 +553,9 @@ class Agent:
                     if last is not None:
                         self._conv_ready = s.ready_at(last)
                         self.conv_entry = s.next_entry(self.sysid, self._conv_ready, after=last)
+                        if self.conv_entry is None and s.successor is not None:   # its next turn is on the new line
+                            self.conv = s = s.successor
+                            self.conv_entry = s.next_entry(self.sysid, self._conv_ready)
             if self.state == "CHARGING" and own.battery_frac >= 0.999:
                 self._go("PAD_READY", t, "battery_swapped")
             if self.state == "PAD_READY" and self.conv_entry is not None:
@@ -646,13 +649,18 @@ class Agent:
             return
         J = new.changes[-1][3]
         e = self.conv_entry
+        overrun = bool(e is not None and e < J and new.overruns(e))
+        self.conv = new
         if e is not None and e >= J:                         # not launched yet: its turn may be a pause now
             self.conv_entry = new.next_entry(self.sysid, max(self._conv_ready, t), after=e - 1)
+            if self.conv_entry is None and new.successor is not None:   # the line unwinds: its turn is on the new one
+                self.conv = new.successor
+                self.conv_entry = self.conv.next_entry(self.sysid, max(self._conv_ready, t))
         self.events.append({"t": t, "ev": "conveyor_tmax", "drone": self.name, "t_max_s": round(new.inp.t_max_s, 1),
-                            "effect_step": J, "n_line": new.changes[-1][4], "pauses": new.changes[-1][5],
-                            "entry": self.conv_entry,
-                            "overrun": bool(e is not None and e < J and new.overruns(e))})
-        self.conv = new
+                            "effect_step": J, "kind": new.changes[-1][0], "n_line": new.changes[-1][4],
+                            "pauses": new.changes[-1][5], "entry": self.conv_entry,
+                            "successor_t0": None if new.successor is None else round(new.successor.clock.t0, 1),
+                            "overrun": overrun})
 
     def _land_time_s(self, pos, z_hold: float) -> float:
         """Time from the current position to touchdown on the own pad (the LANDING branch)."""

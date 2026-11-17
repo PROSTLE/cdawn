@@ -73,6 +73,7 @@ ENTRY_MARGIN_M = 1.0                    # extra clearance of that point beyond R
 ENTRY_LEAD_DT_S = 0.25                  # grid on which `entry_lead` tries how early the entrant may leave it
 SLIDE_MARGIN = 1.1                      # a sliding drone plans to use at most v_max / this
 SLIDE_PEAK = 1.5                        # peak / mean rate of the smoothstep a slide follows (3 f^2 - 2 f^3)
+SLIDE_ACCEL_PEAK = 6.0                  # peak acceleration of that smoothstep, in units of distance / duration^2
 
 
 @dataclass(frozen=True)
@@ -576,9 +577,16 @@ class StepTiming:
     Every straight leg starts and ends at rest, at `vehicle.a_max_mps2` (`leg_time`); a slide follows a
     smoothstep in the slot coordinate, so no velocity the airframe is asked for jumps.
     Its take-off (climb at its pad, then pad -> `entry_xy` on the search layer) takes `takeoff_s` and
-    ends at T. `fill_period_s` is the shortest step period that keeps one step's movements apart from
+    ends at T. `step_s` is the shortest step period that keeps one rotation step's movements apart from
     the next one's (the next entrant leaves its pad's column only after this one is at the gate): the
-    chain fills at that rate, then rotates at `Chain.period_s`."""
+    rotation period is never shorter (07 D110).
+    The fill (07 D116). Nobody leaves during the first `n_slots` steps, so a fill step has no phase 1,
+    and the sweep is held at `Chain.w_start` until the chain is whole (`Schedule.sweep_t0`), so its slots
+    stand still and a slide may use the vehicle's whole speed: `fill_slide_s`, the entrant leaving
+    `fill_lead_s` before it ends. `fill_period_s` is the shortest fill step: one slide must end before the
+    next begins, the next entrant leaves its pad's column only after this one is at the gate, and a
+    take-off holds the apron `takeoff_apron_s`; the chain fills at that rate, then rotates at
+    `Chain.period_s`."""
     ok: bool
     reason: str = ""
     climb_s: float = 0.0
@@ -591,6 +599,9 @@ class StepTiming:
     enter_lead_s: float = 0.0            # the smallest of `enter_lead_w` (the lead at the worst sweep position)
     enter_lead_w: tuple[float, ...] = ()  # the entrant may leave `entry_xy` this long before phase 2 ends, per
     #                                      sweep position of `_sweep_samples` (`entry_lead`, 07 D115)
+    step_s: float = 0.0                  # shortest rotation step (the floor of the rotation period, 07 D110)
+    fill_slide_s: float = 0.0            # a fill step's slide, the sweep held (07 D116)
+    fill_lead_s: float = 0.0             # the entrant leaves `entry_xy` this long before a fill slide ends
 
 
 def _clear_of(pts: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -719,16 +730,29 @@ def step_timing(ch: Chain, inp: ChainInputs) -> StepTiming:
     enter = leg_time(math.dist(w, ch.gate_xy), inp.v_max_mps, a)
     # the next entrant may arm and climb over its pad while this one flies to the gate (every pad is
     # clear of that leg, `entry_point`); it starts out horizontally only once this one is at the gate
-    fill = climb + slide + enter + takeoff - takeoff_vertical_s(inp)
+    up = takeoff_vertical_s(inp)
+    step = climb + slide + enter + takeoff - up
     speed = ch.max_slot_speed_mps + SLIDE_PEAK * per_slot / slide
-    if fill > ch.period_s + TOL_M:
-        return StepTiming(False, f"a step needs {fill:.1f} s, longer than the rotation period {ch.period_s:.1f} s",
-                          climb, slide, enter, takeoff, fill, w, speed)
+    if step > ch.period_s + TOL_M:
+        return StepTiming(False, f"a step needs {step:.1f} s, longer than the rotation period {ch.period_s:.1f} s",
+                          climb, slide, enter, takeoff, step, w, speed, step_s=step)
     lead_w = entry_lead(ch, inp, w, slide)
-    return StepTiming(True, "", climb, slide, enter, takeoff, fill, w, speed, min(lead_w), lead_w)
+    # the fill, the sweep held at w_start (07 D116): the slots stand still, so a slide may use v_max / SLIDE_MARGIN
+    g0 = _grid(ch, np.array([ch.w_start]), f)[:, :, :ch.n_slots - 1]
+    per0 = float(np.linalg.norm(np.diff(g0, axis=1), axis=-1).max()) * STEP_SAMPLES
+    # a smoothstep over d metres in T s peaks at 1.5 d / T m/s and 6 d / T^2 m/s^2: both within the
+    # vehicle's limits with SLIDE_MARGIN to spare (at the rotation's slide the second never binds)
+    f_slide = max(SLIDE_PEAK * per0 * SLIDE_MARGIN / inp.v_max_mps,
+                  math.sqrt(SLIDE_ACCEL_PEAK * per0 * SLIDE_MARGIN / inp.a_max_mps2) if math.isfinite(inp.a_max_mps2) else 0.0,
+                  2.0 * ENTRY_LEAD_DT_S)
+    f_lead = entry_lead(ch, inp, w, f_slide, (ch.w_start,))[0]
+    fill = max(f_slide, f_slide - f_lead + enter + takeoff - up, takeoff_apron_s(inp, w))
+    return StepTiming(True, "", climb, slide, enter, takeoff, fill, w, speed, min(lead_w), lead_w,
+                      step, f_slide, f_lead)
 
 
-def entry_lead(ch: Chain, inp: ChainInputs, w: tuple[float, float], slide: float) -> tuple[float, ...]:
+def entry_lead(ch: Chain, inp: ChainInputs, w: tuple[float, float], slide: float,
+               sweep: tuple[float, ...] | None = None) -> tuple[float, ...]:
     """How long before phase 2 ends the entrant may leave its waiting point `w` for the gate (07 D115),
     for each sweep position of `_sweep_samples`.
 
@@ -741,8 +765,9 @@ def entry_lead(ch: Chain, inp: ChainInputs, w: tuple[float, float], slide: float
     is R_SAFE + buffer + ENTRY_MARGIN_M (horizontally) from every drone sliding and from the last-slot
     drone; every smaller lead must pass too. A step uses the smallest lead over the sweep positions
     its phase 2 passes through (`Schedule.enter_start`), so the line's motion during the slide is
-    covered. A function of the stated inputs only: every drone computes the same leads."""
-    ws = np.array(_sweep_samples(ch))
+    covered. `sweep`: other sweep positions (the fill's held line, 07 D116). A function of the stated
+    inputs only: every drone computes the same leads."""
+    ws = np.array(_sweep_samples(ch) if sweep is None else sweep)
     sep = inp.min_sep_m + ENTRY_MARGIN_M
     d = math.dist(w, ch.gate_xy)
     v, a = inp.v_max_mps, inp.a_max_mps2
@@ -883,7 +908,7 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
         return "battery: no time on station after take-off, flight home and landing" \
             if inp.t_max_s - lo_hold - inp.landing_budget_s - inp.landing_reserve_s - t_home <= 0.0 else "apron"
     tm = step_timing(g, inp)
-    if not tm.fill_period_s:
+    if not tm.step_s:
         return tm.reason
     landing, takeoff = inp.landing_budget_s, takeoff_apron_s(inp, tm.entry_xy)
     t_to = tm.takeoff_s
@@ -895,7 +920,7 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
     core = _overlap_core(matrix)
     short_of_fleet = False
     for overlap in (False, True):
-        got = _period(n, budget, t_home + lead, landing, takeoff, overlap, tm.fill_period_s)
+        got = _period(n, budget, t_home + lead, landing, takeoff, overlap, tm.step_s)
         if got is None:
             continue
         period, start = got                                    # start: from the shifted step

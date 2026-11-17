@@ -110,3 +110,13 @@ is now 85.66 s and 69.17 s with a 25.64 s take-off.
 - `check_step3/`: the check set after step 3 (`table.md`, `sortie_duration.txt`, logs gzipped).
 - `step123_gate.md`, `.jsonl`: steps 1 and 2 in the harness on this schedule, 208 of 208.
 - `gate2_step3_rcomm{50,75,100}.md`; `verify_all_step3.txt`.
+
+## Step 4: a faster fill (07 D116) and the drop it exposed (07 D117)
+
+- `step4_a/`: attempt 1, `baseline` at `R_COMM` 100, seed 1 (the fast fill; drops as in step 1).
+- `step4_b/`: attempt 2, `endurance_drop` at 100 and 50 (the full unwind, leavers still waiting over their exit point: 23.67 / 23.29 m).
+- Attempt 1's check set was overwritten by the final one before any commit, so its logs are not kept. Its `endurance_drop` rows (`R_COMM` 100: 5 flat, 5 `conveyor_battery_short`, closest pair 25.0 m; 50: 3 flat, 4 battery short, 25.01 m) are quoted from the run's table in the brief's attempt table. The flights replay from seed and commit (07 D39): the fast fill without D117.
+- `check_step4/`: the check set on the final code (`table.md`, `sortie_duration.txt`, logs gzipped).
+- `step4_gate/`: `baseline` at 100, seeds 2 and 3 (seed 1 is `check_step4/`); `step4_gate.py` → `step4_gate.md`, the gate from the raw logs.
+- `step1234_gate.md`, `.jsonl`: steps 1 and 2 in the harness on this schedule, 208 of 208.
+- `gate2_step4_rcomm{50,75,100}.md`; `verify_all_step4.txt`.

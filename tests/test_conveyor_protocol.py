@@ -84,9 +84,12 @@ def test_slot_coordinate_follows_the_clock():
         assert s.slot_q(ck.step_time(e) + 1.0, e) == 1.0
         for k in range(1, n):
             tj = ck.step_time(e + k)
-            assert s.slot_q(tj + s.tm.climb_s / 2.0, e) == pytest.approx(k)           # phase 1: nobody slides
-            assert s.slot_q(tj + s.tm.climb_s + s.tm.slide_s / 2.0, e) == pytest.approx(k + 0.5)
-            assert s.slot_q(tj + s.tm.climb_s + s.tm.slide_s + 1e-6, e) == pytest.approx(k + 1)
+            c, sl = s.phases(e + k)                     # a fill step: no phase 1, the faster slide (07 D116)
+            assert (c, sl) == ((0.0, s.tm.fill_slide_s) if e + k <= ck.n_fill else (s.tm.climb_s, s.tm.slide_s))
+            if c:
+                assert s.slot_q(tj + c / 2.0, e) == pytest.approx(k)                    # phase 1: nobody slides
+            assert s.slot_q(tj + c + sl / 2.0, e) == pytest.approx(k + 0.5)
+            assert s.slot_q(tj + c + sl + 1e-6, e) == pytest.approx(k + 1)
         assert s.slot_q(ck.step_time(e + n) + 0.1, e) is None                           # it leaves
 
 
@@ -148,7 +151,9 @@ def test_a_live_tmax_drop_keeps_separation_and_never_lengthens_a_sortie(case):
     res = run_change_case(W, clock_fleet, case, 0.0, 1, FILL_LIMIT)
     assert res.passed, (res.first_breach, res.over_limit, res.longer_than_planned)
     assert res.min_pair_m >= W.min_sep - fm.TOL_M
-    assert res.n_line is not None and 0 < res.n_line < W.ch.n_slots
+    # the line shortens, or (07 D117) unwinds completely at the apron's rate when that leaves fewer sorties
+    # over the new limit: in rotation the drones near the far end have flown more than it already
+    assert res.n_line is not None and 0 <= res.n_line < W.ch.n_slots
     if case == "tmax_drop_fill":
         assert res.pauses == 0 and res.tolerated == 0          # a drop during the fill is honoured in full
 
@@ -257,3 +262,39 @@ def test_the_entrant_follows_the_gate_drone_in_keeping_separation_and_the_mast_l
         got.append(share)
         before.append(_mast_routes(old, w50.pads, mast, r, j)[0])
     assert sum(got) > sum(before) + 0.5, (got, before)
+
+
+def test_a_drop_just_after_a_fast_fill_unwinds_at_the_apron_rate_and_honours_every_sortie():
+    """07 D117. After the fast fill (07 D116) the airborne drones are close in age; one exit a period lands
+    too few of them in time after a drop to 75 %. The schedule unwinds the whole line instead, oldest first,
+    every leaver home at once and down on arrival; arrivals over the apron at least a landing budget apart
+    (any pad); no planned sortie over the new limit; a successor line for the new limit after the last
+    landing, with the same end."""
+    w100 = World.build(SC, MANIFEST, 100.0, EP.r_safe_m, EP.t_max_battery_s)
+    s = schedule(w100)
+    t_c = s.sweep_t0 + 5.0                              # the chain has just become whole
+    new = s.with_tmax(t_c, 0.75 * s.inp.t_max_s)
+    kind, J, n2 = new.changes[-1][0], new.changes[-1][3], new.changes[-1][4]
+    assert kind == "t_max_unwind" and n2 == 0 and new.last_entry == J - 1
+    air = [e for e in range(1, J) if s.exit_step(e) >= J]
+    assert len(air) >= s.ch.n_slots and not any(new.overruns(e) for e in air)
+    steps = sorted(new.exit_step(e) for e in air)
+    assert steps == list(range(J, J + len(air))) and set(steps) <= new.fast
+    order = sorted(air, key=new.exit_step)
+    assert [new.exit_q(e) for e in order] == sorted((new.exit_q(e) for e in air), reverse=True)   # far end first
+    for a, b in zip(order, order[1:]):
+        ta, tb = new.clock.step_time(new.exit_step(a)), new.clock.step_time(new.exit_step(b))
+        late_a = ta + new.tm.climb_s + new._legs(new._exit_xy(ta, new.exit_q(a)))[1]
+        early_b = tb + new.tm.climb_s + new._legs(new._exit_xy(tb, new.exit_q(b)))[0]
+        assert early_b >= late_a + new.landing_budget - 1e-6
+    assert new.successor is not None and new.successor.clock.t0 - new.successor.tm.takeoff_s >= new.last_landing_s() - 1e-6
+    assert new.successor.line_end_t == s.line_end_t
+
+    # at R_COMM 50 (15 slots) the youngest's planned sortie ends 1.1 s past T - reserve (the spacing assumes
+    # the farthest and the nearest pad, as any drone may fly a turn); still fewer than the partial replan
+    s50 = schedule()
+    J50 = s50.effect_step(s50.sweep_t0 + 5.0)
+    air50 = [e for e in range(1, J50) if s50.exit_step(e) >= J50]
+    un = s50.with_tmax(s50.sweep_t0 + 5.0, 0.75 * s50.inp.t_max_s)
+    assert un.changes[-1][0] == "t_max_unwind" and sum(un.overruns(e) for e in air50) <= 1
+    assert max(un.sortie_s(e) for e in air50) <= 0.75 * s50.inp.t_max_s
