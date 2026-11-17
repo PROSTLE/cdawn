@@ -325,14 +325,17 @@ class Runner:
     def _attach_conveyor(self) -> None:
         """Brief B08 step 1: the twin's schedule (`schedule_from_scenario`, as `cdawn/twin/sim.py` builds
         it, step 1's take-off at mission time 0) with its clock origin moved to `t_start`, attached to
-        every agent. `Schedule.shifted` keeps the end rule's line end (brief B09 flight 2); rebuilding the
-        schedule from its parts, as B08 did, would drop it."""
+        every agent and to the GCS. `Schedule.shifted` keeps the end rule's line end (brief B09 flight 2);
+        rebuilding the schedule from its parts, as B08 did, would drop it. The GCS gets the same schedule
+        (B02 review, finding 5; brief B09 flight 3): it judges a silent drone lost from where this schedule
+        puts it, and its rosters carry this schedule's tag, the only one the drones keep rosters for."""
         from cdawn.autonomy.conveyor import schedule_from_scenario
         base = schedule_from_scenario(self.sc, self.m, self.live.r_comm_m, self.live.r_safe_m,
                                       self.live.t_max_battery_s)
         self.conveyor = s = base.shifted(self.t_start)
         for ag in self.agents.values():
             ag.attach_conveyor(s)
+        self.gcs.attach_conveyor(s)
         self.rec.event({"t": self.t, "ev": "conveyor_schedule", **self.schedule_summary()})
 
     def schedule_summary(self, steps: int | None = None) -> dict:

@@ -1,6 +1,6 @@
 # B09 · The conveyor's second flight in the organisers' simulator: the gate after the fix, then 16 drones
 
-Status: **open: all three flights flown and checked (Progress below); the Result is next** · written 2026-11-17 by the reviewer of B08
+Status: **open: three flights flown and checked; the runner gives the GCS the drones' schedule; flight 3 waits for B02's F1 on `main` (Progress below)** · written 2026-11-17 by the reviewer of B08
 (07 D105), scouting flight added the same day on the user's decision (07 D108) · plan step **W2.8** in [05](../05_PLAN.md) ·
 machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
@@ -239,3 +239,26 @@ pair is between the two layers, as in the twin. Arrivals stay under 6 m/s. Still
 (about 25 m off the schedule at worst, unchanged) and the far end while the line shortens (27 m on the climb
 at the far corner). For brief B02, not a fault: a drone on its pad asks for take-off clearance after the line
 has ended (the `apron_timeout` events); in the twin, a flight run past its line end should show the same.
+
+### Before flight 3 (2026-11-18): the GCS gets the drones' schedule (B02 review, finding 5)
+
+`_attach_conveyor` in `cdawn/backends/uavsim/runner.py` now hands the GCS the same `base.shifted(t_start)` it
+gives every drone (`self.gcs.attach_conveyor(s)`). Test `tests/test_uavsim_runner_gcs_schedule.py` (fake fleet,
+8 drones, `R_COMM` 100, 10 min): the GCS's schedule has the drones' tag, clock origin, line end and take-offs;
+its `conveyor_schedule` event is replaced, not doubled; after 400 s every drone holds a roster for its own
+schedule and steps 1–8 launch in order. Both tests fail on the runner without the line. Full suite: see the
+06 row of this date.
+
+**What it changes in `uavsim`** (found while writing the test). The GCS tags its rosters with its schedule's
+clock origin, and a drone keeps only rosters with its own schedule's tag (`agent.py`, `_on_roster`). Before
+this change the two differed by `t_start` (in the fake fleet the GCS's origin was 25.6 s, the drones' 57.4 s),
+so **in every `uavsim` conveyor flight so far no drone held a roster**: each launched by the manifest
+(`Schedule.may_launch` lets a drone with no roster fly its own turn), and no hand-over of a launch turn by the
+GCS could reach a drone. Flight 2's log confirms it: no `roster_h` anywhere. From flight 3 on, drones hold
+rosters, so a drone whose last roster is older than `T_eff` skips its turn (07 D99): the twin's behaviour, not
+yet flown in `uavsim`. Flight 2 logged 4 `drone_lost_detected` (`silent_while_route_expected`, drones 7–10,
+1565–1782 s); **a guess, not checked**: they come from the GCS's schedule running 21.1 s (`t_start`) ahead of
+the drones'. Flight 3's loss alarms will show it.
+
+Flight 3 waits for B02's Progress note to name the commit that carries F1; the twin dry run flies on that
+commit first.
