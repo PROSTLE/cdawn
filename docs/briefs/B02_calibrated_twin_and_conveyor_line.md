@@ -537,6 +537,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 |---|---|---|
 | **Take-off** (B08 review F1, F5; the first item of "From the conveyor's first flight"), done before step 3 | **`d2c4d97`** (`feat: launch conveyor entrants early enough for ArduCopter's own take-off and let them stop at the waiting point`); brief B09's flights 1 and 2 need it on `main` | 07 D109, D110 |
 | **Step 1**: live changes and leaving the schedule | **`898e31b`** | 07 D111–D113; B09 need not fly it (normal rotation unchanged) |
+| **Step 2**: the end rule | **`77e4ed2`** | 07 D114; B09 need not fly it (its runner flies no end; `Schedule.shifted` lets it) |
 
 ### The take-off: options and choice (07 D109)
 
@@ -694,7 +695,7 @@ at both ranges and at zero, as B09 asked of this step. Still below 25 m and abov
 
 ### Step 2: the end rule (07 D114)
 
-Commit: the one whose message starts `feat: end the conveyor line` (hash in the next docs commit).
+Commit: **`77e4ed2`**.
 **For B09:** the `uavsim` runner rebuilds the schedule from its parts (`Schedule(base.ch, ...)`), so it
 flies no end rule and B09's flights are unchanged by this commit; to fly the end it should take
 `base.shifted(self.t_start)` (new here) instead. Exits from the last slot, the take-off and the analyser
