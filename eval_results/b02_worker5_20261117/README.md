@@ -97,3 +97,16 @@ is now 85.66 s and 69.17 s with a 25.64 s take-off.
   (`fly.py` extends `mission.duration_s` to the schedule's last landing); `sortie_duration.txt`: exit 0 on
   all eleven.
 - `gate2_step2_rcomm{50,75,100}.md`; `verify_all_step2.txt`.
+
+## Step 3: the link to the mast at `R_COMM` 50 (07 D115)
+
+- `mast_gap.py`: the schedule alone, every drone where `Schedule.where` puts it, links ≤ `R_COMM` in 3D
+  (the mast at `comms.gcs_antenna_m`): per-instant detail for one step, or `--steps N` for the mean over N
+  rotation steps. `mast_gap_after_r{50,75,100}.txt` (this change), `mast_gap_before.txt` (entry after the
+  slide, the same 14 steps).
+- `bridge_point.py`: option B, a waiting point in range of both the mast and the gate drone through its
+  slide; none at 50 or 75.
+- `step3_a/`: the first twin flight (`baseline`, 50, seed 1) with the change.
+- `check_step3/`: the check set after step 3 (`table.md`, `sortie_duration.txt`, logs gzipped).
+- `step123_gate.md`, `.jsonl`: steps 1 and 2 in the harness on this schedule, 208 of 208.
+- `gate2_step3_rcomm{50,75,100}.md`; `verify_all_step3.txt`.

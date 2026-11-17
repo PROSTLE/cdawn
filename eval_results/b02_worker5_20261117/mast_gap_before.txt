@@ -1,0 +1,3 @@
+R_COMM 50, entry after the slide: mean over 14 steps 67.8 %, chain cut 20.6 s a step
+R_COMM 75, entry after the slide: mean over 14 steps 96.5 %, chain cut 0.0 s a step
+R_COMM 100, entry after the slide: mean over 14 steps 97.2 %, chain cut 0.0 s a step

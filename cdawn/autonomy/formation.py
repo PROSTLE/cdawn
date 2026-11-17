@@ -70,6 +70,7 @@ MEAN_WAIT_FACTOR = 2.0 / 3.0            # mean wait for a uniformly placed site 
 TOL_M = 1e-6
 ENTRY_GRID_M = 2.0                      # grid on which `entry_point` looks for the entrant's waiting point
 ENTRY_MARGIN_M = 1.0                    # extra clearance of that point beyond R_SAFE + buffer (grid resolution)
+ENTRY_LEAD_DT_S = 0.25                  # grid on which `entry_lead` tries how early the entrant may leave it
 SLIDE_MARGIN = 1.1                      # a sliding drone plans to use at most v_max / this
 SLIDE_PEAK = 1.5                        # peak / mean rate of the smoothstep a slide follows (3 f^2 - 2 f^3)
 
@@ -569,7 +570,9 @@ class StepTiming:
     """How long each part of a step takes, flown on the clock (brief B02 step 2, 07 D92). A step at time
     T: phase 1 [T, T + climb_s] the last-slot drone climbs to the return layer; phase 2 [T + climb_s,
     T + climb_s + slide_s] every other drone slides one slot outward; the entrant, waiting at `entry_xy`
-    on the search layer since T, flies to slot 1 once phase 2 has ended and is there `enter_s` later.
+    on the search layer since T, leaves for slot 1 `enter_lead_s` before phase 2 ends (07 D115: as early
+    as it can keep clear of every sliding drone, so that it is in the mast's range before the gate drone
+    leaves it) and is there `enter_s` after it left.
     Every straight leg starts and ends at rest, at `vehicle.a_max_mps2` (`leg_time`); a slide follows a
     smoothstep in the slot coordinate, so no velocity the airframe is asked for jumps.
     Its take-off (climb at its pad, then pad -> `entry_xy` on the search layer) takes `takeoff_s` and
@@ -585,6 +588,9 @@ class StepTiming:
     fill_period_s: float = 0.0
     entry_xy: tuple[float, float] = (0.0, 0.0)
     max_slide_speed_mps: float = 0.0     # fastest a sliding drone has to move, sweep included
+    enter_lead_s: float = 0.0            # the smallest of `enter_lead_w` (the lead at the worst sweep position)
+    enter_lead_w: tuple[float, ...] = ()  # the entrant may leave `entry_xy` this long before phase 2 ends, per
+    #                                      sweep position of `_sweep_samples` (`entry_lead`, 07 D115)
 
 
 def _clear_of(pts: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -718,7 +724,50 @@ def step_timing(ch: Chain, inp: ChainInputs) -> StepTiming:
     if fill > ch.period_s + TOL_M:
         return StepTiming(False, f"a step needs {fill:.1f} s, longer than the rotation period {ch.period_s:.1f} s",
                           climb, slide, enter, takeoff, fill, w, speed)
-    return StepTiming(True, "", climb, slide, enter, takeoff, fill, w, speed)
+    lead_w = entry_lead(ch, inp, w, slide)
+    return StepTiming(True, "", climb, slide, enter, takeoff, fill, w, speed, min(lead_w), lead_w)
+
+
+def entry_lead(ch: Chain, inp: ChainInputs, w: tuple[float, float], slide: float) -> tuple[float, ...]:
+    """How long before phase 2 ends the entrant may leave its waiting point `w` for the gate (07 D115),
+    for each sweep position of `_sweep_samples`.
+
+    The gate drone takes the chain's only link to the mast with it when it slides to slot 2; if the
+    entrant waits for the slide to end, the chain has no route to the mast from the moment the gate
+    drone passes R_COMM from the mast until the entrant is back in range (about 19 s of every step at
+    R_COMM 50, `eval_results/b02_worker5_20261117/mast_gap.py`). So the entrant follows the gate drone
+    in: for a line held at sweep position w_i, the largest lead, on a grid of ENTRY_LEAD_DT_S, such
+    that at every instant of the overlap the entrant (on its straight leg w -> gate, then at the gate)
+    is R_SAFE + buffer + ENTRY_MARGIN_M (horizontally) from every drone sliding and from the last-slot
+    drone; every smaller lead must pass too. A step uses the smallest lead over the sweep positions
+    its phase 2 passes through (`Schedule.enter_start`), so the line's motion during the slide is
+    covered. A function of the stated inputs only: every drone computes the same leads."""
+    ws = np.array(_sweep_samples(ch))
+    sep = inp.min_sep_m + ENTRY_MARGIN_M
+    d = math.dist(w, ch.gate_xy)
+    v, a = inp.v_max_mps, inp.a_max_mps2
+    taus = np.arange(0.0, slide + 1e-9, ENTRY_LEAD_DT_S)                   # time since phase 2 began
+    if len(taus) < 2 or d <= 0.0:
+        return tuple(0.0 for _ in ws)
+    fr = np.array([smoothstep(x / slide) for x in taus])
+    g = _grid(ch, ws, fr)                                                  # (W, T, n, 2)
+    moving = g[:, :, :ch.n_slots - 1]                                      # the drones sliding
+    last = g[:, 0, ch.n_slots - 1]                                         # the last-slot drone (it climbs where it is)
+    p0, p1 = np.array(w), np.array(ch.gate_xy)
+    frac = np.array([leg_pos(d, v, a, x) / d for x in taus])               # along the leg, by time since it left
+    path = p0[None, :] + frac[:, None] * (p1 - p0)[None, :]                # (T, 2)
+    lead = np.zeros(len(ws))
+    alive = np.ones(len(ws), bool)
+    for k in range(1, len(taus)):                                          # a lead of k grid steps
+        start = len(taus) - 1 - k                                          # index of the instant it leaves
+        e = path[:k + 1]                                                   # where it is at taus[start:]
+        dm = np.linalg.norm(moving[:, start:] - e[None, :, None, :], axis=-1).min(axis=(1, 2))
+        dl = np.linalg.norm(last[:, None, :] - e[None, :, :], axis=-1).min(axis=1)
+        alive &= np.minimum(dm, dl) >= sep
+        if not alive.any():
+            break
+        lead[alive] = taus[k]
+    return tuple(float(x) for x in lead)
 
 
 def overlap_matrix(ch: Chain, inp: ChainInputs) -> list[list[bool]]:

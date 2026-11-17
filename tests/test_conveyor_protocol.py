@@ -10,6 +10,7 @@ output is the gate's evidence (eval_results/b02_worker4_20261117/).
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import random
 import subprocess
@@ -202,3 +203,57 @@ def test_the_end_rule_unwinds_from_the_far_end_and_lands_everyone_with_no_longer
     assert h.rep.breach_ticks == 0 and h.rep.min_pair_m >= W.min_sep - fm.TOL_M
     assert not h.flying() and all(b.pos[2] == 0.0 for b in h.bodies.values())
     assert h.rep.longest_sortie_s <= W.ch.sortie_s + 1e-6
+
+
+# ------------------------------------------------------------------ the entry and the mast (step 3, 07 D115)
+def _mast_routes(s: cv.Schedule, pads: dict, mast: tuple, r: float, j: int, dt: float = 0.5) -> tuple[float, float]:
+    """(share of airborne drones with a route to the mast, planned closest pair) over step j, from the
+    schedule alone (links at most `r` in 3D, the mast at its antenna height)."""
+    import math
+    n = s.ch.n_slots
+    entries = range(max(1, j - n - 2), j + 2)
+    t0, t1 = s.clock.step_time(j), s.clock.step_time(j + 1)
+    shares, closest, t = [], math.inf, t0
+    while t < t1:
+        pos = [p for p in (s.where(t, e, pads[s.roster.owner(e)]).pos for e in entries) if p[2] > 0.3]
+        for a in range(len(pos)):
+            for b in range(a + 1, len(pos)):
+                closest = min(closest, math.dist(pos[a], pos[b]))
+        seen, todo = set(), [mast]
+        while todo:
+            x = todo.pop()
+            for i, p in enumerate(pos):
+                if i not in seen and math.dist(x, p) <= r:
+                    seen.add(i)
+                    todo.append(p)
+        shares.append(len(seen) / max(len(pos), 1))
+        t += dt
+    return sum(shares) / len(shares), closest
+
+
+def test_the_entrant_follows_the_gate_drone_in_keeping_separation_and_the_mast_link():
+    """At R_COMM 50 the gate drone passes out of the mast's range in the middle of its slide (brief B02
+    step 3). The entrant now leaves its waiting point before the slide ends, never later than before and
+    by at most the slide; over a sweep of steps the schedule keeps every pair R_SAFE + buffer apart and
+    keeps more airborne drones routed to the mast than entering after the slide did."""
+    r = 50.0
+    w50 = World.build(SC, MANIFEST, r, EP.r_safe_m, EP.t_max_battery_s)
+    tm = w50.timing
+    assert len(tm.enter_lead_w) == fm.SWEEP_SAMPLES and tm.enter_lead_s == min(tm.enter_lead_w)
+    assert 0.0 < tm.enter_lead_s <= max(tm.enter_lead_w) <= tm.slide_s
+    sysids = sorted(w50.pads)[: w50.ch.fleet_needed]
+    new = cv.Schedule.build(w50.ch, w50.inp, tm, tm.takeoff_s, sysids, w50.descent_mps, w50.landing_budget_s, w50.swap_s)
+    old = cv.Schedule.build(w50.ch, w50.inp, dataclasses.replace(tm, enter_lead_s=0.0, enter_lead_w=()), tm.takeoff_s, sysids,
+                            w50.descent_mps, w50.landing_budget_s, w50.swap_s)
+    mast = (*w50.inp.gcs_xy, SC.num("comms.gcs_antenna_m"))
+    j0 = new.clock.n_fill + 1
+    got, before = [], []
+    for j in range(j0, j0 + 6):
+        end = new.clock.step_time(j) + tm.climb_s + tm.slide_s
+        assert end - tm.slide_s - 1e-9 <= new.enter_start(j) <= end - tm.enter_lead_s + 1e-9
+        assert old.enter_start(j) == pytest.approx(end)
+        share, closest = _mast_routes(new, w50.pads, mast, r, j)
+        assert closest >= w50.inp.min_sep_m - fm.TOL_M, (j, closest)
+        got.append(share)
+        before.append(_mast_routes(old, w50.pads, mast, r, j)[0])
+    assert sum(got) > sum(before) + 0.5, (got, before)

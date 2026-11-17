@@ -1,0 +1,15 @@
+step 14 at   942.2 s: lead 28.0 s, airborne connected  98.6 %, seconds with no route for the chain  0.0
+step 15 at  1021.7 s: lead 28.0 s, airborne connected  97.3 %, seconds with no route for the chain  0.0
+step 16 at  1101.1 s: lead 28.0 s, airborne connected  97.0 %, seconds with no route for the chain  0.0
+step 17 at  1180.6 s: lead 28.0 s, airborne connected  97.2 %, seconds with no route for the chain  0.0
+step 18 at  1260.1 s: lead 28.0 s, airborne connected  96.9 %, seconds with no route for the chain  0.0
+step 19 at  1339.5 s: lead 28.0 s, airborne connected  97.2 %, seconds with no route for the chain  0.0
+step 20 at  1419.0 s: lead 28.0 s, airborne connected  97.0 %, seconds with no route for the chain  0.0
+step 21 at  1498.4 s: lead 28.0 s, airborne connected  97.0 %, seconds with no route for the chain  0.0
+step 22 at  1577.9 s: lead 28.0 s, airborne connected  97.0 %, seconds with no route for the chain  0.0
+step 23 at  1657.3 s: lead 28.0 s, airborne connected  97.2 %, seconds with no route for the chain  0.0
+step 24 at  1736.8 s: lead 28.0 s, airborne connected  96.9 %, seconds with no route for the chain  0.0
+step 25 at  1816.3 s: lead 28.0 s, airborne connected  97.4 %, seconds with no route for the chain  0.0
+step 26 at  1895.7 s: lead 28.0 s, airborne connected  97.4 %, seconds with no route for the chain  0.0
+step 27 at  1975.2 s: lead 28.0 s, airborne connected  99.1 %, seconds with no route for the chain  0.0
+R_COMM 100: mean over 14 steps 97.4 %, chain cut 0.0 s a step

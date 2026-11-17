@@ -79,7 +79,7 @@ def test_entrants_stop_at_the_waiting_point_in_the_twin(arm_s):
             e = ag.conv_entry
             if e is None or ag.state not in ("TAKEOFF", "ENROUTE"):
                 continue
-            if sim.t > s.clock.step_time(e) + s.tm.climb_s + s.tm.slide_s:
+            if sim.t > s.enter_start(e):
                 continue                      # its entry to the line has begun
             key = (n, e)
             if math.dist(v.pos[:2], wp) <= 3.0:

@@ -1,0 +1,55 @@
+{
+ "profile": "endurance_drop",
+ "seed": 1,
+ "r_comm": 50.0,
+ "fleet": 19,
+ "n_slots": 15,
+ "period_s": 69.46041666666666,
+ "fill_period_s": 59.5417575864582,
+ "run_dir": "eval_results/b02_worker5_20261117/check_step3/logs/uavsim_forest_500_endurance_drop_R_COMM50_n19_s1_20261117T173557",
+ "wall_s": 87.2,
+ "connectivity": 0.7975,
+ "in_deadline": 3,
+ "sites_found": 3,
+ "sites_spawned": 10,
+ "spawn_to_detect_mean_s": 406.1,
+ "min_sep_m": 22.31,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 818.6,
+ "sortie_overtime": 0,
+ "safety_interventions": 4683,
+ "interventions_by_state": {
+  "?": 4683
+ },
+ "safety_interventions_acting": 4146,
+ "acting_by_state": {
+  "?": 4146
+ },
+ "all_home": true,
+ "alive_at_end": 19,
+ "chain_full_first_s": null,
+ "failure_t_s": null,
+ "failed_drone": null,
+ "recovery_whole_again_s": null,
+ "turns_missed": 0,
+ "early_exits": 0,
+ "battery_short": 0,
+ "last_down_s": 2674.4,
+ "mission_duration_s": 2400.0,
+ "drone_lost_alarms": 45,
+ "apron_timeouts": 10,
+ "tmax_replans": [
+  [
+   300.2,
+   900.0,
+   7,
+   10,
+   0
+  ]
+ ],
+ "tmax_overruns": 0,
+ "batch_recovery_mean_s": null
+}

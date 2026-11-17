@@ -538,6 +538,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Take-off** (B08 review F1, F5; the first item of "From the conveyor's first flight"), done before step 3 | **`d2c4d97`** (`feat: launch conveyor entrants early enough for ArduCopter's own take-off and let them stop at the waiting point`); brief B09's flights 1 and 2 need it on `main` | 07 D109, D110 |
 | **Step 1**: live changes and leaving the schedule | **`898e31b`** | 07 D111–D113; B09 need not fly it (normal rotation unchanged) |
 | **Step 2**: the end rule | **`77e4ed2`** | 07 D114; B09 need not fly it (its runner flies no end; `Schedule.shifted` lets it) |
+| **Step 3**: the link to the mast at `R_COMM` 50 | **`STEP3_COMMIT`** | 07 D115; **changes the schedule and the analyser** (the entrant's start time): B09 should keep flights 1 and 2 on `3348fde`, see below |
 
 ### The take-off: options and choice (07 D109)
 
@@ -745,6 +746,76 @@ No collision, fence exit or hard-constraint event anywhere; every drone home in 
 connectivity here covers the unwind as well (the runs are longer), so it is not comparable row by row
 with the earlier tables. Gate item 2 still passes at 50, 75 and 100 (`gate2_step2_rcomm*.md`).
 
+### Step 3: the link to the mast at `R_COMM` 50 (07 D115)
+
+Commit: **`STEP3_COMMIT`**.
+**For B09:** this commit changes the schedule and the analyser: `StepTiming` gains `enter_lead_s` and
+`enter_lead_w`, and an entrant now leaves its waiting point up to a slide's length before the slide ends
+(`Schedule.enter_start(e)`; at `R_COMM` 100 the lead is up to 28 s). The take-off and the waiting point
+are unchanged. **B09 should not fly it instead of `3348fde` in flights 1 and 2**: at 100 it changes
+connectivity in the twin by 0.1 percentage points (97.8 → 97.9 %) and it changes who moves when near the
+gate, which is what those flights measure. A later flight should fly it, at `R_COMM` 50. Note for
+`tools/uavsim_line_check.py` (B09's file, not edited here): it takes the entry to begin at
+`step_time + climb_s + slide_s`. On this commit it should take `s.enter_start(e)`, or it will count the
+planned entry as overshoot past the waiting point (`tests/test_conveyor_takeoff.py` had the same
+assumption and now uses `enter_start`).
+
+**Where the gap came from** (`mast_gap.py`, the schedule alone, links at most `R_COMM` in 3D, the mast at
+10 m): at 50 the gate is 40 m from the mast and slot 2 is 58–77 m from it. The gate drone passes 50 m
+from the mast 25.5 s into the step (in its slide). The entrant waited 58.1 m from the mast until the
+slide ended at 37.7 s, and was back in range at 41.5 s. So the chain had no route at all for about 19 s
+of the 69.5 s step, and the waiting entrant and the climbing leaver had none for some seconds before that.
+
+Options:
+- **(A) Change who moves when near the gate:** the entrant leaves before the slide ends and follows the gate drone in, by the largest lead that keeps it `R_SAFE` + buffer + 1 m from every sliding drone.
+- **(B) A waiting point that bridges:** a point in range of the mast and of the gate drone through its whole slide. **None exists at 50:** of 280 points in the mast's range and clear of pads and slots, the best is 72.3 m from the gate drone at some sweep position, because slot 2 swings with the arm (`bridge_point.py`). There are none at 75 either.
+- **(C) A second waiting height:** directly over the gate it is 53.8 m from the mast, out of range at 50. Nearer the mast it is on the return layer over the apron, where landers come in.
+
+**Chosen: (A).** It is the only feasible option, and it changes nothing but the entrant's start time.
+
+| Attempt | What | Schedule alone, 14 rotation steps at 50 | Twin `baseline`, `R_COMM` 50, seed 1 |
+|---|---|---|---|
+| before | entry after the slide | 67.8 % of airborne drones routed to the mast; chain cut 20.6 s a step | 81.5 %, 8 of 10 (`check_step2/`) |
+| 1 | one lead for every step, the worst over the sweep (8.5 s) | 81.9 % on one step (was 70.5 %); chain cut 10.5 s | not flown |
+| 2 | the lead for that step's sweep interval (8.5–19.2 s) | **88.4 %; chain cut 5.4 s a step** (`mast_gap_after_r50.txt`, `mast_gap_before.txt`) | **93.1 %, 8 of 10** (`step3_a/`, `check_step3/`) |
+
+At 75 and 100 the schedule alone is unchanged (96.5 %; 97.2 → 97.4 %).
+
+**Target:** connectivity ≥ 90 %: **met** (93.1 %). Reports inside 10 s ≥ 9 of 10: **missed** (8 of 10).
+What limits it is not the link: the two missing markers (x = 105 m and 185 m) were never found. They lie
+beyond the line, which reaches about x = 76 m at 50 (15 slots, 67.5 % of the width, sized by the apron's
+rate: `sizing.txt`). Every marker that was found (8 of 8) was reported inside 10 s. What would move it:
+a longer line at 50 (the fill and the apron, step 4 and the analyser's sizing), not the mast link.
+
+The steps still cut at 50 are those near the sweep's high-w end. There the gate drone slides towards the
+entrant's side and the lead falls to 8.5 s. A waiting point chosen per side of the sweep would close that
+gap; it is not built.
+
+Gate item 2 still passes at 50, 75 and 100 (0 failed runs each; `gate2_step3_rcomm*.md`). Steps 1–2 in
+the harness: 208 of 208 (`step123_gate.md`).
+
+### Check set after step 3 (`check_step3/table.md`)
+
+| profile | `R_COMM` | connectivity | inside 10 s | found | closest pair (m) | separation violations | flat | overtime | longest sortie (s) | all home | last down (s) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `baseline` | 50 | **93.1 %** (81.5) | 8 of 10 | 8 | 22.54 | 0 | 0 | 0 | 1165.8 | yes | 2971.8 |
+| `baseline` | 75 | 96.9 % | 10 of 10 | 10 | 25.02 | 0 | 0 | 0 | 1166.2 | yes | 2951.4 |
+| `baseline` | 100 | 97.9 % | 10 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `fail1` | 50 | **76.5 %** (66.2) | 7 of 10 (6) | 8 | 22.54 | 0 | 0 | 0 | 1165.8 | yes | 2971.8 |
+| `fail1` | 100 | 86.0 % | 9 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `endurance_drop` | 50 | **79.8 %** (71.4) | 3 of 10 | 3 | 22.31 | 0 | 0 | 0 | 818.6 | yes | 2674.4 |
+| `endurance_drop` | 100 | 84.5 % | 5 of 10 | 5 | 25.04 | 0 | 0 | 0 | 848.2 | yes | 2677.2 |
+| `fail3` | 100 | 76.7 % | 9 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `ber_1e-4` | 100 | 97.9 % | 10 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `combined` | 100 | 82.9 % | 9 of 11 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+| `gcs_outage` | 100 | 94.8 % | 9 of 10 | 10 | 25.0 | 0 | 0 | 0 | 1166.2 | yes | 2956.0 |
+
+Brackets give the step-2 figure where it changed by more than a point. No collision, fence exit or
+hard-constraint event anywhere; every drone is home in all eleven flights; `tools/sortie_duration.py` exits 0
+on all eleven (`check_step3/sortie_duration.txt`). The closest pair at 50 (22.54 / 22.31 m) is the
+sweep-turn tracking error of step 6b, unchanged. Safety-layer command changes at 50 rose from 4092 to
+4547 in `baseline` (step 6a's measure).
+
 ### Next
 
-Step 3 (the link to the mast at `R_COMM` 50), then 4 to 8.
+Step 4 (a faster fill), then 5 to 8.

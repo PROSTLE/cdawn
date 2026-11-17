@@ -23,7 +23,8 @@ Where a drone is, for its entry step e (all on the search layer unless said):
              no setpoint acts meanwhile), then straight up to the search layer, then to `entry_xy`
              (formation.entry_point), where it arrives at rest by step_time(e) and waits clear of every
              pad and slot;
-  entry      when phase 2 of step e is over: straight to slot 1 (the gate), `enter_s`;
+  entry      `enter_lead_s` before phase 2 of step e is over (07 D115: it follows the gate drone in, so the
+             chain keeps a route to the mast): straight to slot 1 (the gate), `enter_s`, then it holds it;
   on station step j > e: slot (j - e) -> (j - e + 1), sliding along the chain in phase 2 of step j
              (`formation.slot_point(ch, w, slot + f)`); nobody moves in phase 1;
   exit       at step e + n_slots (it holds the last slot): in phase 1 it climbs straight up to the
@@ -45,6 +46,7 @@ from . import formation as fm
 PAD, TAKEOFF, WAIT, ENTER, STATION, CLIMB, HOME, DESCEND = range(8)
 PHASE_NAME = ("pad", "takeoff", "wait", "enter", "station", "climb", "home", "descend")
 AT_M = 0.05                                     # "is there" for a point mass tracking a setpoint (harness)
+ENTER_W_DT_S = 1.0                              # `enter_start` samples the sweep through phase 2 this often
 
 
 @dataclass(frozen=True)
@@ -136,6 +138,7 @@ class Schedule:
         self.successor: "Schedule | None" = None
         self.changes: tuple = ()
         self._exit: dict[int, int] = {}
+        self._enter: dict[int, float] = {}
 
     @staticmethod
     def build(ch, inp, timing, t0: float, sysids, descent_mps: float, landing_budget_s: float,
@@ -204,6 +207,27 @@ class Schedule:
 
     def descent_start(self, e: int) -> float:
         return self.clock.step_time(self.exit_step(e)) + self.ch.landing_start_s
+
+    def enter_start(self, e: int) -> float:
+        """When the entrant of step e leaves its waiting point for the gate (07 D115): before phase 2 of its
+        step ends by the smallest of `formation.entry_lead`'s leads over the sweep positions the line
+        passes through in that phase (one sample beyond each end), and at the gate `enter_s` later; it
+        then holds slot 1. A function of the clock: every drone computes the same time."""
+        if e in self._enter:
+            return self._enter[e]
+        tm, ch = self.tm, self.ch
+        p2 = self.clock.step_time(e) + tm.climb_s
+        end = p2 + tm.slide_s
+        lead = tm.enter_lead_s
+        if tm.enter_lead_w and ch.w_hi > ch.w_lo:
+            n = len(tm.enter_lead_w)
+            k = max(2, int(math.ceil(tm.slide_s / ENTER_W_DT_S)))
+            wv = [fm.sweep_w(ch, self.inp, p2 + tm.slide_s * i / k)[0] for i in range(k + 1)]
+            pos = [(x - ch.w_lo) / (ch.w_hi - ch.w_lo) * (n - 1) for x in wv]
+            lo, hi = max(0, int(math.floor(min(pos))) - 1), min(n - 1, int(math.ceil(max(pos))) + 1)
+            lead = min(tm.enter_lead_w[lo:hi + 1])
+        self._enter[e] = end - lead
+        return self._enter[e]
 
     def takeoff_at(self, e: int) -> float:
         return self.clock.step_time(e) - self.tm.takeoff_s
@@ -284,6 +308,7 @@ class Schedule:
         ck = self.clock
         new.clock = Clock(ck.t0 + dt, ck.fill_period_s, ck.period_s, ck.n_fill)
         new._exit = {}
+        new._enter = {}
         return new
 
     def with_change(self, t_a: float, inp: fm.ChainInputs, effect_s: float, sysids,
@@ -301,6 +326,7 @@ class Schedule:
         old = object.__new__(Schedule)
         old.__dict__.update(self.__dict__)
         old._exit = {}
+        old._enter = {}
         old.last_entry = J - 1 if self.last_entry is None else min(self.last_entry, J - 1)
         last = old.last_entry
         free = max(old.descent_start(e) + old.landing_budget for e in range(max(1, last - 4 * self.ch.n_slots), last + 1)) \
@@ -337,6 +363,7 @@ class Schedule:
         ck = self.clock                                 # steps before J keep their times; from J on, one period apart
         new.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, min(ck.n_fill, max(n2, J - 1)))
         new._exit = {}
+        new._enter = {}
         new.changes = self.changes + ((kind, round(t_c, 3), t_max_s, J, n2, len(excess)),)
         return new
 
@@ -361,7 +388,7 @@ class Schedule:
         if t < te:                                      # out to the waiting point (or waiting there)
             return Setpoint(TAKEOFF if t < climb_end + fm.leg_time(math.dist(pad, w_xy), vm, acc) else WAIT,
                             (*_along(pad, w_xy, vm, acc, t - climb_end), self.zs))
-        enter_t = te + tm.climb_s + tm.slide_s
+        enter_t = self.enter_start(e)
         if t < enter_t:
             return Setpoint(WAIT, (w_xy[0], w_xy[1], self.zs))
         if t < enter_t + tm.enter_s:
