@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **open: sixth worker session, in progress** (F1 done, 07 D127; `## Progress, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **open: sixth worker session, in progress** (F1 done in `1d771bc`, 07 D127; `## Progress, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -572,7 +572,7 @@ Evidence: [`eval_results/b02_worker6_20261118/`](../../eval_results/b02_worker6_
 
 ### F1: the fill and a late take-off: done (07 D127)
 
-**Commit: named in the next docs commit** (brief B09's flight 3 flies it, 07 D124).
+**Commit: `1d771bc`** on `main`. Brief B09's flight 3 should fly it (07 D124); F3 is not in it.
 
 **Cause** (the review's trace, confirmed): the drone whose autopilot hands over late chased the clock: at hand-over
 its setpoint was already on the out leg, so it flew out while still climbing, at about 10 m over the next pad, as
@@ -619,5 +619,5 @@ own entry time (`enter_start_late`). The check, at most 2 m past the waiting poi
 launches on the clock, as before); a lag beyond `late_limit_s` once airborne (logged as `conveyor_takeoff_late`
 with its limit; it would chase slot 1). In `uavsim` the take-off is measured, not proven, by B09's flight 3.
 
-**For brief B09:** flight 3 should fly the commit named above. Watch `conveyor_launch_held` and
+**For brief B09:** flight 3 should fly `1d771bc` (or a later `main` commit that carries it). Watch `conveyor_launch_held` and
 `conveyor_takeoff_late` in the event log beside the apron's closest pair.
