@@ -1,0 +1,16 @@
+fleet  8, R_COMM 100, T_MAX 10 min: 5 slots (4 link), covered 11.5 %, needs 8, period 86.0 s, fill 69.9 s, timing ok True
+fleet  8, R_COMM 100, T_MAX 20 min: 6 slots (4 link), covered 22.1 %, needs 8, period 178.5 s, fill 69.9 s, timing ok True
+fleet  8, R_COMM  50, T_MAX 10 min: no line (fleet)
+fleet  8, R_COMM  50, T_MAX 20 min: no line (fleet)
+fleet 12, R_COMM 100, T_MAX 10 min: 7 slots (4 link), covered 32.7 %, needs 11, period 64.5 s, fill 69.9 s, timing ok False (a step needs 69.9 s, longer than the rotation period 64.5 s)
+fleet 12, R_COMM 100, T_MAX 20 min: 9 slots (4 link), covered 53.9 %, needs 12, period 111.6 s, fill 69.9 s, timing ok True
+fleet 12, R_COMM  50, T_MAX 10 min: no line (apron)
+fleet 12, R_COMM  50, T_MAX 20 min: 9 slots (7 link), covered 19.5 %, needs 11, period 119.1 s, fill 59.1 s, timing ok True
+fleet 16, R_COMM 100, T_MAX 10 min: 7 slots (4 link), covered 32.7 %, needs 11, period 64.5 s, fill 69.9 s, timing ok False (a step needs 69.9 s, longer than the rotation period 64.5 s)
+fleet 16, R_COMM 100, T_MAX 20 min: 13 slots (4 link), covered 96.2 %, needs 16, period 79.7 s, fill 69.9 s, timing ok True
+fleet 16, R_COMM  50, T_MAX 10 min: no line (apron)
+fleet 16, R_COMM  50, T_MAX 20 min: 13 slots (7 link), covered 51.5 %, needs 16, period 79.7 s, fill 59.3 s, timing ok True
+fleet 18, R_COMM 100, T_MAX 10 min: 7 slots (4 link), covered 32.7 %, needs 11, period 64.5 s, fill 69.9 s, timing ok False (a step needs 69.9 s, longer than the rotation period 64.5 s)
+fleet 18, R_COMM 100, T_MAX 20 min: 14 slots (4 link), covered 100.0 %, needs 18, period 74.1 s, fill 69.9 s, timing ok True
+fleet 18, R_COMM  50, T_MAX 10 min: no line (apron)
+fleet 18, R_COMM  50, T_MAX 20 min: 14 slots (7 link), covered 59.5 %, needs 18, period 74.4 s, fill 59.3 s, timing ok True

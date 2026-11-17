@@ -1,0 +1,21 @@
+input fields: ['extent', 'gcs_xy', 'pads_xy', 'r_comm_m', 'r_safe_m', 't_max_s', 'fleet', 'spacing_fraction', 'buffer_m', 'lane_overlap', 'footprint_across_m', 'footprint_along_m', 'search_agl_m', 'search_speed_mps', 'v_max_mps', 'climb_max_mps', 'swap_s', 'landing_budget_s', 'takeoff_cycle_s', 'landing_reserve_s', 'a_max_mps2']
+pads: 24 params r_safe 20.0 t_max 1200.0
+apron fields: ['landing_budget_s', 'takeoff_cycle_s', 'landing_reserve_s'] {'landing_budget_s': 45.0, 'takeoff_cycle_s': 19.0, 'landing_reserve_s': 20.0}
+R_COMM 50
+   take-off 19 s, landing 45 s: feasible True, slots 15 (link 7), covered 67.5 %, fleet 19, period 68.2 s, fill 59.5 s, timing ok True
+   take-off 26 s, landing 45 s: feasible True, slots 14 (link 7), covered 59.5 %, fleet 18, period 72.3 s, fill 65.5 s, timing ok True
+   take-off 26 s, landing 34 s: feasible True, slots 16 (link 7), covered 75.5 %, fleet 20, period 64.9 s, fill 65.5 s, timing ok False (a step needs 65.5 s, longer than the rotation period 64.9 s)
+   take-off 30 s, landing 34 s: feasible True, slots 15 (link 7), covered 67.5 %, fleet 19, period 68.9 s, fill 69.5 s, timing ok False (a step needs 69.5 s, longer than the rotation period 68.9 s)
+   take-off 19 s, landing 34 s: feasible True, slots 19 (link 7), covered 99.5 %, fleet 24, period 53.0 s, fill 59.5 s, timing ok False (a step needs 59.5 s, longer than the rotation period 53.0 s)
+R_COMM 75
+   take-off 19 s, landing 45 s: feasible True, slots 15 (link 5), covered 100.0 %, fleet 20, period 64.2 s, fill 57.9 s, timing ok True
+   take-off 26 s, landing 45 s: feasible True, slots 13 (link 5), covered 85.7 %, fleet 17, period 77.4 s, fill 66.7 s, timing ok True
+   take-off 26 s, landing 34 s: feasible True, slots 15 (link 5), covered 100.0 %, fleet 20, period 65.1 s, fill 64.9 s, timing ok True
+   take-off 30 s, landing 34 s: feasible True, slots 15 (link 5), covered 100.0 %, fleet 20, period 64.8 s, fill 68.9 s, timing ok False (a step needs 68.9 s, longer than the rotation period 64.8 s)
+   take-off 19 s, landing 34 s: feasible True, slots 15 (link 5), covered 100.0 %, fleet 19, period 69.0 s, fill 57.9 s, timing ok True
+R_COMM 100
+   take-off 19 s, landing 45 s: feasible True, slots 14 (link 4), covered 100.0 %, fleet 18, period 72.3 s, fill 70.3 s, timing ok True
+   take-off 26 s, landing 45 s: feasible True, slots 13 (link 4), covered 96.2 %, fleet 17, period 77.4 s, fill 76.9 s, timing ok True
+   take-off 26 s, landing 34 s: feasible True, slots 14 (link 4), covered 100.0 %, fleet 18, period 73.4 s, fill 76.9 s, timing ok False (a step needs 76.9 s, longer than the rotation period 73.4 s)
+   take-off 30 s, landing 34 s: feasible True, slots 14 (link 4), covered 100.0 %, fleet 18, period 73.1 s, fill 80.9 s, timing ok False (a step needs 80.9 s, longer than the rotation period 73.1 s)
+   take-off 19 s, landing 34 s: feasible True, slots 14 (link 4), covered 100.0 %, fleet 17, period 73.9 s, fill 70.3 s, timing ok True

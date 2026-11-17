@@ -1,0 +1,13 @@
+15013 messages; 8 bodies: ['ardupilot_iris_gimbal_0', 'ardupilot_iris_gimbal_1', 'ardupilot_iris_gimbal_2'] ... parent frames: 
+sorties: 13 longest 553.14 s ('ardupilot_iris_gimbal_5', 389.175, 942.3180000000001)
+closest airborne pair 23.559 m (661.7900000000001, 'ardupilot_iris_gimbal_0', 'ardupilot_iris_gimbal_7', (-302.9583306779181, 13.196111939360465, 20.337728246595134), (-285.0361889030619, -2.092424160948237, 20.604557288681026))
+pair-samples below 20 m: 0
+closest pair with at least one airborne 6.067 m (735.1740000000001, 'ardupilot_iris_gimbal_1', 'ardupilot_iris_gimbal_2', True, False)
+0 end offset 0.004 m end z-low 0.00
+1 end offset 0.018 m end z-low 0.00
+2 end offset 0.004 m end z-low 0.00
+3 end offset 0.008 m end z-low 0.00
+4 end offset 0.022 m end z-low 0.00
+5 end offset 0.010 m end z-low 0.00
+6 end offset 0.007 m end z-low 0.00
+7 end offset 0.015 m end z-low 0.00

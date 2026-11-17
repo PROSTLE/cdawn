@@ -56,6 +56,31 @@ score, what to do next), and push after every step and whenever you stop, so the
 continue from the repository alone. A fresh session reviews once, when the steps are done, before
 the gate batch.
 
+**From the conveyor's first flight in the organisers' simulator (brief B08, reviewed 2026-11-17, 07
+D105, D106).** Do the first item before step 3: the next flight there (brief B09) waits for it. Say
+in your Progress note which commit carries it. Evidence and tables: the `## Review` of
+[B08](B08_first_conveyor_flight_in_uavsim.md) and `eval_results/b08_review_20261117/`.
+
+- **The take-off.** In `uavsim` an entrant reached the waiting point at up to 8.5 m/s and went up to
+  7.5 m past it towards slot 1 (closest pair 23.56 m, 26 m planned). ArduCopter takes 7–9 s from
+  arming to velocity control (about 3 s arming on the pad, 4–6 s of its own climb to the 5 m
+  hand-off; 15.1 s on a run's first arming) and the schedule allows none. Required: the entrant
+  arrives at the waiting point able to stop there, and the delay is accounted for. How is yours to
+  choose; putting all of it into the take-off time narrows the line (`apron_sizing.txt`: 59.5 %
+  instead of 67.5 % covered at `R_COMM` 50). It is judged on the closest pair at the gate in the next
+  `uavsim` flight; no figure is set here.
+- **The twin may be given that one delay** (07 D106): ArduCopter's arm-to-air time at take-off, from
+  the B08 flight, read from the scenario, not tuned to fit. Show the overshoot in the twin first,
+  then that your change removes it. Nothing else in the twin changes.
+- **With step 2 (the end rule):** after the launch cut-off the route to the mast fell to 69 %, with
+  five false "drone lost" alarms and one `apron_timeout` for a take-off that had been withheld.
+- **With step 1:** `formation.design` returns lines that `step_timing` rejects: `T_MAX_BATTERY`
+  10 min with 12–18 drones at `R_COMM` 100, and landing 34 s with take-off 19 s at `R_COMM` 50
+  (`next_flight_sizing.txt`, `apron_sizing.txt`). Decide `apron.landing_budget_s` (B08 measured
+  27.4–27.9 s from descent start to disarm) with the analyser at all three ranges.
+- **Say what moved drone 7** up to 10.3 m off its slot for about 5 s while drone 0 entered
+  (`eval_results/uavsim_conveyor_20261117/gate_encounter.txt`).
+
 1. **Leaving the schedule, and a live change, with no hard-constraint event.** Today a live drop of
    `T_MAX_BATTERY` breaks `R_SAFE`: `endurance_drop`, `R_COMM` 100, seed 1: 2 violations, 19.74 m,
    33 early exits, nothing found (`eval_results/b02_review4_20261117/twin/endurance_drop_s1_r100.json`;
