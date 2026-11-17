@@ -164,3 +164,13 @@ is now 85.66 s and 69.17 s with a 25.64 s take-off.
 - `check_step7/`: the check set on the committed tree (`step7_evidence.sh`), with `sortie_duration.txt` (exit 0 on
   all eleven); `gate2_step7_rcomm*.md`, `verify_all_step7.txt`, `frontier_hash_step7.txt`. The new metrics
   (`conveyor_recovery_s`, `conveyor_steps`, `emergency_response_s`) are in each flight's JSON under `metrics`.
+
+## Step 8: one holder per confirm task (07 D122)
+
+- `step8/fly_frontier.py`: one frontier-mode flight (`uavsim_forest_500`, the scenario's fleet, `R_COMM` 100, as the
+  second review flew it), logs kept. `step8/before/` is step 7's code, `attempt1/` and `attempt2/` were flown from
+  scratch copies, and `after/` is the committed tree (identical to attempt 2). Each run has a
+  `.breach_pairs.txt` from `../b02_review2_20261116/breach_pairs.py`.
+- `check_step8/`: the conveyor check set, identical to step 7's (`sortie_duration.txt` exit 0 on all eleven);
+  `gate2_step8_rcomm*.md`, `verify_all_step8.txt`, `frontier_hash_step8.txt` (frontier hashes change for
+  seeds 1 and 4, on purpose); `step8_evidence.sh`.

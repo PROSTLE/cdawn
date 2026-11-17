@@ -246,6 +246,9 @@ class Agent:
         new = plan.task
         same = (new is not None and self.task is not None and new.kind == self.task.kind
                 and new.key == self.task.key)
+        if (not same and self.confirm is not None and self.confirm.get("kind") == "gcs"
+                and self.task is not None and self.task.kind == "confirm"):
+            self._end_confirm(t, "released")     # the GCS gave it another task: one holder per confirm (07 D122)
         if not same:
             self.task = new
             self.task_done = False

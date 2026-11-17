@@ -1,0 +1,22 @@
+breaches: 4 (a pair counts again each time it comes back under R_SAFE after 1.1 R_SAFE)
+pair | breaches | first s | last s | median gap s | states and tasks at the first breach
+uav_0, uav_7 | 1 | 597.8 | 597.8 | - | uav_0 MULE S07_01; uav_7 ENROUTE S08_01
+uav_4, uav_7 | 1 | 926.8 | 926.8 | - | uav_4 ENROUTE S01_01; uav_7 ENROUTE S00_00
+uav_3, uav_7 | 1 | 1365.0 | 1365.0 | - | uav_3 WORKING R-3+1_1; uav_7 CONFIRM R-4+0_0
+uav_0, uav_2 | 1 | 2091.6 | 2091.6 | - | uav_0 CONFIRM R-3-1_1; uav_2 RETURNING None
+breaches with both drones in CONFIRM on the same task: 0 of 4
+
+time in CONFIRM per drone, s (longest three):
+  uav_0: [68, 49, 35] of 7 confirm flights
+  uav_1: [70, 64, 45] of 12 confirm flights
+  uav_2: [60, 60, 54] of 11 confirm flights
+  uav_3: [200, 47, 46] of 11 confirm flights
+  uav_4: [176, 64, 58] of 12 confirm flights
+  uav_5: [72, 69, 43] of 14 confirm flights
+  uav_6: [68, 51, 48] of 12 confirm flights
+  uav_7: [78, 62, 61] of 14 confirm flights
+Traceback (most recent call last):
+  File "/Users/aryankalra/Desktop/iitb/cdawn/eval_results/b02_review2_20261116/breach_pairs.py", line 51, in <module>
+    t0 = [e["t"] for e in sv if tuple(e["pair"]) == worst][5]
+         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range

@@ -1,0 +1,1 @@
+{"seed": 1, "run_dir": "eval_results/b02_worker5_20261117/step8/after/uavsim_forest_500_baseline_R_COMM100_s1_20261117T231848", "separation_violations": 0, "min_sep_m": 20.36, "sites_found": 10, "connectivity": 0.4705, "collisions": 0, "out_of_charge": 0, "geofence_exits": 0, "sortie_overtime": 0}

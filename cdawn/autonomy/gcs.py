@@ -427,9 +427,13 @@ class GCSBrain:
         gap_c = self.air.sep + 2.0 * self.confirm_orbit_r
         assigned = {f.current.key for f in self.fleet.values()
                     if f.current is not None and f.current.kind == "confirm" and not f.lost}
-        orbiting = [tuple(f.tel["pos"][:2]) for f in self.fleet.values()
-                    if f.tel is not None and not f.lost and f.tel["state"] == "CONFIRM"
-                    and not (f.current is not None and f.current.kind == "confirm")]
+        # One holder per confirm task (07 D86, B02 step 8, D122): a drone whose last telemetry says CONFIRM is taken
+        # to hold the cue it is near until it says otherwise, heard or not, lost or not (a silent drone may be
+        # orbiting still). No second drone is sent within one orbit spacing of it.
+        holders = {f.name: tuple(f.tel["pos"][:2]) for f in self.fleet.values()
+                   if f.tel is not None and f.tel["state"] == "CONFIRM"}
+        orbiting = [xy for n, xy in holders.items()
+                    if not (self.fleet[n].current is not None and self.fleet[n].current.kind == "confirm")]
         picked: list[tuple[float, float]] = []
         for c in sorted(self.candidates, key=lambda c: (f"confirm:{c['id']}" not in assigned, -c["strength"])):
             # GCS-ordered confirm only when the reporter cannot resolve it: it is lost, or the cue has
@@ -445,7 +449,32 @@ class GCSBrain:
                 tasks.append(Task("confirm", key, c["xy"], value=c["strength"], tethered=False))
                 need[key] = self.sc.num("policy.confirm_max_dwell_s")
         takeoff_s = (self.base_agl + 2 * self.air.sep) / self.climb
+        # A confirm task stays with the drone that holds it until that drone's telemetry says it is done with it,
+        # or that it has left for home (07 D122): the market used to move a confirm from one drone to another
+        # between plans, and the first went on orbiting (its confirm is not tied to its task)
+        kept: dict[str, Task] = {}
+        for f in self.fleet.values():
+            cur = f.current
+            if cur is None or cur.kind != "confirm" or f.tel is None:
+                continue
+            done = f.tel.get("task") == cur.key and f.tel.get("task_done")
+            gone = f.tel["state"] in ("RETURNING", "HOLDING", "LANDING", "CHARGING", "PAD_READY", "FAILED") \
+                or f.tel["on_ground"] or f.battery_fault
+            if not done and not gone:
+                kept[f.name] = cur
+        if kept:
+            keys = {tk.key for tk in kept.values()}
+            views = [v for v in views if v.name not in kept]
+            tasks = [tk for tk in tasks if tk.key not in keys]
         assignment = assign(views, tasks, self._v_cruise(), takeoff_s, self.hyst, self.energy_w, need)
+        assignment.update(kept)
+        # ... and a confirm task goes only to a drone with no other holder near its point: the market may move a
+        # confirm from one drone to another between plans, and the first may not have heard (07 D122)
+        for name in [n for n, tk in assignment.items() if tk.kind == "confirm" and n not in kept]:
+            tk = assignment[name]
+            if any(n != name and math.dist(xy, tk.target) < gap_c for n, xy in holders.items()):
+                del assignment[name]
+                self.events.append({"t": t, "ev": "confirm_held_elsewhere", "drone": name, "task": tk.key})
 
         # hot-swap handover: an incumbent relay keeps station until its replacement is close
         new_handover = {}

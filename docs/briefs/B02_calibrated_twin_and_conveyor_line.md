@@ -1,7 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **open: fifth worker session to start** (fourth session reviewed 2026-11-17, **accepted with
-follow-ups**; the task below is its outcome) · written 2026-11-16 by the reviewer, cut down to the
+Status: **done, awaiting review** (fifth worker session, 2026-11-17; `## Result, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -526,10 +525,61 @@ Moved word for word to [B02_history_20261116_17.md](B02_history_20261116_17.md) 
 
 ---
 
-## Progress, fifth session
+## Result, fifth session
 
 Worker, 2026-11-17, on the Mac. Evidence: [`eval_results/b02_worker5_20261117/`](../../eval_results/b02_worker5_20261117/README.md).
-Every figure here is from the **twin** unless it says `uavsim`.
+Every figure here is from the **twin** unless it says `uavsim`; nothing in this session was flown in `uavsim`
+(brief B09 flies there).
+
+### Report back, in short
+
+1. **What changed, per step** (commits on `main`; each step's design choice and options are in its section below):
+   take-off `d2c4d97` (07 D109, D110); step 1 `898e31b` (D111-D113); step 2 `77e4ed2` (D114); step 3 `9164544`
+   (D115); step 4 `5a2ece6` (D116, D117); step 5 `08fad24` (D118); step 6 `196eb6c` (D119, D120); step 7 `359fd57`
+   (D121); step 8 `STEP8HASH` (D122). Each has a `docs:` commit after it naming the hash.
+2. **Gates:**
+   - Step 1: `endurance_drop` at 100 and 50 with 0 hard-constraint events; harness 160 of 160. **Pass**; restated
+     in 07 D112.
+   - Step 2: end rule. **Pass**: every drone home; last down 551-572 s after 2400 s, as 07 D101 expected.
+   - Step 3: connectivity at 50 ≥ 90 %: **pass** (93.1 %). Reports inside 10 s ≥ 9 of 10: **missed** (8 of 10;
+     both misses lie beyond the 15-slot line).
+   - Step 4: mean appearance → detection ≤ 80 s for sites after the chain is whole. **Pass** (30.4, 58.2, 21.4 s).
+   - Step 5: never two launches on one step, closest pair ≥ 25 m, at four loss rates. **Pass** (454 of 454).
+     Twin `fail1` / `fail3` at 100: 89.0 % / 82.2 % against the review's 96.4 % / 77.0 %.
+   - Step 6: 0 safety-layer command changes in `baseline`. **Pass**: 0 in every check-set flight; turn error
+     1.9 m (was 28.2-34.9 m).
+   - Step 7: owed items **built**.
+   - Step 8: **no shared-confirm breach left** in seeds 4 and 1. One frontier breach (17.69 m) is left, of another
+     kind.
+   - Gate item 2 passed after every step at 50, 75 and 100, and `verify_all` passed (251 tests at the end).
+   - **No hard-constraint event in any check-set flight from step 1 on** (every table below).
+3. The score tables (attempts per step), the flown check sets and the harness matrices are in each step's
+   section. There is no batch yet, so there is no comparison against the Part 1 baseline: that is the gate batch
+   (item 4), after the review.
+4. **What I could not verify, what surprised me, outside the brief:**
+   - **Nothing here has flown in `uavsim`.** Steps 3, 4 and 6 change the schedule and should get their own
+     `uavsim` flight. In `uavsim` the hand-over of step 5 stays off until the runner calls
+     `gcs.attach_conveyor` (B09's file).
+   - **The hand-over is limited by the fleet.** At `fleet_needed` only one drone has slack for one extra turn, so
+     `fail3` leaves two of the lost drones' turns unflown at any `T_eff`. Which turn is left unflown matters:
+     adjacent holes ride out together, and a hole at the last entry sits at the gate through the whole unwind.
+     That choice is open. A fleet with spares (the organisers may give all pads) would refill every turn.
+   - **`T_eff` = 360 s costs a turn** whenever a drone is lost less than 360 s before its next turn
+     (`fail1` at 50).
+   - **Repairs of my own work during the session:**
+     - The harness pilot remembered its launch by step number, and a successor line reuses the numbers: 9 harness
+       runs failed and were fixed (step 5).
+     - `combined`'s role-targeted failures injected nothing once the GCS stopped sending frontier tasks: fixed by
+       letting conveyor drones label their own task (step 7). `combined`'s rows before and after step 7 are
+       therefore not comparable.
+     - Step 8's first attempt made seed 1 worse (103 breaches).
+   - **One seed per profile.** The failure profiles lost one report inside 10 s at step 6. That cannot be told
+     from noise without the batch.
+   - **The 2400 s mission end is still passed by 551-572 s** (07 D101).
+   - **The emergency survivor in `combined` was not reported**, and the sweep does not turn toward an emergency.
+   - **Frontier mode keeps a CONFIRM/ENROUTE crossing** (seed 4, 17.69 m).
+
+### Step by step
 
 ### Done
 
@@ -543,6 +593,7 @@ Every figure here is from the **twin** unless it says `uavsim`.
 | **Step 5**: repair by launch turns handed over by the GCS | **`08fad24`** | 07 D118; normal rotation, the take-off and the analyser unchanged; in `uavsim` nothing changes until the runner gives the GCS the drones' schedule: B09 need not fly it |
 | **Step 6**: the safety layer and the sweep's turns | **`196eb6c`** | 07 D119, D120; **changes the schedule** (the sweep turns and starts at `sweep_accel`; a pass is 3.4 s longer) and what the safety layer watches: a later `uavsim` flight should fly it |
 | **Step 7**: the owed items (GCS mode, analyser, metrics) | **`359fd57`** | 07 D121; no change to the schedule, the take-off or the line; B09 need not fly it |
+| **Step 8**: one holder per confirm task | **`STEP8HASH`** | 07 D122; frontier mode only: B09 need not fly it |
 
 ### The take-off: options and choice (07 D109)
 
@@ -1119,6 +1170,38 @@ passed, 1 skipped. Frontier mode's state hashes are unchanged (`frontier_hash_st
 `role_change` or `apron_timeout`) and `tests/test_conveyor_metrics.py` (recovery until every slot is held again,
 steps planned and handed over, emergency response).
 
-### Next
+### Step 8: one holder per confirm task (07 D122)
 
-Step 8 (one holder per confirm task).
+Commit: **`STEP8HASH`**. Frontier mode only; nothing the conveyor or B09 flies.
+
+Options: (a) the GCS takes a drone whose last telemetry says CONFIRM to hold the cue it is near, heard since or
+not, and sends no second drone there (**chosen**: rule 3, a silent holder may be orbiting still); (b) a hand-over
+of confirm tasks with an effect time as D99 (a confirm lasts tens of seconds, and the effect time would have to
+cover a silence longer than that); (c) frontier searchers skip the confirm flight, as the conveyor does (it changes
+what the frontier mode finds: thermal and LiDAR cues are confirmed by the orbit in the 1 km world).
+
+| Attempt | What | Frontier, twin, `R_COMM` 100, seed 4 / seed 1: separation violations (closest pair) | Breaches with both drones in CONFIRM on one task |
+|---|---|---|---|
+| before (step 7's code) | - | 1 (19.85 m) / 0 (20.42 m) | 0 / 0 (the review's code: 97 of 97 in seed 4) |
+| 1 | no second drone sent near a drone whose last telemetry says CONFIRM (by its position) | **4 (15.19 m) / 103 (9.72 m)** | 0 / **53** |
+| 2 | + a confirm task stays with its holder until its telemetry reports it done or gone home; an agent drops a GCS-ordered confirm when its plan stops naming it | **1 (17.69 m) / 0 (20.36 m)** | **0 / 0** |
+
+Attempt 1 traced (`step8/attempt1/*.breach_pairs.txt`). The market moved confirm C15_811 from one drone to another
+between plans. The first drone, still on its way, went on flying to the cue: its confirm is not tied to its task.
+Its position was still far from the cue, so attempt 1's check let the second one go. The two orbited one point, as
+in the review's livelock. Attempt 2 removes both halves. The run re-flown on the committed tree
+(`step8/after/`) is identical to attempt 2.
+
+**Gate** (brief: re-fly seeds 4 and 1 at `R_COMM` 100 and report the breaches left): **no confirm pair is left**.
+One breach is left in seed 4: 17.69 m at 1355.0 s, a drone in CONFIRM and one ENROUTE to a relay slot
+(`step8/after/..._s4_....breach_pairs.txt`). The code before step 8 had 1 at 19.85 m, also CONFIRM against ENROUTE.
+That is a frontier-mode crossing that one holder per confirm does not address. A frontier run is chaotic: any
+change moves every later encounter, so one seed per case says little about its rate. Frontier mode is not this
+brief's line; the breach is written down for whoever flies frontier searchers next (00 §4 fallback (b)).
+
+`tests/test_confirm_one_holder.py`: no second drone is sent to a cue whose holder has been silent for 60 s; an
+orphaned cue nobody holds is confirmed; a confirm stays with its holder, even one far from the cue, until it
+reports it done. The first and third fail on step 7's code. The conveyor check set is identical to step 7's
+(`check_step8/table.md`, sortie_duration exit 0 on all eleven); gate item 2 passes at 50, 75 and 100 (0 failed);
+`verify_all` 251 passed, 1 skipped. Frontier-mode state hashes change for seeds 1 and 4 (step 8 changes frontier
+mode on purpose) and not for seed 7 (`frontier_hash_step8.txt`).
