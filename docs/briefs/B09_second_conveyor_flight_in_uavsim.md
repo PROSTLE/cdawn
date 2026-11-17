@@ -1,7 +1,6 @@
 # B09 · The conveyor's second flight in the organisers' simulator: the gate after the fix, then 16 drones
 
-Status: **open: scouting flight flown and checked (Progress below); flight 1 flying on B02's take-off
-change (`3348fde`)** · written 2026-11-17 by the reviewer of B08
+Status: **open: scouting flight and flight 1 flown and checked (Progress below); flight 2 flying** · written 2026-11-17 by the reviewer of B08
 (07 D105), scouting flight added the same day on the user's decision (07 D108) · plan step **W2.8** in [05](../05_PLAN.md) ·
 machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
@@ -108,7 +107,7 @@ the twin (seed 1, launching to the end: the twin has no cut-off): `twin_fleet16_
 | Hard-constraint events | none | none (0 separation, 0 collisions, 0 geofence, 0 flat, 0 overtime) | **none**: closest pair 25.08 m, no sortie over 1200 s, every drone on its own pad |
 | Closest airborne pair, where | 23.56 m at the gate | 25.01 m | **25.08 m at the gate**, mission 157.8 s: drone 2 waiting (turn 3) against drone 1 in slot 1. Next 25.22, 25.25 m between layers (home over station) |
 | Longest sortie; over the limit | 553.25 s of 600; 0 (13 sorties) | 1165.4 s of 1200; 0 (36 sorties, no cut-off) | **1153.17 s of 1200; 0** (21 sorties: 1028.5–1153.2 s) |
-| Speed 5 m before the waiting point; distance past it towards the line | drone 0: 7.9, 8.5 m/s, 6.78, 7.51 m; drone 4: 6.8, 6.6 m/s, 3.07, 3.99 m; others under 6.2 m/s, 1.6 m | not modelled | 21 take-offs: median 5.0 m/s, 0.07 m. Over 6.2 m/s or 1.6 m: drone 0 turn 1 (the run's first) **8.84 m/s, 5.64 m**; drone 10: 7.03 m/s, 3.36 m; drone 4 turn 21: 6.44 m/s, 2.57 m; drone 2: 7.62 m/s, 0.92 m; drone 4 turn 5: 6.80, 1.32; drone 0 turn 17: 6.82, 0.18. Max past 8.87 m |
+| Speed 5 m before the waiting point; distance past it towards the line | drone 0: 7.9, 8.5 m/s, 6.78, 7.51 m; drone 4: 6.8, 6.6 m/s, 3.07, 3.99 m; others under 6.2 m/s, 1.6 m | not modelled | 21 take-offs: median 5.0 m/s, 0.05 m along the line. Over 6.2 m/s or 1.6 m: drone 0 turn 1 (the run's first) **8.84 m/s, 5.64 m**; drone 10: 7.03 m/s, 3.36 m; drone 4 turn 21: 6.44 m/s, 2.57 m; drone 2: 7.62 m/s, 0.92 m; drone 4 turn 5: 6.80, 1.32; drone 0 turn 17: 6.82, 0.18. Largest straight-line distance from the waiting point after reaching it: 8.87 m (corrected 2026-11-17: this row first gave 0.07 and 8.87 m, the straight-line figures, as distances along the line) |
 | Arming → velocity control | 7.0–9.0 s (15.1 s the first) | — | median 7.0, 95 % 9.0 s, **13.25 s the first** (drone 0) |
 | Slot keeper's distance from its slot while a drone enters | slot 1 up to 10.97 m (line check) | — | **slot 1: median 0.12, 95 % 2.05, max 3.84 m**; any slot max 36.27 m (drone 0 at slot 3.86, mission 1457.4 s, at a turn of the sweep) |
 | Neighbours in the line: smallest, largest; seconds a hop is over `R_COMM` | to the cut-off 23.56 / 85.43 m, 0 s; after it max 270.29 m, 265.5 s | — | **to the cut-off (1500 s): 25.27 / 85.49 m, 0 s**; after it max 610.1 m (mast to the last drone), **896.5 s over** (mission 1634.9–2530.9 s) |
@@ -142,3 +141,49 @@ measure whether two flights at once keep their real-time factor, **failed twice 
 `LinkStalled` before any take-off. One drone runs there, at 0.27 of real time; four showed lockstep warnings
 (`Drained n packets`, `Duplicate input frame`) that the main container does not show. Cause not found;
 flight 1's rate did not change while the second container ran. Flights stay one at a time for now.
+
+### Flight 1 (2026-11-17): B08's case on B02's take-off change, checked
+
+Commit `3348fde` (B02's take-off change, 07 D109; not its end rule `77e4ed2`, which came later, so the run
+ended as B08's did, `--launch-until 1000`). 8 drones, `R_COMM` 100, `T_MAX_BATTERY` 10 min, `R_SAFE` 20,
+B08's `params.yaml` and scenario. Flown 12:32–13:53 UTC; the second container's smoke tests ran beside it
+from 12:37 to 13:06 UTC (its rate did not change). Archive `cdawn_20261117T123259Z.tar.gz`, SHA-256
+`3f99fabee73abdb228756d91f02afe59e6070267370d2c683afc55af90973abf`; its manifest was copied after the run from
+the main container and reproduces the provenance hash. Checks run from a checkout of `3348fde`; files
+`*_flight1.*` and `flight1/` in the evidence folder. Twin column: flight 1's twin dry run
+(`twin_flight1_fleet8_r100_tmax10_3348fde.json`, 1500 s, no cut-off).
+
+| Quantity | B08 (`uavsim`, `0a6c27f`) | Twin (`3348fde`) | **`uavsim`, flight 1 (`3348fde`)** |
+|---|---|---|---|
+| Hard-constraint events | none | none | **none**: no pair below 20 m, no sortie over 600 s, 8 of 8 on their own pads (0.00–0.02 m) |
+| Closest airborne pair, where | **23.56 m at the gate** | 25.03 m | **25.07 m between layers** (drone 5 home on 45 m over drone 1 on station, mission 834.7 s); **at the gate 25.69 m**, then 25.74, 25.98, 25.99 m (26 m planned) |
+| Speed 5 m before the waiting point; distance past it along the line | drone 0: 7.9 and 8.5 m/s, 6.78 and 7.51 m; drone 4: 6.8, 6.6 m/s, 3.07, 3.99 m | — | 13 take-offs: median 3.19 m/s, max **6.73 m/s**; along the line median 0.02, max **1.08 m** (drone 4, both turns: 6.57 and 6.73 m/s, 1.08 and 1.04 m); straight-line max 2.45 m |
+| Take-off point tracking, median / 95 % / max | 13.32 / 20.77 / 53.3 m | — | **1.95 / 7.91 / 15.88 m** (the schedule now waits for ArduCopter's arming time: take-off 25.64 s, was 19.0) |
+| Arming → velocity control | 7.0–9.0 s (15.1 s the first) | — | median 7.0, 95 % 9.0, max 15.25 s (the first); arming → take-off command 0.25–3.0 s, 9.25 s the first |
+| Slot keeper's distance from its slot while a drone enters | slot 1 up to 10.97 m | — | **slot 1: median 0.14, 95 % 1.31, max 1.51 m**; any slot max 30.17 m (drone 5 at the far end, at a turn, mission 703.6 s) |
+| Neighbours in the line: smallest, largest; seconds a hop is over `R_COMM` | to the cut-off 23.56 / 85.43 m, 0 s; after it 270.29 m, 265.5 s | — | to the cut-off **25.86 / 85.52 m, 0 s**; after it max 271.2 m, **263.0 s over** (mission 1099–1416 s; no end rule in this code) |
+| Route to the mast at `R_COMM` 100 | 94.3 % of airborne time | 99.76 % (no cut-off) | 94.2 % |
+| Longest sortie; over the limit | 553.25 s; 0 (13) | 566.0 s; 0 (19) | 553.22 s; 0 (13) |
+| Sites reported | 3 of 10 | 2 of 9 | **1 of 10** (8 appeared in the run; marker 1, 336.0 s after it appeared, 5.99 m off). The line reaches 11.5 % of the area; another layout seed |
+| Station tracking, median / 95 % / max; at turns | 0.14 / 5.61 / 31.09 m; turns max 24.78 m | — | 0.21 / 5.02 / 30.17 m; turns (707) median 0.39, 95 % 14.96, max 24.60 m |
+| Scheduled descent start → disarm | median 27.36, max 27.86 s | — | median 27.32, max 27.75 s (13) |
+| Turns | 13 flown, 0 missed, 7 withheld | 19 sorties | 13 flown, 0 missed, 0 early exits, 7 withheld, 4 `drone_lost_detected` (after the cut-off), 0 runner errors |
+| Real-time factor | 0.34 | — | **0.33** (1543.5 mission s in 77.7 wall min) |
+
+**What it shows.** The take-off change works at the gate in `uavsim`: the gate's closest pair is 25.69 m
+against 23.56 m in B08 (26 m planned), the fastest arrival 6.73 m/s against 8.5, at most 1.08 m past the
+waiting point against 7.51, and the slot-1 keeper stays within 1.51 m against 10.97. The closest pair of
+the flight is now between layers (25.07 m), as in the twin. Unchanged: the chain unwinds after the cut-off
+(this code has no end rule), and the sweep turns (24.6 m off the schedule at worst). **No pair below
+`R_SAFE` and no sortie over the limit, so flight 2 is allowed** (brief, "What to fly" 2).
+
+**Flight 2** (the scouting flight's case on today's `main` with B02's steps 1–3) needs the runner to fly the
+end rule: B02's step 2 note says the runner rebuilt the schedule from its parts and so dropped it. Commit
+`9451622` (this brief's runner hook): the runner takes `Schedule.shifted(t_start)`, and without
+`--launch-until` it ends when the schedule's last landing window is over and every drone is home; new test
+`tests/test_uavsim_runner_end_rule.py`, full suite 222 passed. Its twin dry run on that code: no
+hard-constraint event, 25.0 m, longest sortie 1166.2 s of 1200, 10 of 10 sites, route to the mast 97.85 %,
+25 sorties. **`9451622` is committed locally and not pushed** (pushing code waits for the user). Flight 2 started on the simulator machine at 14:28 UTC from that commit
+(`b09_flight2.sh`, which also keeps the run's manifest): schedule check passed (13 slots, 4 link, period
+79.46 s, fill 69.71 s, take-off 26.19 s). Estimate: about 3000 mission seconds at about 0.16 of real time,
+so it ends after midnight IST; it runs detached.

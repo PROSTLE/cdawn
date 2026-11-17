@@ -33,9 +33,26 @@ the conveyor check rebuilds the schedule from the code, and `main` has moved sin
 
 The table is in the brief's Progress note.
 
-## Flight 1 (queued) and the parallel test
+## Flight 1 and the parallel test
 
 `b09_flight1.sh`: B08's case on `3348fde` (B02's take-off change, without B02's end rule `77e4ed2`, which
 came later), started automatically after the scouting flight at 12:32 UTC. `b09_par1.sh`: the same case
 in a second container on its own network, started 12:37 UTC, to see whether two flights at once keep
 each one's real-time factor. `twin_flight1_fleet8_r100_tmax10_3348fde.json`: flight 1's twin dry run.
+
+### Flight 1 files (flown 2026-11-17 12:32–13:53 UTC, commit `3348fde`)
+
+Archive `cdawn_20261117T123259Z.tar.gz`, SHA-256 `3f99fabee73abdb228756d91f02afe59e6070267370d2c683afc55af90973abf`
+(same on both machines). Checks run from a checkout of `3348fde`; `--t-max-s 600`, params
+`../uavsim_conveyor_20261117/b08_params.yaml`, `--launch-until 1000`, otherwise the scouting flight's commands.
+
+| File | What |
+|---|---|
+| `b09_flight1_…_schedule.txt` | The `--schedule-only` start: 5 slots (4 link), period 85.66 s, fill 69.17 s, take-off 25.64 s |
+| `b09_flight1_manifest_….json` | The run's manifest, copied from the main container after the run (no other `up` had run there); reproduces `manifest_sha256` `f016d176…` in the provenance event |
+| `flight1/` | Runner events (gzipped), `tracks.png`, `pad_check.json`, `bag_check.json` as run on the machine |
+| `bag_check_flight1.*`, `conveyor_check_flight1.*`, `line_check_flight1.*` | The three checks |
+
+The parallel copy (`b09_par1.sh`) froze at start-up twice (brief, Progress); nothing from it is kept here.
+Flight 2's script `b09_flight2.sh` and twin dry run `twin_flight2_fleet16_r100_tmax20_main.json` are in
+commit `9451622` (local, not pushed).
