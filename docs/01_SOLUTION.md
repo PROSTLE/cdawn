@@ -229,6 +229,7 @@ message moves it. Launch turns come from a roster built from the manifest (step 
 drone), so no two drones launch on one step without anyone hearing anything. Selected by
 `policy.mode: conveyor`; `frontier` stays the default and replays bit for bit. Checked by a protocol
 harness in metres (`cdawn/eval/conveyor_harness.py`, `tools/conveyor_gate.py`) at 0–100 % beacon loss.
+A take-off that runs late (the autopilot hands over after the planned `arm_to_air_s`, or its launch was held) flies the rest of its take-off on its own timeline (`Schedule.where_late`), and a pad drone holds its launch while a late take-off is near its pad (`Agent._conv_apron_held`; 07 D127). Built, twin.
 **Planned, not built:** repair of a lost drone (08 I18, 07 D97), GCS launch grants, the analyser in
 `relay.feasibility`, the end-of-mission unwinding, a faster fill (08 I19).
 

@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **open: sixth worker session** (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **open: sixth worker session, in progress** (F1 done, 07 D127; `## Progress, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -562,3 +562,62 @@ turns. If F1 is not on `main` when flight 2 has been checked, the machine waits:
 | F5 | The runner gives the GCS the drones' shifted schedule (`gcs.attach_conveyor`), so loss judgement and hand-over run on the schedule flown | B09 | flight 3 |
 | F6 | Coverage at `R_COMM` 50 beyond F3 | next B02 review, after the batch | mission completion at the default range |
 | F7 | Analyser's "limited by" label, the D112/D113 comment | B02, task 5 | — |
+
+---
+
+## Progress, sixth session
+
+Worker, 2026-11-18, on the Mac (macOS arm64, `.venv`). Every figure is from the **twin** unless it says `uavsim`.
+Evidence: [`eval_results/b02_worker6_20261118/`](../../eval_results/b02_worker6_20261118/README.md).
+
+### F1: the fill and a late take-off: done (07 D127)
+
+**Commit: named in the next docs commit** (brief B09's flight 3 flies it, 07 D124).
+
+**Cause** (the review's trace, confirmed): the drone whose autopilot hands over late chased the clock: at hand-over
+its setpoint was already on the out leg, so it flew out while still climbing, at about 10 m over the next pad, as
+that pad's drone lifted off on its turn. The fill launches every 22.2 s at `R_COMM` 100, exactly the apron's hold of
+one take-off, so nothing absorbed the lag.
+
+**Options weighed.** (a) Plan a margin into the fill for the slowest first take-off (a scenario value of 20.25 s):
+deterministic, but it costs about 11 s on every fill step (13 × 11.25 s at `R_COMM` 100) and covers only the delay
+we happen to have measured. (b) Plan the margin for the run's first launch only: cheap, but rests on a `uavsim`
+habit (only the run's first arming is slow). (c) **Chosen:** react to the lag as it happens, in two parts that are
+each safe when the message behind them is wrong: the late drone flies its own take-off late instead of chasing, and
+the next drone holds on its pad while the late one is near. No margin is paid when nobody is late.
+
+**What was built** (`cdawn/autonomy/conveyor.py`, `agent.py`):
+- `Schedule.where_late(t, e, pad, late)`: the take-off, out leg and wait `late` seconds behind the plan; the drone
+  leaves the waiting point when the plan says or as soon as it is there (`enter_start_late`), and from the gate on it
+  is on the clock. `late_limit_s(e)`: the latest it may run and still hold slot 1 before slot 1 next moves (fill:
+  14.8 s at 100, 13.8 s at 50). `apron_path_m`: distance from a pad to the rest of a take-off's way out.
+- `Agent._conv_takeoff_late`: the lag is fixed when its height reaches `handoff_m` less 0.5 m (the `uavsim`
+  runner's own test). `Agent._conv_apron_held`: a pad drone does not launch while it hears a drone in TAKEOFF that is
+  off its schedule (by more than a quarter of the buffer, as D119) and whose rest of the way out is within `R_SAFE +
+  buffer` of its pad. A held turn survives a GCS roster (the first try lost it: the roster re-picked the next turn
+  from "now", uav_1 skipped its turn silently and the chain was whole only at 475.8 s). The missed-turn rule ends a
+  hold at the earlier of half the take-off and `late_limit_s`.
+
+**Gate** (thirteen flights at seed 1, no hard-constraint event; gate item 2 at 50, 75, 100): **met.**
+
+| Check | Result | Evidence |
+|---|---|---|
+| Thirteen-flight check set | 0 hard-constraint events in all thirteen | `check_f1/table.md` |
+| `baseline`, `uavsim`'s take-off delays, `R_COMM` 100 | closest pair **25.02 m** (was 12.38 m on `f374eeb`; reach: `3348fde` 25.0 m), chain whole 293.8 s, 10 of 10 inside 10 s, 67 safety-layer command changes (during take-offs, drones off their schedules) | `check_f1/delayed/` |
+| same, `R_COMM` 50 | closest pair **25.01 m**, chain whole 367.8 s, 8 of 10, 4 command changes | same |
+| The eleven flights of the fifth check set | **identical to `f374eeb`** in connectivity, found, closest pair, violations, flat, overtime, longest sortie, command changes, chain whole, all home, last down, hand-overs | `check_f1/`, against `../b02_review5_20261118/check_head/` |
+| Gate item 2 | 0 failed of 368 / 352 / 336 runs (the harness flies `ClockPilot`, which this change does not touch) | `gate2_f1_rcomm{50,75,100}.md` |
+| `tests/test_conveyor_late_takeoff.py` (new, 6 tests) | B08's fleet with the first launch 20.25 s: **8.11 m** with the fix switched off in-process, ≥ 22.5 m with it | |
+| `python tools/verify_all.py` | exit 0, 259 passed, 1 skipped (2 of them brief B09's tests, uncommitted at the time) | `verify_all_f1.txt` |
+
+**Changed test:** `tests/test_conveyor_takeoff.py` (`first_arming_15s`) judged "reached the waiting point" before the
+clock's entry time; a late drone now arrives later and leaves when it is there, so the test judges each drone by its
+own entry time (`enter_start_late`). The check, at most 2 m past the waiting point, is unchanged.
+
+**Not covered:** a late take-off during rotation meeting a planned landing (the hold watches take-offs only;
+`uavsim`'s relaunches took 9.0 s, the planned value); a late drone whose beacons are not heard (its neighbour
+launches on the clock, as before); a lag beyond `late_limit_s` once airborne (logged as `conveyor_takeoff_late`
+with its limit; it would chase slot 1). In `uavsim` the take-off is measured, not proven, by B09's flight 3.
+
+**For brief B09:** flight 3 should fly the commit named above. Watch `conveyor_launch_held` and
+`conveyor_takeoff_late` in the event log beside the apron's closest pair.

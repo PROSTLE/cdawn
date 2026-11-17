@@ -79,8 +79,8 @@ def test_entrants_stop_at_the_waiting_point_in_the_twin(arm_s):
             e = ag.conv_entry
             if e is None or ag.state not in ("TAKEOFF", "ENROUTE"):
                 continue
-            if sim.t > s.enter_start(e):
-                continue                      # its entry to the line has begun
+            if sim.t > s.enter_start_late(e, ag._conv_late or 0.0):
+                continue                      # its entry to the line has begun (later if its take-off ran late, 07 D127)
             key = (n, e)
             if math.dist(v.pos[:2], wp) <= 3.0:
                 reached.add(key)

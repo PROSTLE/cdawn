@@ -155,6 +155,9 @@ class Agent:
         self._conv_last = 0                      # the last entry it flew on its schedule
         self.rosters: dict[float, tuple[float, dict[int, int]]] = {}   # schedule tag -> (h, hand-overs), 07 D99
         self._conv_changes: set = set()          # R_COMM / R_SAFE announcements applied (t_a, tag)
+        self._conv_held = 0.0                    # how long its launch was held on the apron (07 D127)
+        self._conv_late: float | None = None     # its take-off's lag behind the clock, once handed over (07 D127)
+        self._conv_hold_logged: int | None = None
 
     def attach_conveyor(self, sched: "cv.Schedule") -> None:
         """Fly the conveyor line on the clock (brief B02 step 3). Spares (no turn on the roster) stay
@@ -216,7 +219,11 @@ class Agent:
                 self.rosters[tag] = (msg.h, dict(ov))
                 new = new or tag == self.conv.tag
         if new and self.state in ("CHARGING", "PAD_READY"):      # on its pad: plan its next turn again
-            self.conv_entry = self._conv_next(max(self._conv_ready, t), self._conv_last)
+            e = self.conv_entry
+            # a turn whose launch it is holding on the apron (07 D127) stays its own if the roster still says so;
+            # the missed-turn rule ends the hold
+            now = t if e is None or self._conv_hold_logged != e else min(t, self.conv.takeoff_at(e))
+            self.conv_entry = self._conv_next(max(self._conv_ready, now), self._conv_last)
             if self.conv_entry is None and self.conv.successor is not None:
                 self._conv_to(self.conv.successor)
                 self.conv_entry = self._conv_next(max(self._conv_ready, t), 0)
@@ -634,7 +641,8 @@ class Agent:
                 self._go("PAD_READY", t, "battery_swapped")
             if self.state == "PAD_READY" and self.conv_entry is not None:
                 t_to = s.takeoff_at(self.conv_entry)
-                if t > t_to + s.tm.takeoff_s / 2.0:           # missed its turn (not ready): the slot stays a hole
+                # missed its turn (not ready, or held so long it could not reach slot 1 in time): the slot stays a hole
+                if t > t_to + min(s.tm.takeoff_s / 2.0, s.late_limit_s(self.conv_entry)):
                     self.events.append({"t": t, "ev": "conveyor_turn_missed", "drone": self.name,
                                         "entry": self.conv_entry})
                     self.conv_entry = self._conv_next(t, self.conv_entry)
@@ -644,7 +652,14 @@ class Agent:
                     self.events.append({"t": t, "ev": "conveyor_turn_withheld", "drone": self.name,
                                         "entry": self.conv_entry, "roster_h": self.roster_h()})
                     self.conv_entry = self._conv_next(t, self.conv_entry)
+                elif t >= t_to and self._conv_apron_held(t, beacons, s):
+                    if self._conv_hold_logged != self.conv_entry:
+                        self._conv_hold_logged = self.conv_entry
+                        self.events.append({"t": t, "ev": "conveyor_launch_held", "drone": self.name,
+                                            "entry": self.conv_entry})
                 elif t >= t_to:
+                    self._conv_held = t - t_to if self._conv_hold_logged == self.conv_entry else 0.0
+                    self._conv_late = None
                     self._go("TAKEOFF", t, "clock_turn")
                     self.events.append({"t": t, "ev": "conveyor_entry", "drone": self.name, "entry": self.conv_entry,
                                         "tag": s.tag, "handed": s.roster.owner(self.conv_entry) != self.sysid})
@@ -670,8 +685,9 @@ class Agent:
             self.events.append({"t": t, "ev": "conveyor_battery_short", "drone": self.name, "entry": e,
                                 "battery_s": round(own.battery_j / hover, 1), "schedule_s": round(t_down - t, 1)})
         stop_at = None                                       # a leg's end point it must be able to stop at
-        sp = s.where(t + lead, self.conv_entry, pad)
-        nx = s.where(t + lead + 0.5, self.conv_entry, pad)
+        late = self._conv_takeoff_late(t, pos, z0, s, e)
+        sp = s.where_late(t + lead, self.conv_entry, pad, late)
+        nx = s.where_late(t + lead + 0.5, self.conv_entry, pad, late)
         target = (sp.pos[0], sp.pos[1], z0 + sp.pos[2])
         ff = (np.array(nx.pos) - np.array(sp.pos)) / 0.5
         state = self.CONV_STATE[sp.phase]
@@ -724,6 +740,51 @@ class Agent:
         return sp_out
 
     CONV_GAIN = 0.8          # 1/s: position error to velocity on the clock path (tracking, not a world value)
+    HANDOFF_TOL_M = 0.5      # the uavsim runner hands a take-off to us this far below `takeoff_handoff_m` (runner.py)
+
+    def _conv_takeoff_late(self, t: float, pos, z0: float, s, e: int) -> float:
+        """How far its take-off runs behind the clock (07 D127). Until the autopilot hands it over (its height
+        reaches `takeoff_handoff_m`, as the uavsim runner judges it) it is at least as late as its launch was held
+        and as the time it has spent arming beyond the planned `arm_to_air_s`; at the hand-over that lag is fixed
+        for the sortie, and `Schedule.where_late` flies the rest of the take-off that far behind the plan. A drone
+        that chased the clock instead flew its out leg low over the next pad as that pad's drone lifted off (B02
+        fifth review: 12.38 m with the run's first launch 20.25 s late to velocity control, `uavsim`'s figure)."""
+        if self._conv_late is not None:
+            return self._conv_late
+        if self.state != "TAKEOFF":
+            return 0.0
+        t_arm = s.takeoff_at(e) + s.inp.arm_to_air_s
+        late = max(self._conv_held, t - t_arm)
+        if pos[2] - z0 >= s.inp.takeoff_handoff_m - self.HANDOFF_TOL_M:
+            self._conv_late = max(0.0, min(late, t - t_arm))
+            if self._conv_late > 0.0:
+                self.events.append({"t": t, "ev": "conveyor_takeoff_late", "drone": self.name, "entry": e,
+                                    "late_s": round(self._conv_late, 2), "held_s": round(self._conv_held, 2),
+                                    "limit_s": round(s.late_limit_s(e), 2)})
+            return self._conv_late
+        return max(0.0, late)
+
+    def _conv_apron_held(self, t: float, beacons: list[Beacon], s) -> bool:
+        """Hold its launch (07 D127) while a drone it hears taking off off its schedule (late, so the schedule
+        no longer keeps the apron apart) still has its pad, or the rest of its way out to the waiting point,
+        within `R_SAFE + buffer` of this drone's pad. Rule 3 of D88: held on its pad, it is safe whether the
+        beacon is right or not. A take-off on its schedule is left to the schedule, as in `_conv_traffic`."""
+        pad = (float(self.home[0]), float(self.home[1]))
+        z0 = float(self.home[2])
+        tol = s.inp.buffer_m / 4.0
+        view = self._roster_view()
+        for b in beacons:
+            if b.state != "TAKEOFF":
+                continue
+            bpad = s.pads.get(b.sysid)
+            eb = None if bpad is None else s.flying_entry(b.sysid, b.t, view)
+            if eb is not None:
+                q = s.where(b.t, eb, bpad).pos
+                if math.dist(b.pos, (q[0], q[1], z0 + q[2])) <= tol:
+                    continue
+            if s.apron_path_m(b.pos[:2], pad) < s.inp.min_sep_m:
+                return True
+        return False
 
     def _conv_traffic(self, t: float, pos, beacons: list[Beacon], s, z0: float) -> list[Beacon]:
         """The neighbours the safety layer must watch (B02 step 6(a), 07 D119). On the clock schedule every

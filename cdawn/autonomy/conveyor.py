@@ -612,6 +612,50 @@ class Schedule:
             return Setpoint(DESCEND, (pad[0], pad[1], z))
         return Setpoint(PAD, (pad[0], pad[1], 0.0))
 
+    def where_late(self, t: float, e: int, pad: tuple[float, float], late: float) -> Setpoint:
+        """`where` for a drone whose take-off runs `late` seconds behind the clock (07 D127: an autopilot
+        that hands over late, or a launch held on the apron). It flies its take-off, out leg and wait on its
+        own timeline, `late` seconds behind the plan: straight up over its own pad, then out to `entry_xy`,
+        where it arrives at rest; it leaves for the gate when the plan says or, if later, as soon as it is
+        there, and from the gate on it is on the clock again. Leaving later than planned is a smaller lead
+        than `formation.entry_lead`'s, which passes too; it holds slot 1 in time while `late <=
+        late_limit_s(e)`. With `late` 0 this is `where`."""
+        if late <= 0.0:
+            return self.where(t, e, pad)
+        te = self.clock.step_time(e)
+        if t - late < te:
+            return self.where(t - late, e, pad)
+        tm = self.tm
+        es = self.enter_start_late(e, late)
+        if t < es:
+            return Setpoint(WAIT, (tm.entry_xy[0], tm.entry_xy[1], self.zs))
+        if t < es + tm.enter_s:
+            return Setpoint(ENTER, (*_along(tm.entry_xy, self.ch.gate_xy, self.inp.v_max_mps, self.inp.a_max_mps2,
+                                            t - es), self.zs))
+        return self.where(t, e, pad)
+
+    def enter_start_late(self, e: int, late: float) -> float:
+        """When the entrant of step e leaves the waiting point if its take-off runs `late` behind (`where_late`)."""
+        return max(self.enter_start(e), self.clock.step_time(e) + max(late, 0.0))
+
+    def late_limit_s(self, e: int) -> float:
+        """The latest a take-off for step e may run (07 D127) and the drone still be at the gate before slot 1
+        next moves (phase 2 of the next step that slides): `where_late` arrives at `entry_xy` `late` after the
+        step and needs `enter_s` from there."""
+        j = e + 1
+        while self.is_pause(j):
+            j += 1
+        return self.clock.step_time(j) + self.phases(j)[0] - self.tm.enter_s - self.clock.step_time(e)
+
+    def apron_path_m(self, xy, pad) -> float:
+        """Horizontal distance from `pad` to what is left of a take-off at `xy`: the straight path from there
+        to `entry_xy` (07 D127). A take-off is clear of that pad for good once this is `min_sep_m`."""
+        w = self.tm.entry_xy
+        dx, dy = w[0] - xy[0], w[1] - xy[1]
+        den = dx * dx + dy * dy
+        k = 0.0 if den <= 0.0 else min(1.0, max(0.0, ((pad[0] - xy[0]) * dx + (pad[1] - xy[1]) * dy) / den))
+        return math.dist(pad, (xy[0] + k * dx, xy[1] + k * dy))
+
     def _exit_xy(self, tl: float, lq: float) -> tuple[float, float]:
         """Where a leaver is when it reaches the return layer: over the last slot as it stood at the step,
         or over its inner slot as it stands at the end of the climb."""
