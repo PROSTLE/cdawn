@@ -1,0 +1,9 @@
+u_J  26.50 n=15: area 0.885 worst row 0.683 A_min 113 reach max 248 speed@6 8.12
+u_J  26.50 n=16: area 0.940 worst row 0.763 A_min 153 reach max 248 speed@6 8.12
+u_J  26.50 n=17: area 0.974 worst row 0.843 A_min 193 reach max 248 speed@6 8.12
+u_J   0.00 n=15: area 0.890 worst row 0.704 A_min 86 reach max 239 speed@6 8.27
+u_J   0.00 n=16: area 0.941 worst row 0.784 A_min 126 reach max 239 speed@6 8.27
+u_J   0.00 n=17: area 0.974 worst row 0.864 A_min 166 reach max 239 speed@6 8.27
+u_J  -8.85 n=15: area 0.886 worst row 0.692 A_min 78 reach max 236 speed@6 8.32
+u_J  -8.85 n=16: area 0.938 worst row 0.772 A_min 118 reach max 236 speed@6 8.32
+u_J  -8.85 n=17: area 0.974 worst row 0.852 A_min 158 reach max 236 speed@6 8.32

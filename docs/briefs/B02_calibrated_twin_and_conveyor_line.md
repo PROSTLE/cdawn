@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **seventh session open (worker)** (task written 2026-11-18 by the sixth review, 07 D132: F6, coverage at `R_COMM` 50, and two small items) · sixth session reviewed 2026-11-18, accepted with follow-ups, kill criterion not met (07 D131; `## Review, sixth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **seventh session in progress (worker; F6 ideation done, O2 being built)** (task written 2026-11-18 by the sixth review, 07 D132: F6, coverage at `R_COMM` 50, and two small items) · sixth session reviewed 2026-11-18, accepted with follow-ups, kill criterion not met (07 D131; `## Review, sixth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -529,3 +529,46 @@ analyser.
 | F10 | After a `T_MAX_BATTERY` drop: the given-up drones (08 I22, landing off the apron, needs a rule reading in 03 first); `all_home` to count every drone not lost to an injected failure; `endurance_drop`'s finds | B04 | — |
 | F11 | Trace the 16 command changes during the fill at `R_COMM` 85 | B02, seventh session, task item 2(b) | — |
 | D129 tripwire | Stays: a conveyor landing above 34.5 s from its descent start in `uavsim` → budget back to 40 s, and F8 before any further flight | B09 flight 3 measures it | — |
+
+---
+
+## Progress, seventh session
+
+Worker, 2026-11-18, on the Mac (macOS arm64, `.venv`), a fresh session. Started from `9b833fd` (code `487ddea`).
+Evidence: [`eval_results/b02_worker7_20261118/`](../../eval_results/b02_worker7_20261118/). Every figure is from the
+twin or the analyser unless it says `uavsim`. Development in a git worktree on a branch; every batch flies a worktree of
+a fixed commit, so no batch mixes two trees.
+
+### F6: ideation (`cdawn-ideate`), 2026-11-18
+
+**The number.** Mission completion (25 %), `R_COMM` 50, the organisers' default: 7.88 of 10 sites found against the
+old planner's 9.48, paired (`b02_review6_20261118/recompute_kill.txt`). The line covers 75.5 % of the width.
+
+**The cause, measured in the analyser** (`f6_o1_step.py` → `f6_o1_step.txt`, estimate). At 50 the 16 slots are
+**7 link relays (the gate and 6 on the arm) and 9 search slots**. Two limits bind together:
+- the step (59.5 s; 28.0 s of it is the slide, which has only 9.09 − 6.95 = 2.14 m/s left over by the sweep), and
+- the apron: a landing (36.5 s) and a take-off's hold (23.6 s, longer than the 19 s cycle because our out leg must
+  clear the pads) one after the other, 60.1 s a period. With a fixed launch phase a lander must start inside the
+  period's free window or wait a whole period, so 17 slots do not fit in 1200 s whatever the step.
+
+Shortening the step alone changes nothing: with the sweep at 4.5 or 3.5 m/s the step falls to 47.0 / 43.4 s and the
+line is still 16 slots, limited by the apron. (The review's `f6_limits.txt` found the step binding with short apron
+figures; with a short step the apron binds. Both are true: each alone holds the line at 16–17.) Only with a 15 s
+landing as well does the line reach 19 slots. **So at 50 about 16–17 drones can be on station whatever the scheme
+(estimate), and 7 of them relay.** The lever is the share of them that searches.
+
+**Options** (recorded in 08 §7 as I24–I27):
+
+| # | Option | Covered at 50 (estimate) | Cost at 100 | Hard constraints | Verdict |
+|---|---|---|---|---|---|
+| O0 | Do nothing: keep the 16-slot line | 75.5 % of the width | none | as today | the fallback |
+| O1 | A shorter step (slow the sweep, or hold it during the slide) | **75.5 %**: still 16 slots, the apron binds (`f6_o1_step.txt`) | none | as today | **rejected by arithmetic** |
+| O2 | **The split between arm relays and search slots follows the sweep.** One chain of 16 slots one hop (40 m) apart along gate → line start → east. The arm is as long as the reach from the gate to the line's start (249 m at the sweep's ends, 101.5 m in the middle), but at least `A_min` = (chain length − the line's full length) = 153 m, folded in today's Z where the reach is shorter. Where the arm is short the freed relays extend the line east | **94.0 % of the area** (worst row 76.3 %; 17 slots 97.4 %, 15 slots 88.5 %; `f6_o2_estimate.txt`) | none: used only where the analyser finds it covers more (at 100 the line is already full width) | the same checks in `design` (every pair at rest and in a step over a whole sweep, hops, pads, fence, slot speed); the line now also slides east–west with the arm (up to 5.5 m/s at a 6 m/s sweep), so the sweep must slow to keep speed for the slide (about 4.5 m/s): a pass takes longer | **build** |
+| O3 | Spare drones (24 pads, 20 used) search the uncovered strip and carry finds home (store-and-forward, 08 P12) | 0: the apron is busy 60.1 s of every 65.6 s period in rotation, and an extra sortie needs 60.1 s more | none | an extra lander would break the apron's one-at-a-time rule | **rejected by arithmetic** |
+| O4 | A wider hop at 50 (spacing fraction 0.9 instead of 0.8) | about 84 % (estimate) | the link margin at every range | none, but the margin against position error is what keeps reports inside 10 s (B08 saw up to 24.8 m off the schedule at sweep turns in `uavsim`) | **rejected**: trades the 25 % communication criterion |
+
+The reviewer's "a drone that serves only part of the line" is O3's arithmetic: any scheme that puts more drones on
+station needs more apron time. **Chosen: O2** (07 D133): the only option that raises the share searched within the
+apron's limit. It changes only `formation.py`'s geometry (the agents fly `slot_point`), so a design that fails is cheap
+to drop. Kill: if `design` cannot hold O2 at 50 with every check passing at a sweep speed that still gives a step no
+longer than the period, or if the flown line at 50 finds no more sites than today on seeds 1–5, keep O0.
