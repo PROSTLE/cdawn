@@ -1,6 +1,6 @@
 # B09 · The conveyor's second flight in the organisers' simulator: the gate after the fix, then 16 drones
 
-Status: **open: three flights flown and checked; the runner gives the GCS the drones' schedule; flight 3 waits for B02's F1 on `main` (Progress below)** · written 2026-11-17 by the reviewer of B08
+Status: **done, awaiting review** (2026-11-18: four flights flown and checked; flight 3, 20 drones at `R_COMM` 50 on `487ddea`, no hard-constraint event; Result at the bottom) · written 2026-11-17 by the reviewer of B08
 (07 D105), scouting flight added the same day on the user's decision (07 D108) · plan step **W2.8** in [05](../05_PLAN.md) ·
 machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
@@ -262,3 +262,113 @@ the drones'. Flight 3's loss alarms will show it.
 
 Flight 3 waits for B02's Progress note to name the commit that carries F1; the twin dry run flies on that
 commit first.
+
+---
+
+## Result
+
+Worker, 2026-11-18, one session on the Mac driving the simulator machine. Status: **done, awaiting review.** Flights 1
+and 2 and the scouting flight are in the Progress notes above (their evidence:
+[`eval_results/uavsim_conveyor2_20261117/`](../../eval_results/uavsim_conveyor2_20261117/README.md)); this Result adds
+flight 3 and closes the brief. Flight 3's evidence, with every command:
+[`eval_results/uavsim_conveyor2_20261118/`](../../eval_results/uavsim_conveyor2_20261118/README.md). **Every figure is
+from `uavsim` unless it says twin; none is a result for the report until a reviewer re-runs the pose checks.**
+
+### The four flights
+
+| Flight | Commit | Case | Archive (`../uavsim_runs/`) | SHA-256 |
+|---|---|---|---|---|
+| Scouting | `fbb6132` | 16 drones, `R_COMM` 100, 20 min, launches to 1500 s | `cdawn_20261117T074647Z.tar.gz` | `7e6155894bd6fbc886e78a1d05a7ebe178e53e0e23155b6a7680f51e13439a33` |
+| 1 | `3348fde` | 8 drones, `R_COMM` 100, 10 min, launches to 1000 s (B08's case) | `cdawn_20261117T123259Z.tar.gz` | `3f99fabee73abdb228756d91f02afe59e6070267370d2c683afc55af90973abf` |
+| 2 | `9451622` | 16 drones, `R_COMM` 100, 20 min, the end rule | `cdawn_20261117T142822Z.tar.gz` | `e975e5416b8680ef09e5cdbf604a1f36b0787ee408a867ebe9ac7c3480756416` |
+| **3** | **`487ddea`** | **20 drones (the analyser's fleet), `R_COMM` 50, 20 min, `R_SAFE` 20, the end rule** | `cdawn_20261118T041357Z.tar.gz` | `fd1c7c812bf1ff17f15500c92431477f3e04955eb0a3bf27eefce748b23fb10a` |
+
+### Flight 3
+
+**Flown:** `487ddea` (B02's F1 `1d771bc`, the analyser's apron rule D128, the 36.5 s landing budget D129, F2 D130; the
+runner hands the GCS the drones' schedule, F5 `bd717d5`), 2026-11-18 04:13:57–10:32:08 UTC, detached
+(`b09_flight3.sh`): `uavsim up b03_fleet20_headless.yaml`; the runner with `--schedule-only` (the script flies only if it
+gives 16 slots and `fleet_needed` 20: it gave 16 slots, 7 link, period 65.57 s, fill 23.63 s, take-off 27.34 s); the
+runner with `--params b09_params_r50.yaml --policy-mode conveyor --duration 3600`, no `--launch-until`; `uavsim down`,
+review, pad and bag checks. The run ended on the schedule's own end (`all_home_after_line_end`, mission time 3001.3 s).
+**Twin dry run first**, same commit, seed 1 (`twin_flight3_fleet20_r50_tmax20_487ddea.json`): 16 slots, 7 link, 75.5 %
+of the width, no hard-constraint event. Checks from a checkout of `487ddea` with this brief's two tool changes
+(`a7d5ae2`, `d48cbc8`).
+
+| Quantity (D124's list, and D131's two) | Twin (`487ddea`, seed 1) | **`uavsim`, flight 3** |
+|---|---|---|
+| Hard-constraint events | none (0 separation, collisions, fence, flat, overtime) | **none**: no pair below 20 m, no sortie over 1200 s, 20 of 20 on their own pads (0.01–0.07 m) |
+| Closest airborne pair, where | 25.01 m | **24.94 m between layers over the apron** (drone 1 climbing out on the 20 m layer under drone 4 coming home on 45 m, mission 767.3 s); the next three 24.97–25.00 m, the same situation. **During the fill** (to 355.7 s): 26.13 m, neighbours in the line. **At the gate**: none of the eight closest (24.94–25.08 m) is there |
+| Longest sortie; over the limit | 1174.8 s; 0 (38 sorties) | **1161.53 s; 0** (38 sorties) |
+| First launch: arming → velocity control; how late; held | — | 9.15 s; armed 0.82 s after `takeoff_at`; `conveyor_takeoff_late` 0.96 s, held 0 s (limit 13.8 s). All 38: arming median 0.13 s, max 0.82 s after the schedule; 19 `conveyor_takeoff_late` of 0.01–0.96 s, none held; **0 `conveyor_launch_held`** |
+| Arming → velocity control | — | median 7.01, 95 % 9.24, max 9.24 s |
+| Arrival at the waiting point | — | 5 m before it: median 4.69, max **5.02 m/s** (flight 2: max 5.83). Against the schedule: wait median 0.01, 95 % 0.15, max 1.14 m |
+| Take-off tracking, median / 95 % / max | — | **0.78 / 4.07 / 9.89 m** (the worst: the run's first take-off; flight 2 1.15 / 6.84 / 14.49) |
+| Slot keeper's distance from its slot while a drone enters | — | **slot 1: 0.01 / 0.10 / 0.36 m**; any slot max 1.39 m (flight 2: 2.10 and 33.49 m) |
+| Station tracking; at the sweep's turns | after B02 step 6: 1.9 m at turns (B02 review) | station 0.16 / 0.87 / **2.80 m**; turns (4332 samples) 0.12 / 0.58 / **1.44 m** (flight 2: 33.44 and 24.71 m; the scouting flight 25.67 m at turns). Climb max 4.86, home max 6.95, enter max 8.72 m. Lag: station mean 0.05 s (max 0.67), slide 0.02 s (max 0.56) |
+| Neighbours in the line: smallest, largest | — | between drones 26.13 / 64.24 m (64.24 m: drone 2 → drone 1, a slide, mission 860.8 s); after the line end 27.15 / 41.31 m |
+| Seconds with a hop over `R_COMM` (line check, drones ordered by slot) | — | 632 s before the line end, **0 s after it**. **483 s of the 632 are the mast → slot-0 hop**, i.e. the entrant at the waiting point, which at `R_COMM` 50 is 59 m from the mast and 53.9 m from the gate, and about 85 s the entrant → slot 1. Not a broken relay: the line check counts the waiting entrant as a link, the radio graph below does not need it |
+| Route to the mast (radio graph of airborne drones) | connectivity 92.54 % | **92.5 %** of airborne time (bag check); 91.1 % at 1 Hz, split by phase: station 1485, home 1356, wait 320, enter 102, climb 102, take-off 61 drone-seconds without a route, spread over the whole run (about one drone on station at a time), not only the fill |
+| Chain first whole | 391.8 s at `R_COMM` 50 with `uavsim`'s take-off delays (B02 `check_f3/delayed/`, `24713cf`); 367.8 s (D124, `59930d6`) | **355.7 s** (first `topology` event with 16 airborne, all connected) |
+| Landing: scheduled descent start → disarm (D129, tripwire 34.5 s) | 22.3–31.7 s (B02 F3, `landing_times_f3.txt`) | **median 27.35, max 27.99 s, 0 of 38 over 34.5 s**; to the ground median 23.15, max 23.52 s |
+| Disarm → next arming from another pad within 25 m (D131 item 1) | analyser estimate about 0.3 s | **20 landings followed by one: 8.97–10.01 s, median 9.47 s**; take-off command 9.51–12.77 s; lift-off 14.26–17.01 s after the disarm. 0 negative |
+| Take-off climbs overlapping a nearby landing (D131 item 2) | twin with landings 11 s slower: 54 command changes during take-offs at 50 (B02 review 6) | **0**: no climb from a pad within 25 m overlaps any descent (scheduled descent start → disarm). See "Item (2)" below |
+| Sites reported to the GCS; inside 10 s of detection; the line's reach | 9 of 10 found, 9 inside the deadline (layout seed 1) | **6 of 10**, each 0.03–0.17 s after its detection (6 of 6 inside 10 s); appearance → report median 186.5, max 440.3 s; error 2.44–5.76 m. **The four not reported (markers 0, 1, 6, 9) lie at x 154–221 m; the line's furthest pose on the search layer was x 96.6 m** (analyser: 75.5 % of the width). Another layout than the twin's |
+| GCS loss alarms, hand-overs, withheld turns | — | 4 `drone_lost_detected` (`silent_where_route_expected`, drones 11, 19, 5, 9, silent 7.0–46.0 s), each followed by `drone_recovered`; 0 hand-overs; 0 withheld; 38 turns, 0 missed, 0 early exits, 0 runner errors |
+| Last drone down; unwind | last drone down 2668–3015 s (B02 F3) | drone 17 landed at 2988 s (pose time), run ended 3001.3 s; no hop over `R_COMM` after the line end |
+| Height on each layer | — | 20 m: median 20.01, 5–95 % 20.00–20.01, min 17.21, max 20.97; 45 m: 45.01, 44.99–45.14, 44.82–48.04 |
+| Real-time factor | — | **0.14** (3001.3 mission s in 356 wall min); about 0.085 over the last 300 mission s with one drone airborne |
+
+**Item (2), the safety layer during take-offs near a landing (D131).** The runner on `487ddea` keeps
+`SafetyLayer.interventions` in memory and never writes them to its event log (the twin's `mission_end` has them; the
+runner's does not), so this flight cannot show a command change directly. What it shows instead (agreed with B02's
+reviewer, 2026-11-18): no take-off from a pad within 25 m started while a nearby lander was still descending; every one
+started 8.97 s or more after that lander's disarm. A parked drone is not traffic for the safety layer
+(`SafetyLayer.filter`), so a command change on a take-off because of a nearby lander cannot have happened in this flight.
+Other command changes during take-offs (because of airborne traffic overhead, as at 767.3 s) are **not measured**.
+
+**For B02's F8: not triggered.** No landing above 34.5 s (worst 27.99 s), and no take-off near a landing drone. The
+landing budget stays 36.5 s (D129). Why the gap is 9 s, not the analyser's 0.3 s (a guess, not checked): the budget
+counts 36.5 s from the descent start, `uavsim`'s landings take 27.0–28.0 s to the disarm, so about 8.5–9.5 s of the
+budget is unused, which matches the measured gap.
+
+### Differences from the twin, each with a guess at its cause (guesses, not checked)
+
+1. **Closest pair 24.94 m against 25.01 m**, 0.06 m under the 25 m between layers that the schedule plans. Heights in
+   `uavsim` were 20.24 m and 45.17 m at that instant: the layers' own height error. 4.94 m above `R_SAFE`.
+2. **Sites 6 of 10 against 9 of 10.** Not comparable: `uavsim up` draws a fresh layout every run (the twin's is seed 1),
+   and all four misses lie beyond the line's reach at `R_COMM` 50. B02's F6 (`7110f51`, 07 D135, after this flight)
+   widens the line at 50 to 87 % of the area.
+3. **Chain whole at 355.7 s against 391.8 s.** Not the same measure: the twin's figure is its own chain-whole event; this
+   one is the first runner `topology` event with 16 airborne drones all connected.
+4. **Tracking is now tight everywhere**, the turns included (1.44 m against 24.71 m in flight 2): B02 step 6 (07 D120,
+   the sweep's turns) is in `487ddea` and not in flight 2's `9451622`.
+5. **4 false loss alarms remain**, so flight 2's guess (the GCS's schedule `t_start` ahead of the drones') is **not
+   supported**: the GCS now has the drones' schedule and the alarms are still there. They fit the measured gaps in the
+   route to the mast (about one on-station drone at a time has none at `R_COMM` 50): the GCS expects a route where the
+   radio graph has none for 7–46 s.
+
+### What the autonomy must change, and follow-ups
+
+| # | What | Owner |
+|---|---|---|
+| a | The `uavsim` runner should write `SafetyLayer.interventions` (count, acting count, and the list with `tag`) into its `mission_end` event, as the twin does, so the next flight measures D131 item (2) directly | B09's file (`runner.py`); for the next `uavsim` flight's brief |
+| b | GCS loss alarms at `R_COMM` 50: `silent_where_route_expected` fires while the radio graph has no route for that drone (4 alarms, all recovered) | B04 step 2 (false "drone lost" alarms) |
+| c | Coverage at `R_COMM` 50: 6 of 10 here, the four misses beyond x 96.6 m | B02 F6, built (`7110f51`): the next `uavsim` flight should fly it |
+| d | The waiting point at `R_COMM` 50 is out of radio range of the mast (59 m) and of the gate (53.9 m), so an entrant waiting there has no route (320 drone-seconds) | reported, not a fault; B02 may decide |
+| e | F5's effect (drones holding rosters) is not visible in the log: `conveyor_entry` has no `roster_h`, and with 0 hand-overs and 0 withheld turns nothing depended on a roster | the next flight with a failure injected (B05) |
+
+**Does the analyser's fleet at `R_COMM` 50 look flyable? Yes, for this case.** 20 drones flew the full mission
+at the organisers' default range in `uavsim` with no hard-constraint event, every drone home on its own pad, every
+landing inside the budget with about 9 s to spare, and tracking within 3 m on station and at the turns. It
+takes about 6 wall hours (real-time factor 0.14). What it does not yet do there is cover the area (75.5 % of the
+width, 6 of 10 sites in this layout), which is B02 F6.
+
+### For the reviewer
+
+- The pose checks to re-run: `bag_check_flight3.*`, `apron_gap_flight3.*`, `pairs_by_window_flight3.txt` (README).
+- `tools/uavsim_line_check.py` gained `over_r_comm_where_s` (`d48cbc8`); its other figures are unchanged (the
+  flight 3 run before and after the change gave the same 632 s).
+- **Not verified:** command changes of the safety layer (not logged, above); whether the drones held rosters (e);
+  any disturbance (none was injected).
+- Two flights at once on the machine were not tried again (B05's time-boxed side step, 07 D134, is B05's).
