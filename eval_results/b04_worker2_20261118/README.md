@@ -55,3 +55,16 @@ kept locally). `flights.jsonl` is every flight's JSON.
 
 **Adoption rule** (brief step 2 (a)): connectivity under a loss rises over the eight loss times at 50 and at 100 (mean
 and count above), `baseline` does not fall at any range, no hard-constraint event appears. **Met.**
+
+## Step 2 (b) and (c), and step 2's gate (07 D145, D146)
+
+| folder | code | what |
+|---|---|---|
+| `step2c_probe/` | the working tree between `7c337cf`'s parts (local) | first flights of switch off (`fail1_t450`, `fail1_t900` at 100) and of the chain judgement (`baseline` 50 / 100, `interference` 100, `fail1_t750` 50), seed 1, fleet + 1 |
+| `gate_step2/` | `7c337cf` (single losses, `baseline`) and `b8f3d2d` (`fail2`, `fail3`), local, squashed into the step's commit | step 2's gate: 50 varied flights, fleet + 1; `table.md` from `gate_table.py` |
+| `check_step2bc/` | `b8f3d2d` | B04's check set |
+
+`fly_gate.py` flies a varied seed with the fleet at `fleet_needed` + SPARES. `gate_table.py <worktree>/runs/<dir> ...` writes the table
+from the flights' JSON and logs (kept locally): hard-constraint counts with pairs involving a switched-off drone apart.
+The first gate batch's `fail2` / `fail3` drew an already switched-off drone again (it is still airborne): fixed in `b8f3d2d`
+and those 20 flights re-flown; the single-loss flights cannot draw twice and stand.

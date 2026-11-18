@@ -317,4 +317,40 @@ Worker, second session, 2026-11-18 (macOS arm64, twin only; evidence `eval_resul
   hole. The `uavsim` runner must fly a spare's take-off outside the roster's turns and its landing on its own pad; one
   `fail1` flight with a spare shows it. `uavsim` column: not flown.
 
-**Next:** step 2 (b) (switch off) and (c) (false alarms), then step 2's gate.
+**Step 2 (b), the wreck and "switch off": done** (07 D145; `land_out.plan_switch_off`, `gcs.switch_off`,
+`agent.switch_off`, `sim.fail_uav`; tests `tests/test_switch_off.py`).
+- Rule reading: 03 S47 is not silent: the organisers' review counts every pair of drones more than 1 m above their
+  lowest point, so a switched-off drone counts until it is down. Asserted.
+- Design: the panel's switch off (S25, QA Q32: an evaluator "can be selected and switched off") makes the drone radio
+  silent at once; the GCS, which issued the command and knows every bridge, plans its landing on open ground outside
+  the forest on a route checked clear of every drone (step 4's planner) and hands it over the panel's channel. On its
+  way home it keeps its schedule and lands on its pad; with no clear route it keeps its schedule silently. It never
+  launches again. Landing in place over the forest hit trees (07 D141), so B05's "land in place" should become this
+  route. The old fall stays as `mode: crash`. The other drones are kept clear because they keep their schedules and the
+  one drone under control picks a route clear of them.
+- A draw that could pick an already switched-off drone again (it is still airborne) put two losses on one drone in a
+  `fail3` flight; fixed (`batch._apply`), every multi-loss flight re-flown.
+
+**Step 2 (c), false loss alarms: done** (07 D146; `gcs._chain_says_lost`, telemetry field `heard`). A drone on station is
+judged lost only when a chain neighbour heard by the GCS and in range of its scheduled point reports not hearing it (the
+mast for the gate). Off station, silence alone judges nothing. Undisturbed: **0-1 alarms a flight** (step 1: 2-7);
+`interference` at 100: 42 (183-263), and every hand-over it caused was moved back before its launch: no spare launched
+into a live drone's turn.
+
+**Step 2's gate: PASS** (`eval_results/b04_worker2_20261118/gate_step2/table.md`): `fail1`, `fail2`, `fail3`,
+`relay_loss` and `baseline` at 50 and 100, varied seeds 1-5, fleet `fleet_needed` + 1, 50 flights: **0 collisions,
+separation violations, fence exits, flat batteries and non-tolerated overtime; 0 separation violations with a
+switched-off drone**; closest pair 23.89-25.02 m; loss alarms in undisturbed flights 0-1. Reported, missed: D121
+recovery ≤ 30 s at 50 and ≤ 15 s at 100 (never in every `fail2` and `fail3` loss; 222-903 s in single losses); alarms
+not 0. **Check set on the step's code: PASS** (`check_step2bc/table_b04.md`): every hard-constraint count, connectivity,
+find, recovery and closest pair identical to step 2 (a)'s; only the loss alarms changed, all lower (e.g. `baseline` at 50
+7 → 1, `fail1` at 50 14 → 2); gate item 2 passed at 50 / 75 / 100. `verify_all`: `verify_all_step2bc.txt`. Frontier
+flights replay identically before and after (the same hash on `d4395e5` and this code; step 0's recorded hash cannot be
+reproduced even on step 0's own commit today, so it depends on where the flight ran, not on the code).
+- **For B10:** fixes a hard-constraint event only when a drone fails (the wreck); B10 has no failure. **B10 keeps
+  flying `7cf2bf5`.**
+- **For B05:** switch off flies a route to open ground (state `LANDING_OUT`, as step 4's given-up drones); the GCS
+  hands the route to the drone over the panel's channel (`gcs.take_switch_routes`). One switched-off drone in a B05
+  flight shows it. `uavsim` column: not flown.
+
+**Next:** step 3 (bit errors), then 5, 6 and the final batch (7), with fleet `fleet_needed` + 1.
