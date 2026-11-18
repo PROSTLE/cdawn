@@ -1,6 +1,6 @@
 # B04 · The conveyor under every disturbance the evaluators can inject
 
-Status: **open, ready to start** · rewritten 2026-11-18 by B02's seventh reviewer against what B02 delivered (07 D138;
+Status: **in progress (worker)** · rewritten 2026-11-18 by B02's seventh reviewer against what B02 delivered (07 D138;
 the sketch of 2026-11-16 is in git history, `9a769af:docs/briefs/B04_communication_under_disturbance.md`) · plan steps
 **W4.1–W4.7** in [05](../05_PLAN.md), plus follow-ups F9, F10, F12, F13, F14 of brief B02's reviews · machine: **any**
 (the twin; nothing here needs `uavsim`) · target end **Mon 2026-11-23**; the autonomy freezes **Wed 2026-11-25** (05 §2) ·
@@ -285,4 +285,36 @@ before. The twin lands it off its pad (`LANDING_OUT`, sortie end `landed_out`, n
 - **Step 4's gate: PASS** (0 hard-constraint events in `gcs_outage` and `interference`; in the late drops 0 separation
   violations and fewer flat batteries and overtime sorties than B02's check set: none).
 
-**Next:** step 2 (losses: the hole, the wreck, false alarms).
+Worker, second session, 2026-11-18 (macOS arm64, twin only; evidence `eval_results/b04_worker2_20261118/`, its
+`README.md`). Developed on local branch `b04s2`; batches flown from worktrees of fixed commits.
+
+**Step 2 (a), the hole: adopted** (07 D144; 08 I28, options I29-I31; `cdawn/autonomy/bridge.py`, `gcs._conveyor_bridges`,
+`agent._conv_bridge`, tests `tests/test_bridge.py`).
+- Design: a **spare flies the lost drone's own scheduled point one separation (25 m) above the search layer**. A silent
+  drone still there is straight below it (rule 3 holds: nothing on the line moves); both neighbours stay in range
+  (47.2 m at 50). Relay layer 45 m at 50, 70 m at 100; cruise at 70 m above every returning drone. Route checked every
+  0.5 s against every scheduled drone, bridge and switched-off drone, scheduled take-offs and landings as columns over
+  their pads for their whole apron time. Ordered by the GCS for a drone judged lost on station and for a lost drone's
+  turns too close to hand over (`T_eff`). **Fleet: the analyser's `fleet_needed` plus one spare** (QA Q10: fleet size is
+  the team's decision; FAQ Q5: the outage after a failure is scored as downtime and recovery).
+- Why this one: close-up (I29) breaks rule 3 and cascades; a denser chain (I30) is a new geometry past the time box;
+  with every hop at 0.8 R_COMM nobody on the line can reach across a hole, so only an added drone shortens it.
+- **Flown, seed 1, B02's eight loss times, before (`d4395e5`) and after with the same fleet** (`try3_s1/table.md`):
+  connectivity under a loss at 50 higher in 7 of 8, unchanged in 1, lower in none, mean **77.7 → 80.2 %** (+2.0 to
+  +6.3 points); at 100 higher in 6 of 8, mean **96.2 → 97.5 %** (one 0.01 points lower: a search-line loss at 100 needs
+  no bridge). `baseline` 93.4 / 96.6 / 98.0 % at 50 / 75 / 100, not lower. **No new hard-constraint event**; one pair at
+  19.18 m in `fail1_t450` at 100 before and after alike (the falling wreck, step 2 (b)). Finds and reports inside
+  10 s unchanged. **Adoption rule met.**
+- The limit at 50 is the apron: the bridge is over the hole 275-875 s after a loss at 50 (67-366 s at 100), waiting for
+  a clear launch gap on a sequential apron. A second spare adds one flight's gain (`try3_s2/`). 07 D121's recovery is
+  unchanged (the slot stays empty): the reported targets (30 s at 50, 15 s at 100) are missed.
+- A first try (`try1_s1/`) passed a lander still over its pad at **12.0 m** (it took a lander as gone once its planned
+  descent ended) and launched a bridge on a false alarm. Fixed before adoption; not on `main`.
+- **Check set on the step 2 (a) commit: PASS**, every row identical to step 4's (`check_step2a/table_b04.md`; with the
+  analyser's fleet there is no spare, so no bridge flies); gate item 2 passed at 50 / 75 / 100.
+- **For B10:** fixes no hard-constraint event; B10 has no loss. **B10 keeps flying `7cf2bf5`.**
+- **For B05 (changes how drones fly, after a loss, with a spare):** the spare's setpoints take it to 45-70 m over the
+  hole. The `uavsim` runner must fly a spare's take-off outside the roster's turns and its landing on its own pad; one
+  `fail1` flight with a spare shows it. `uavsim` column: not flown.
+
+**Next:** step 2 (b) (switch off) and (c) (false alarms), then step 2's gate.
