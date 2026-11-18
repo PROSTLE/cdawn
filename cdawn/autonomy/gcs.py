@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ..models.energy import RotorPowerModel
+from . import formation as fm
 from .energy import handoff_s, return_energy_j
 from .maps import CanopyMap, CellGrid, IntensityMap
 from .market import (DroneView, Sector, assign, lawnmower, make_sectors, path_length, select,
@@ -146,6 +147,7 @@ class GCSBrain:
         self.antenna = sc.num("comms.gcs_antenna_m")
         self._conv_lost: dict[str, float] = {}           # judged lost (silent where a route was expected), when
         self.t_eff = sc.num(p + "change_effect_s")
+        self.turn_lead = sc.num(p + "sweep_turn_lead_s")
         # B04 step 2 (a), 07 D144: a spare bridges a lost drone's hole, one separation above its slot (bridge.py)
         self.bridge_on = bool(sc.opt(p + "bridge", False))
         self.bridge_wait = sc.num(p + "bridge_wait_s") if self.bridge_on else 0.0
@@ -334,6 +336,47 @@ class GCSBrain:
         self.belief.boost(x, y, self.found_r * 2, 1.0)
         self.emergencies.append({"x": x, "y": y, "t": t})
         self.events.append({"t": t, "ev": "emergency_task", "xy": [round(x, 1), round(y, 1)]})
+        if self.turns is not None:
+            self._turn_toward(x, y, t)
+
+    def _turn_toward(self, x: float, y: float, t: float) -> None:
+        """B04 step 5 (07 D153): turn the line toward an emergency region if that brings a search footprint over it
+        sooner. The turn starts `sweep_turn_lead_s` after the mark (every roster repeats it, so every drone holds it
+        by then) and is the sweep's own reversal: slow to rest at its acceleration, back from rest. Both futures are
+        the schedule's own pure functions; the region is under a footprint when a slot point is within half the
+        footprint of it, along and across track. Logs the choice either way."""
+        s = self.turns.s
+        t_c = t + self.turn_lead
+        turned = s.with_turn(t_c)
+        a = self._first_over(s, x, y, t)
+        b = None if turned is s else self._first_over(turned, x, y, t)
+        go = b is not None and (a is None or b < a - 1.0)
+        if go:
+            self.turns.s = turned
+        self.events.append({"t": t, "ev": "sweep_turn", "xy": [round(x, 1), round(y, 1)], "turn": go,
+                            "t_c": round(t_c, 3) if go else None,
+                            "over_s": None if a is None else round(a - t, 1),
+                            "over_turned_s": None if b is None else round(b - t, 1)})
+
+    def _first_over(self, s, x: float, y: float, t: float) -> float | None:
+        """When a slot point of schedule `s` first has (x, y) within its footprint, after t (over two passes), or None
+        (outside the line's reach)."""
+        ch, inp = s.ch, s.inp
+        ha, hc = inp.footprint_along_m / 2.0, inp.footprint_across_m / 2.0
+        a = ch.u_near
+        u_r = (x if ch.axis == 0 else y) - a
+        w_r = y if ch.axis == 0 else x
+        horizon = 2.0 * fm.sweep_pass_s(ch, inp)
+        tt = t
+        while tt <= t + horizon:
+            w = s.w_at(tt)
+            if abs(w - w_r) <= ha:
+                for px, py in fm.slots_at(ch, w):
+                    pu, pw = ((px if ch.axis == 0 else py) - a), (py if ch.axis == 0 else px)
+                    if abs(pu - u_r) <= hc and abs(pw - w_r) <= ha:
+                        return tt
+            tt += 0.5
+        return None
 
     # ------------------------------------------------------------------ planning
     def _usable_s(self, f: FleetEntry, apron_wait: float | None = None) -> float:

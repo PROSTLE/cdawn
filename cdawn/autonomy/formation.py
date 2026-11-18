@@ -266,6 +266,26 @@ def sweep_w(ch: Chain, inp: ChainInputs, t: float, offset_m: float = 0.0) -> tup
     if not math.isfinite(a) or v <= 0.0:              # the triangle wave (hand-built chains)
         s = (ch.w_start - ch.w_lo + v * t + offset_m) % (2.0 * span)
         return (ch.w_lo + s, v) if s <= span else (ch.w_lo + 2.0 * span - s, -v)
+    x, r = _sweep_from(ch, inp, ch.w_start - ch.w_lo, t, offset_m)
+    return ch.w_lo + x, r
+
+
+def sweep_room_m(ch: Chain, inp: ChainInputs) -> float:
+    """The distance the line needs to reach the search speed from rest (and to stop from it): `sweep_w` starts a
+    pass from rest only this far from the far limit, else it joins the pass."""
+    v, a = sweep_speed(ch, inp), sweep_accel(ch, inp)
+    if not math.isfinite(a) or v <= 0.0:
+        return 0.0
+    v = min(v, math.sqrt(a * max(ch.w_hi - ch.w_lo, 0.0)))
+    return v * v / (2.0 * a)
+
+
+def _sweep_from(ch: Chain, inp: ChainInputs, x0: float, t: float, offset_m: float = 0.0) -> tuple[float, float]:
+    """`sweep_w` from rest at `x0` beyond `w_lo`, heading toward `w_hi`, in coordinates relative to `w_lo` (brief B04
+    step 5: a turn toward an emergency region restarts the line from rest in either direction)."""
+    span = ch.w_hi - ch.w_lo
+    v = sweep_speed(ch, inp)
+    a = sweep_accel(ch, inp)
     if v * v / a > span:                              # too short a span to reach the search speed
         v = math.sqrt(a * span)
     tr, dr = v / a, v * v / (2.0 * a)                 # time and distance to reach the search speed from rest
@@ -279,10 +299,10 @@ def sweep_w(ch: Chain, inp: ChainInputs, t: float, offset_m: float = 0.0) -> tup
             return span - a * u * u / 2.0, a * u
         return dr + v * (tau - tr), v
 
-    x0 = min(max(ch.w_start - ch.w_lo, 0.0), span)
+    x0 = min(max(x0, 0.0), span)
     if x0 + 2.0 * dr <= span:                         # start from rest, then join the pass at the search speed
         if t < tr:
-            return ch.w_lo + x0 + a * t * t / 2.0, a * t
+            return x0 + a * t * t / 2.0, a * t
         tau = tr + x0 / v + (t - tr)
     else:                                             # too near the far limit to start from rest: join the pass
         lo, hi = 0.0, th
@@ -292,10 +312,9 @@ def sweep_w(ch: Chain, inp: ChainInputs, t: float, offset_m: float = 0.0) -> tup
         tau = lo + t
     tau = (tau + offset_m / v) % (2.0 * th)
     if tau <= th:
-        x, r = leg(tau)
-        return ch.w_lo + x, r
+        return leg(tau)
     x, r = leg(tau - th)
-    return ch.w_hi - x, -r
+    return span - x, -r
 
 
 # ------------------------------------------------------------------ the arm

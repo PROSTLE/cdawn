@@ -177,6 +177,7 @@ class Simulation:
         self.track_rate = float(te.get("rate_sigma_mps", 0.0))
         self.track_rng = np.random.default_rng([self.seed, 0x57]) if self.track_sigma > 0.0 else None
         self.track_err: dict[str, np.ndarray] = {}
+        self.emergency_covered: dict[int, float] = {}   # site index -> first footprint over it (02 section 4)
         self.min_sep = math.inf
         self.min_sep_pair = None
         self.sep_violations: dict[tuple, bool] = {}
@@ -485,6 +486,14 @@ class Simulation:
                 continue
             for obs in self.sensors.observe(t, dt, n, v.pos, v.vel, sites, self.carried[n]):
                 self.agents[n].on_obs(obs, t)
+        # 02 section 4 (brief B04 step 5): the judge logs when a drone's camera footprint is first over each emergency
+        for s_ in sites:
+            if s_.emergency and s_.index not in self.emergency_covered:
+                for n, v in self.vehicles.items():
+                    if v.alive and not v.on_ground and self.sensors.rgb_over(v.pos, v.vel, s_.x, s_.y):
+                        self.emergency_covered[s_.index] = t
+                        self.rec.truth({"ev": "emergency_covered", "t": t, "index": s_.index, "drone": n})
+                        break
         # GCS plans
         if self.gcs_up:
             for n, r in self.gcs.take_switch_routes():   # B04 step 2 (b): the panel's channel, not the radio

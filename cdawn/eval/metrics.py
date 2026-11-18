@@ -47,6 +47,7 @@ class LiveMetrics:
         self.sep_viol = 0
         self.min_sep = math.inf
         self.longest_sortie = 0.0
+        self.emerg_covered: dict[int, float] = {}
         self.overtime = 0
         self.overtime_tolerated = 0
         self.lost_detect: dict[str, float] = {}
@@ -78,6 +79,8 @@ class LiveMetrics:
             self.ooc += 1
         elif ev == "separation_violation":
             self.sep_viol += 1
+        elif ev == "emergency_covered":            # 02 section 4: marked -> first footprint over it (B04 step 5)
+            self.emerg_covered.setdefault(r["index"], float(r["t"]))
         elif ev == "sortie":
             self.longest_sortie = max(self.longest_sortie, float(r["duration_s"]))
         elif ev == "sortie_overtime":              # 05 W3.2: pad to pad longer than T_MAX_BATTERY
@@ -278,8 +281,12 @@ class LiveMetrics:
         conv_rec = self._conveyor_recovery()
         if self.conv is not None:                      # the conveyor's own measure replaces the old planner's
             rec = [r for r in conv_rec if r is not None]
-        emerg = [h["t"] - h["spawn_t"] for h in hits
-                 if h["spawn_t"] is not None and self.sites[h["match"]].get("emergency")]
+        # 02 section 4 (brief B04 step 5): marked -> the first drone's sensor footprint over it; the GCS's report of the
+        # survivor there (the measure before) stays beside it as `emergency_report_s`
+        emerg_rep = [h["t"] - h["spawn_t"] for h in hits
+                     if h["spawn_t"] is not None and self.sites[h["match"]].get("emergency")]
+        marked = {i: self.spawn_t[i] for i in self.spawn_t if self.sites.get(i, {}).get("emergency")}
+        emerg = [self.emerg_covered[i] - t0 for i, t0 in marked.items() if i in self.emerg_covered and t0 is not None]
         return {
             "t": self.t,
             "sites_spawned": len(spawned), "sites_found": len(hits),
@@ -303,6 +310,8 @@ class LiveMetrics:
                 "flown": self.steps_flown, "handed_over": self.steps_handed, "withheld": self.turns_withheld,
                 "missed": self.turns_missed, "handovers_planned": self.handovers},
             "emergency_response_s": round(float(np.mean(emerg)), 1) if emerg else None,
+            "emergency_report_s": round(float(np.mean(emerg_rep)), 1) if emerg_rep else None,
+            "emergencies": len(marked), "emergencies_covered": len(emerg),
             "collisions": self.collisions, "geofence_exits": self.geofence, "out_of_charge": self.ooc,
             "separation_violations": self.sep_viol,
             "longest_sortie_s": round(self.longest_sortie, 1),

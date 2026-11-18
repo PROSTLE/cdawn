@@ -196,6 +196,9 @@ policy:                          # defaults; models/policy_theta.json (M10) over
                                  # first sent; a pad drone launches only within this long of its last roster. Longer than
                                  # the gate's 300 s with no GCS plus the plan refresh (policy.plan_refresh_s), so that
                                  # outage withholds no launch (B02 step 5)
+  sweep_turn_lead_s: 10.0       # A (B04 step 5, 07 D153): the line turns toward an emergency region this long after
+                                 # the GCS marks it; every roster repeats the turn (rosters every plan_period_s, a
+                                 # report crosses the chain in about 0.2 s, 07 D149), so every drone holds it first
   bridge: true                   # A (B04 step 2 (a), 07 D144): a spare relays over a lost drone's hole (cdawn/autonomy/bridge.py)
   bridge_wait_s: 10.0            # A: silence before the GCS orders a bridge (twice the heartbeat timeout)
   bridge_order_lead_s: 3.0       # A: the launch is at least this long after the order is first sent (plan reaches the pad)

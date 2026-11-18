@@ -91,6 +91,22 @@ class SensorSim:
         self.c_top, self.c_ground, self.c_gap = top, gr, gap
 
     # ------------------------------------------------------------------ main
+    def rgb_over(self, pos, vel, x: float, y: float) -> bool:
+        """Whether the point (x, y) on the ground lies inside the RGB camera's footprint of a drone at `pos` flying at
+        `vel` (the same footprint as `observe`): the judge's measure of 02 section 4's emergency response (brief B04
+        step 5: marked -> the first drone's sensor footprint over it)."""
+        p = np.asarray(pos, float)
+        v = np.asarray(vel, float)
+        agl = p[2] - self.w.ground_z(p[0], p[1])
+        if agl < 2.0:
+            return False
+        speed = float(np.hypot(v[0], v[1]))
+        heading = math.atan2(v[1], v[0]) if speed > 0.3 else 0.0
+        c, s = math.cos(heading), math.sin(heading)
+        half_w, half_l = (d / 2 for d in self.rgb.footprint_m(agl))
+        dx, dy = x - p[0], y - p[1]
+        return abs(dx * c + dy * s) <= half_l and abs(-dx * s + dy * c) <= half_w
+
     def observe(self, t: float, dt: float, drone: str, pos, vel, sites, carried=None) -> list:
         """Observations of one step. `carried`: the sensor kinds this vehicle has in the manifest
         (05 W3.1); None means all three. A sensor it does not carry produces nothing, not even

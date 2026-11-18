@@ -145,6 +145,8 @@ class RosterMsg:
     # announced changes of R_COMM / R_SAFE (07 D111): (t_a, r_comm_m, r_safe_m, tag of the schedule changed); every
     # roster sent after t_a carries it, so a drone that holds a newer roster than t_a knows of it (D99)
     changes: tuple[tuple[float, float, float, float], ...] = ()
+    # B04 step 5 (07 D153): the line's turns toward an emergency region, (tag, t_c); every roster repeats them
+    turns: tuple[tuple[float, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -189,6 +191,8 @@ class Schedule:
         self.swap = swap_s
         self.zs, self.zr = inp.search_agl_m, inp.return_agl_m
         self._w_t = None
+        self.sweep_turns: tuple[float, ...] = ()        # B04 step 5: times the line turns (an emergency region)
+        self._turn_at: tuple = ()                       # (t_c, t_s, w_stop, direction) for each turn
         self._arm = None
         # live changes (brief B02 fifth session, step 1; 07 D111). `line`: (from step, slots in force);
         # `pause_exit`: pause step -> the entry that leaves at it (no slide, no launch on a pause step);
@@ -247,8 +251,71 @@ class Schedule:
     # ------------------------------------------------------------------ chain points
     def w_at(self, t: float) -> float:
         """The line's sweep coordinate at time t: held at `Chain.w_start` while the chain fills, then
-        sweeping from there (07 D116)."""
-        return fm.sweep_w(self.ch, self.inp, max(0.0, t - self.sweep_t0))[0]
+        sweeping from there (07 D116); after a turn (`with_turn`) from where the turn left it."""
+        return self.w_rate(t)[0]
+
+    def w_rate(self, t: float) -> tuple[float, float]:
+        """(sweep coordinate, its rate) at time t, with the turns (B04 step 5, 07 D153). A turn at t_c slows the line to
+        rest at the sweep's own acceleration (as at a limit, 07 D120), then starts it from rest the other way
+        (`formation._sweep_from`): a pure function of time and the shared turn times."""
+        ch, inp = self.ch, self.inp
+        k = len(self._turn_at)
+        while k and self._turn_at[k - 1][0] > t:
+            k -= 1
+        if k == 0:
+            return fm.sweep_w(ch, inp, max(0.0, t - self.sweep_t0))
+        t_c, t_s, w_stop, d = self._turn_at[k - 1]
+        if t < t_s:
+            w_c, r_c = self._turn_start(k - 1)
+            a = fm.sweep_accel(ch, inp)
+            tau = t - t_c
+            return w_c + r_c * tau - math.copysign(a * tau * tau / 2.0, r_c), r_c - math.copysign(a * tau, r_c)
+        if d > 0:
+            x, r = fm._sweep_from(ch, inp, w_stop - ch.w_lo, t - t_s)
+            return ch.w_lo + x, r
+        x, r = fm._sweep_from(ch, inp, ch.w_hi - w_stop, t - t_s)
+        return ch.w_hi - x, -r
+
+    def _turn_start(self, i: int) -> tuple[float, float]:
+        """(w, rate) just before turn i: from the schedule as it was before it."""
+        t_c = self._turn_at[i][0]
+        keep = self._turn_at
+        self._turn_at = keep[:i]
+        try:
+            return self.w_rate(t_c)
+        finally:
+            self._turn_at = keep
+
+    def turn_ok(self, t_c: float) -> bool:
+        """Whether the line may turn at t_c: sweeping (not filling), moving, and with room after it stops to reach
+        the search speed and stop again before the limit it turns toward (else `formation._sweep_from` would join
+        the pass at speed)."""
+        if t_c <= self.sweep_t0 or self.ch.w_hi <= self.ch.w_lo:
+            return False
+        w, r = self.w_rate(t_c)
+        a = fm.sweep_accel(self.ch, self.inp)
+        if abs(r) < 1e-6 or not math.isfinite(a):
+            return False
+        w_stop = w + math.copysign(r * r / (2.0 * a), r)
+        room = (w_stop - self.ch.w_lo) if r > 0 else (self.ch.w_hi - w_stop)
+        return room >= 2.0 * fm.sweep_room_m(self.ch, self.inp) and self.ch.w_lo <= w_stop <= self.ch.w_hi
+
+    def with_turn(self, t_c: float) -> "Schedule":
+        """This schedule with the line turning at t_c (B04 step 5, 07 D153); itself if it may not (`turn_ok`) or
+        already does. Steps, slots and the clock are unchanged; every point that follows the sweep follows the turn."""
+        t_c = round(t_c, 3)
+        if t_c in self.sweep_turns or not self.turn_ok(t_c) or (self.sweep_turns and t_c <= max(self.sweep_turns)):
+            return self
+        w, r = self.w_rate(t_c)
+        a = fm.sweep_accel(self.ch, self.inp)
+        t_s = t_c + abs(r) / a
+        w_stop = w + math.copysign(r * r / (2.0 * a), r)
+        new = Schedule.__new__(Schedule)
+        new.__dict__.update(self.__dict__)
+        new.sweep_turns = self.sweep_turns + (t_c,)
+        new._turn_at = self._turn_at + ((t_c, t_s, w_stop, -1 if r > 0 else 1),)
+        new._enter = {}
+        return new
 
     def point(self, t: float, q: float) -> tuple[float, float]:
         return fm.slot_point(self.ch, self.w_at(t), q)
@@ -943,7 +1010,8 @@ class TurnKeeper:
         if t < self.silent_until:
             return None
         return RosterMsg(round(t, 3), tuple((x.tag, tuple(sorted(self.ov.get(x.tag, {}).items())))
-                                            for x in self.chain()), tuple(self.announced))
+                                            for x in self.chain()), tuple(self.announced),
+                         tuple((self.s.tag, tc) for tc in self.s.sweep_turns))
 
     def restart(self, t: float) -> None:
         self.ov = {}
