@@ -1,8 +1,7 @@
 # B10 · The split chain's first flight in the organisers' simulator: `R_COMM` 50, the analyser's fleet
 
 Status: **not started** · written 2026-11-18 by the reviewer of B09 (07 D137) · plan step **W2.9** in
-[05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time;
-not available 00:00–06:00, detached runs already started may carry on).
+[05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
 **Commit to fly: `7cf2bf5`** (B02's seventh review, which accepts the split chain at `R_COMM` 50 and closes B02; 07 D138;
 `## Review, seventh session` in [B02](B02_calibrated_twin_and_conveyor_line.md)). Its code is `9a769af`'s: the split chain
@@ -82,7 +81,7 @@ column, write the new figures in Progress and check every gate below against the
      figures (15 slots, `fleet_needed` 19, and the split chain: add `split` to `schedule_summary` if it is not
      printed).
    - Estimate, not measured: about 3060 runner seconds at B09's 0.14 of real time, so about 6 wall hours. Start it
-     detached so that it is under way before 00:00.
+     detached.
 5. **Check it** on the Mac with the tools of step 2 and the bag check, from a checkout of the commit flown. Fill the
    table under "Report back".
 

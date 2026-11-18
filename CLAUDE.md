@@ -143,7 +143,7 @@ organisers' stack needs **Ubuntu 22.04 on x86-64 with Docker** and ideally an NV
 a twin-side brief instead; never mark a `uavsim` gate as passed from a machine that cannot run it.
 
 The team's simulator machine is a shared university workstation: reachable only from the campus
-network, **not available from 00:00 to 06:00**, Docker only (install nothing on the host). Start
+network, Docker only (install nothing on the host). Start
 every run there detached inside the container so a dropped connection cannot kill it. Its address,
 login and the university's name never go into this repository. Run archives are copied to
 `../uavsim_runs/` on the Mac, outside the repository. The organisers' documents are in

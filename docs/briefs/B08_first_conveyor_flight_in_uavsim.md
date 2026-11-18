@@ -2,7 +2,7 @@
 
 Status: **reviewed 2026-11-17: accepted with follow-ups** (07 D105; `## Review` at the bottom) · written 2026-11-17 by the reviewer (07 D102) · plan step **W2.7**
 in [05](../05_PLAN.md) (step 1 of brief B05, brought forward) · machine: **the simulator machine**
-(campus network; not 00:00–06:00; Docker only) · runs in parallel with brief B02's fifth session.
+(campus network; Docker only) · runs in parallel with brief B02's fifth session.
 
 Read first: `CLAUDE.md` (§3.1 and §5 above all), `docs/STATUS.md`, `docs/10_UAVSIM_BACKEND.md`,
 "Worker progress and handoff" in [B03](B03_apron_and_fleet_scaling_in_uavsim.md) (its working
@@ -26,7 +26,7 @@ connected at `R_COMM` 75 and 100 (`eval_results/b02_review4_20261117/flights.md`
 never signs off separation or timing** (CLAUDE.md §3.1): the last time the two were compared it
 showed no breach where the organisers' simulator showed 9.3 m. The plan had the conveyor's first
 flight here on about 23 Nov. That is too late to find out that an ArduCopter cannot keep a clock
-schedule. A flight there takes hours of wall time and the machine is off at night, so few can be
+schedule. A flight there takes hours of wall time, so few can be
 flown before 02 Dec; the first one should be this week, half-finished.
 
 **What the conveyor asks of the airframe that only this simulator can answer:**

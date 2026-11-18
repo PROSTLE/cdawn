@@ -2,7 +2,7 @@
 
 Status: **open, starts when B02 and B03 are accepted** · written 2026-11-16 by the reviewer · plan
 steps **W2.3, W2.4, W2.5 (second half), W2.6, W9** in [05](../05_PLAN.md) · machine: **the
-simulator machine** (campus network; not 00:00–06:00) · this is tier B of 00 §7 and half of what
+simulator machine** (campus network) · this is tier B of 00 §7 and half of what
 is handed in (07 D64).
 
 **Sketch, not yet a task (07 D91).** Written on 2026-11-16, before the conveyor had flown. It assumes the conveyor line is the mode that flies the organisers' fleet. **The reviewer who accepts B02 and B03 rewrites this brief against what they actually delivered**, or against the fallback if the kill criterion was applied, before a worker starts it. A worker handed this file unrevised stops and says so.
@@ -60,7 +60,7 @@ found; the main flight's real-time factor did not change (B09, Progress before f
   Write down in the Progress note exactly how each container was started (`docker inspect`), so the
   difference is on record whatever the outcome.
 - **Order:** 1 drone, then 4, then the real case, each beside a flight that is already past its
-  take-offs (never during the main flight's first take-offs). Start nothing between 00:00 and 06:00.
+  take-offs (never during the main flight's first take-offs).
 - **Pass:** the second flight reaches take-off and finishes with no `LinkStalled`, no lockstep
   warnings, and both flights keep their lone real-time factor within 10 %; the main flight's archive
   passes its usual checks.

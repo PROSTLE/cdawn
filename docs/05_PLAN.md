@@ -38,8 +38,7 @@ before W1's gate passes.
 
 **Work is done brief by brief** (`docs/briefs/`). Each brief names its plan steps, its machine, the
 files it owns, its gates and the decisions already taken. Two tracks run at the same time: the
-development Mac ("any") and the simulator machine ("ubuntu": campus network only, **not available
-00:00–06:00**; plan long runs detached inside the container).
+development Mac ("any") and the simulator machine ("ubuntu": campus network only; plan long runs detached inside the container).
 
 | Brief | What | Plan steps | Machine | Starts when | Target end |
 |---|---|---|---|---|---|

@@ -3,7 +3,7 @@
 Status: **reviewed 2026-11-17, accepted with follow-ups** (07 D107; `## Review` at the bottom; step 4 not done) · written 2026-11-16 by the reviewer (review [R01](R01_review_20261116.md)) ·
 plan steps **W2.2 (check), W2.5 (first half), W5.2 (`uavsim` side), W3.0 follow-up** in
 [05](../05_PLAN.md) · machine: **the simulator machine** (x86-64, Docker only; reachable from the
-campus network; **not available 00:00–06:00**) · runs in parallel with B02 · decisions: 07 **D62,
+campus network) · runs in parallel with B02 · decisions: 07 **D62,
 D63**.
 
 Read first: `CLAUDE.md`, `docs/STATUS.md`, R01, `docs/10_UAVSIM_BACKEND.md` §2 (how to start the
