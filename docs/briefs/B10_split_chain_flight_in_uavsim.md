@@ -1,6 +1,6 @@
 # B10 · The split chain's first flight in the organisers' simulator: `R_COMM` 50, the analyser's fleet
 
-Status: **not started** · written 2026-11-18 by the reviewer of B09 (07 D137) · plan step **W2.9** in
+Status: **in progress** (worker, 2026-11-18; the flight is in the air) · written 2026-11-18 by the reviewer of B09 (07 D137) · plan step **W2.9** in
 [05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
 **Commit to fly: `7cf2bf5`** (B02's seventh review, which accepts the split chain at `R_COMM` 50 and closes B02; 07 D138;
@@ -148,3 +148,63 @@ Then `## Result` at the bottom of this file, in B09's format:
 
 Records as usual: 06 §D, 07, 05 (W2.9 ◐), STATUS. Status **done, awaiting review**. Nothing from this flight is a result
 for the report until a reviewer has re-run H1–H5 from the pose log.
+
+---
+
+## Progress
+
+### 2026-11-18, worker (Mac driving the simulator machine)
+
+**Commit flown: `68cbef1`** = `7cf2bf5`'s code (the split chain `7110f51`, item (a) `8b051ae`; `main` after `7cf2bf5` changed
+docs only, `d9100bc`) plus this brief's step 1 in the runner. No B04 commit was named. The autonomy, twin and eval code
+are byte-identical to `7cf2bf5` (`git diff 7cf2bf5 68cbef1 -- cdawn/autonomy cdawn/twin cdawn/eval cdawn/comms` is
+empty). Work is on branch `b10` in a separate worktree (the shared checkout is not touched while the flight runs).
+Evidence: `eval_results/uavsim_split_20261118/`.
+
+**First thing: `gate_check_b10.py` on `7cf2bf5`** (a clean worktree): output **identical** to the reviewer's
+`gate_check_b10_3c9499f.txt` (15 slots, 7 link at the ends, `fleet_needed` 19, 87.0 %, sweep 4.80 m/s, pass 97.7 s,
+period 69.47 s, 32.62 / 32.57 m, 40.0 m hop, 31.14 m to a pad, 6.61 m/s, sortie 1180.0 s, slots x −325.0 … 223.5,
+y ±226.6, last landing 3039.2 s). The gates stand as written.
+
+**Step 1, done (`68cbef1`).** `Runner.safety_interventions()` gathers every record of every safety layer an agent flies
+with (the runner's shared one and any other an agent holds, each once), with the drone's name, `t` on the runner's clock,
+`min_cpa_m`, `dv`, `tag`. `mission_end` gets `safety_interventions`, `safety_interventions_acting` (the twin's rule: some
+`dv` component over 0.01 m/s) and `safety_intervention_list`. Also, for S10 and the script's check: `schedule_summary`
+(printed by `--schedule-only`, logged in `conveyor_schedule`) now has `split`, `covered_fraction`, `sweep_mps` and
+`design_wall_s` (wall seconds of `schedule_from_scenario`, which runs `formation.design`; in the runner it is built once
+and handed to every agent and the GCS). Test `tests/test_uavsim_runner_safety_log.py` (fake fleet, 8 drones): both tests
+fail on the runner without the change. Full suite: **350 passed, 1 skipped**, every audit passes
+(`verify_all_step1.txt`, 12 min 23 s). Note: `min_cpa_m` is the closest approach **after** the layer's change, not before.
+
+**Step 3, done: twin dry run** on the same code (seed 1, `baseline`, 3600 s, 19 drones, `R_COMM` 50, `T_MAX_BATTERY` 20
+min; `fly_twin.py`, `twin_fleet19_r50_tmax20.json`, `twin_fleet19_r50_tmax20_mission_end.json`): split chain, 15 slots, 7
+link, 87.0 %, sweep 4.8 m/s. **No hard-constraint event** (0 separation, collisions, fence, flat, overtime), closest pair
+25.0 m, longest sortie 1174.6 s, 37 sorties, 19 of 19 home, **10 of 10 sites found, 10 inside the deadline**, route to
+the mast 93.41 %, 0 early exits, 0 turns missed, **0 safety-layer interventions** (list empty).
+
+**Step 4, started 12:13:54 UTC** (`b10_flight.sh`, detached in the container, code synced to `test/cdawn_b10`):
+`uavsim up b10_fleet19_headless.yaml --seed 836204161` (flight 3's `roi_seed`, read from its `ground_truth.json`), the
+drone-free schedule check (the script flies only with 15 slots, `fleet_needed` 19 and `"split": true`), then the runner
+with `b09_params_r50.yaml`, `--policy-mode conveyor --duration 3600`, no `--launch-until`. Estimate, not measured: about
+6 wall hours.
+
+**Step 2, done on the Mac while the flight runs** (it does not change the flown code). The three tools rebuild the
+schedule from the code that runs them, and `7cf2bf5` plans a split chain at 50, so on flight 3's archive they stopped at
+their own check against the logged turns (step 16's take-off). New `flown_schedule` (in `uavsim_conveyor_check.py`, used by
+the line check too): rebuild with the analyser's own choice; if that does not match the `conveyor_schedule` turns (and,
+from this runner on, its `split` flag), rebuild with `formation._design_classic`; otherwise fail. With it, **all six
+output files of the three tools on flight 3 are byte-identical to B09's** (`step2_flight3/`, `*.err` names the design:
+`_design_classic`). Where they assume fixed link slots: none labels drones by `n_link`; the line check orders drones by
+slot coordinate `q`, which is the chain's order on both designs (slot q lies (q − 1) × `split_hop_m` along one curve
+gate → arm → line), so it is right as it is. New tool `tools/uavsim_split_check.py` for what the split chain adds:
+roles by `formation.is_link(ch, w, q)` at each sample's sweep coordinate; S4 (closest pair on the same layer, each pose
+sample); S5 (tracking on a slot, on a slide, at the sweep's ends, by role); S6 (hops between drones on station in `q`
+order with their roles, seconds and the longest span over `R_COMM`, mast → waiting entrant apart); S7 (interventions from
+`mission_end`); S2 (closest search pose to given markers). On flight 3 it agrees with B09: same-layer closest 26.13 m
+(B09: "during the fill 26.13 m, neighbours in the line"), station max 2.79 m (B09 2.80 m at 2 Hz), mast → waiting entrant
+59.0 m (B09 59 m), 0 s with a station hop over 50 m, and markers 0, 1, 6, 9 at 116.3, 122.1, 91.6, 54.1 m from any search
+pose (B09: all four beyond the line's reach). It also gives H3 (every pose against `ChainInputs.fence` from the run's
+manifest: flight 3 23.23 m inside at the closest, the reviewer's 23.2 m) and H5 to ArduPilot's own `Disarming motors`
+(flight 3: 38 landings, 26.3–26.98 s, 0 over 34.5 s; the reviewer's 26.29–26.98 s). Test
+`tests/test_uavsim_runner_tools_schedule.py`; full suite **353 passed, 1 skipped**, every audit passes
+(`verify_all_step2.txt`, 21 min 30 s with another session's suite running on the Mac).

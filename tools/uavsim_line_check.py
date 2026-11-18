@@ -43,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from uavsim_bag_check import AIRBORNE_M, find_bag, read_poses  # noqa: E402
-from uavsim_conveyor_check import interp, stats  # noqa: E402
+from uavsim_conveyor_check import flown_schedule, interp, stats  # noqa: E402
 
 from cdawn.autonomy import conveyor as cv  # noqa: E402
 from cdawn.config import LiveParams, load_manifest_file, load_params, load_scenario  # noqa: E402
@@ -75,12 +75,9 @@ def main() -> int:
     raw = (gzip.decompress(a.events.read_bytes()).decode("utf-8") if a.events.suffix == ".gz"
            else a.events.read_text(encoding="utf-8"))
     ev = [json.loads(x) for x in raw.splitlines() if x.strip()]
-    base = cv.schedule_from_scenario(sc, man, live.r_comm_m, live.r_safe_m, live.t_max_battery_s)
-    if hasattr(base, "shifted"):                 # keeps the end rule's line end (B09 flight 2)
-        s = base.shifted(t_start)
-    else:                                          # code from before the end rule (B08, scouting flight)
-        s = cv.Schedule(base.ch, base.inp, base.tm, base.clock.t0 + t_start, base.roster, base.descent,
-                        base.landing_budget, base.swap)
+    cs = next(e for e in ev if e.get("ev") == "conveyor_schedule")
+    s, how = flown_schedule(sc, man, live, cs)              # the schedule the runner flew (uavsim_conveyor_check.py)
+    print(f"schedule rebuilt with formation.{how}", file=sys.stderr)
     pads = {v.name: tuple(v.spawn_enu[:3]) for v in man.vehicles}
     gx, gy, gz = man.gcs_pose_enu
     mast = (gx, gy, gz + sc.num("comms.gcs_antenna_m"))

@@ -78,6 +78,42 @@ def interp(track, t):
     return tuple(a[i] + f * (b[i] - a[i]) for i in range(3))
 
 
+def _rebuild(sc, man, live, t_start):
+    base = cv.schedule_from_scenario(sc, man, live.r_comm_m, live.r_safe_m, live.t_max_battery_s)
+    if hasattr(base, "shifted"):                 # keeps the end rule's line end (B09 flight 2)
+        return base.shifted(t_start)
+    return cv.Schedule(base.ch, base.inp, base.tm, base.clock.t0 + t_start, base.roster, base.descent,  # before the
+                       base.landing_budget, base.swap)                                                  # end rule (B08)
+
+
+def _matches(s, cs) -> bool:
+    if "split" in cs and bool(getattr(s.ch, "split", False)) != bool(cs["split"]):
+        return False
+    return all(abs(s.takeoff_at(tr["step"]) - cs["t_start"] - tr["takeoff"]) < 0.02 for tr in cs["turns"])
+
+
+def flown_schedule(sc, man, live, cs):
+    """The schedule the runner flew, rebuilt after the run from its manifest and parameters with the clock origin of
+    its `conveyor_schedule` event `cs`, and checked against the turns (and, since brief B10, the `split` flag) that
+    event lists. The code checking may plan differently from the code that flew: since the split chain (07 D135,
+    `7110f51`) `formation.design` plans a split chain where flights up to B09's flight 3 flew today's line. If the
+    analyser's own choice does not match, the line before the split chain (`formation._design_classic`) is tried.
+    Returns (schedule, which design rebuilt it); raises if neither matches."""
+    s = _rebuild(sc, man, live, cs["t_start"])
+    if _matches(s, cs):
+        return s, "design"
+    if hasattr(fm, "_design_classic") and hasattr(fm, "_design"):
+        keep = fm._design
+        fm._design = fm._design_classic
+        try:
+            s = _rebuild(sc, man, live, cs["t_start"])
+        finally:
+            fm._design = keep
+        if _matches(s, cs):
+            return s, "_design_classic"
+    raise AssertionError("no design rebuilds the schedule this run flew (conveyor_schedule turns)")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("archive", type=Path)
@@ -97,14 +133,8 @@ def main() -> int:
     ev = [json.loads(x) for x in raw.splitlines() if x.strip()]
     cs = next(e for e in ev if e.get("ev") == "conveyor_schedule")
     t_start = cs["t_start"]
-    base = cv.schedule_from_scenario(sc, man, live.r_comm_m, live.r_safe_m, live.t_max_battery_s)
-    if hasattr(base, "shifted"):                 # keeps the end rule's line end (B09 flight 2)
-        s = base.shifted(t_start)
-    else:                                          # code from before the end rule (B08, scouting flight)
-        s = cv.Schedule(base.ch, base.inp, base.tm, base.clock.t0 + t_start, base.roster, base.descent,
-                        base.landing_budget, base.swap)
-    for tr in cs["turns"]:                                  # the schedule the runner flew
-        assert abs(s.takeoff_at(tr["step"]) - t_start - tr["takeoff"]) < 0.02, tr
+    s, how = flown_schedule(sc, man, live, cs)              # the schedule the runner flew, checked on its turns
+    print(f"schedule rebuilt with formation.{how}", file=sys.stderr)
     pads = {v.name: tuple(v.spawn_enu[:3]) for v in man.vehicles}
     res: dict = {"t_start": t_start, "schedule": {k: cs[k] for k in ("n_slots", "n_link", "period_s", "fill_period_s",
                                                                     "takeoff_s", "landing_budget_s", "swap_s")}}
