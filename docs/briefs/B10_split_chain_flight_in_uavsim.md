@@ -4,10 +4,12 @@ Status: **not started** · written 2026-11-18 by the reviewer of B09 (07 D137) �
 [05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time;
 not available 00:00–06:00, detached runs already started may carry on).
 
-**Commit to fly: the commit B02's seventh review accepts.** That review (`## Review, seventh session` in
-[B02](B02_calibrated_twin_and_conveyor_line.md)) was running when this brief was written. Read it first. If it accepts the
-split chain, fly `main` as of that review and write the commit in your first Progress note. If it rejects or changes the
-split chain, fly the commit it settles on; if it settles on none, the machine waits and you write that in Progress.
+**Commit to fly: `7cf2bf5`** (B02's seventh review, which accepts the split chain at `R_COMM` 50 and closes B02; 07 D138;
+`## Review, seventh session` in [B02](B02_calibrated_twin_and_conveyor_line.md)). Its code is `9a769af`'s: the split chain
+`7110f51` and item (a) `8b051ae`. The commits after it up to this brief's update change docs only. **Do not fly a later
+`main`.** Brief B04 changes how drones fly while you work, and it names any commit that B10 should fly instead. It
+should only do so for a change that fixes a hard-constraint event. If B04 names one, fly that commit and write why in
+Progress.
 
 Read first: `CLAUDE.md` (§3.1, §3.6 and §5), `docs/STATUS.md`, `docs/10_UAVSIM_BACKEND.md`, B09's Result and Review
 ([B09](B09_second_conveyor_flight_in_uavsim.md)), B02's `## Result, seventh session` and its review, then this file. B08's
@@ -34,7 +36,7 @@ first evidence there, and the hand-in at 50 relies on it.
 
 ## What the analyser plans (estimate, not a flight)
 
-Reviewer's arithmetic on `main` at `3c9499f` (B02's split chain `7110f51`, item (a) `8b051ae`), from flight 3's `uavsim`
+Reviewer's arithmetic on `3c9499f`, whose code is the same as `7cf2bf5`'s (B02's split chain `7110f51`, item (a) `8b051ae`), from flight 3's `uavsim`
 manifest cut to 19 drones: `eval_results/b09_review_20261118/gate_check_b10.py` → `gate_check_b10_3c9499f.txt`. Flight
 3's commit, the same way, for comparison: `gate_check_b10_487ddea.txt`.
 
@@ -126,6 +128,7 @@ B02 as a fault that can be reproduced in the twin.
 | S7 | Safety-layer interventions (step 1): count, acting count, by `tag` and by sweep position; for each acting one, the pair, and how far apart their two scheduled points were at that moment (as B02's F11 trace did) | **→ B02** if more than 10 acting in one phase, or any where the scheduled points were under 25 m apart | twin, undisturbed at 50 on the split chain: 0 acting (B02 `check_f6`) |
 | S8 | Apron: disarm → next arming from a pad within 25 m; climbs overlapping a nearby descent | as flight 3 | flight 3: ≥ 10.16 s (ArduPilot → ArduPilot), 0 overlaps |
 | S9 | Chain first whole; last drone down; GCS loss alarms; turns flown / missed / early exits; real-time factor | reported | flight 3: 379.8 s (runner time), 2988 s, 4 alarms, 38 / 0 / 0, 0.14 |
+| S10 | How long `formation.design` takes on board on the simulator machine (each drone and the GCS run it at the start; B02 seventh review, finding 7). Log it from the runner, or time `--schedule-only` | reported; it must stay well under `policy.change_effect_s` (360 s) | Mac: 10.8 s at 50 with a batch running, 0.3 s at 100 |
 
 **Checked against each other** (07 D90; reviewer's arithmetic in `eval_results/b09_review_20261118/`). H2's 1200 s lies
 above the 1180.0 s plan, and flight 3 flew 18.47 s under its plan. H5's 34.5 s lies inside the 36.5 s budget, and
@@ -139,7 +142,7 @@ G1. Nothing here prescribes a mechanism. **The split chain has flown only in the
 Then `## Result` at the bottom of this file, in B09's format:
 - the commit, the commands, the archive with its SHA-256 (archives go to `../uavsim_runs/`, never into the repo);
 - one table with three columns: twin dry run, flight 3 (`uavsim`, `487ddea`), **this flight** (`uavsim`). One row per
-  gate H1–H5 and figure S1–S9;
+  gate H1–H5 and figure S1–S10;
 - each difference from the twin with a guess at its cause, labelled as a guess;
 - what the autonomy must change (→ B02);
 - whether the split chain at 50 is fit for the hand-in run (B05).
