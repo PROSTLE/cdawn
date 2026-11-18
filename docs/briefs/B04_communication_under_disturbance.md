@@ -451,4 +451,24 @@ Worker, third session, 2026-11-19 (macOS arm64, twin and offline analysis of B10
   stretched hop 48.1 m of 50), and a geometry change this close to the freeze needs gate items 1 and 2, the check set and
   its own `uavsim` flight. The fix and its promotion rule are in 08 I34 (promote if B05 sees a hop past `R_COMM`).
 
-**Next, in order:** step 5 (emergency turn), then 6 and the final batch (7), with fleet `fleet_needed` + 1.
+**Step 5, emergency region: built, check set not yet flown** (07 D153; `eval_results/b04_worker3_20261119/step5/`).
+- Metric as 02 section 4 defines it: marked -> the first drone's RGB footprint over the region (twin judge
+  `emergency_covered`); the GCS's report time stays beside it (`emergency_report_s`).
+- The turn, and why it is the best option: the GCS computes from the schedule alone when a footprint is first over the
+  region with and without a turn 10 s after the mark, and turns only if sooner. The turn is the sweep's own reversal
+  (`sweep_accel`), inside the limits the planner checked, so no new geometry; every roster repeats it. Fair play (03
+  S17): the operator's mark at the GCS and the shared schedule only. Not hardcoding (04): `policy.sweep_turn_lead_s` (A);
+  everything else from the chain. Unseen map: the reach test uses the chain's own slots and footprint, so a region out of
+  the line's reach gets no turn and is reported as not covered.
+- Twin, `emergency` and `combined` at 50 and 100, varied seeds 1-3, fleet + 1, turn off / on (`f88a86a`): **response
+  logged in 24 of 24, 0 hard-constraint events**; `emergency` at 100 77.6 -> 69.6 s, at 50 82.8 s both (the line had just
+  reversed toward the region, so the GCS did not turn); `combined` 29.0-29.6 s (one 1 s gain at 100). **Missed: 60 s in
+  `emergency`** (a pass takes 82 s at 50). Connectivity at 100 0.1 points lower with the turn, finds in 10 s 10 -> 9 in one
+  flight.
+- **Open: `all_home` False in `combined` seed 2** (drone 0 failed at 872 s) at 50 and 100, before and after alike: not the
+  turn; cause not looked at.
+- Not done: the check set and `verify_all` on the step's commit; the gate's "every drone on its pad" in `combined` s2.
+- For B05: changes how drones fly after an emergency mark (the sweep reverses early); `uavsim` column: not flown.
+
+**Next, in order:** step 5's check set and `verify_all` (and the `combined` s2 home question), then 6 and the final batch
+(7), with fleet `fleet_needed` + 1.

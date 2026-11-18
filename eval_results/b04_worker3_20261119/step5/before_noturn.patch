@@ -1,0 +1,13 @@
+diff --git a/cdawn/autonomy/gcs.py b/cdawn/autonomy/gcs.py
+index 61a5955..d9ec1a3 100644
+--- a/cdawn/autonomy/gcs.py
++++ b/cdawn/autonomy/gcs.py
+@@ -336,7 +336,7 @@ class GCSBrain:
+         self.belief.boost(x, y, self.found_r * 2, 1.0)
+         self.emergencies.append({"x": x, "y": y, "t": t})
+         self.events.append({"t": t, "ev": "emergency_task", "xy": [round(x, 1), round(y, 1)]})
+-        if self.turns is not None:
++        if False and self.turns is not None:   # B04 step 5 'before': the turn switched off
+             self._turn_toward(x, y, t)
+ 
+     def _turn_toward(self, x: float, y: float, t: float) -> None:
