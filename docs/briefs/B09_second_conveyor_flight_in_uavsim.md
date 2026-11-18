@@ -1,6 +1,6 @@
 # B09 · The conveyor's second flight in the organisers' simulator: the gate after the fix, then 16 drones
 
-Status: **done, awaiting review** (2026-11-18: four flights flown and checked; flight 3, 20 drones at `R_COMM` 50 on `487ddea`, no hard-constraint event; Result at the bottom) · written 2026-11-17 by the reviewer of B08
+Status: **reviewed 2026-11-18, accepted with follow-ups** (07 D137; `## Review` at the bottom; the next flight is brief [B10](B10_split_chain_flight_in_uavsim.md)). Was: done, awaiting review (four flights flown and checked; flight 3, 20 drones at `R_COMM` 50 on `487ddea`, no hard-constraint event) · written 2026-11-17 by the reviewer of B08
 (07 D105), scouting flight added the same day on the user's decision (07 D108) · plan step **W2.8** in [05](../05_PLAN.md) ·
 machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
@@ -372,3 +372,66 @@ width, 6 of 10 sites in this layout), which is B02 F6.
 - **Not verified:** command changes of the safety layer (not logged, above); whether the drones held rosters (e);
   any disturbance (none was injected).
 - Two flights at once on the machine were not tried again (B05's time-boxed side step, 07 D134, is B05's).
+
+---
+
+## Review
+
+Reviewer, 2026-11-18, a fresh session on the Mac (`cdawn-review`). **Verdict: accepted with follow-ups.** Flight 3's
+pose-level figures reproduce from the raw pose log with a decoder and scripts of my own (no project code: the CDR
+messages of `/uavsim/poses` are read straight from `bag_0.db3`, the judges' definitions of `uavsim/review.py`, S47).
+The two figures where my definition differs from the worker's differ in the safe direction. Nothing was flown. Evidence,
+with every command: [`eval_results/b09_review_20261118/`](../../eval_results/b09_review_20261118/README.md).
+
+### What I re-ran
+
+The archive's SHA-256 (`fd1c7c81…b23fb10a`) and every entry of its `SHA256SUMS` match. The pose log: 29728 samples,
+20 vehicles in every sample, one every 0.101 s, no gap over 0.5 s. Times below are **pose time**, which is also the
+runner's event time; the Result's "mission" times are that minus `t_start` (24.13 s).
+
+| Quantity | Result | Recomputed (`uavsim`, flight 3) | |
+|---|---|---|---|
+| Closest airborne pair | 24.94 m, drones 1 / 4, "mission 767.3 s" | **24.937 m**, drones 1 / 4, pose time 791.3 s (= mission 767.2 s): 20.05 m and 44.97 m above their pads, 0.80 m apart horizontally, over the apron. The next three 24.97–25.00 m, the same one-over-the-other. 0 samples under 20 m; the 8 under 25 m are all between the two layers | reproduces |
+| Longest sortie; over 1200 s | 1161.53 s; 0 of 38 | **1161.53 s** (drone 17, 514.66–1676.19 s); 38 sorties, 0 over, 38.47 s to spare; drones 18 and 19 fly once, the rest twice | reproduces |
+| Every drone home | 20 of 20, 0.01–0.07 m | 20 of 20 on the ground at the end, 0.012–0.069 m from the first pose; none airborne at the end | reproduces |
+| Landings against D129's 34.5 s tripwire | max 27.99 s, 0 of 38 over | **scheduled descent start → ArduPilot's own `Disarming motors`: 26.29–26.98 s, median 26.58, 0 over.** The Result's "disarm" is the runner's `sortie_end`, 0.17–1.36 s after ArduPilot's, so its 27.99 s is conservative. → touchdown (pad + 0.3 m): 23.93–24.77 s. The flown descent starts 0.64 s (max 0.92) after the schedule | reproduces, conservatively |
+| Route to the mast at `R_COMM` 50 | 92.5 % | **92.51 %** (36141.6 of 39068.6 airborne s; every vehicle relays, mast at (−365, 0, 10)) | reproduces |
+| Take-off climbs over a nearby landing (D131 item 2) | 0; next arming 8.97–10.01 s after the disarm | **0** climbs (below 19.5 m, rising) from a pad within 25 m during any descent; closest lander–neighbour while both airborne in a descent 31.13 m; ArduPilot arming ≥ 10.16 s after ArduPilot disarm (the Result's figure, `sortie_end` → our command, is the conservative one) | reproduces |
+| Sites; the line's reach | 6 of 10; misses at x 154–221 m; line to x 96.6 m | Reported markers 2, 3, 4, 5, 7, 8. Ground truth, read after the run (S17): the misses 0, 1, 6, 9 lie at x 214.1, 221.3, 184.5, 154.2 m; furthest pose on the 20 m layer x 96.6 m; the analyser on `487ddea` plans slots to x 96.5 m (`gate_check_b10_487ddea.txt`) | reproduces |
+| Geofence | not in the Result | Poses x −374.1 … 96.6 m, y −226.7 … 226.8 m: inside the analyser's fence (`ChainInputs.fence`, x −399 … 250, y −250 … 250) by at least 23.2 m. No exit | added |
+
+`python tools/verify_all.py` on `main` (`3c9499f`): see "Audits" below.
+
+### Findings, by weight × size of the gap
+
+1. **Mission completion (25 %): the line's reach, not the flight, lost the four sites.** Every miss is 57–125 m east of
+   the furthest search pose, and the plan put that edge at x 96.5 m. B02's split chain (07 D135) plans slots to
+   x 223.5 m at 50 (`gate_check_b10_3c9499f.txt`). At each missed plate's own sweep row (`reach_3c9499f.txt`,
+   arithmetic) it reaches three of the four: markers 0, 1 and 9 lie 4.9–19.1 m from a search slot; **marker 6 (188, 205)
+   does not** (the line ends at x 99.0 m on that row, near the sweep's end, where the arm is longest). Marker 0 appears at
+   1800 s, one pass (97.7 s) before the line end. So this layout tests the split chain's reach directly: at most 9 of
+   10 (estimate). It has flown only in the twin. **Follow-up: brief B10 flies it**, on this layout
+   (`uavsim up --seed 836204161`).
+2. **Safety (10 %): the closest pair of every conveyor flight in `uavsim` is now the layer crossing over the apron,
+   0.06 m under the 25 m the two layers plan** (24.94 m; heights 20.05 / 44.97 m). 4.94 m above `R_SAFE`. The split
+   chain keeps both layers, so B10 will meet the same crossing; it is a gate there only at `R_SAFE`. Not a fault.
+3. **Communication and relay (25 % + 20 %): the safety layer's interventions are still not logged in `uavsim`** (Result
+   follow-up a; 07 D136), so command changes on take-offs because of airborne traffic, and anywhere else, are
+   unmeasured. The split chain adds new motion (the line slides along itself, the arm straightens at the sweep's ends),
+   which is where they would show. **Follow-up: brief B10, step 1.**
+4. **Records (small).** The Result mixes two clocks: "mission" (runner time − 24.13 s) in the brief's tables and pose
+   time in `bag_check_flight3.txt` (791.3 s for the 767.3 s encounter), and calls the runner's `sortie_end` "disarm".
+   Both are conservative or harmless here; B10 names the clock and uses ArduPilot's `Disarming motors` for the disarm.
+   The hard-constraint row listed no geofence check; it is above, and B10's gates list all five.
+5. Follow-ups (b) false loss alarms → B04 step 2, as the Result says; (d) the waiting point out of radio range at 50 →
+   B10 measures it again on the split chain (its arm keeps a slack so that a waiting point exists, 07 D135); (e) rosters
+   → B05. Accepted as assigned.
+
+### Audits
+
+`python tools/verify_all.py` on `main` at `3c9499f` (code unchanged since B02's seventh session), macOS arm64: **PASS**, 348 passed, 1 skipped (14 min 24 s), hardcode and fair-play audits pass, every cited `S#` in the ledger, no upstream drift (`verify_all_3c9499f.txt`).
+
+### Plan
+
+W2.8 ☑ (`docs/05_PLAN.md`). The new task is a brief of its own: [B10](B10_split_chain_flight_in_uavsim.md), plan step
+W2.9 (07 D137). Not verified: anything in the safety layer (not logged), and any disturbance (none was injected).

@@ -1,0 +1,5 @@
+axis 0, sweep w -226.6..226.6, footprint across 62.3 m along 46.7 m, split True
+marker 0 plate (212.74, 51.39): at w 51.4 search slots 12, x -221.8..218.2; nearest search slot |dx|+|dy| 5.4 m -> inside the line's x-reach
+marker 1 plate (218.58, -25.57): at w -25.6 search slots 12, x -216.5..223.5; nearest search slot |dx|+|dy| 4.9 m -> inside the line's x-reach
+marker 6 plate (188.03, 204.55): at w 204.6 search slots 9, x -221.0..99.0; nearest search slot |dx|+|dy| 89.0 m -> BEYOND the line's x-reach
+marker 9 plate (150.54, 122.0): at w 122.0 search slots 10, x -188.6..171.4; nearest search slot |dx|+|dy| 19.1 m -> inside the line's x-reach

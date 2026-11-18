@@ -1,0 +1,12 @@
+manifest 19 drones, R_COMM 50: feasible True reason 'apron' split True; slots 15 (link 7 at the ends), fleet_needed 19, roster 19
+  covered 87.0 %, sweep 4.80 m/s, pass 97.7 s, period 69.47 s, takeoff 27.34 s, fill 23.63 s; step ok True
+  planned: min pair at rest 32.62 m, in a step 32.57 m, max hop 40.00 m (R_COMM 50), min pad 31.14 m, max slot speed 6.61 m/s, sortie 1180.0 s (T_MAX 1200), landing budget 36.5 s, line end ?
+  inp.fence box x -399.0..250.0, y -250.0..250.0; return layer 45.0 m, search 20.0 m
+  slots over a sweep: x -325.0..223.5, y -226.6..226.6
+  scheduled sorties (entries 1-59): max 1180.0 s; last landing 3039.2316161813424
+manifest 20 drones, R_COMM 50: feasible True reason 'apron' split True; slots 15 (link 7 at the ends), fleet_needed 19, roster 19
+  covered 87.0 %, sweep 4.80 m/s, pass 97.7 s, period 69.47 s, takeoff 27.34 s, fill 23.63 s; step ok True
+  planned: min pair at rest 32.62 m, in a step 32.57 m, max hop 40.00 m (R_COMM 50), min pad 31.14 m, max slot speed 6.61 m/s, sortie 1180.0 s (T_MAX 1200), landing budget 36.5 s, line end ?
+  inp.fence box x -399.0..250.0, y -250.0..250.0; return layer 45.0 m, search 20.0 m
+  slots over a sweep: x -325.0..223.5, y -226.6..226.6
+  scheduled sorties (entries 1-59): max 1180.0 s; last landing 3039.2316161813424
