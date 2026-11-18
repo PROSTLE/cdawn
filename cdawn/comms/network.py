@@ -10,6 +10,13 @@ Per tick:
      byte budget (link rate x dt). Each hop tries up to 1 + max_retries times; a packet that
      exhausts its retries stays at the node it reached (store-and-forward) and tries next tick.
      Packets older than TTL are dropped. Latency = queueing + sum of attempt times.
+  4. Fragmentation and repetition from the link's own measurement (brief B04 step 3, 07 D149): every node counts
+     its acknowledged and failed attempts on each link it sends on (forgetting old attempts) and estimates the
+     link's bit-error rate from that ratio, never from the true one. A packet crosses a hop in fragments of the
+     size that moves the most payload per second at the estimate, each paying the frame header; fragments
+     already acknowledged stay acknowledged (selective repeat), so a hop cut short resumes where it stopped.
+     A report gets the attempts it needs for `hop_target` delivery per hop (repetition), other kinds
+     1 + max_retries per fragment.
 """
 
 from __future__ import annotations
@@ -45,6 +52,11 @@ class ClassStats:
     latency_s: list = field(default_factory=list)
 
 
+REPEAT_KINDS = ("report",)       # repeated until hop_target per hop (W4.1: the report's text must arrive)
+MEAS_KEEP = 0.995                # weight kept per attempt in a link's delivery count (memory of about 200 attempts)
+MEAS_PRIOR = 4.0                 # attempts of prior belief (all through) a new link starts with
+
+
 class Network:
     def __init__(self, link: LinkModel, gcs_id: str, ttl_s: float, ref_packet_bytes: int,
                  rng: np.random.Generator):
@@ -63,6 +75,8 @@ class Network:
         self.cost: dict[str, float] = {}
         self.stats: dict[str, ClassStats] = defaultdict(ClassStats)
         self._pid = 0
+        self.meas: dict[tuple[str, str], list[float]] = {}   # link -> [weighted ok, weighted tries, weighted bits]
+        self._frag_cache: dict[tuple[int, int], int] = {}
         self.delivered_cb: Callable[[Packet, float], None] | None = None
 
     # ------------------------------------------------------------------ topology
@@ -175,16 +189,9 @@ class Network:
                     nxt = self._next_hop(at, pkt.dst)
                     if nxt is None or (at, nxt) not in self.edges:
                         break
-                    per = self.link.per(self.edges[(at, nxt)].ber, pkt.nbytes)
-                    ok = False
-                    for _ in range(1 + self.link.max_retries):
-                        pkt.attempts += 1
-                        self.stats[pkt.kind].attempts += 1
-                        lat += self.link.tx_time_s(pkt.nbytes)
-                        spent += pkt.nbytes
-                        if self.rng.random() >= per:
-                            ok = True
-                            break
+                    ok, dl, ds = self._hop(pkt, at, nxt)
+                    lat += dl
+                    spent += ds
                     if not ok:
                         break
                     at, moved = nxt, True
@@ -202,6 +209,73 @@ class Network:
                     keep.append(pkt)
                 _ = moved
             q.extend(keep)
+
+    def ber_estimate(self, a: str, b: str) -> float:
+        """The link's bit-error rate as node `a` measures it from its own attempts to `b` (0 before any)."""
+        m = self.meas.get((a, b))
+        return 0.0 if m is None else self.link.ber_from_ratio(m[0], m[1], m[2] / max(m[1], 1e-9))
+
+    def beacon_plan(self, node: str, full_bytes: int, lean_bytes: int, tick_target: float,
+                    max_repeats: int) -> tuple[int, int]:
+        """The beacon `node` broadcasts this step, from its own measured links (07 D149): the full beacon once while
+        it would reach a neighbour with probability `tick_target` a step at the measured rate; else the lean
+        beacon, repeated until it would (at most `max_repeats` times). Broadcasts are not acknowledged, so the
+        measurement is the one its acknowledged traffic gives."""
+        ests = sorted(self.ber_estimate(a, b) for (a, b) in self.meas if a == node)
+        est = ests[len(ests) // 2] if ests else 0.0
+        if 1.0 - self.link.per(est, full_bytes) >= tick_target:
+            return full_bytes, 1
+        per = self.link.per(est, lean_bytes)
+        if per >= 1.0:
+            return lean_bytes, max_repeats
+        k = math.ceil(math.log(1.0 - tick_target) / math.log(per)) if per > 0.0 else 1
+        return lean_bytes, int(min(max(k, 1), max_repeats))
+
+    def _count(self, a: str, b: str, ok: bool, nbytes: int) -> None:
+        m = self.meas.get((a, b))
+        if m is None:
+            m = self.meas[(a, b)] = [MEAS_PRIOR, MEAS_PRIOR, MEAS_PRIOR * 8 * nbytes]
+        m[0] = m[0] * MEAS_KEEP + (1.0 if ok else 0.0)
+        m[1] = m[1] * MEAS_KEEP + 1.0
+        m[2] = m[2] * MEAS_KEEP + 8 * nbytes
+
+    def _hop(self, pkt: Packet, a: str, b: str) -> tuple[bool, float, float]:
+        """One packet over one hop, in fragments sized from `a`'s own measurement of the link. Returns
+        (whole packet across, time spent, bytes sent). Fragments acknowledged stay acknowledged."""
+        hdr = self.link.header_bytes
+        payload = max(pkt.nbytes - hdr, 1)
+        est = self.ber_estimate(a, b)
+        key = (int(round(math.log10(max(est, 1e-12)) * 20)), payload)
+        f = self._frag_cache.get(key)
+        if f is None:
+            f = self._frag_cache[key] = self.link.fragment_payload(est, payload)
+        prog = pkt.meta.get("hop")
+        done = prog[2] if prog is not None and prog[0] == a and prog[1] == b else 0
+        true_ber = self.edges[(a, b)].ber
+        dt = sent = 0.0
+        base = 1 + self.link.max_retries
+        while done < payload:
+            take = min(f, payload - done)
+            nb = pkt.nbytes if take >= payload else take + hdr
+            per = self.link.per(true_ber, nb)
+            tries = (self.link.attempts_for(self.link.per(est, nb), base, -(-payload // f))
+                     if pkt.kind in REPEAT_KINDS else base)
+            ok = False
+            for _ in range(tries):
+                pkt.attempts += 1
+                self.stats[pkt.kind].attempts += 1
+                dt += self.link.tx_time_s(nb)
+                sent += nb
+                ok = self.rng.random() >= per
+                self._count(a, b, ok, nb)
+                if ok:
+                    break
+            if not ok:
+                pkt.meta["hop"] = (a, b, done)
+                return False, dt, sent
+            done += take
+        pkt.meta.pop("hop", None)
+        return True, dt, sent
 
     def drop_node_queue(self, node: str) -> int:
         """A node died: everything it was carrying is lost."""

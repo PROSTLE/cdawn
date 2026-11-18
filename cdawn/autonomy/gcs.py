@@ -101,6 +101,13 @@ class GCSBrain:
         self.confirm_orbit_r = sc.num(p + "confirm_orbit_radius_m")
         self.plan_period = sc.num("mission.plan_period_s")
         self.hb_timeout = sc.num("health.heartbeat_timeout_s")
+        # B04 step 3 (07 D149): the GCS measures its own telemetry delivery (gaps between telemetry it received from one
+        # drone, in telemetry periods) and calls a silence lost only when a live drone would almost surely have been heard
+        self.tel_period = 1.0 / sc.num("comms.telemetry_hz")
+        self.meas_window = sc.num("health.beacon_measure_s")
+        self.meas_min = int(sc.get("health.beacon_measure_min"))
+        self.miss_p = sc.num("health.hear_miss_p")
+        self._tel_gaps: list[tuple[float, int]] = []
         self.cusum_h = sc.num("health.battery_cusum_threshold")
         self.cusum_k = sc.num("health.battery_cusum_drift")
         self.cusum_window = sc.num("health.battery_window_s")
@@ -202,6 +209,10 @@ class GCSBrain:
             return
         if f.tel is None or t_rx - f.t_tel > self.hb_timeout:
             self._heard_from[f.name] = t_rx               # heard again after a silence: a new unbroken stretch
+        if f.tel is not None and tel["t"] > f.tel["t"] and t_rx - f.t_tel <= self.meas_window:
+            self._tel_gaps.append((t_rx, max(1, round((tel["t"] - f.tel["t"]) / self.tel_period))))
+            if t_rx - self._tel_gaps[0][0] > self.meas_window:
+                self._tel_gaps = [g for g in self._tel_gaps if t_rx - g[0] <= self.meas_window]
         if f.lost:
             f.lost = False
             self.events.append({"t": t_rx, "ev": "drone_recovered", "drone": f.name})
@@ -698,7 +709,7 @@ class GCSBrain:
                 continue
             if t < self._bridge_busy.get(f.sysid, -math.inf):
                 continue                                 # flying a bridge, or not ready again after it
-            silent = t - f.t_tel > self.hb_timeout
+            silent = t - f.t_tel > self.silence_limit_s(t)
             if f.name in self._conv_lost and f.t_tel <= self._conv_lost[f.name]:
                 continue                                 # judged lost below: until it is heard again
             self._conv_lost.pop(f.name, None)
@@ -810,6 +821,20 @@ class GCSBrain:
             else:
                 self.events.append({"t": t, "ev": "bridge_none", "lost": f.name, "entry": e, "slot": q})
 
+    def silence_limit_s(self, t: float) -> float:
+        """B04 step 3 (07 D149): how long a drone must be silent to be judged lost: the heartbeat timeout, or longer when
+        the GCS's own measured telemetry delivery (last `beacon_measure_s`) is poor enough that a live drone would
+        go unheard that long more often than `hear_miss_p`. Unmeasured: the heartbeat timeout."""
+        gaps = [g for tg, g in self._tel_gaps if t - tg <= self.meas_window]
+        if len(gaps) < self.meas_min:
+            return self.hb_timeout
+        lost = 1.0 - len(gaps) / sum(gaps)
+        if lost <= 0.0:
+            return self.hb_timeout
+        if lost >= 1.0:
+            return math.inf
+        return max(self.hb_timeout, math.log(self.miss_p) / math.log(lost) * self.tel_period)
+
     def _chain_says_lost(self, s, e: int, f, t: float, mast, r_comm: float) -> bool:
         pad = (f.spawn[0], f.spawn[1])
         q = s.slot_q(t, e)
@@ -827,6 +852,8 @@ class GCSBrain:
             g = by_sysid.get(view.owner(nb))
             if g is None or g.tel is None or g.lost or t - g.t_tel > self.hb_timeout or "heard" not in g.tel:
                 continue
+            if not g.tel.get("hears_ok", True):
+                continue                                 # 07 D149: its beacons fail too often for silence to mean absence
             if math.dist(tuple(g.tel["pos"]), p) <= r_comm and f.sysid not in g.tel["heard"]:
                 return True
         return False

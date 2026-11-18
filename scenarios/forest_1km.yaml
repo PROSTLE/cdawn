@@ -162,10 +162,16 @@ comms:
   link_rate_bps: 2000000         # A
   per_hop_processing_s: 0.002    # A
   max_retries: 4                 # A: link-layer ARQ attempts after the first
+  header_bytes: 12               # B: frame overhead every fragment pays (MAVLink 2: 10 B header + 2 B CRC)
+  report_hop_target: 0.997       # B: per-hop delivery a report is repeated to (0.997^15 = 0.955 over 15 hops, W4.1)
+  max_attempts_per_tick: 64      # B: cap on a report fragment's attempts on one hop in one tick
   ttl_s: 300.0                   # A: store-and-forward give-up time
   telemetry_hz: 1.0
   coverage_period_s: 2.0
-  packet_bytes: {telemetry: 64, coverage: 256, report: 256, image_chunk: 1024}
+  packet_bytes: {telemetry: 64, coverage: 256, report: 40, image_chunk: 1024, beacon_lean: 28}   # report, beacon_lean: B (B04 step 3):
+                                 # the report's text alone; a beacon with only sysid, position, velocity, state (16 B + header)
+  beacon_step_target: 0.9        # B: a beacon reaches a neighbour with this probability a step, or it goes lean and repeated
+  beacon_max_repeats: 8          # B: copies of a lean beacon a step at most
   image_bytes: 16384             # A: cropped detection thumbnail (S24 needs an image)
 
 console:                         # operator-panel defaults (M11). The browser reads these from the server's
@@ -232,6 +238,9 @@ policy:                          # defaults; models/policy_theta.json (M10) over
 
 health:
   heartbeat_timeout_s: 5.0       # A, sim time
+  beacon_measure_s: 30.0         # B: window a drone measures its own beacon delivery over (07 D149)
+  beacon_measure_min: 10         # B: beacon gaps needed before that measurement counts
+  hear_miss_p: 0.001             # B: "not heard" is loss evidence only if a present drone is missed this rarely
   link_outage_s: 3.0             # A
   fallback_return_s: 60.0        # A: a drone with no GCS contact this long goes home
   fallback_land_s: 10.0          # A: holding without clearance this long -> decentralised landing rule

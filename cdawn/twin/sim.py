@@ -130,6 +130,8 @@ class Simulation:
         self.sensors = SensorSim(self.world, sc, self.grid, self.rng)
         self.carried = {v.name: {s.kind for s in v.sensors} for v in self.manifest.vehicles}
         self.net = Network(self.link, GCS_ID, sc.num("comms.ttl_s"), int(sc.get("comms.packet_bytes.coverage")), self.rng)
+        self._beacon_cfg = (int(sc.get("comms.packet_bytes.telemetry")), int(sc.get("comms.packet_bytes.beacon_lean")),
+                            sc.num("comms.beacon_step_target"), int(sc.get("comms.beacon_max_repeats")))
         self.net.delivered_cb = self._delivered
         buf = sc.num("policy.separation_buffer_m")
         self.pad_spacing = sc.num("world.gcs.pads.spacing_m")
@@ -413,6 +415,7 @@ class Simulation:
         lp = self.live.snapshot()
         self.net.rebuild(positions, up, lp["r_comm_m"], lp["ber"], self._los, self._interf)
         # agents
+        plans: dict[str, tuple[int, int]] = {}
         for n, ag in self.agents.items():
             v = self.vehicles[n]
             if not v.alive:
@@ -426,7 +429,10 @@ class Simulation:
                     if m == GCS_ID:
                         continue
                     e = self.net.edges.get((n, m))
-                    if e and self.rng.random() >= self.link.per(e.ber, int(self.sc.get("comms.packet_bytes.telemetry"))):
+                    # B04 step 3 (07 D149): the sender's beacon follows its own measured links (lean and repeated
+                    # when they are poor); heard if any copy gets through, one draw as before
+                    nb, k = plans.get(m) or plans.setdefault(m, self.net.beacon_plan(m, *self._beacon_cfg))
+                    if e and self.rng.random() >= self.link.per(e.ber, nb) ** k:
                         u = self.vehicles[m]
                         beacons.append(Beacon(m, u.sysid, tuple(u.pos), tuple(u.vel), t, self.agents[m].state,
                                               u.on_ground, u.battery.energy_j / max(self.power.hover, 1e-6)))

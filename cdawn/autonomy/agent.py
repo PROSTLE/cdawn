@@ -71,6 +71,9 @@ class AgentConfig:
     report_resend_s: float
     handoff_s: float = 0.0           # vehicle.landing: the autopilot's centring and LAND (07 D80)
     heard_window_s: float = 0.0      # health.heartbeat_timeout_s: a drone's telemetry lists who it heard this recently (07 D146)
+    beacon_measure_s: float = 30.0   # health.beacon_measure_s: window of its beacon delivery measurement (07 D149)
+    beacon_measure_min: int = 10     # health.beacon_measure_min: gaps needed before the measurement counts
+    hear_miss_p: float = 1e-3        # health.hear_miss_p: "not heard" is evidence only if missing a present drone is this unlikely
 
     @classmethod
     def from_scenario(cls, sc) -> "AgentConfig":
@@ -104,7 +107,10 @@ class AgentConfig:
                    land_speed=sc.num("vehicle.land_speed_mps"), hold_speed=sc.num("vehicle.hold_speed_mps"),
                    hold_agl=sc.num("policy.hold_agl_m"),
                    report_resend_s=sc.num("policy.plan_refresh_s"), handoff_s=handoff_s(sc),
-                   heard_window_s=sc.num("health.heartbeat_timeout_s"))
+                   heard_window_s=sc.num("health.heartbeat_timeout_s"),
+                   beacon_measure_s=sc.num("health.beacon_measure_s"),
+                   beacon_measure_min=int(sc.get("health.beacon_measure_min")),
+                   hear_miss_p=sc.num("health.hear_miss_p"))
 
 
 class Agent:
@@ -157,6 +163,9 @@ class Agent:
         self.conv_bridge = None                  # 07 D144: the bridge it flies over a lost drone's hole (bridge.Route)
         self.switched_off = False                # 07 D145: switched off from the panel: silent, it lands and stays down
         self._heard_t: dict[int, float] = {}     # sysid -> when its beacon last reached this drone (07 D146)
+        self._gaps: list[tuple[float, int]] = []  # (t, steps between two beacons of one drone): its beacon delivery (07 D149)
+        self._dt = 0.0
+        self._last_b: dict[int, Beacon] = {}      # sysid -> its last beacon heard (07 D149: a lost beacon is not a departure)
         self.conv_exit: tuple[float, float, float] | None = None   # early exit (energy backstop): where it began
         self._conv_cap: float | None = None      # battery capacity last seen (a live T_MAX_BATTERY change shows here)
         self._conv_ready = 0.0                   # when it was last ready on its pad
@@ -510,8 +519,15 @@ class Agent:
             self.ground_here = pos[2] - own.agl_m
         self.connected = connected
         self.heard = beacons
+        self._dt = dt
         for b in beacons:                                # B04 step 2 (c): who it hears, for the GCS's loss judgement
+            prev = self._heard_t.get(b.sysid)
+            if prev is not None and dt > 0 and t - prev <= self.cfg.beacon_measure_s:
+                self._gaps.append((t, max(1, round((t - prev) / dt))))   # B04 step 3: a closed gap, never a departure
             self._heard_t[b.sysid] = t
+            self._last_b[b.sysid] = b
+        if self._gaps and t - self._gaps[0][0] > self.cfg.beacon_measure_s:
+            self._gaps = [g for g in self._gaps if t - g[0] <= self.cfg.beacon_measure_s]
         if connected:
             self.t_last_connected = t
         if self.state == "FAILED":
@@ -838,7 +854,13 @@ class Agent:
         z0 = float(self.home[2])
         tol = s.inp.buffer_m / 4.0
         view = self._roster_view()
-        for b in beacons:
+        if not self.hears_reliably() and self._conv_clock_held(t, s, view, pad):
+            return True
+        # B04 step 3 (07 D149): a drone heard within the heartbeat window counts as it was last heard; a lost beacon
+        # (5 % a step at bit-error rate 1e-4, 40 % at 1e-3) is not a drone gone
+        heard = {b.sysid: b for b in self._last_b.values() if t - b.t <= self.cfg.heard_window_s}
+        heard.update({b.sysid: b for b in beacons})
+        for b in heard.values():
             if b.state != "TAKEOFF":
                 continue
             bpad = s.pads.get(b.sysid)
@@ -849,6 +871,31 @@ class Agent:
                     continue
             if s.apron_path_m(b.pos[:2], pad) < s.inp.min_sep_m:
                 return True
+        return False
+
+    def _conv_clock_held(self, t: float, s, view, pad) -> bool:
+        """B04 step 3 (07 D149), rule 3 of D88: when its own beacons fail too often to see a late take-off, it launches
+        only once every earlier take-off whose path passes within `min_sep_m` of its pad has been heard clear since
+        that take-off's turn began (on its pad and not taking off, or past this pad for good). A lift-off can run
+        later than any bound the clock gives (arming time is the vehicle's), so silence never clears. Held on its
+        pad it is safe; the cost is a missed turn, never separation."""
+        e = self.conv_entry
+        if e is None:
+            return False
+        j = e - 1
+        while j >= 0 and s.takeoff_at(j) > t - 4.0 * s.tm.takeoff_s - 60.0:
+            own = view.owner(j)
+            p2 = None if own is None or own == self.sysid else s.pads.get(own)
+            t0 = s.takeoff_at(j)
+            if p2 is not None and s.launches_on(j) and t >= t0 and s.apron_path_m(p2, pad) < s.inp.min_sep_m:
+                b = self._last_b.get(own)
+                clear = b is not None and b.t >= t0 and (
+                    (b.on_ground and b.state != "TAKEOFF") or
+                    (not b.on_ground and b.state != "TAKEOFF") or
+                    s.apron_path_m(b.pos[:2], pad) >= s.inp.min_sep_m)
+                if not clear:
+                    return True
+            j -= 1
         return False
 
     def _conv_traffic(self, t: float, pos, beacons: list[Beacon], s, z0: float) -> list[Beacon]:
@@ -1161,7 +1208,20 @@ class Agent:
                                            "conv_bridge": None if self.conv_bridge is None else self.conv_bridge.entry,
                                            # 07 D146: the drones it heard within the heartbeat timeout
                                            "heard": sorted(k for k, v in self._heard_t.items()
-                                                           if t - v <= self.cfg.heard_window_s)}))
+                                                           if t - v <= self.cfg.heard_window_s),
+                                           "hears_ok": self.hears_reliably()}))
+
+    def hears_reliably(self) -> bool:
+        """B04 step 3 (07 D149): its own beacon delivery, measured from the gaps between beacons it heard from one
+        drone in the last `beacon_measure_s` (a gap that ended; a drone flying out of range closes none), is good
+        enough that a drone in range and alive would be missed for the whole heartbeat window with probability at
+        most `hear_miss_p`. With too few gaps to measure, it is not: its "not heard" judges nothing."""
+        n = len(self._gaps)
+        if n < self.cfg.beacon_measure_min or self._dt <= 0:
+            return False
+        ratio = n / sum(g for _, g in self._gaps)
+        steps = max(1.0, self.cfg.heard_window_s / self._dt)
+        return (1.0 - ratio) ** steps <= self.cfg.hear_miss_p
 
     def take_outbox(self) -> list[Packet]:
         out, self.outbox = self.outbox, []
