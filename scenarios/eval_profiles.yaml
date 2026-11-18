@@ -27,6 +27,18 @@ relay_loss:
 ber_1e-4:
   - {t: 300, cmd: set_param, name: ber, value: 1.0e-4}
 
+# brief B04 step 3 (W4.2): the bit-error curve, the operator's rate set from the start of the flight
+bercurve_1e-5:
+  - {t: 0, cmd: set_param, name: ber, value: 1.0e-5}
+bercurve_1e-4:
+  - {t: 0, cmd: set_param, name: ber, value: 1.0e-4}
+bercurve_1e-3:
+  - {t: 0, cmd: set_param, name: ber, value: 1.0e-3}
+bercurve_1e-2:
+  - {t: 0, cmd: set_param, name: ber, value: 1.0e-2}
+bercurve_1e-1:
+  - {t: 0, cmd: set_param, name: ber, value: 1.0e-1}
+
 gcs_outage:
   - {t: 600, cmd: gcs_outage, "on": true, vary_t: [-150, 450]}
   - {t: 690, cmd: gcs_outage, "on": false, vary_t: [-150, 450]}
