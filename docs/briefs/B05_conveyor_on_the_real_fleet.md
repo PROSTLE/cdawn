@@ -39,8 +39,8 @@ Estimate, not measured: about 6 wall hours. **It counts as this brief's undistur
 `cdawn/autonomy/`, `cdawn/comms/` or the scenario's `policy` / `vehicle` blocks before your switch-off flight (step 2).
 Otherwise fly the undisturbed case again on that commit.
 
-**The two-flights-at-once side step (07 D134)** was retried beside it in a fresh container (`meity_par2`). See
-"Two flights at once" below for how it was run and how to read the result.
+**The two-flights-at-once side step (07 D134)** was retried beside it and **failed**: fly one at a time (see "Two
+flights at once" below; 07 D150).
 
 ## Order
 
@@ -54,8 +54,6 @@ Otherwise fly the undisturbed case again on that commit.
      passes within a footprint of it at its row. `eval_results/b09_review_20261118/reach.py` is the pattern: its
      markers are typed for flight 3, so read them from this flight's `ground_truth.json` instead (after the run, S17).
      Say whether 9 of 10 on B10's layout looks typical.
-
-   Read the side step's result by its rule (below) and write it in Progress.
 1. **Failure injection from outside** (W2.3; `cdawn/backends/uavsim/inject.py`). The commands the twin's panel sends,
    over the same server interface, each logged as a `disturbance` event. **Switch off comes first and goes through B04's
    path** (07 D145):
@@ -104,43 +102,37 @@ Otherwise fly the undisturbed case again on that commit.
    same commit and cases: the twin and `uavsim` must run the same autonomy commit for the hand-in.
 6. **Clean rehearsal** (W9.1): a fresh container, the runbook only, one full mission.
 
-Steps 1–4 do not wait for B04. If B04 names a new gate commit while you are at step 2 or 3, fly the commit that was
+Flights go one at a time (07 D150): about 6 wall hours each at fleet 20, so steps 2, 3 and 5 are at least seven
+flights, about 42 machine hours (estimate). Steps 1–4 do not wait for B04. If B04 names a new gate commit while you are at step 2 or 3, fly the commit that was
 latest when the flight started and write which in Progress.
 
 **Dropped from the 2026-11-16 sketch:** the 4- and 8-drone steps. B08, B09 and B10 already flew full fleets.
 
-## Two flights at once (07 D134): retried 2026-11-19, read the result, do not run it again
+## Two flights at once (07 D134): retried 2026-11-19, failed. Fly one at a time
 
-**How it was run.** Beside the undisturbed flight, after its take-offs, in container `meity_par2`:
-- fresh from the saved image `cdawn/meity-uav-challenge:w1-20261116`, bridge network, `--init`;
-- its own copy of the organisers' repository (`~/pushpak/meity_par`, `d42d39e`) at `/workspace`, the main flight's run
-  folder read-only at `/main_runs`;
-- **Gazebo and ROS 2 discovery kept inside the container**: `GZ_PARTITION=cdawnpar`, `GZ_IP=127.0.0.1`,
-  `ROS_DOMAIN_ID=37`, `ROS_LOCALHOST_ONLY=1`.
+**Result (07 D150): fly one flight at a time, back to back, for the rest of Stage 2. Do not come back to it.**
 
-On 2026-11-17 neither container set these. The main container uses the host network, so its discovery multicast reaches
-the bridge network, and both simulations publish the same world and topic names. That is the reviewer's suspected
-cause of the old freeze at 3.9 s (a guess; the organisers' own `uavsim/review.py` sets `GZ_PARTITION` for the same reason).
-`meity_par1`, the 2026-11-17 container, already had its own repository copy. It held about 30 dead processes and was
-stopped, not removed.
+How it was run is in `eval_results/uavsim_b05_20261119/README.md`. In short:
+- the second flight ran in a fresh container, `meity_par2`;
+- Gazebo and ROS 2 discovery were kept inside that container (`GZ_PARTITION`, `GZ_IP=127.0.0.1`, `ROS_DOMAIN_ID`,
+  `ROS_LOCALHOST_ONLY=1`);
+- it started at 20:26:21 UTC, after the undisturbed flight's take-offs.
 
-**What ran.** `par2_side.sh` flies 1 drone, then 4 (frontier mode, 240 s each), then the real case: 19 drones,
-`affc43e`, a second fresh layout (`--seed 2014416983`). Each step runs only if the one before passed.
+What happened:
+- **The 2026-11-17 freeze is gone.** The 1-drone second flight took off, flew 238 s of simulated time, found and
+  reported a marker, and its runner exited 0. So keeping the two simulations' discovery apart fixed the start-up freeze.
+- **It still fails the pass rule, on two counts:**
+  - one lockstep warning in the second flight (`ArduPilotPlugin.cc:1452 … Drained n packets: 1`);
+  - the main flight slowed by **16.6 %** while it ran. Its rate went 0.205 alone (20:10–20:25 UTC) → 0.171 with the
+    second flight (20:27–20:38) → 0.203 alone again (20:39–20:54), per-minute means from the watcher
+    (`side_step_rate.txt`). The limit is 10 %.
+- The chain stopped itself after the 1-drone step, as designed. The 4- and 19-drone steps never ran.
+- The second flight itself ran at 0.30–0.32 of real time with one drone. `uavsim` runs one drone alone at about 1.0
+  (B03), so it was slowed too.
 
-**How it was watched.** `par_watch.py` logs both flights' runner time every minute (`cdawn_runs/par_watch.tsv` in the
-second repository copy). It writes `par_stop` if the main flight's 15-minute rate falls under 0.9 × its rate in the
-15 minutes before the chain started, and the chain then stops its runner.
-
-**Pass (B05's rule, unchanged):** the second flight reaches take-off and finishes with no `LinkStalled` and no lockstep
-warning, and both flights keep their lone real-time factor within 10 %:
-- the main flight against its own pre-chain rate;
-- the second flight's whole-run factor against B10's 0.149;
-- the main flight's archive passes H1–H5.
-
-**If it passed:** fly two at once for steps 2, 3 and 5, the second in `meity_par2` set up as above. The 19-drone second
-flight is then also a valid undisturbed flight on a third layout. **If it failed** (any freeze, `par_stop`, a step that
-did not pass): fly one at a time for the rest of Stage 2 and do not come back to it. Either way, write the result and
-its evidence in Progress, and 07.
+The two simulators slow each other even though the machine had idle cores: load about 4.5 of 24. Why is not known.
+The archive, `cdawnpar_20261118T202622Z.tar.gz` (SHA-256 `1d8bd9c4…274f3e`), stays on the machine and is not evidence
+for the report.
 
 ## Gates
 
@@ -163,7 +155,7 @@ gate (`gate_step2/`, 50 flights) flew it with 0 hard-constraint events; it has n
 
 - B08's machine rules: detached runs, `uavsim down` always, archives to `../uavsim_runs/` (never into the repository),
   touch only our containers and `~/pushpak`, never the organisers' files.
-- One flight per container. Times in runner time (= pose time); mission time marked.
+- One flight at a time on the machine (07 D150). Times in runner time (= pose time); mission time marked.
 - Every flight script refuses to fly unless `--schedule-only` gives the analyser's slots, fleet and split flag.
 - Record as you go: 06 §D, 07 (next free D#; the checkout is shared, check every hunk before staging), 05 (◐, never ☑),
   STATUS. Push after each step; ask the user before a push that carries another session's commit.
@@ -173,7 +165,6 @@ gate (`gate_step2/`, 50 flights) flew it with 0 hard-constraint events; it has n
 `## Progress`, dated, as you go. Then `## Result`:
 - per step: the commit, the commands, the archive and SHA-256;
 - one table, a column per flight (twin and `uavsim` apart), a row per hard gate and figure;
-- the side step's outcome;
 - the runbook;
 - the twin-against-`uavsim` differences, for the report's comparison table;
 - the tier reached.

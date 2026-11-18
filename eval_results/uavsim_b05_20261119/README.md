@@ -32,7 +32,11 @@ How each container runs: [`docker_inspect.txt`](docker_inspect.txt) (home paths 
   `par_stop` on the stop rule.
 - Chain: [`par2_side.sh`](par2_side.sh). It flies 1 drone (`w1_one_drone_headless.yaml`), then 4
   (`b03_fleet4_headless.yaml`), frontier mode, 240 s each. Then the real case: 19 drones, `affc43e`, `--seed 2014416983`
-  (a second fresh layout). Each step runs only if the one before passed. Its start time and log are in 07 D149's
-  change-log row and B05's Progress.
+  (a second fresh layout). Each step runs only if the one before passed. Its start and result: below.
 
-Pass rule and what follows from it: B05, "Two flights at once".
+**Outcome (07 D150): failed, fly one at a time.** The chain started at 20:26:21 UTC (`docker exec -d meity_par2 bash -c "bash /workspace/test/par2_side.sh > /workspace/test/cdawn_runs/par2_side.log 2>&1"`) and stopped itself after the 1-drone step at 20:38:24.
+- That step took off, flew 238 s and reported marker 1, and its runner exited 0. There was no start-up freeze.
+- It logged one lockstep warning (`Drained n packets: 1`).
+- The undisturbed flight's rate was 0.205 alone, 0.171 beside it (−16.6 %), and 0.203 alone again.
+
+Files: `side_step_rate.txt` (per-minute rates and the three means) and `side_step_raw.txt` (the watcher's TSV, the chain log and the warning lines).
