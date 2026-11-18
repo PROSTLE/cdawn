@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **seventh session in progress (worker; F6 ideation done, O2 being built)** (task written 2026-11-18 by the sixth review, 07 D132: F6, coverage at `R_COMM` 50, and two small items) · sixth session reviewed 2026-11-18, accepted with follow-ups, kill criterion not met (07 D131; `## Review, sixth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **seventh session in progress (worker; F6 adopted, 07 D135, gate batch flying; small items next)** (task written 2026-11-18 by the sixth review, 07 D132: F6, coverage at `R_COMM` 50, and two small items) · sixth session reviewed 2026-11-18, accepted with follow-ups, kill criterion not met (07 D131; `## Review, sixth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -572,3 +572,58 @@ station needs more apron time. **Chosen: O2** (07 D133): the only option that ra
 apron's limit. It changes only `formation.py`'s geometry (the agents fly `slot_point`), so a design that fails is cheap
 to drop. Kill: if `design` cannot hold O2 at 50 with every check passing at a sweep speed that still gives a step no
 longer than the period, or if the flown line at 50 finds no more sites than today on seeds 1–5, keep O0.
+
+### F6: building O2 (attempts), 2026-11-18
+
+Code: `cdawn/autonomy/formation.py` (the split chain: `Chain.split`, `split_hop_m`, `arm_min_m`, `u_join`, `arm_slack`,
+`sweep_mps`; `_geometry_split`, `_design_split`, `_split_grid`, `_covered_split`, `is_link`, `sweep_speed`;
+`entry_point` remembered per geometry), `agent.py` (the relay / sweep label follows the sweep), `relay.py` (the note),
+tests `tests/test_formation_split.py` (8) and three tests of `test_formation.py` restated for a chain whose line length
+follows the sweep (the covered share as an area scan; "never shorter" against the next split length; better inputs
+never lower the covered share). Commit **`b4176e8`** on branch `b02-f6`, cherry-picked onto `main` as **`7110f51`**
+(the same code: `f6_commit.txt`). `design` is unchanged wherever today's line covers the width, so `R_COMM` 75 and 100
+fly as before.
+
+| Try | What changed | Analyser at 50 (estimate) | Flown, `baseline` at 50, seed 1 (twin) | Kept? |
+|---|---|---|---|---|
+| 0 | the arm straight at the sweep's ends | — | not flown: no waiting point for the entrant (`step_timing`: slot 2 fans ±66° round the gate and blocks every leg in) | no |
+| 1 | the arm 4 % longer than its reach (it bends like today's Z); split lengths from today's down by 3 (a longer split chain flies farther home on the same apron) | **15 slots, 87.0 % of the area** (worst row 76 %), fleet 19, sweep 5.4 m/s, slide 36.3 s, closest planned pair 32.6 m | 10 of 10 found, 10 of 10 inside 10 s, closest 25.0 m, 0 events, all home; **connectivity 89.9 %** (today 92.5 %): the whole chain cut at the mast 134 s against 62 s (`conn_by_state.txt`), the gate hand-over: the entrant can follow the gate drone in only so early, and longer the longer the slide (`mast_gap_speed.txt`: 7.2 s a step against today's 4.4 s) | no |
+| 2 (**`b4176e8`**) | the split chain's slide no longer than today's line's (28.0 s), so the sweep slows to 4.8 m/s (pass 97.7 s; today 78.9 s) | 15 slots, 87.0 %, fleet 19, slide 24.2 s, scheduled chain cut 2.9 s a step | **10 of 10 found, 10 of 10 inside 10 s, connectivity 93.4 %**, closest 25.0 m, 0 events, 0 command changes, all 19 home | **yes** |
+
+Also tried, not kept: a gate relay nearer the mast (0.85 of a hop sits 25.2 m from a pad and leaves no waiting
+point). A slower sweep shortens the cut further (2.9 / 1.9 / 1.6 / 0.8 s a step at 80 / 75 / 70 / 60 % of the policy
+speed) at the cost of a longer pass; the rule above takes the fastest that keeps the hand-over no worse than today's.
+
+**Check set on `b4176e8`** (`check_f6/table.md`; seventeen flights, twin, seed 1):
+- the thirteen: **no hard-constraint event**. `R_COMM` 75 and 100 are identical to `check_f2/` (today's line). At 50:
+  `baseline` 10 found (was 9), 93.4 % (92.5 %), 10 of 10 inside 10 s (9); `fail1` 10 found (9), 75.0 % (78.6 %), 9 of
+  10 inside 10 s (9); `endurance_drop` 5 found (4), 96.2 % (97.8 %); the delayed take-offs at 50: 0 command changes (4).
+- F2's four drops: **0 separation violations; 4 / 4 / 3 / 3 flat** (`drop_rot1200` 50 / 100, `drop_rot900` 50 / 100)
+  against `f2_try2/`'s 5 / 4 / 3 / 3, **1 overtime** as before (the same drone, given up on purpose, 07 D130). At 100
+  the 900 s drop now flies a split chain after the drop (a 15 min battery no longer covers the width): 25.02 m.
+- Gate item 2 at 50 / 75 / 100 (`gate2_f6_rcomm*.md`): **every run passed** (368 / 352 / 352 runs), closest pair
+  25.00 / 25.01 / 25.00 m.
+- `python tools/verify_all.py`: exit 0, 347 passed, 1 skipped, every audit passes, no upstream drift
+  (`verify_all_f6.txt`). The suite now takes 8.7 min (the random analyser cases run the split search too).
+
+**Reported, not asserted: `R_COMM` 50, seeds 1–5, Part 1's five profiles** (`batch50/runs.jsonl`, paired by `pair50.py`
+→ `pair50.txt`; 25 runs each, from the `runs.jsonl` files alone):
+
+| | old planner (Part 1) | 16-slot line (gate batch) | split chain (`b4176e8`) |
+|---|---|---|---|
+| sites found | 9.48 | 7.88 | **9.80** |
+| reports inside 10 s | 0.00 | 6.92 | **8.36** |
+| connectivity | 14.5 % | 81.3 % | 80.2 % |
+| appearance → detection | 413.5 s | 250.1 s | 204.6 s |
+| separation violations, collisions, flat, overtime, fence (sums) | 38, 0, 0, 0, 0 | 0, 0, 0, 0, 0 | **0, 0, 0, 0, 0** |
+| closest pair | 10.86 m | 25.01 m | 25.00 m |
+
+**Adopted** (07 D135): at 50 sites found rise (7.88 → 9.80, above the old planner's 9.48) and reports inside 10 s rise
+(6.92 → 8.36). Connectivity is 1.1 points lower over the five profiles (it was higher in `baseline`, 93.4 against
+92.5 %): what is left of the hand-over gap, written down. Gate item 4's batch is flying again on `b4176e8`
+(`eval_results/w33f6_20261118/`, from a worktree of that commit), result below when it lands.
+
+**For brief B09:** `7110f51` changes the analyser at `R_COMM` 50 (a 15-slot split chain, fleet 19, sweep 4.8 m/s).
+Flight 3 should still fly `487ddea` as the sixth review set it: that flight measures the landings and F1, and the split
+chain has not flown in `uavsim`. The split chain needs its own `uavsim` flight at 50 (its line slides along itself and
+the arm straightens at the sweep's ends: separation there is proven only in `uavsim`, CLAUDE.md §3 rule 1).

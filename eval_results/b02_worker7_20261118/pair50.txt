@@ -1,0 +1,23 @@
+R_COMM 50, paired runs: 25 (seeds [1, 2, 3, 4, 5], profiles ['baseline', 'ber_1e-4', 'combined', 'fail1', 'fail3'])
+| | old planner (Part 1) | 16-slot line (gate batch) | split chain (this batch) |
+|---|---|---|---|
+| sites found | 9.48 | 7.88 | 9.80 |
+| reports inside 10 s | 0.00 | 6.92 | 8.36 |
+| connectivity % | 14.5 | 81.3 | 80.2 |
+| appearance -> detection s | 413.5 | 250.1 | 204.6 |
+| separation violations (sum) | 38 | 0 | 0 |
+| collisions (sum) | 0 | 0 | 0 |
+| flat batteries (sum) | 0 | 0 | 0 |
+| overtime sorties (sum) | 0 | 0 | 0 |
+| geofence exits (sum) | 0 | 0 | 0 |
+| closest pair m (min) | 10.86 | 25.01 | 25.00 |
+| longest sortie s (max) | 1108.8 | 1174.8 | 1174.6 |
+
+Per profile, sites found / reports inside 10 s (mean of seeds 1-5):
+| profile | old planner | 16-slot line | split chain |
+|---|---|---|---|
+| `baseline` | 9.8 / 0.0 | 8.0 / 7.8 | 9.8 / 9.8 |
+| `ber_1e-4` | 9.8 / 0.0 | 8.0 / 7.8 | 9.8 / 9.8 |
+| `combined` | 9.0 / 0.0 | 8.0 / 6.0 | 9.8 / 6.4 |
+| `fail1` | 9.6 / 0.0 | 8.0 / 7.0 | 9.8 / 7.8 |
+| `fail3` | 9.2 / 0.0 | 7.4 / 6.0 | 9.8 / 8.0 |

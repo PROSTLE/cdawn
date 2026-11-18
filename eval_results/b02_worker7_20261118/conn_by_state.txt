@@ -1,0 +1,20 @@
+Twin, baseline, R_COMM 50, seed 1. First: today's line as the sixth session's check_f1 flew it (15 slots, before D129's 36.5 s budget; the only kept log of the line at 50; check_f2's 16-slot flight: 92.5 %). Second: O2's first try (sweep 5.4 m/s, slide 36.3 s, uncommitted). Third: O2 as committed in b4176e8 (sweep 4.8 m/s, slide 24.2 s, no longer than the line's 28.0 s).
+
+uavsim_forest_500_baseline_R_COMM50_n19_s1_20261118T013433: connectivity 93.6 %; whole chain cut 62 s, part of it 0 s
+   RETURNING  without a route  1258 of   2367 s (53.1 %)
+   WORKING    without a route   868 of  31876 s (2.7 %)
+   ENROUTE    without a route   253 of    881 s (28.7 %)
+   TAKEOFF    without a route     9 of    894 s (1.0 %)
+   LANDING    without a route     0 of   1130 s (0.0 %)
+uavsim_forest_500_baseline_R_COMM50_n19_s1_20261118T133424: connectivity 89.9 %; whole chain cut 134 s, part of it 0 s
+   WORKING    without a route  1876 of  32763 s (5.7 %)
+   RETURNING  without a route  1661 of   2740 s (60.6 %)
+   ENROUTE    without a route   369 of   1041 s (35.4 %)
+   TAKEOFF    without a route    13 of    920 s (1.4 %)
+   LANDING    without a route     0 of   1164 s (0.0 %)
+uavsim_forest_500_baseline_R_COMM50_n19_s1_20261118T142908: connectivity 93.4 %; whole chain cut 42 s, part of it 0 s
+   RETURNING  without a route  1633 of   2740 s (59.6 %)
+   WORKING    without a route   588 of  32958 s (1.8 %)
+   ENROUTE    without a route   311 of    846 s (36.8 %)
+   TAKEOFF    without a route    13 of    920 s (1.4 %)
+   LANDING    without a route     0 of   1163 s (0.0 %)

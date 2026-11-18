@@ -1,0 +1,12 @@
+== split chain, sweep at 0.9 x policy.search_speed_mps: its slide (36.3 s) is longer than today's line's (28.0 s), so on b4176e8 the analyser refuses it and this row is today's line. Before that rule (the first try, uncommitted): 85.2 %, chain cut 7.2 s a step
+R_COMM 50: mean over 22 steps 89.2 %, chain cut 4.4 s a step
+== split chain, sweep at 0.8 x policy.search_speed_mps
+R_COMM 50: mean over 22 steps 91.0 %, chain cut 2.9 s a step
+== split chain, sweep at 0.75 x policy.search_speed_mps
+R_COMM 50: mean over 22 steps 92.2 %, chain cut 1.9 s a step
+== split chain, sweep at 0.7 x policy.search_speed_mps
+R_COMM 50: mean over 22 steps 93.0 %, chain cut 1.6 s a step
+== split chain, sweep at 0.6 x policy.search_speed_mps
+R_COMM 50: mean over 22 steps 94.4 %, chain cut 0.8 s a step
+== today's 16-slot line (main checkout, 487ddea code)
+R_COMM 50: mean over 22 steps 89.2 %, chain cut 4.4 s a step

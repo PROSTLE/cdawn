@@ -1,0 +1,7 @@
+A5 ledger citations  PASS     33 distinct S# cited, all present in 03 (66 in ledger)
+A2 hardcode audit    PASS     3 passed in 0.45s
+A3 fair-play audit   PASS     10 passed in 0.11s
+A1 unit tests (all)  PASS     347 passed, 1 skipped, 1 warning in 522.55s (0:08:42)
+A4 upstream drift    PASS     no drift: every pinned organiser fact still matches upstream
+python tools/verify_all.py  470.67s user 52.02s system 99% cpu 8:47.66 total
+EXIT 0
