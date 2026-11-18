@@ -16,3 +16,10 @@ flown in `uavsim`. Flights were flown from a clean worktree of `487ddea` (`fligh
 | `verify_all.txt` | `python tools/verify_all.py` on `487ddea` |
 
 Logs of the flights are under `runs/` (local only, `.gitignore`); they replay from the commit and the seed.
+
+**Added after the verdict, for the seventh session's task (07 D132):**
+
+| File | What |
+|---|---|
+| `fly_slowland.py`, `run_slowland.sh` → `slowland.md`, `flights/slowland_*` | `baseline` on `487ddea` with every landing slowed in the twin's physics (+6 s at 50, +11 s at 50, 75, 100): corrects finding 2 |
+| `f6_limits.py` → `f6_limits.txt` | what limits the line at `R_COMM` 50: the battery against the step time, not the apron (analyser estimate) |
