@@ -407,15 +407,48 @@ reproduced even on step 0's own commit today, so it depends on where the flight 
   gate.** The flights ran on `340991c`, the same code before it was rebased onto B10's `affc43e`: the two differ only in the
   decision number in comments and B10's runner files, which the twin does not run.
 
-**Next, in order** (B04's rules: hard-constraint items first; neither of these is one, B10 review, 07 D148):
-1. **S7, the safety layer acting where there is no conflict** (40 acting interventions in `uavsim`, twin 0; 34 between chain
-   neighbours on station whose scheduled points stayed 29-39 m apart). `SafetyLayer._conflict` predicts a neighbour from its
-   beacon velocity (ArduPilot's measured one in `uavsim`) and itself from its command. Reproduce in the twin on B10's case
-   (19 drones, `R_COMM` 50, seed 1) with `uavsim`-sized noise on beacon velocities, then decide whether two drones both on
-   the shared schedule are predicted from their scheduled velocities (or a filtered measured one). The full check against
-   a drone off its schedule stays; rule 3: the move must be safe if the beacon is wrong.
-2. **S5, a 10.27 m tracking excess the safety layer did not cause**: drones 9 and 10 left their scheduled points by 10.3 and
-   9.0 m on the slide from slot 7 to 8 at the sweep's end, where the arm straightens (scheduled distance 40.0 → 32.9 m and
-   back in about 6 s). Check the scheduled path's acceleration and turn rate at the sweep's ends against
-   `vehicle.a_max_mps2` and ArduCopter's response.
-3. Step 5 (emergency turn), then 6 and the final batch (7), with fleet `fleet_needed` + 1.
+Worker, third session, 2026-11-19 (macOS arm64, twin and offline analysis of B10's `uavsim` archive; evidence
+`eval_results/b04_worker3_20261119/`, its `README.md`). Developed on branch `b04s4`; flights from worktrees of fixed commits.
+
+**S7, the safety layer acting where there is no conflict: done** (07 D152; `agent._conv_traffic`, `_sched_path`,
+`_path_of`, `_sched_clear`; tests `tests/test_conveyor_safety_traffic.py`).
+- Cause, measured: in B10's `uavsim` flight, tracking on station is offset median 0.18 m, p95 0.81 m, and the offset's rate
+  median 0.02, p95 0.42 m/s (`s7_replay.txt`): velocity noise is small. The false conflicts come from predicting two
+  neighbours on a straight line over 6 s while their scheduled paths curve (slides round the sweep's end), once one of
+  them is past D119's 1.25 m band.
+- Design, and why it is the best option: a pair both within the buffer (5 m) of their scheduled points is predicted along
+  the schedule (each point at t + tau, plus its offset now, plus the offset's measured rate for at most 1 / CONV_GAIN =
+  1.25 s, the tracking loop's time constant); traffic only if that comes within R_SAFE + buffer inside the horizon or they
+  are inside it now. A filtered velocity alone would still extrapolate a curve as a line; scheduled velocities alone
+  would miss a real drift (S5's 10 m). D119's band and the full check for anyone further off stay. Rule 3: the position
+  comes from the beacon as before; a wrong velocity moves the prediction at most 1.25 times its error (6 before); a drone
+  not tracking leaves the buffer and gets the full check. Fair play (03 S17): own telemetry, beacons, the shared schedule.
+  Not hardcoding (04): buffer, horizon and gain as before, nothing new. Unseen map: nothing here reads the map.
+- Reproduced in the twin (07 D148 asked for it): `vehicle.beacon_track_error` (off by default) adds a uavsim-sized
+  random tracking offset to every beacon (sigma 0.33 m, rate 0.17 m/s: uavsim's p95). B10's case (19 drones, `R_COMM` 50,
+  `T_MAX_BATTERY` 20 min), seeds 1-3: **acting interventions 3 / 15 / 7 before (`5d96b44`), 0 / 0 / 0 after
+  (`a6e25fe`)**, all between chain neighbours with one entering, dodges up to 3.5 m/s, some vertical, as in `uavsim`;
+  undisturbed 0 / 0; connectivity 93.41 %, finds, closest pair 25.00 m and 0 hard-constraint events identical
+  (`s7/table.md`). Offline on B10's `uavsim` poses the trigger fires 94 ticks today and 18 under the new rule, the rest
+  drone 10 beside drone 9's real 10 m drift (`s7_replay.txt`).
+- **Gate: PASS.** Check set on `a6e25fe` identical to step 3's in every row (`check_s7/table_b04.md`), gate item 2 passed
+  at 50 / 75 / 100; `verify_all`: 381 passed, 1 skipped, audits pass, no upstream drift (`verify_all_s7.txt`).
+- **Commit and gate (for B05): `770c7a0` (= `a6e25fe` rebased onto `9193347`) passed S7's gate.**
+- **For B10:** fixes no hard-constraint event: **B10 keeps `7cf2bf5`**. **For B05:** changes how drones fly (fewer
+  dodges between neighbours on schedule); one undisturbed flight counts acting interventions by pair. `uavsim` column:
+  not flown.
+
+**S5, the 10.27 m tracking excess: diagnosed, not built** (08 I34; `s5_accel.txt`, `s5_twin_track.txt`).
+- The scheduled station point has **velocity steps**, not a sharp but flyable turn: on drone 9's slide from slot 7 to 8
+  the scheduled speed goes 2.5 -> 8.5 m/s in about 1 s (peak 49 m/s^2, 732 deg/s), on drone 10's 2.8 -> 8.1 m/s; every
+  station entry has a peak of 13-70 m/s^2 against `vehicle.a_max_mps2` 2.25 per axis. ArduCopter accelerated at about
+  2.4-2.9 m/s^2 (flown), fell 10.3 m behind and caught up at 10 m/s; the twin's airframe (per-axis limit, 3.18 m/s^2 on a
+  diagonal) falls 4.4 m behind on the same slide.
+- Cause: the split chain's arm (`formation._arm_world`, `_points`): the arm length `max(arm_min_m, reach x (1 + slack))`
+  switches, and a sliding slot passes the arm-line corner. It breaks 07 D120's own rule (no slot faster than a_max /
+  SLIDE_MARGIN).
+- Not built: its measured cost is about nothing (route to the mast 93.31 % in `uavsim` against 93.41 % in the twin; the
+  stretched hop 48.1 m of 50), and a geometry change this close to the freeze needs gate items 1 and 2, the check set and
+  its own `uavsim` flight. The fix and its promotion rule are in 08 I34 (promote if B05 sees a hop past `R_COMM`).
+
+**Next, in order:** step 5 (emergency turn), then 6 and the final batch (7), with fleet `fleet_needed` + 1.

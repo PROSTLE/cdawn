@@ -1,0 +1,182 @@
+{
+ "seed": 3,
+ "fleet": 19,
+ "r_comm": 50.0,
+ "beacon_track_error": [
+  0.33,
+  0.17
+ ],
+ "split": true,
+ "n_slots": 15,
+ "connectivity": 0.9341,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "safety_interventions_acting": 7,
+ "interventions": 7,
+ "acting": 7,
+ "acting_by_kind": {
+  "neighbours, one off station": 7
+ },
+ "acting_by_tag": {
+  "station": 7
+ },
+ "turns_missed": 0,
+ "wall_s": 132.5,
+ "acting_list": [
+  {
+   "t": 516.6,
+   "drone": "uav_15",
+   "other": "uav_16",
+   "entries": [
+    16,
+    17
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.0,
+    0.0,
+    -2.0
+   ],
+   "min_cpa_m": 25.62
+  },
+  {
+   "t": 516.8,
+   "drone": "uav_15",
+   "other": "uav_16",
+   "entries": [
+    16,
+    17
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.93,
+    0.51,
+    -2.0
+   ],
+   "min_cpa_m": 25.54
+  },
+  {
+   "t": 517.0,
+   "drone": "uav_15",
+   "other": "uav_16",
+   "entries": [
+    16,
+    17
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    1.06,
+    -2.33,
+    -0.0
+   ],
+   "min_cpa_m": 34.74
+  },
+  {
+   "t": 1076.0,
+   "drone": "uav_4",
+   "other": "uav_5",
+   "entries": [
+    24,
+    25
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.77,
+    0.47,
+    1.5
+   ],
+   "min_cpa_m": 25.88
+  },
+  {
+   "t": 1076.2,
+   "drone": "uav_4",
+   "other": "uav_5",
+   "entries": [
+    24,
+    25
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.79,
+    0.46,
+    1.5
+   ],
+   "min_cpa_m": 25.89
+  },
+  {
+   "t": 1076.4,
+   "drone": "uav_4",
+   "other": "uav_5",
+   "entries": [
+    24,
+    25
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "min_cpa_m": 25.04
+  },
+  {
+   "t": 1076.6,
+   "drone": "uav_4",
+   "other": "uav_5",
+   "entries": [
+    24,
+    25
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.0,
+    0.0,
+    -0.87
+   ],
+   "min_cpa_m": 25.26
+  }
+ ]
+}

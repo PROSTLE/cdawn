@@ -899,7 +899,7 @@ class Agent:
         return False
 
     def _conv_traffic(self, t: float, pos, beacons: list[Beacon], s, z0: float, vel=None) -> list[Beacon]:
-        """The neighbours the safety layer must watch (B02 step 6(a), 07 D119; B04 S7, 07 D150). On the clock schedule
+        """The neighbours the safety layer must watch (B02 step 6(a), 07 D119; B04 S7, 07 D152). On the clock schedule
         every pair of scheduled points is at least R_SAFE + buffer apart at every instant (gate items 1 and 2).
         (1) A pair that are both within a quarter of the buffer of their scheduled points are at least R_SAFE + half
         the buffer apart, the other half left for the airframe's dead time: the layer leaves that pair to the

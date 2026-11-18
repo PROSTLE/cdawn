@@ -1,4 +1,4 @@
-"""Brief B02 fifth session, step 6(a) (07 D119), and brief B04 S7 (07 D150): on the clock schedule the safety layer
+"""Brief B02 fifth session, step 6(a) (07 D119), and brief B04 S7 (07 D152): on the clock schedule the safety layer
 leaves a pair to the schedule while both drones are within a quarter of the buffer of their scheduled points; a pair
 both within the buffer is predicted along the schedule and stays traffic only if that prediction comes within
 R_SAFE + buffer; a drone further off its schedule stays traffic, and while a drone is that far off its own schedule
@@ -56,7 +56,7 @@ def test_pairs_on_their_schedules_are_left_to_the_schedule_and_a_drone_off_it_is
     tol = a.conv.inp.buffer_m / 4.0
     buf = a.conv.inp.buffer_m
     # a neighbour 2 tolerances off its scheduled point, still on the schedule and clear along it, is left to it (S7);
-    # before 07 D150 it was watched with a straight-line prediction
+    # before 07 D152 it was watched with a straight-line prediction
     b0 = bs[0]
     off = Beacon(b0.name, b0.sysid, (b0.pos[0] + 2.0 * tol, b0.pos[1], b0.pos[2]), b0.vel, b0.t, b0.state,
                  b0.on_ground)

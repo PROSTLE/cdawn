@@ -12,7 +12,7 @@ rate de/dt (pose rate minus scheduled rate, both by central differences over 0.2
              or at the closest point within the horizon;
     sched  : a pair both within the buffer of their points is predicted along the schedule, each point plus its offset
              plus the offset's rate (measured velocity minus scheduled) for at most 1 / CONV_GAIN (the tracking loop's
-             time constant), as agent `_conv_traffic` (2) since 07 D150; a drone further off,
+             time constant), as agent `_conv_traffic` (2) since 07 D152; a drone further off,
              or a pair with one off, keeps today's check.
 The flight was flown with today's rule, so poses after an intervention carry its effect: this is a replay of the
 trigger, not of the flight. Counts are trigger ticks at 4 Hz (the runner logged at about 4 Hz).

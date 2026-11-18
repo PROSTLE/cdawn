@@ -1,0 +1,98 @@
+{
+ "seed": 1,
+ "fleet": 19,
+ "r_comm": 50.0,
+ "beacon_track_error": [
+  0.33,
+  0.17
+ ],
+ "split": true,
+ "n_slots": 15,
+ "connectivity": 0.9341,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "safety_interventions_acting": 3,
+ "interventions": 4,
+ "acting": 3,
+ "acting_by_kind": {
+  "neighbours, one off station": 3
+ },
+ "acting_by_tag": {
+  "station": 3
+ },
+ "turns_missed": 0,
+ "wall_s": 133.1,
+ "acting_list": [
+  {
+   "t": 1697.6,
+   "drone": "uav_13",
+   "other": "uav_14",
+   "entries": [
+    33,
+    34
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.0,
+    0.0,
+    -2.0
+   ],
+   "min_cpa_m": 25.53
+  },
+  {
+   "t": 1697.8,
+   "drone": "uav_13",
+   "other": "uav_14",
+   "entries": [
+    33,
+    34
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.66,
+    0.4,
+    -2.0
+   ],
+   "min_cpa_m": 25.11
+  },
+  {
+   "t": 1698.0,
+   "drone": "uav_13",
+   "other": "uav_14",
+   "entries": [
+    33,
+    34
+   ],
+   "phases": [
+    "station",
+    "enter"
+   ],
+   "kind": "neighbours, one off station",
+   "tag": "station",
+   "dv": [
+    0.79,
+    -2.45,
+    -0.0
+   ],
+   "min_cpa_m": 33.39
+  }
+ ]
+}

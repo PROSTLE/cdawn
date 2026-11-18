@@ -1,0 +1,30 @@
+{
+ "seed": 1,
+ "fleet": 19,
+ "r_comm": 50.0,
+ "beacon_track_error": [
+  0.33,
+  0.17
+ ],
+ "split": true,
+ "n_slots": 15,
+ "connectivity": 0.9341,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "safety_interventions_acting": 0,
+ "interventions": 0,
+ "acting": 0,
+ "acting_by_kind": {},
+ "acting_by_tag": {},
+ "turns_missed": 0,
+ "wall_s": 144.3,
+ "acting_list": []
+}
