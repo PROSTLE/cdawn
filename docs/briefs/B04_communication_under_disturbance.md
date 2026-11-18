@@ -224,4 +224,16 @@ seeds 1–3 × `R_COMM` 50 and 100 on `770950e`, 78 flights, none failed, logs k
 - **Order from here:** step 4's late drops first (with `gcs_outage`, `interference`), then step 2, 3, 5, 6.
 - Changes how drones fly: no (nothing changed). B10 keeps `7cf2bf5`.
 
-**Next:** step 4, the late drops: why a sortie is over `T_MAX_BATTERY` without being tolerated.
+**Step 4, late drops: diagnosed, nothing built yet.** In all three traced flights (`drop_rot1200` / 100, `drop_rot900`
+/ 50 and / 100, seed 1, `w4_first_20261118`) the non-tolerated overtime sortie is **one of the drones the unwind gives
+up on purpose** (07 D130), not an extra one: at the drop its battery still covers its own trip home (uav_16 at
+1252.2 s: 147.5 s left, 138.6 s needed) but not the apron's turn the unwind gives it, so it holds its slot
+(`conveyor_battery_short`), flies past 900 s and runs flat (sortie 907.6 s, `out_of_charge`). The twin's judge does
+not tolerate it because the drone alone could have got home (`sortie_limit_drop` `tolerated: false`). So "flat 3–4"
+and "1 overtime" overlap: the overtime drone is one of the flat ones. Rule reading for I22 (land a given-up drone off
+the apron): 03 neither allows nor forbids a landing away from the pad (S6 says only how to return: fly to the spawn
+pose and land; S47 judges airborne pairs; no hard constraint names the landing place). "Every drone on its pad at
+the end" is our W4.6 target, not an organiser rule. Open: whether to read that silence as allowing I22, which the
+brief asks for before building.
+
+**Next:** the I22 decision, then the fix (or the gate's reading written down), then `gcs_outage` and `interference`.
