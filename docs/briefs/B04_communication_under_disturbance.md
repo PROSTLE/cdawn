@@ -215,7 +215,7 @@ again on the same commit.
 **Step 1, every profile once: done** (07 D140; `eval_results/w4_first_20261118/README.md`). Thirteen profiles × varied
 seeds 1–3 × `R_COMM` 50 and 100 on `770950e`, 78 flights, none failed, logs kept locally.
 - Hard-constraint events only in the late drops: flat 3–4 a flight as before, and **one non-tolerated overtime sortie
-  in seven of the twelve drop flights** (B02's check set: one, in `drop_rot900` at 100). The 66 other flights: none.
+  in eight of the twelve drop flights** (B02's check set: one, in `drop_rot900` at 100). *(Corrected 2026-11-18: first written as seven; 46 flat in all.)* The 66 other flights: none.
 - **Closest pair at 100: 23.69–24.50 m in every varied flight** (25.01 m unvaried; 25.00 m at 50 always), between two
   drones of consecutive launch turns. Above `R_SAFE` 20: reported, not a violation.
 - 54 losses: D121 recovery never in 40, 445–903 s in 14. Connectivity under losses at 50: 56.3–84.0 % (93.3 % without).
@@ -238,11 +238,39 @@ brief asks for before building.
 
 **Step 4, attempt 1, a given-up drone lands straight down: not adopted** (07 D141;
 `eval_results/b04_worker1_20261118/step4_try1/README.md`). With the user's go-ahead: the drones 07 D130 gives up land
-where they are from the first pause step after the drop. Over the twelve late-drop flights: flat 34 → 0,
-non-tolerated overtime 7 → 0, separation violations 0 → 0, but **collisions 0 → 8, all drone–tree** (8 of 46
+where they are from the first pause step after the drop. Over the twelve late-drop flights: flat 46 → 0,
+non-tolerated overtime 8 → 0 *(corrected 2026-11-18: first written 34 and 7)*, separation violations 0 → 0, but **collisions 0 → 8, all drone–tree** (8 of 46
 descents, every one over the forest). CLAUDE.md §3.6 rejects a change that raises any hard-constraint count, so the
 code is kept as a patch, not on `main`. Organiser wording checked for the reading: the problem statement says no UAV
 should be without charge; Q8 says the endurance may change from 20 to 15 minutes; nothing says where a drone must land.
 
-**Next:** attempt 2, a landing on ground known to be open (08 I22, outside the search area), or stop at attempt 1's
-evidence; then `gcs_outage` and `interference`.
+**Step 4, attempt 2, a given-up drone lands on open ground: adopted** (07 D142, **commit `41a94e3`**;
+`eval_results/b04_worker1_20261118/step4_try2/README.md`). `cdawn/autonomy/land_out.py`: at the drop every drone plans,
+from the shared schedule alone, a route for each given-up drone (oldest first): climb on its own scheduled point to
+the return layer, fly straight to a spot inside the fence at least one separation outside the search area (and two from
+the pads, GCS, gate and waiting point), descend; or straight down if it already stands over that ground. A route is
+taken only if every 0.5 s sample is at least `R_SAFE + buffer` (25 m) from every other airborne drone's scheduled point
+and from the routes already planned; starts tried: the drop, then the next three pause steps; landing inside the new
+limit preferred. No clear route: the drone keeps its schedule (07 D130), so no plan is worse for separation than
+before. The twin lands it off its pad (`LANDING_OUT`, sortie end `landed_out`, no battery swap).
+- **Twelve late-drop flights** (same seeds as step 1, the committed code): **0 collisions, 0 separation violations,
+  0 fence exits, 0 flat batteries, 0 non-tolerated overtime sorties** (step 1: 0 / 0 / 0 / 46 / 8); 46 drones given up,
+  46 routes, 46 landed on open ground; closest pair unchanged (23.86–25.01 m); tolerated overtime 40 → 31 (drones
+  past the new limit at the drop); finds 93 → 92, inside 10 s 93 → 92.
+- Tests: `tests/test_land_out.py` (spots on open ground in the fence; every route clear of every drone at 0.25 s at
+  50 and 100, drops at 900 and 1200 s, 3–4 routes each; the same plan on every drone; no open ground, no plan).
+- **For B10:** this fixes a hard-constraint event (flat batteries and overtime after a late `T_MAX_BATTERY` drop), at
+  commit `41a94e3`. B10's flight has no battery drop, so the new code never runs there and the check set shows every
+  undisturbed flight unchanged: **B10 should keep flying `7cf2bf5`**.
+- **For B05 (changes how drones fly, after a drop only):** a given-up drone's setpoints now take it off its schedule to
+  a spot outside the search area and down to the ground there. The `uavsim` runner hands a landing to ArduCopter only
+  near the drone's own pad; B05 must land a drone in state `LANDING_OUT` at its spot (the same "land in place" B05
+  plans for "switch off"), and fly one late drop to show it. `uavsim` column: not flown.
+
+- **Check set on `41a94e3`: PASS** (`eval_results/b04_worker1_20261118/check_step4/table_b04.md`): every flight but
+  the four drops identical to step 0's; the drops 0 flat and 0 overtime (were 4 / 4 / 3 / 3 flat, 1 overtime), 0
+  separation violations, closest pair 23.38 m in `drop_rot1200` at 50 (uav_14 on its route's climb, 1.6 m behind its
+  scheduled point; above `R_SAFE` 20); gate item 2 every run passed at 50 / 75 / 100. `verify_all`: 361 tests pass,
+  1 skipped, audits pass; upstream drift skipped (no network to github.com) (`verify_all_step4.txt`).
+
+**Next:** `gcs_outage` and `interference` (step 4's rest), then step 2.

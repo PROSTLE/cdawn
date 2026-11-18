@@ -20,3 +20,5 @@ try, `runs/try_out1`, landed one from the return layer and broke `R_SAFE`: 19.17
 one over the forest. The twin's trees are its own seeded forest, not the organisers' layout. By CLAUDE.md §3.6 a change
 that raises any hard-constraint count is rejected whatever else it improves, so this is not adopted; the code is kept
 as `land_in_place.patch`. Next: a landing on ground known to be open (08 I22).
+
+**Correction, 2026-11-18 (07 D142):** the step 1 figures for the twelve late-drop flights are **46 flat batteries** and **8 non-tolerated overtime sorties, one in each of 8 of the 12 flights** (every seed of `drop_rot1200` and `drop_rot900` at 100, seeds 1 and 2 of `drop_rot900` at 50), from `flights.jsonl` here. This file said 34 flat and "seven of the twelve"; attempt 1's own column is right; its step 1 column should read 46 flat and 8 overtime.

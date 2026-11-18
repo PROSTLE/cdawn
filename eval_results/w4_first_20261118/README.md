@@ -75,3 +75,5 @@ closest pair, connectivity, inside 10 s, found, 07 D121 recovery per loss with i
 3. **Step 3, bit errors** (communication 25 %; nothing tested above 1e-4).
 4. **Step 5, the emergency turn** (no metric logged at all).
 5. **Step 6** (cut first if behind).
+
+**Correction, 2026-11-18 (07 D142):** the step 1 figures for the twelve late-drop flights are **46 flat batteries** and **8 non-tolerated overtime sorties, one in each of 8 of the 12 flights** (every seed of `drop_rot1200` and `drop_rot900` at 100, seeds 1 and 2 of `drop_rot900` at 50), from `flights.jsonl` here. This file said 34 flat and "seven of the twelve"; the per-profile table above was right.
