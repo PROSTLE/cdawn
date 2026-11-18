@@ -30,7 +30,8 @@ from .observations import Beacon, CandidateObs, CanopyObs, MarkerObs, OwnState, 
 from .safety import Airspace, SafeSetpoint, SafetyLayer, horizon_speed, stop_speed
 from .tasks import Plan, Task
 
-AIRBORNE_STATES = {"TAKEOFF", "ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING", "LANDING"}
+AIRBORNE_STATES = {"TAKEOFF", "ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING", "LANDING",
+                   "LANDING_OUT"}
 # vertical layers, in units of sep = R_SAFE + buffer above the local search height (docs/01 M8)
 BAND_LAYER = {"search": 0.0, "hold": 0.0, "inbound": 1.0, "relay": 2.0, "outbound": 3.0}
 
@@ -150,6 +151,7 @@ class Agent:
         self.conv: cv.Schedule | None = None     # conveyor mode (policy.mode: conveyor, 07 D92): the clock schedule
         self.conv_entry: int | None = None       # the step this drone flies (its own turn on the roster)
         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
+        self.conv_out = None                     # 07 D142: its landing on open ground after a T_MAX_BATTERY drop
         self.conv_exit: tuple[float, float, float] | None = None   # early exit (energy backstop): where it began
         self._conv_cap: float | None = None      # battery capacity last seen (a live T_MAX_BATTERY change shows here)
         self._conv_ready = 0.0                   # when it was last ready on its pad
@@ -626,6 +628,8 @@ class Agent:
         self._conveyor_tmax(t, own)
         s = self.conv
         self._service_reports(t, connected)
+        if self.conv_out is not None and t >= self.conv_out.t0 - self.cfg.response_delay:    # 07 D142
+            return self._conv_land_out(t, own, pos, beacons)
         if own.on_ground:
             if self.state in ("LANDING", "RETURNING", "TAKEOFF", "ENROUTE", "WORKING"):
                 if self.state != "TAKEOFF":
@@ -847,6 +851,17 @@ class Agent:
         e = self.conv_entry
         overrun = bool(e is not None and e < J and new.overruns(e))
         self.conv = new
+        if overrun and not own.on_ground and self.conv_out is None:
+            # 07 D142: given up by the unwind; every given-up drone's route comes from the shared schedule alone
+            from .land_out import plan
+            view = self._roster_view()
+            routes = plan(new, J, lambda k: new.pads.get(view.owner(k)), t_c)
+            self.conv_out = routes.get(e)
+            self.events.append({"t": t, "ev": "conveyor_land_out_planned", "drone": self.name, "entry": e,
+                                "given_up": sorted(k for k in routes), "route": None if self.conv_out is None else {
+                                    "t0": round(self.conv_out.t0, 2), "spot": [round(c, 1) for c in self.conv_out.spot],
+                                    "t_land": round(self.conv_out.t_land, 1),
+                                    "climb": self.conv_out.climb_s > 0.0}})
         if e is not None and e >= J:                         # not launched yet: its turn may be a pause now
             self.conv_entry = self._conv_next(max(self._conv_ready, t), e - 1)
             if self.conv_entry is None and new.successor is not None:   # the line unwinds: its turn is on the new one
@@ -857,6 +872,51 @@ class Agent:
                             "pauses": new.changes[-1][5], "entry": self.conv_entry,
                             "successor_t0": None if new.successor is None else round(new.successor.clock.t0, 1),
                             "overrun": overrun})
+
+    def _conv_land_out(self, t: float, own: OwnState, pos, beacons: list[Beacon]):
+        """07 D142: fly its planned route to open ground (`land_out.Route`), led by the dead time as on the clock."""
+        from .land_out import route_pos
+        if own.on_ground:
+            if self.state != "LANDED_OUT":
+                self._go("LANDED_OUT", t, "touchdown_out")
+                self.conv_entry = None
+                self.events.append({"t": t, "ev": "conveyor_landed_out", "drone": self.name,
+                                    "xy": [round(float(pos[0]), 1), round(float(pos[1]), 1)]})
+            self._telemetry(t, own)
+            return None
+        r, s = self.conv_out, self.conv
+        if self.state != "LANDING_OUT":
+            self._go("LANDING_OUT", t, "given_up")
+            self.events.append({"t": t, "ev": "conveyor_land_out", "drone": self.name, "entry": r.entry,
+                                "spot": [round(c, 1) for c in r.spot], "z": round(float(pos[2]), 1),
+                                "battery_s": round(own.battery_j / max(self.power.hover, 1e-6), 1)})
+        self.task = None
+        z0 = float(self.home[2])
+        lead = self.cfg.response_delay
+        p = route_pos(s, r, t + lead)
+        nx = route_pos(s, r, t + lead + 0.5)
+        if p is None:
+            p = (r.spot[0], r.spot[1], 0.0)
+        if nx is None:
+            nx = (r.spot[0], r.spot[1], 0.0)
+        ff = (np.array(nx) - np.array(p)) / 0.5
+        pred = pos + np.asarray(own.vel, float) * lead
+        v_des = ff + self.CONV_GAIN * (np.array([p[0], p[1], z0 + p[2]]) - pred)
+        hs = float(np.hypot(v_des[0], v_des[1]))
+        if hs > self.cfg.v_max:
+            v_des[:2] *= self.cfg.v_max / hs
+        h = float(pos[2]) - self._ground(pos[0], pos[1])
+        down = t >= r.t0 + r.climb_s + r.transit_s
+        if down and h < 2.0:                                  # touch down gently
+            v_des[2] = -max(0.3, 0.5 * h)
+        v_des[2] = max(-self.cfg.descent_max, min(self.cfg.climb_max, v_des[2]))
+        sp = self.safety.filter(t, self.sysid, pos, v_des, beacons, -1e9 if down else self._floor(pos[0], pos[1], 10.0),
+                                landing=down, on_final=down and h < 1.0, floor_margin=self.cfg.clearance,
+                                v_now=own.vel, v_cap=self.cfg.v_max, own_landing=down,
+                                own_endurance_s=own.battery_j / max(self.power.hover, 1e-6), tag="land_out")
+        self._record(t, own)
+        self._telemetry(t, own)
+        return sp
 
     def _land_time_s(self, pos, z_hold: float) -> float:
         """Time from the current position to touchdown on the own pad (the LANDING branch)."""

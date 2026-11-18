@@ -493,6 +493,14 @@ class Simulation:
                     v.on_ground = True
                     v.swap_until = self.t + self.sc.num("vehicle.battery_swap_s")
                     self._end_sortie(n, v, "landed")
+                elif (sp.landing and self.agents[n].state == "LANDING_OUT"
+                      and v.pos[2] <= self.world.ground_z(v.pos[0], v.pos[1]) + 0.05):
+                    # 07 D142: a drone given up after a T_MAX_BATTERY drop lands on open ground, off its pad: no swap
+                    v.pos[2] = self.world.ground_z(v.pos[0], v.pos[1])
+                    v.vel[:] = 0
+                    v.extra.pop("sp_hist", None)
+                    v.on_ground = True
+                    self._end_sortie(n, v, "landed_out")
                 if v.battery.energy_j <= 0 and not v.on_ground:
                     v.alive, v.status, v.falling = False, "out_of_charge", True
                     self.agents[n].state = "FAILED"
@@ -652,7 +660,7 @@ class Simulation:
                 self.rec.truth({"ev": "collision", "t": t, "kind": "uav-tree", "drone": n,
                                 "xy": v.pos[:2].round(1), "z": round(float(v.pos[2]), 1)})
             g = self.world.ground_z(v.pos[0], v.pos[1])
-            if v.alive and v.pos[2] < g:          # every landing is on the own pad (agent), so this is a crash
+            if v.alive and v.pos[2] < g:          # every landing is on the own pad or open ground (07 D142)
                 v.alive, v.status, v.falling = False, "crashed", True
                 self.agents[n].state = "FAILED"
                 self.rec.truth({"ev": "collision", "t": t, "kind": "uav-ground", "drone": n,
