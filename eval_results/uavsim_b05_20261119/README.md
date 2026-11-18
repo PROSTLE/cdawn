@@ -1,6 +1,6 @@
 # B05, 2026-11-19: the undisturbed flight on B04's step 2 gate code, and the two-flights-at-once retry
 
-Brief [B05](../../docs/briefs/B05_conveyor_on_the_real_fleet.md); 07 D149. Started by the reviewer of B10, before B05's
+Brief [B05](../../docs/briefs/B05_conveyor_on_the_real_fleet.md); 07 D150. Started by the reviewer of B10, before B05's
 worker. **Nothing here is checked yet**: B05 step 0 collects the archives and fills the table.
 
 ## The undisturbed flight (container `meity_uav_challenge`, host network)
@@ -8,7 +8,7 @@ worker. **Nothing here is checked yet**: B05 step 0 collects the archives and fi
 | | |
 |---|---|
 | Started | 2026-11-18 19:00:34 UTC (2026-11-19 00:30 IST), `docker exec -d meity_uav_challenge bash -c "bash /workspace/test/b04check_flight.sh > /workspace/test/cdawn_runs/b04check_flight.log 2>&1"` |
-| Script | [`b04check_flight.sh`](b04check_flight.sh): B10's `b10_flight.sh` with only the code folder, the seed and the output name changed (`diff` in 07 D149) |
+| Script | [`b04check_flight.sh`](b04check_flight.sh): B10's `b10_flight.sh` with only the code folder, the seed and the output name changed (`diff` in 07 D150) |
 | Code | `affc43e` (`main`), a `git archive` copied to `test/cdawn_affc43e` (`COMMIT` file). `git diff c98d04e affc43e -- cdawn/autonomy cdawn/comms cdawn/twin cdawn/eval cdawn/models scenarios` is empty: B04's step 2 gate code (07 D146) |
 | Case | `b10_fleet19_headless.yaml` (19 drones), `b09_params_r50.yaml` (`R_COMM` 50, `T_MAX_BATTERY` 20, `R_SAFE` 20), `--policy-mode conveyor --duration 3600`, no `--launch-until` |
 | Layout | **`--seed 911854670`**, new (drawn with `secrets.randbelow(2**31-1)` on the Mac, 2026-11-19); not B10's 836204161 |
@@ -34,7 +34,7 @@ How each container runs: [`docker_inspect.txt`](docker_inspect.txt) (home paths 
   (`b03_fleet4_headless.yaml`), frontier mode, 240 s each. Then the real case: 19 drones, `affc43e`, `--seed 2014416983`
   (a second fresh layout). Each step runs only if the one before passed. Its start and result: below.
 
-**Outcome (07 D150): failed, fly one at a time.** The chain started at 20:26:21 UTC (`docker exec -d meity_par2 bash -c "bash /workspace/test/par2_side.sh > /workspace/test/cdawn_runs/par2_side.log 2>&1"`) and stopped itself after the 1-drone step at 20:38:24.
+**Outcome (07 D151): failed, fly one at a time.** The chain started at 20:26:21 UTC (`docker exec -d meity_par2 bash -c "bash /workspace/test/par2_side.sh > /workspace/test/cdawn_runs/par2_side.log 2>&1"`) and stopped itself after the 1-drone step at 20:38:24.
 - That step took off, flew 238 s and reported marker 1, and its runner exited 0. There was no start-up freeze.
 - It logged one lockstep warning (`Drained n packets: 1`).
 - The undisturbed flight's rate was 0.205 alone, 0.171 beside it (−16.6 %), and 0.203 alone again.

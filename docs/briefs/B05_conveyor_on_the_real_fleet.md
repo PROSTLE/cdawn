@@ -1,6 +1,6 @@
 # B05 · B04's fixes in the organisers' simulator, failures injected from outside, then the hand-in flights
 
-Status: **open, ready for a worker** · rewritten 2026-11-19 by the reviewer of B10 (07 D149; the sketch of 2026-11-16 is
+Status: **open, ready for a worker** · rewritten 2026-11-19 by the reviewer of B10 (07 D150; the sketch of 2026-11-16 is
 in git history, `affc43e:docs/briefs/B05_conveyor_on_the_real_fleet.md`) · plan steps **W2.3, W2.4, W2.5 (second half),
 W2.6, W9** in [05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only) · runs **now,
 in parallel with B04**: do not wait for it · tier decision Fri 2026-11-27, archives by Sun 2026-11-29 (05 §2).
@@ -38,9 +38,13 @@ the score and has never been flown there. B10 showed the split chain at `R_COMM`
 Estimate, not measured: about 6 wall hours. **It counts as this brief's undisturbed flight** if no commit changes
 `cdawn/autonomy/`, `cdawn/comms/` or the scenario's `policy` / `vehicle` blocks before your switch-off flight (step 2).
 Otherwise fly the undisturbed case again on that commit.
+**This has already happened:** B04's step 3 gate `ab18ca7` (07 D149; on `main` 2026-11-19) changes `cdawn/comms/` and
+`cdawn/autonomy/` (fragmented packets, repeated reports, lean beacons, launches never following a lost beacon). So
+step 2 flies `ab18ca7` or a later gate commit, and an undisturbed flight on that commit is owed too. Tonight's flight
+stays useful as a check of D142–D146 and of B10's numbers on a new layout.
 
 **The two-flights-at-once side step (07 D134)** was retried beside it and **failed**: fly one at a time (see "Two
-flights at once" below; 07 D150).
+flights at once" below; 07 D151).
 
 ## Order
 
@@ -102,7 +106,7 @@ flights at once" below; 07 D150).
    same commit and cases: the twin and `uavsim` must run the same autonomy commit for the hand-in.
 6. **Clean rehearsal** (W9.1): a fresh container, the runbook only, one full mission.
 
-Flights go one at a time (07 D150): about 6 wall hours each at fleet 20, so steps 2, 3 and 5 are at least seven
+Flights go one at a time (07 D151): about 6 wall hours each at fleet 20, so steps 2, 3 and 5 are at least seven
 flights, about 42 machine hours (estimate). Steps 1–4 do not wait for B04. If B04 names a new gate commit while you are at step 2 or 3, fly the commit that was
 latest when the flight started and write which in Progress.
 
@@ -110,7 +114,7 @@ latest when the flight started and write which in Progress.
 
 ## Two flights at once (07 D134): retried 2026-11-19, failed. Fly one at a time
 
-**Result (07 D150): fly one flight at a time, back to back, for the rest of Stage 2. Do not come back to it.**
+**Result (07 D151): fly one flight at a time, back to back, for the rest of Stage 2. Do not come back to it.**
 
 How it was run is in `eval_results/uavsim_b05_20261119/README.md`. In short:
 - the second flight ran in a fresh container, `meity_par2`;
@@ -155,7 +159,7 @@ gate (`gate_step2/`, 50 flights) flew it with 0 hard-constraint events; it has n
 
 - B08's machine rules: detached runs, `uavsim down` always, archives to `../uavsim_runs/` (never into the repository),
   touch only our containers and `~/pushpak`, never the organisers' files.
-- One flight at a time on the machine (07 D150). Times in runner time (= pose time); mission time marked.
+- One flight at a time on the machine (07 D151). Times in runner time (= pose time); mission time marked.
 - Every flight script refuses to fly unless `--schedule-only` gives the analyser's slots, fleet and split flag.
 - Record as you go: 06 §D, 07 (next free D#; the checkout is shared, check every hunk before staging), 05 (◐, never ☑),
   STATUS. Push after each step; ask the user before a push that carries another session's commit.
