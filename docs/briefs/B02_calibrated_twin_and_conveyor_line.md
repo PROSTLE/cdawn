@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **seventh session in progress (worker; F6 adopted, 07 D135, gate batch flying; small items next)** (task written 2026-11-18 by the sixth review, 07 D132: F6, coverage at `R_COMM` 50, and two small items) · sixth session reviewed 2026-11-18, accepted with follow-ups, kill criterion not met (07 D131; `## Review, sixth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **seventh session done, awaiting review** (2026-11-18; `## Result, seventh session` at the bottom; F6 adopted, 07 D135) (task written 2026-11-18 by the sixth review, 07 D132: F6, coverage at `R_COMM` 50, and two small items) · sixth session reviewed 2026-11-18, accepted with follow-ups, kill criterion not met (07 D131; `## Review, sixth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -532,7 +532,82 @@ analyser.
 
 ---
 
-## Progress, seventh session
+## Result, seventh session
+
+Worker, 2026-11-18, on the Mac. **Every figure is from the twin or the analyser; nothing here flew in `uavsim`.** Commits
+(none pushed, as the user asked): `aa34029` (F6 ideation), `7110f51` (F6 code; flown as `b4176e8`, the same code),
+`22cdc1a` (F6 record), `8b051ae` (item (a)), `f59ad92` (items' record), `404c78d` (gate item 4 again), and this
+Result. Evidence: `eval_results/b02_worker7_20261118/`, `eval_results/w33f6_20261118/`. The sections below
+("Progress" as kept during the work) hold every option, attempt and table.
+
+**1. What changed.**
+- **F6, adopted (07 D133, D135): the split chain.** `cdawn/autonomy/formation.py`: where today's line cannot cover the
+  width, `design` also tries one chain of slots one hop apart whose arm is only as long as its reach to the line's
+  start at each sweep position (4 % slack, a fixed minimum, the same Z fold below it); the relays the arm does not need
+  extend the line. Used only where it covers more of the area; its slide is never longer than today's line's, so the
+  sweep slows (4.8 m/s at 50). `agent.py` (relay / sweep label follows the sweep), `relay.py` (note), tests
+  (`test_formation_split.py`, three restated in `test_formation.py`, one pinned to `_design_classic` in
+  `test_formation_apron_hold.py`). Choices made alone: O2 over O0, O1, O3, O4 (ideation in Progress); the slack and
+  the slide rule (from attempts 0 and 1); split lengths only from today's down by 3.
+- **Item (a)** (`8b051ae`): `_sizing` names `step`, `apron` or `battery` by sizing again with one limit lifted.
+- **Item (b), F11:** traced, no code change (cause below).
+
+**2. Gates.**
+
+| Gate | Result | Evidence |
+|---|---|---|
+| No hard-constraint event in the thirteen check-set flights (after each step) | **PASS** both steps (`b4176e8`, `8b051ae`; identical tables) | `check_f6/table.md`, `check_items/table.md` |
+| F2's four drops: 0 separation violations, no more flat / overtime than `f2_try2/` (3/3/4/5 flat, 1 overtime) | **PASS**: 0 violations; 4 / 4 / 3 / 3 flat (`f2_try2/` read per flight: 5 / 4 / 3 / 3), 1 overtime | same |
+| At 100, `baseline` and `ber_1e-4`: connectivity ≥ 90 %, inside 10 s ≥ 9 of 10 | **PASS**: 98.0 %, 10 of 10 (check set and all ten seeds of the batch) | same, `w33f6_20261118/gate4.md` |
+| Gate item 2 at 50 / 75 / 100 beside each check set | **PASS**: every run passed both times, closest pair 25.00 / 25.01 / 25.00 m | `gate2_f6_rcomm*.md`, `gate2_items_rcomm*.md` |
+| Adoption rule at 50 (sites found rise, inside 10 s do not fall) | **met**: 7.88 → 9.80, 6.92 → 8.36 | `pair50.txt` |
+| Gate item 4 flown again on the adopted commit | **PASS** as 07 D126 reads it, 180 runs, 0 events, all home, 25.00 m, sortie check exit 0 | `w33f6_20261118/` |
+| Item (a): the reason names what binds, with a test | **PASS** | `f6_limits_after_item_a.txt`, `test_the_analyser_names_what_holds_the_line` |
+| Item (b): 0 command changes, or the cause and why it is not a planner fault | **cause written down** (below) | `f11_r85_trace.jsonl` |
+| `verify_all` | **PASS**: 348 passed, 1 skipped, every audit, no drift | `verify_all_items.txt` |
+
+**3. F6's options and flown figures** (twin unless marked estimate):
+
+| Option / try | Covered at 50 (analyser, estimate) | Flown | Verdict |
+|---|---|---|---|
+| O0 today's line | 75.5 % of the width, 16 slots | 7.88 found, 6.92 inside 10 s, 81.3 % (seeds 1–5, five profiles) | replaced |
+| O1 a shorter step | 75.5 % (still 16 slots: the apron binds) | not flown | rejected by arithmetic |
+| O3 spare drones on the strip | 0 (no apron time) | not flown | rejected by arithmetic |
+| O4 wider hops | about 84 % | not flown | rejected (link margin) |
+| O2 try 0: straight arm | — | not flyable: no waiting point | dropped |
+| O2 try 1: 4 % slack, sweep 5.4 m/s | 87.0 % of the area, 15 slots, fleet 19 | `baseline` seed 1: 10 found, 10 inside 10 s, **89.9 %** (chain cut at the mast 134 s against 62 s) | dropped |
+| **O2 try 2: slide ≤ today's, sweep 4.8 m/s** | 87.0 %, 15 slots, fleet 19 | seeds 1–5 × five profiles: **9.80 found, 8.36 inside 10 s, 80.2 %**, 0 events; gate batch below | **adopted** |
+
+Gate batch on the adopted commit against the Part 1 baseline, per range (paired, seeds 1–5, Part 1's profiles;
+`compare_part1_paired.md`, `recompute_kill.txt`): at 100 unchanged (43.3 → 93.5 %, inside 10 s 3.52 → 9.60, found 8.88 →
+9.96, separation violations 575 → 0); at 50: connectivity 14.5 → 80.2 %, inside 10 s 0.00 → 8.36, found 9.48 → 9.80,
+separation violations 38 → 0, worst pair 10.86 → 25.00 m. Appearance → detection at 50, `baseline`, all ten seeds:
+200.2 → 172.2 s over found sites, 50.2 → 50.8 s after the chain is whole. Recovery at 50: `fail1` 18 → 64 s (missed,
+target 30 s), `fail3` 72 → 64 s. Separation 25.00 m minimum, longest sortie 19.59 min, safety-layer command changes 0 in
+every undisturbed run (5.0 mean in `endurance_drop` at 75, as before), fleet 18 / 18 / 19.
+
+**4. Not verified, surprises, outside the brief.**
+- **Nothing flew in `uavsim`.** The split chain's line slides along itself and its arm straightens at the sweep's ends;
+  separation there is proven only in `uavsim` (CLAUDE.md §3 rule 1). It needs a `uavsim` flight at 50 before the hand-in
+  relies on it. B09's flight 3 flew `487ddea`, as it should (Progress, "For brief B09").
+- **Costs at 50, written down:** `fail1` connectivity 78.6 → 75.0 % and recovery 18 → 64 s; `combined` connectivity
+  70.4 → 65.5 %; connectivity over Part 1's five profiles 81.3 → 80.2 %; the last drone down 62 s later. The `fail1`
+  hole is a lost turn with no spare at fleet 19 (Progress); a fleet one above the analyser's is B05's to choose.
+- The shorter step the review pointed to (O1) adds nothing alone: once the step is short the apron binds (both limits
+  hold the line at 16–17). The review's "it is not the apron" and the F6 ideation's "the apron binds" are both true.
+- The split chain is chosen in 52 of the 60 feasible random cases of `test_formation.py`: it is not only an `R_COMM` 50
+  matter. It is chosen after a live `T_MAX_BATTERY` drop at 100 too (the 900 s drop: 25.02 m).
+- The full test suite now takes 8.7–20 min (the split search runs in every random analyser case); `design` at 50 takes
+  about 4 s.
+- F11: the D119 threshold (1.25 m) is crossed by a fill slide's tracking lag (1.30–1.36 m); harmless (36.7 m planned) but
+  it is why undisturbed flights at 85 still show changes. 08 I20's full form (the layer reads the schedule's curve)
+  would remove them.
+- A process slip, corrected before any push: one commit briefly took in another session's uncommitted lines in 06, 07,
+  STATUS, 05 and the B09 brief (shared checkout); it was undone and recommitted with only this session's lines
+  (`404c78d`); their edits are back in the working tree, uncommitted, as they were.
+- 05: no plan mark changed (W5.4's analyser output now names the binding limit and the area share; the reviewer marks).
+
+### Progress, as kept during the work
 
 Worker, 2026-11-18, on the Mac (macOS arm64, `.venv`), a fresh session. Started from `9b833fd` (code `487ddea`).
 Evidence: [`eval_results/b02_worker7_20261118/`](../../eval_results/b02_worker7_20261118/). Every figure is from the
