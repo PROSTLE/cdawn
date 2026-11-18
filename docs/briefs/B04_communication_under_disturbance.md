@@ -212,4 +212,16 @@ event that B02's check set did not have. Two of the losses fell on drones on the
 step 2 (b). The fail-time flights were missing from the first pass of the script (a quoting bug) and were flown
 again on the same commit.
 
-**Next:** step 1 (every profile once, 3 varied seeds, 50 and 100), flying.
+**Step 1, every profile once: done** (07 D140; `eval_results/w4_first_20261118/README.md`). Thirteen profiles × varied
+seeds 1–3 × `R_COMM` 50 and 100 on `770950e`, 78 flights, none failed, logs kept locally.
+- Hard-constraint events only in the late drops: flat 3–4 a flight as before, and **one non-tolerated overtime sortie
+  in seven of the twelve drop flights** (B02's check set: one, in `drop_rot900` at 100). The 66 other flights: none.
+- **Closest pair at 100: 23.69–24.50 m in every varied flight** (25.01 m unvaried; 25.00 m at 50 always), between two
+  drones of consecutive launch turns. Above `R_SAFE` 20: reported, not a violation.
+- 54 losses: D121 recovery never in 40, 445–903 s in 14. Connectivity under losses at 50: 56.3–84.0 % (93.3 % without).
+- Loss alarms 2–7 undisturbed, **89–263 under `interference`**, 9–15 under `gcs_outage`.
+- `emergency_response_s` empty everywhere; `ber_1e-4` flies as `baseline`; `endurance_drop` finds 5.33 at 50.
+- **Order from here:** step 4's late drops first (with `gcs_outage`, `interference`), then step 2, 3, 5, 6.
+- Changes how drones fly: no (nothing changed). B10 keeps `7cf2bf5`.
+
+**Next:** step 4, the late drops: why a sortie is over `T_MAX_BATTERY` without being tolerated.
