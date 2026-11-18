@@ -852,6 +852,9 @@ class GCSBrain:
                             spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack)
                 if r is None:
                     continue
+                end = s.last_landing_s()
+                if end is not None and r.t_land + s.landing_budget > end:
+                    continue                             # 07 D154: it would still be landing after the line's last drone
                 nxt = next((j for j in view.turns(x, 0) if s.launches_on(j) and s.takeoff_at(j) >= t - 1e-9), None)
                 ready = r.t_land + s.landing_budget + s.swap
                 if nxt is not None and s.takeoff_at(nxt) < ready:
