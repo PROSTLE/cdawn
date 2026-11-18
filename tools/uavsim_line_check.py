@@ -204,6 +204,7 @@ def main() -> int:
         hops_all, over_s, whole_s, line_s = [], 0.0, 0.0, 0.0
         worst_hop, over_spans, cur = (0.0, None), [], None
         least_hop, dd_all = (math.inf, None), []
+        where_over = {}                                   # which hop is over R_COMM: its place from the mast, and slots
         for tt, on in line:
             if not (t_from <= tt < t_to):
                 continue
@@ -230,6 +231,10 @@ def main() -> int:
                                         "mission_t": round(tt - off - t_start, 1)})
             if hmax[0] > R:
                 over_s += HOP_DT_S
+                k = hops.index(hmax)
+                qs = [None] + [q for q, *_ in on]
+                key = f"hop {k} (mast=0) of {len(hops)}, slots {qs[k] if qs[k] is None else round(qs[k], 1)}->{round(qs[k + 1], 1)}"
+                where_over[key] = round(where_over.get(key, 0.0) + HOP_DT_S, 2)
                 cur = cur or {"from_mission_t": round(tt - off - t_start, 1)}
                 cur["to_mission_t"] = round(tt - off - t_start, 1)
             elif cur:
@@ -243,7 +248,8 @@ def main() -> int:
                           "worst": {"m": round(worst_hop[0], 2), **(worst_hop[1] or {})},
                           "closest": {"m": round(least_hop[0], 2), **(least_hop[1] or {})}},
                 "line_present_s": line_s, "all_slots_held_s": whole_s, "a_hop_over_r_comm_s": over_s,
-                "spans_over_r_comm": over_spans[:40]}
+                "spans_over_r_comm": over_spans[:40],
+                "over_r_comm_where_s": dict(sorted(where_over.items(), key=lambda kv: -kv[1])[:20])}
 
     res["line"] = {"whole_run": hop_stats(-math.inf, math.inf)}
     if cut is not None:
