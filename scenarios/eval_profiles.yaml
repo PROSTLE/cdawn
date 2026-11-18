@@ -38,6 +38,10 @@ bercurve_1e-2:
   - {t: 0, cmd: set_param, name: ber, value: 1.0e-2}
 bercurve_1e-1:
   - {t: 0, cmd: set_param, name: ber, value: 1.0e-1}
+bercurve_3e-3:
+  - {t: 0, cmd: set_param, name: ber, value: 3.0e-3}
+bercurve_3e-2:
+  - {t: 0, cmd: set_param, name: ber, value: 3.0e-2}
 
 gcs_outage:
   - {t: 600, cmd: gcs_outage, "on": true, vary_t: [-150, 450]}
