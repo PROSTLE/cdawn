@@ -31,7 +31,7 @@ from .safety import Airspace, SafeSetpoint, SafetyLayer, horizon_speed, stop_spe
 from .tasks import Plan, Task
 
 AIRBORNE_STATES = {"TAKEOFF", "ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING", "LANDING",
-                   "LANDING_OUT"}
+                   "LANDING_OUT", "BRIDGE"}
 # vertical layers, in units of sep = R_SAFE + buffer above the local search height (docs/01 M8)
 BAND_LAYER = {"search": 0.0, "hold": 0.0, "inbound": 1.0, "relay": 2.0, "outbound": 3.0}
 
@@ -152,6 +152,7 @@ class Agent:
         self.conv_entry: int | None = None       # the step this drone flies (its own turn on the roster)
         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
         self.conv_out = None                     # 07 D142: its landing on open ground after a T_MAX_BATTERY drop
+        self.conv_bridge = None                  # 07 D144: the bridge it flies over a lost drone's hole (bridge.Route)
         self.conv_exit: tuple[float, float, float] | None = None   # early exit (energy backstop): where it began
         self._conv_cap: float | None = None      # battery capacity last seen (a live T_MAX_BATTERY change shows here)
         self._conv_ready = 0.0                   # when it was last ready on its pad
@@ -244,6 +245,8 @@ class Agent:
         self.known_ids = set(plan.known_ids)
         self.params = dict(plan.params)
         if self.conv is not None:            # conveyor mode: the GCS sends no task; the drone labels its own (07 D121)
+            if plan.bridge is not None:
+                self._on_bridge(plan.bridge, t)
             if "r_safe_m" in self.params and "buffer_m" in self.params:
                 self.sep = self.params["r_safe_m"] + self.params["buffer_m"]
                 self.air.sep = self.sep
@@ -272,6 +275,24 @@ class Agent:
         elif new is not None:
             self.task.waypoints = new.waypoints or self.task.waypoints
             self.task.target = new.target
+
+    def _on_bridge(self, r, t: float) -> None:
+        """07 D144: the GCS orders this spare to bridge a hole. Taken only if it is for this drone, it reaches it at
+        least the order lead before the launch (a late order is never flown: the GCS drops it), the drone is on its
+        pad, charged, flies no other bridge, and holds no turn before the bridge is over."""
+        if r.sysid != self.sysid or self.conv_bridge is not None:
+            return
+        if self.state != "PAD_READY" or t > r.t0 - self.cfg.response_delay:
+            self.events.append({"t": t, "ev": "bridge_refused", "drone": self.name, "entry": r.entry,
+                                "why": "late" if self.state == "PAD_READY" else self.state})
+            return
+        s = self.conv
+        e = self.conv_entry
+        if e is not None and s.takeoff_at(e) < r.t_land + s.landing_budget + s.swap:
+            self.events.append({"t": t, "ev": "bridge_refused", "drone": self.name, "entry": r.entry, "why": "turn"})
+            return
+        self.conv_bridge = r
+        self.events.append({"t": t, "ev": "bridge_taken", "drone": self.name, **r.as_dict()})
 
     def on_obs(self, obs, t: float) -> None:
         if isinstance(obs, CanopyObs):
@@ -630,6 +651,8 @@ class Agent:
         self._service_reports(t, connected)
         if self.conv_out is not None and t >= self.conv_out.t0 - self.cfg.response_delay:    # 07 D142
             return self._conv_land_out(t, own, pos, beacons)
+        if self.conv_bridge is not None and t >= self.conv_bridge.t0:                       # 07 D144
+            return self._conv_bridge(t, own, pos, beacons)
         if own.on_ground:
             if self.state in ("LANDING", "RETURNING", "TAKEOFF", "ENROUTE", "WORKING"):
                 if self.state != "TAKEOFF":
@@ -873,6 +896,61 @@ class Agent:
                             "successor_t0": None if new.successor is None else round(new.successor.clock.t0, 1),
                             "overrun": overrun})
 
+    def _conv_bridge(self, t: float, own: OwnState, pos, beacons: list[Beacon]):
+        """07 D144: fly its bridge (`bridge.Route`): the autopilot's take-off at the launch, up to the cruise layer over
+        its pad, over the lost drone's point, home at the cruise layer, and the landing as any lander's (LANDING near
+        its pad hands it to the autopilot). Led by the dead time as on the clock."""
+        from .bridge import route_pos
+        r, s = self.conv_bridge, self.conv
+        z0 = float(self.home[2])
+        pad = (float(self.home[0]), float(self.home[1]))
+        if own.on_ground:
+            if self.state in ("LANDING", "BRIDGE") or (self.state == "TAKEOFF" and t > r.t_top):
+                self._go("CHARGING", t, "touchdown")
+                self.conv_bridge = None
+                self._conv_ready = t + s.swap
+                self.conv_entry = self._conv_next(self._conv_ready, self._conv_last)
+                self.events.append({"t": t, "ev": "bridge_down", "drone": self.name, "entry": r.entry})
+                self._telemetry(t, own)
+                return None
+            if self.state != "TAKEOFF":
+                self._go("TAKEOFF", t, "bridge")
+                self.events.append({"t": t, "ev": "bridge_launch", "drone": self.name, "entry": r.entry})
+        elif self.state == "TAKEOFF" and float(pos[2]) - z0 >= s.inp.takeoff_handoff_m - self.HANDOFF_TOL_M:
+            self._go("BRIDGE", t, "airborne")
+        self.task = None
+        lead = self.cfg.response_delay
+        p = route_pos(s, r, t + lead)
+        nx = route_pos(s, r, t + lead + 0.5)
+        if p is None:
+            p = (pad[0], pad[1], 0.0)
+        if nx is None:
+            nx = (pad[0], pad[1], 0.0)
+        down = t + lead >= r.t_desc
+        if down and self.state == "BRIDGE":
+            self._go("LANDING", t, "bridge_home")
+        target = np.array([p[0], p[1], z0 + p[2]])
+        ff = (np.array(nx) - np.array(p)) / 0.5
+        pred = pos + np.asarray(own.vel, float) * lead
+        v_des = ff + self.CONV_GAIN * (target - pred)
+        hs = float(np.hypot(v_des[0], v_des[1]))
+        if hs > self.cfg.v_max:
+            v_des[:2] *= self.cfg.v_max / hs
+        on_final = down and math.dist(pos[:2], pad) < 1.0
+        if on_final:
+            v_des[2] = -min(self.cfg.descent_max, max(0.3, 0.5 * (pos[2] - z0)))
+        v_des[2] = max(-self.cfg.descent_max, min(self.cfg.climb_max, v_des[2]))
+        landing = self.state in ("LANDING", "TAKEOFF")
+        floor = -1e9 if landing else self._floor(pos[0], pos[1], self._look_r())
+        self.conv_slot = ("bridge", None, "relay")
+        sp = self.safety.filter(t, self.sysid, pos, v_des, beacons, floor, landing=landing, on_final=on_final,
+                                floor_margin=self.cfg.clearance, v_now=own.vel, v_cap=self.cfg.v_max,
+                                own_landing=self.state == "LANDING",
+                                own_endurance_s=own.battery_j / max(self.power.hover, 1e-6), tag="bridge")
+        self._record(t, own)
+        self._telemetry(t, own)
+        return sp
+
     def _conv_land_out(self, t: float, own: OwnState, pos, beacons: list[Beacon]):
         """07 D142: fly its planned route to open ground (`land_out.Route`), led by the dead time as on the clock."""
         from .land_out import route_pos
@@ -1047,7 +1125,8 @@ class Agent:
                                            # conveyor (07 D99, D118): its schedule, the roster it holds, its turn
                                            "conv_tag": self.conv.tag if self.conv is not None else None,
                                            "roster_h": self.roster_h(),
-                                           "conv_entry": self.conv_entry}))
+                                           "conv_entry": self.conv_entry,
+                                           "conv_bridge": None if self.conv_bridge is None else self.conv_bridge.entry}))
 
     def take_outbox(self) -> list[Packet]:
         out, self.outbox = self.outbox, []

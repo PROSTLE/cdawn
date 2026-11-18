@@ -1,0 +1,373 @@
+"""Brief B04 step 2 (a): a spare bridges the hole a lost drone leaves in the chain, one separation above its slot.
+
+A drone lost on the line leaves its slot empty, and the hole rides outward one slot per step (07 D97): every drone
+outboard of it has no route to the mast until it leaves the far end, 695-1320 s at R_COMM 50. Nothing on the line can
+fill it (a move along the chain only moves the hole, and a drone moving into the silent drone's slot is unsafe if the
+silent drone is still there: rule 3). Neighbours are one hop apart, so the two either side of the hole are two hops
+apart, out of radio range at 50 (80 m).
+
+A spare from the pads flies the lost drone's own scheduled point, but at least one separation (`R_SAFE + buffer`) above
+the search layer: if the silent drone is in fact still there (its radio failed, or the link to it is cut), the spare is
+straight above it, one separation away; if it fell or landed, it is below. From there both neighbours are in radio
+range (at 50: hop 40 m, one separation up 25 m, 47.2 m), so the chain routes again. It searches nothing (the camera
+decodes nothing from that height): the slot stays empty for 07 D121's recovery, which this does not change.
+
+Layers. The spare cruises at two separations above the search layer (`z`): one above the return layer, where every
+returning drone flies, so nothing scheduled comes near it there. Over the hole it relays from the highest of
+two and one separation(s) up from which both neighbours stay within `reach_fraction` x R_COMM (`z_relay`; at 100
+the cruise layer itself, at 50 the return layer's height); a returning drone that would pass within one separation
+of it there is let through by a window spent up at the cruise layer (`high`).
+
+Safety, from the shared schedule alone (as `land_out`, 07 D142): a route is taken only if, sampled every
+`CHECK_DT_S`, it stays at least one separation from every scheduled drone and every other bridge's route, the lost
+drone's own schedule included. On the apron (pads 6 m apart, one take-off and one landing a period) it is checked as
+anywhere in the column over its pad from the ground to the highest it could be: from the launch command up to the
+cruise layer (the autopilot's take-off has an uncertain start), and from the start of its descent for a whole landing
+budget. It waits at the cruise layer over its pad before leaving and after coming back, so it needs only a short
+window on the apron each way. Nothing else moves for it: the line keeps its schedule, so a lost or wrong order costs a
+bridge, never separation. The GCS plans it and names the spare in its plan (`gcs.py`); the spare flies it only if the
+order reaches it before the launch.
+
+It leaves when the hole reaches the last slot (nobody is outboard any more), or earlier if the battery says so."""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+from . import conveyor as cv
+from . import formation as fm
+
+CHECK_DT_S = 0.5           # sampling of the separation check (a numerical step, not a world value)
+START_DT_S = 1.0           # launch and descent times tried this far apart
+REACH_DT_S = 2.0           # sampling of the reach check (a usefulness check, not a separation check)
+LEAVE_TRIES = 4            # earlier leaving times tried (half a period apart) when no landing is clear
+
+
+@dataclass(frozen=True)
+class Route:
+    entry: int                       # the lost drone's step: the bridge flies its scheduled point
+    sysid: int                       # the spare
+    pad: tuple[float, float]
+    t0: float                        # launch command
+    t_top: float                     # at the cruise layer over its pad by now at the latest
+    z: float                         # cruise layer, height above its pad
+    t_go: float                      # leaves its pad's column for the hole
+    t_join: float                    # over the lost drone's point from here
+    t_leave: float                   # leaves for home
+    join_xy: tuple[float, float]
+    leave_xy: tuple[float, float]
+    home_s: float                    # transit home at the cruise layer
+    t_desc: float                    # descent starts (it waits over its pad until then)
+    descent_s: float
+    land_hold_s: float               # the apron is taken this long from t_desc (a landing budget, scaled)
+    z_relay: float = 0.0             # the relay layer over the hole (0: z)
+    high: tuple[tuple[float, float], ...] = ()   # windows over the hole spent up at z (other traffic passes)
+    layer_s: float = 0.0             # time to change between the two layers
+
+    @property
+    def t_land(self) -> float:
+        return self.t_desc + self.land_hold_s
+
+    def as_dict(self) -> dict:
+        return {"entry": self.entry, "sysid": self.sysid, "t0": round(self.t0, 2), "t_join": round(self.t_join, 2),
+                "t_leave": round(self.t_leave, 2), "t_land": round(self.t_land, 2), "z": round(self.z, 2),
+                "z_relay": round(self.z_relay or self.z, 2), "high": [[round(a, 1), round(b, 1)] for a, b in self.high]}
+
+
+def _lerp(a, b, k):
+    return a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1])
+
+
+def z_over(s: "cv.Schedule", r: Route, t: float) -> float:
+    """Height over the hole at t: the relay layer, except up at the cruise layer at the join, at the leave and in
+    the windows `high` (a smooth leg of `layer_s` between the two, ending at the window's edges)."""
+    lo = r.z_relay or r.z
+    if lo >= r.z - 1e-9:
+        return r.z
+    dz = r.z - lo
+    a = s.inp.a_max_mps2
+    best = lo
+    for w0, w1 in ((-math.inf, r.t_join), *r.high, (r.t_leave, math.inf)):
+        if w0 <= t <= w1:
+            return r.z
+        if w1 < t < w1 + r.layer_s:                      # coming down after the window
+            best = max(best, r.z - fm.leg_pos(dz, s.inp.climb_max_mps, a, t - w1))
+        elif w0 - r.layer_s < t < w0:                    # going up before it
+            best = max(best, lo + fm.leg_pos(dz, s.inp.climb_max_mps, a, t - (w0 - r.layer_s)))
+    return best
+
+
+def route_pos(s: "cv.Schedule", r: Route, t: float, lost_pad=None) -> tuple[float, float, float] | None:
+    """(x, y, height) the route flies at t; None before the launch and once down. On the apron (before `t_top`,
+    after `t_desc`) this is the planned climb or descent; the check takes the whole column there (`band`)."""
+    inp = s.inp
+    a = inp.a_max_mps2
+    if t < r.t0 or t > r.t_land:
+        return None
+    if t < r.t_go:
+        if t < r.t0 + inp.arm_to_air_s:
+            return r.pad[0], r.pad[1], 0.0
+        z = inp.takeoff_handoff_m + fm.leg_pos(r.z - inp.takeoff_handoff_m, inp.climb_max_mps, a,
+                                               t - r.t0 - inp.arm_to_air_s)
+        return r.pad[0], r.pad[1], min(r.z, z)
+    if t < r.t_join:
+        d = math.dist(r.pad, r.join_xy)
+        k = fm.leg_pos(d, inp.v_max_mps, a, t - r.t_go) / d if d > 0 else 1.0
+        x, y = _lerp(r.pad, r.join_xy, k)
+        return x, y, r.z
+    if t < r.t_leave:
+        x, y, _ = s.where(t, r.entry, lost_pad or r.pad).pos
+        return x, y, z_over(s, r, t)
+    tau = t - r.t_leave
+    if tau < r.home_s:
+        d = math.dist(r.leave_xy, r.pad)
+        k = fm.leg_pos(d, inp.v_max_mps, a, tau) / d if d > 0 else 1.0
+        x, y = _lerp(r.leave_xy, r.pad, k)
+        return x, y, r.z
+    if t < r.t_desc:
+        return r.pad[0], r.pad[1], r.z
+    return r.pad[0], r.pad[1], max(0.0, r.z - fm.leg_pos(r.z, s.descent, a, t - r.t_desc))
+
+
+def band(s: "cv.Schedule", r: Route, t: float) -> tuple[float, float] | None:
+    """On the apron: the heights over its pad it may be at, at t (it can lift at the launch command at the
+    earliest and must be up by `t_top`; it is somewhere above the ground until a landing budget after `t_desc`)."""
+    inp = s.inp
+    if r.t0 <= t < r.t_top:
+        return 0.0, min(r.z, inp.takeoff_handoff_m + inp.climb_max_mps * (t - r.t0))
+    if r.t_desc <= t <= r.t_land:
+        return 0.0, max(inp.takeoff_handoff_m, route_pos(s, r, t)[2])
+    return None
+
+
+def _seg_dist(p, pad, z_hi, z_lo: float = 0.0) -> float:
+    """Distance from p to the vertical segment over `pad` from z_lo to z_hi."""
+    dz = 0.0 if z_lo <= p[2] <= z_hi else (p[2] - z_hi if p[2] > z_hi else z_lo - p[2])
+    return math.hypot(math.dist(p[:2], pad), dz)
+
+
+def _col_dist(pad1, b1, pad2, b2) -> float:
+    """Distance between two vertical segments (pad, (lo, hi))."""
+    gap = max(0.0, b2[0] - b1[1], b1[0] - b2[1])
+    return math.hypot(math.dist(pad1, pad2), gap)
+
+
+class _Traffic:
+    """Every scheduled drone at the check's sample times, cached; each entry from every pad it may fly from (its
+    owner now, and the spares a later hand-over may give it to). On the apron a scheduled drone is a column over its
+    pad, from the ground to its scheduled height: from its launch command until the autopilot's take-off is planned
+    to be over (plus the slack), and from its descent for the line's whole landing budget (the autopilot holds it
+    over the pad near the ground for seconds after the planned descent ends: a spare launched beside such a lander
+    passed it at 12.0 m in the first batch, `fail1_t900` at 100). Items: ("p", xyz) or ("c", pad, hi)."""
+
+    def __init__(self, s: "cv.Schedule", pads: dict[int, list], slack_s: float):
+        self.s, self.pads, self.slack = s, pads, slack_s
+        self._c: dict[int, list] = {}
+
+    def at(self, k: int) -> list:
+        if k not in self._c:
+            s = self.s
+            t = k * CHECK_DT_S
+            hand = s.inp.takeoff_handoff_m
+            out = []
+            for e, pl in self.pads.items():
+                t_to = s.takeoff_at(e)
+                if t < t_to - 1e-9:
+                    continue
+                ds = s.descent_start(e)
+                for pad in pl:
+                    sp = s.where(t, e, pad)
+                    if t_to <= t <= t_to + s.inp.arm_to_air_s + self.slack or ds <= t <= ds + s.landing_budget:
+                        out.append(("c", pad, max(hand, sp.pos[2])))
+                    elif sp.phase != cv.PAD and sp.pos[2] > 1.0:
+                        out.append(("p", sp.pos))
+            self._c[k] = out
+        return self._c[k]
+
+
+def layers(s: "cv.Schedule") -> list[float]:
+    m = s.inp.min_sep_m
+    return [s.zs + 2.0 * m, s.zs + m]
+
+
+def _reach_ok(s: "cv.Schedule", e: int, z: float, t1: float, t2: float, pads, reach_m: float) -> bool:
+    """Both chain neighbours of entry e (the drones that entered one step later and one step earlier) within
+    reach of height z over its point over [t1, t2], whenever they are on station."""
+    lost_pad = pads.get(e)
+    t = t1
+    while t <= t2:
+        if s.slot_q(t, e) is None:                      # a future entry: not on station yet
+            t += REACH_DT_S
+            continue
+        x, y, _ = s.where(t, e, lost_pad).pos
+        for nb in (e - 1, e + 1):
+            pad = pads.get(nb)
+            if pad is None:
+                continue
+            sp = s.where(t, nb, pad)
+            if sp.phase != cv.STATION:                  # entering or leaving: not a neighbour on the chain yet
+                continue
+            if math.dist((x, y, z), sp.pos) > reach_m:
+                return False
+        t += REACH_DT_S
+    return True
+
+
+def low_s(r: Route) -> float:
+    """Time over the hole on the relay layer (where it relays): the follow less the windows up and the layer legs."""
+    if not r.z_relay or r.z_relay >= r.z - 1e-9:
+        return max(0.0, r.t_leave - r.t_join)
+    tot = r.t_leave - r.t_join - 2.0 * r.layer_s
+    for w0, w1 in r.high:
+        tot -= (min(w1, r.t_leave) - max(w0, r.t_join)) + 2.0 * r.layer_s
+    return max(0.0, tot)
+
+
+def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_routes=(), spares=(),
+         reach_fraction: float = 0.95, takeoff_slack_s: float = 3.0, max_wait_s: float | None = None,
+         min_cover_s: float = 0.0) -> Route | None:
+    """A bridge for lost entry `e`, flown by spare `sysid` from its pad (`s.pads`), launched no earlier than
+    `t_order` and no later than `max_wait_s` after it (default: while the hole lasts); or None. `owner(j)` gives the sysid
+    flying entry j (the roster in force); `spares` the other drones a later hand-over may give a turn to (each
+    entry is checked from their pads too). `others_routes`: bridges already planned. The route is clear by
+    `CHECK_DT_S` samples of all of them, lands inside `T_MAX_BATTERY - landing_reserve`, and relays over the hole
+    for at least `min_cover_s`."""
+    inp = s.inp
+    m = inp.min_sep_m
+    a = inp.a_max_mps2
+    n = s.ch.n_slots
+    pad = s.pads.get(sysid)
+    if pad is None:
+        return None
+    t_end = s.clock.step_time(s.exit_step(e) - 1)       # the hole moves into the last slot: nobody beyond it
+    if t_end <= t_order:
+        return None
+    lo = max(1, e - 2 * n - 4)
+    spare_pads = [s.pads[x] for x in spares if x != sysid and x in s.pads]
+    pads, own = {}, {}
+    for j in range(lo, e + 3 * n + 4):
+        if not s.launches_on(j):
+            continue
+        o = owner(j)
+        p0 = s.pads.get(o) if o is not None else None
+        own[j] = p0
+        # a hand-over moves only a turn whose take-off is at least T_eff after it is made (07 D99): earlier turns fly
+        # from their owner's pad; later ones may fly from any spare's
+        movable = s.t_eff is not None and s.takeoff_at(j) >= t_order + s.t_eff - 1e-9
+        pads[j] = ([p0] if p0 is not None else []) + ([p for p in spare_pads if p != p0] if movable else [])
+    traffic = _Traffic(s, pads, takeoff_slack_s)
+    lost_pad = own.get(e) or pad
+    limit = inp.t_max_s - inp.landing_reserve_s
+    z_hi = s.zs + 2.0 * m
+    z_lo = next((z for z in layers(s) if _reach_ok(s, e, z, t_order, t_end, own, reach_fraction * inp.r_comm_m)),
+                None)
+    if z_lo is None:
+        return None                                     # no layer keeps both neighbours in reach: no use
+    layer_s = fm.leg_time(z_hi - z_lo, inp.climb_max_mps, a) if z_hi > z_lo + 1e-9 else 0.0
+    climb_s = inp.arm_to_air_s + takeoff_slack_s + fm.leg_time(z_hi - inp.takeoff_handoff_m, inp.climb_max_mps, a)
+    descent_s = fm.leg_time(z_hi, s.descent, a)
+    land_hold_s = s.landing_budget + (z_hi - s.zr) / max(s.descent, 1e-6)     # the line's budget, from higher up
+    max_wait = (t_end - t_order) if max_wait_s is None else max_wait_s
+
+    def hits(p, k, col=None) -> bool:
+        """Is p (or the column `col` = (lo, hi) over its pad) within one separation of any traffic at sample k?"""
+        for it in traffic.at(k):
+            if it[0] == "p":
+                q = it[1]
+                d = _seg_dist(q, pad, col[1], max(col[0], 1.0)) if col else math.dist(p, q)
+            elif col:
+                d = _col_dist(pad, (max(col[0], 1.0), col[1]), it[1], (1.0, it[2]))
+            else:
+                d = _seg_dist(p, it[1], it[2], 1.0)
+            if d < m - 1e-6:
+                return True
+        t = k * CHECK_DT_S
+        for r2 in others_routes:
+            q = route_pos(s, r2, t, None)
+            if q is None or q[2] <= 1.0:
+                continue
+            b2 = band(s, r2, t)
+            if col and b2:
+                d = _col_dist(pad, (max(col[0], 1.0), col[1]), r2.pad, (max(b2[0], 1.0), b2[1]))
+            elif col:
+                d = _seg_dist(q, pad, col[1], max(col[0], 1.0))
+            elif b2:
+                d = _seg_dist(p, r2.pad, b2[1], max(b2[0], 1.0))
+            else:
+                d = math.dist(p, q)
+            if d < m - 1e-6:
+                return True
+        return False
+
+    def clear_span(r: Route, t1: float, t2: float) -> bool:
+        for k in range(int(math.ceil(t1 / CHECK_DT_S)), int(math.floor(t2 / CHECK_DT_S)) + 1):
+            t = k * CHECK_DT_S
+            b = band(s, r, t)
+            if b is not None:
+                if hits(None, k, b):
+                    return False
+                continue
+            p = route_pos(s, r, t, lost_pad)
+            if p is not None and p[2] > 1.0 and hits(p, k):
+                return False
+        return True
+
+    def conflicts_low(tj: float, tl: float) -> list[float]:
+        out = []
+        if layer_s == 0.0:
+            return out
+        for k in range(int(math.ceil(tj / CHECK_DT_S)), int(math.floor(tl / CHECK_DT_S)) + 1):
+            x, y, _ = s.where(k * CHECK_DT_S, e, lost_pad).pos
+            if hits((x, y, z_lo), k):
+                out.append(k * CHECK_DT_S)
+        return out
+
+    def windows(ts: list[float]) -> tuple[tuple[float, float], ...]:
+        w: list[list[float]] = []
+        for t in ts:
+            if w and t - w[-1][1] <= 2.0 * layer_s + 2.0 * CHECK_DT_S:
+                w[-1][1] = t
+            else:
+                w.append([t, t])
+        return tuple((a0 - 2.0 * CHECK_DT_S, a1 + 2.0 * CHECK_DT_S) for a0, a1 in w)
+
+    def stub(t0, t_go, tj, join_xy, tl=math.inf, lxy=(0.0, 0.0), home=0.0, t_desc=math.inf, hi=()):
+        return Route(e, sysid, pad, t0, t0 + climb_s, z_hi, t_go, tj, tl, join_xy, lxy, home, t_desc, descent_s,
+                     land_hold_s, z_lo, hi, layer_s)
+
+    t0 = math.ceil(t_order / START_DT_S) * START_DT_S
+    while t0 <= t_order + max_wait:
+        t_top = t0 + climb_s
+        if not clear_span(stub(t0, t_top, math.inf, pad), t0, t_top):   # the take-off column: wait for a gap
+            t0 += START_DT_S
+            continue
+        t_go = t_top
+        tj = t_go                                       # rendezvous with the moving slot point, arriving at rest
+        for _ in range(8):
+            tj = t_go + fm.leg_time(math.dist(pad, s.where(tj, e, lost_pad).pos[:2]), inp.v_max_mps, a)
+        if tj + 2.0 * layer_s >= t_end - min_cover_s:
+            return None
+        if s.slot_q(tj, e) is None:
+            t0 += START_DT_S
+            continue
+        join_xy = tuple(s.where(tj, e, lost_pad).pos[:2])
+        if not clear_span(stub(t0, t_go, tj, join_xy), t_top, tj):
+            t0 += START_DT_S
+            continue
+        for i in range(LEAVE_TRIES):
+            tl = min(t_end - i * 0.5 * s.ch.period_s, t0 + limit - land_hold_s)
+            if tl - tj - 2.0 * layer_s < min_cover_s or tl <= tj:
+                break
+            lxy = tuple(s.where(tl, e, lost_pad).pos[:2])
+            home = fm.leg_time(math.dist(lxy, pad), inp.v_max_mps, a)
+            hi = windows(conflicts_low(tj, tl))
+            if not clear_span(stub(t0, t_go, tj, join_xy, tl, lxy, home, math.inf, hi), tj, tl + home):
+                continue
+            td = math.ceil((tl + home) / START_DT_S) * START_DT_S
+            while td + land_hold_s <= t0 + limit + 1e-6:      # wait over its pad for a gap on the apron
+                r = stub(t0, t_go, tj, join_xy, tl, lxy, home, td, hi)
+                if clear_span(r, tl + home, r.t_land):
+                    return r
+                td += START_DT_S
+        t0 += START_DT_S
+    return None

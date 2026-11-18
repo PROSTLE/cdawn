@@ -28,3 +28,4 @@ class Plan:
     known_ids: list[int] = field(default_factory=list)   # marker ids the GCS holds a report for
     params: dict = field(default_factory=dict)  # live R_SAFE, R_COMM, ... echoed to the agent
     roster: object = None                      # conveyor mode: the GCS's launch roster (conveyor.RosterMsg; 07 D99)
+    bridge: object = None                      # conveyor mode: a spare's order to bridge a hole (bridge.Route; B04 step 2)

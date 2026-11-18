@@ -190,6 +190,11 @@ policy:                          # defaults; models/policy_theta.json (M10) over
                                  # first sent; a pad drone launches only within this long of its last roster. Longer than
                                  # the gate's 300 s with no GCS plus the plan refresh (policy.plan_refresh_s), so that
                                  # outage withholds no launch (B02 step 5)
+  bridge: true                   # A (B04 step 2 (a), 07 D144): a spare relays over a lost drone's hole (cdawn/autonomy/bridge.py)
+  bridge_wait_s: 10.0            # A: silence before the GCS orders a bridge (twice the heartbeat timeout)
+  bridge_order_lead_s: 3.0       # A: the launch is at least this long after the order is first sent (plan reaches the pad)
+  bridge_reach_fraction: 0.95    # A: both neighbours of the hole within this fraction of R_COMM of the relay layer
+  bridge_takeoff_slack_s: 3.0    # A: beyond vehicle.takeoff.arm_to_air_s (9.0 s, uavsim relaunch) before it must be up
   search_agl_m: 20.0             # S16: 15-25 m advised for decoding
   hold_agl_m: 10.0               # A (07 D21): holding height above the apron ground. Level with the GCS antenna
                                  #   (comms.gcs_antenna_m) the hold ring is at its closest to the mast
