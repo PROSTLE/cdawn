@@ -1,6 +1,6 @@
 # B10 · The split chain's first flight in the organisers' simulator: `R_COMM` 50, the analyser's fleet
 
-Status: **in progress** (worker, 2026-11-18; the flight is in the air) · written 2026-11-18 by the reviewer of B09 (07 D137) · plan step **W2.9** in
+Status: **done, awaiting review** (worker, 2026-11-18; flown and checked, `## Result` below) · written 2026-11-18 by the reviewer of B09 (07 D137) · plan step **W2.9** in
 [05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
 **Commit to fly: `7cf2bf5`** (B02's seventh review, which accepts the split chain at `R_COMM` 50 and closes B02; 07 D138;
@@ -208,3 +208,75 @@ manifest: flight 3 23.23 m inside at the closest, the reviewer's 23.2 m) and H5 
 (flight 3: 38 landings, 26.3–26.98 s, 0 over 34.5 s; the reviewer's 26.29–26.98 s). Test
 `tests/test_uavsim_runner_tools_schedule.py`; full suite **353 passed, 1 skipped**, every audit passes
 (`verify_all_step2.txt`, 21 min 30 s with another session's suite running on the Mac).
+
+**Step 4, flown (2026-11-18).** The script started at 12:13:54 UTC. The drone-free schedule check gave 15 slots, `fleet_needed` 19 and `"split": true`, and the runner ran from 12:16:52 to 17:56:32 UTC. The run ended on the schedule's own end (`all_home_after_line_end`, runner time 3061.3 s). Then came `uavsim down`, the pad and bag checks, the archive, and `ALL_DONE` at 18:14:59. Archive: `cdawn_20261118T121354Z.tar.gz`, the same SHA-256 on the machine and on the Mac. **`ground_truth.json` is byte-identical to flight 3's** (SHA-256 `2e812fa8…d357ca7d` for both): 19 pads gave the same layout.
+
+**Step 5, checked on the Mac** from branch `b10` (the code flown plus step 2's tools). The analyser's own design rebuilt the schedule and matched the runner's logged turns (`*.err`: `formation.design`). The bag check, conveyor check, split check (`--markers 0,1,6,9`), line check (`--launch-until` = the line end, mission time 1897.67 s) and apron gap were run. The outputs are `*_flight.*` in the evidence folder.
+
+---
+
+## Result
+
+Worker, 2026-11-18, one session on the Mac driving the simulator machine. Status: **done, awaiting review.** Every figure is from `uavsim` unless it says twin. **None is a result for the report until a reviewer has re-run H1–H5 from the pose log.** Times are runner time (= pose time) unless marked "mission time" (runner time − `t_start` 22.082 s). Evidence and every command: [`eval_results/uavsim_split_20261118/`](../../eval_results/uavsim_split_20261118/README.md).
+
+**Flown:** `68cbef1`, 2026-11-18, 12:13:54–18:14:59 UTC, detached (`b10_flight.sh`). This is `7cf2bf5`'s autonomy, twin, eval and comms code, byte for byte, plus step 1's logging in the runner. Case: 19 drones (`b10_fleet19_headless.yaml`), `R_COMM` 50, `T_MAX_BATTERY` 20 min, `R_SAFE` 20 (`b09_params_r50.yaml`), `--policy-mode conveyor --duration 3600`, no `--launch-until`, `uavsim up … --seed 836204161`. Command: `b10_flight.sh` in the evidence folder.
+
+**Archive:** `../uavsim_runs/cdawn_20261118T121354Z.tar.gz`, SHA-256 `6bd55885dc07cc3a166a4e5f8d94cc6f10eb7cc2838ce3089e3b231754e8280b`.
+
+| # | Gate or figure | Twin dry run (`68cbef1`, seed 1) | Flight 3 (`uavsim`, `487ddea`, 20 drones, 16-slot line) | **This flight (`uavsim`, `68cbef1`, 19 drones, split chain)** |
+|---|---|---|---|---|
+| H1 | Closest airborne pair ≥ 20.0 m | 25.0 m; 0 separation violations | 24.94 m (between layers, apron) | **PASS: 25.00 m.** Drones 1 / 14 at runner time 573.8 s, between layers (45.2 / 20.2 m) at x −258 m: drone 1 going home over drone 14 on the arm. The next seven are 25.01–25.05 m, all between layers. 0 samples under 20 m |
+| H2 | Every sortie ≤ 1200.0 s | 1174.6 s; 37 sorties; 0 overtime | 1161.53 s; 38 sorties | **PASS: 1161.66 s** (conveyor check; bag check 1161.6 s), 37 sorties, 0 over |
+| H3 | Every pose inside x −399…250, y −250…250 m | 0 fence exits | 23.2 m inside at the closest | **PASS:** poses x −374.12 … 223.80, y −227.08 … 226.94 m. **22.92 m inside at the closest** (south). West 24.88, east 26.20, north 23.06 m. The fence recomputed from this run's manifest is the same box |
+| H4 | 19 of 19 on the ground within 1.0 m of their pads | 19 of 19 home | 20 of 20, 0.01–0.07 m | **PASS: 19 of 19, 0.01–0.08 m** (pad check and bag check) |
+| H5 | No landing over 34.5 s, scheduled descent start → ArduPilot's `Disarming motors` | — | 26.29–26.98 s (review) | **PASS: 26.27–27.01 s, median 26.62 s**, 37 of 37 with a disarm, 0 over 34.5 s. To the runner's `sortie_end`: max 27.84 s |
+| S1 | Detection → `gcs_report` | 10 of 10 inside 10 s | 6 of 6, 0.03–0.17 s | **9 of 9 inside 10 s, 0.014–0.205 s** |
+| S2 | Sites found; appearance → report; markers 0, 1, 6, 9 | 10 of 10 (layout of seed 1) | 6 of 10; markers 0, 1, 6, 9 at 116.3 / 122.1 / 91.6 / 54.1 m from any search pose | **9 of 10.** Appearance → report median 76.8 s, max 421.0 s (flight 3: 186.5, 440.3 s). **Markers 0, 1, 9 found**: closest search pose 5.06 / 4.96 / 4.54 m, reported at runner time 1848.6 / 883.2 / 1193.0 s. **Marker 6 missed**: closest search pose 65.9 m (drone 17, mission time 1575.2 s, slot q 15, at the sweep's end). This is as the plan predicted (`reach_3c9499f.txt`) |
+| S3 | Route to the mast, share of airborne time (→ B02 if more than 3.0 points under the twin) | 93.41 % | 92.5 % | **93.3 %** (35573.7 of 38126.1 airborne s; bag check): 0.1 points under the twin. Not triggered |
+| S4 | Closest pair on the same layer (→ B02 if under 25.0 m) | — (not measured in the twin) | 26.13 m (fill, neighbours) | **26.36 m** (search layer): drone 0 taking off into slot 1 (entry 20) and drone 18 on station there as a link, mission time 698.3 s, sweep middle, w −170.9. Next: 26.65 m (drone 4 on station, drone 5 entering, mission time 1077.0 s), then 26.81 m. Not triggered |
+| S5 | Distance from the schedule, median / 95 % / max (→ B02 if the max on station or at the ends is over 10.0 m) | — | station 0.16 / 0.87 / 2.80 m; turns 0.12 / 0.58 / 1.44 m | Station (all) 0.18 / 0.81 / **10.27 m**. **At the sweep's ends 0.12 / 0.76 / 10.27 m**: drone 9, search slot q 7.62, mission time 520.8 s, while drone 16 (entry 17) entered. Middle of the sweep 0.20 / 0.84 / 9.52 m (drone 8, q 6.61, mission time 1701.8 s). Slide 0.22 / 0.70 / 10.27 m. Link role 0.07 / 0.47 / 5.58 m (drone 0, mission time 37.3 s, the fill). Slot 1's keeper while a drone enters: 0.01 / 0.10 / 0.44 m. **→ B02: triggered**, 0.27 m over 10.0 m |
+| S6 | Longest hop between drones on station; seconds over 50 m (→ B02 if over 50 m for more than 2 s) | — (plan 40.0 m) | 0 s between drones on station; 483 of 632 s were mast → waiting entrant | **48.18 m** (drones 9 → 8, q 7.62 → 8.62, both search, mission time 520.8 s, the same moment as S5). **0 s over 50 m** between drones on station (5596 samples, median 40.26 m). Mast → waiting entrant 59.0 m (max 59.34). Mast → first drone on station: median 41.29, 95 % 63.67, max 79.07 m. Line check, drones ordered by slot: 555 s with a hop over `R_COMM` in the whole run, 455 s of them mast → slot 0 (the waiting entrant). Not triggered |
+| S7 | Safety-layer interventions: count, acting, by tag and sweep (→ B02 if more than 10 acting in one phase, or any where the scheduled points were under 25 m apart) | **0 / 0** | not logged (`487ddea`) | **49 records, 40 acting.** By tag: station 34, home 4, enter 2. By sweep: end 20, middle 20. Scheduled points under 25 m apart: **0** (closest 25.04 m, the layer crossing at 573.8 s). 34 of the 40 are between chain neighbours (consecutive entries; both on station in 29, one of them not on station in 5), with scheduled points 29.3–38.7 m apart; the other 6 are a drone going home on 45 m over one on the 20 m layer. They come in about ten bursts of 1–5 records, at mission time 518–2012 s, with \|dv\| up to 3.04 m/s. **→ B02: triggered** (34 acting on station, over 10) |
+| S8 | Apron: disarm → next arming from a pad within 25 m; climbs over a nearby descent | — | from `sortie_end` 8.97–10.01 s; ArduPilot → ArduPilot ≥ 10.16 s (review); 0 overlaps | 19 landings followed by such a take-off: **9.76–79.46 s, median 10.46 s** (`apron_gap`, from the runner's `sortie_end`; ArduPilot's disarm comes earlier, so the gap from it is longer). 0 negative; **0 climbs overlapping a descent** |
+| S9 | Chain whole; last down; alarms; turns; real-time factor | twin: 37 sorties, 0 early exits, 0 turns missed (chain-whole time not recorded by `fly_twin.py`) | 355.7 s (16 airborne all connected; the brief's table gives 379.8 s); 2988 s; 4 alarms; 38 / 0 / 0; 0.14 | **Chain first whole at 354.3 s** (mission time 332.3 s; first `topology` event with 15 airborne, all connected). **Last drone down:** drone 17 at 3048.2 s (pose), `sortie_end` 3051.8 s, run end 3061.3 s. **6 loss alarms** (`silent_where_route_expected`: drones 17, 18, 6, 17, 0, 2; silent 6.2–58.2 s), each followed by `drone_recovered` within 0.76 s. **Turns 37 flown / 0 missed / 0 early exits**, 0 hand-overs. 17 `conveyor_takeoff_late` of 0.02–2.25 s, held 0 s (limit 13.8 s). Drone 0's first arming was refused twice (`Arm: Gyros inconsistent`, runner time 22.2 and 24.2 s). **Real-time factor 0.149** (3039.3 mission s in 339.7 wall min) |
+| S10 | `formation.design` time on board | — | — | **1.267 s** on the simulator machine (`design_wall_s` in the runner's `conveyor_schedule`; built once and handed to every agent and the GCS). This is well under `policy.change_effect_s` (360 s). Mac: 10.8 s with a batch running (B02) |
+
+### Differences from the twin, each with a guess at its cause (guesses, not checked)
+
+1. **Safety-layer interventions: 40 acting against 0.** They are almost all between chain neighbours on station whose scheduled points are 29–39 m apart: above the layer's `sep` (`R_SAFE` + buffer = 25 m), but close enough that a closing speed of about 1 m/s over the CPA horizon predicts a pass under 25 m. *Guess:* in `uavsim` the beacons carry ArduPilot's measured velocity, which wobbles around the schedule's (tracking median 0.2 m, up to 10 m). In the twin the drones fly the schedule's velocity almost exactly, so no prediction falls under `sep`. Nothing came of it: the closest pair stayed at 25.00 m and the closest same-layer pair at 26.36 m. To reproduce it in the twin, give the beacons' velocity an error of `uavsim`'s size and count interventions.
+2. **Tracking max 10.27 m at the sweep's end** (twin not measured; flight 3 2.80 m on the 16-slot line). It happened at mission time 520.8 s, during drone 10's burst of five acting interventions against drone 9 (mission time 518.5–519.5 s, sweep end), with drone 16 entering. *Guess:* the layer's push on drone 10 and drone 9's own avoidance moved drone 9 off its slot at the sweep's end, where the arm straightens and the line slides fastest. The split chain's slide and straightening also have no counterpart in flight 3's line.
+3. **Sites 9 of 10 against 10 of 10.** Not comparable: the twin flies seed 1's layout and this flight flies flight 3's. The miss is marker 6, which the plan puts outside the split chain's reach. Against flight 3 on the same layout: **6 → 9 of 10**, the gain the twin predicted at 50 (07 D135).
+4. **Longest sortie 1161.66 s against 1174.6 s.** The same 13 s gap as flight 3 (1161.53 against 1174.8 s). *Guess:* `uavsim`'s landings finish sooner than the twin's landing model.
+5. **Route to the mast 93.3 % against 93.41 %**, 0.1 points apart. Closest pair 25.00 against 25.0 m: the same.
+6. **6 loss alarms** (twin: not counted by `fly_twin.py`; flight 3: 4). *Guess:* the same cause as flight 3, the GCS expecting a route where the radio graph has none for 6–58 s. B04's D146 (drones judged lost only by their chain neighbours) is on `main` after `7cf2bf5` and is not in the code flown.
+
+### What the autonomy must change (→ B02; B02 is closed, so to the brief that owns `cdawn/autonomy/`, now B04)
+
+| # | What | Reproduce in the twin |
+|---|---|---|
+| a | **S7:** the safety layer acts between chain neighbours on station whose scheduled points never come within 25 m (40 acting, 34 on station, in about ten bursts). It moves drones off a schedule that was already safe. Decide whether the layer should predict from the scheduled velocity (or filter the measured one) for drones both on the shared schedule, or whether the bursts are harmless | Fly B10's case (19 drones, `R_COMM` 50, seed 1) with each beacon's velocity perturbed by `uavsim`'s tracking error and count acting interventions between neighbours |
+| b | **S5:** off the schedule by 10.27 m at the sweep's end (drone 9, mission time 520.8 s), during (a)'s first burst. 0.27 m over the trigger, once | The same flight: tracking at the sweep's ends with and without (a) |
+| c | Loss alarms (6, all false): **already addressed** by B04 D146, which is not in the code flown; B05 shows whether it holds in `uavsim` | — |
+
+### Is the split chain at `R_COMM` 50 fit for the hand-in run (B05)?
+
+**Yes, on the hard constraints and the scored figures; the two triggers above stay open.** 19 drones flew the full mission at the organisers' default range in `uavsim` with **no hard-constraint event**:
+- closest pair 25.00 m;
+- longest sortie 1161.66 s;
+- every pose at least 22.92 m inside the fence;
+- 19 of 19 drones home within 0.08 m of their pads;
+- every landing 26.27–27.01 s to the disarm.
+
+On the same layout as flight 3 it found **9 of 10 sites instead of 6**, the most the plan allows. Every report arrived inside 0.21 s, and the route to the mast was 93.3 % of airborne time, against 92.5 %.
+
+Neither trigger is a hard-constraint event:
+- (a) is the safety layer acting where no schedule conflict exists;
+- (b) is one 0.27 m excess.
+
+B05 should fly the split chain. Whatever (a) changes, it must be flown in `uavsim` again before the hand-in, since only `uavsim` shows the interventions. Wall time is about 5.7 h for this mission (real-time factor 0.149).
+
+### For the reviewer
+
+- **Pose checks to re-run:** `bag_check_flight.*` (H1, H2, H4, S3), `split_check_flight.*` (H3, H5, S4–S7, S2), `apron_gap_flight.*` (S8).
+- **Archive:** `../uavsim_runs/cdawn_20261118T121354Z.tar.gz`, SHA-256 above. Flight 3's `ground_truth.json` is byte-identical.
+- **Not verified:** the cause of the interventions (guess 1), and whether they changed tracking (guess 2). No disturbance was injected.
