@@ -13,8 +13,11 @@ cd "$(dirname "$0")/../.."
 source .venv/bin/activate
 mkdir -p "$OUT/failtimes"
 bash eval_results/b02_worker7_20261118/check_set.sh "$OUT" "$J" > "$OUT/b02_check_set.log" 2>&1
-printf '%s\n' 450 675 900 | xargs -P "$J" -I{} bash -c \
-  'python eval_results/b02_review7_20261118/fly_failtimes.py --profile fail1_t{} --rcomm 50 --seed 1 --out "'"$OUT"'/failtimes" > "'"$OUT"'/failtimes/fail1_t{}_r50.out" 2>&1 || echo "FAILED failtimes {}"'
+for t in 450 675 900; do
+  python eval_results/b02_review7_20261118/fly_failtimes.py --profile fail1_t$t --rcomm 50 --seed 1 \
+    --out "$OUT/failtimes" > "$OUT/failtimes/fail1_t${t}_r50.out" 2>&1 || echo "FAILED failtimes $t" &
+done
+wait
 for r in 50 75 100; do
   python tools/conveyor_gate.py --fleet cdawn.eval.conveyor_harness:clock_fleet --rcomm $r --out "$OUT/gate2_rcomm$r" \
     --workers "$J" > "$OUT/gate2_rcomm$r.log" 2>&1 || echo "FAILED gate2 $r"

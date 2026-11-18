@@ -203,4 +203,13 @@ Worker, first session, 2026-11-18 (macOS arm64, twin only; evidence `eval_result
   never in 7; loss alarms 7–14 a run (`step0/vary_fail1_r50.md`). `verify_all`: 355 tests pass, 1 skipped, audits pass (`verify_all_step0.txt`).
 - Changes how drones fly: **no** (logging, metrics and the twin's physics under `--vary` only). B10 keeps `7cf2bf5`.
 
-**Next:** the check set on the step 0 commit, then step 1 (every profile once, 3 seeds, 50 and 100).
+**Check set on step 0 (`770950e`): PASS** (`eval_results/b04_worker1_20261118/check_step0/table_b04.md`). Every
+flight of B02's seventeen is identical to its `check_f6/` row (connectivity, finds, closest pair 25.00–25.02 m), F2's
+drops 4 / 4 / 3 / 3 flat and 1 overtime as before (`all_home` now False in those four: F10 counts drones run flat);
+`fail1` at 50 at 450 / 675 / 900 s: 75.2 / 75.9 / 80.7 %, D121 1319.9 s / never / 833.7 s (the review's split
+column); gate item 2 every run passed at 50 / 75 / 100, closest pair 25.00 / 25.01 / 25.00 m. No hard-constraint
+event that B02's check set did not have. Two of the losses fell on drones on the return layer (`home`), the wreck of
+step 2 (b). The fail-time flights were missing from the first pass of the script (a quoting bug) and were flown
+again on the same commit.
+
+**Next:** step 1 (every profile once, 3 varied seeds, 50 and 100), flying.
