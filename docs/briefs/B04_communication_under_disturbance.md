@@ -273,4 +273,16 @@ before. The twin lands it off its pad (`LANDING_OUT`, sortie end `landed_out`, n
   scheduled point; above `R_SAFE` 20); gate item 2 every run passed at 50 / 75 / 100. `verify_all`: 361 tests pass,
   1 skipped, audits pass; upstream drift skipped (no network to github.com) (`verify_all_step4.txt`).
 
-**Next:** `gcs_outage` and `interference` (step 4's rest), then step 2.
+**Step 4, the rest: `gcs_outage` and `interference`** (`eval_results/b04_worker1_20261118/step4_rest/README.md`; 07 D143).
+- `gcs_outage`: **0 hard-constraint events** in 24 outage flights (step 1's six and 18 at 300 / 400 / 500 s); every
+  launch identical to the baseline flight (rotation from the clock, launches by the pad rule), 0 turns missed; 28 of 28
+  finds made during an outage delivered after it (0.2 s after the GCS returns in 25). They arrive oldest first: the swarm
+  sees marker ids, not site types (S13), so it cannot order by type priority (by true type 4 of 18 backlogs were not in
+  that order); an emergency region is the one priority it knows (step 5).
+- `interference`: **0 hard-constraint events**; routes stand and every report arrives, but images through the zone
+  take up to 43.8 s (1–3 finds a flight late) and the GCS raises 89–263 loss alarms a flight. Fixed, if at all, by steps
+  3 and 2 (c).
+- **Step 4's gate: PASS** (0 hard-constraint events in `gcs_outage` and `interference`; in the late drops 0 separation
+  violations and fewer flat batteries and overtime sorties than B02's check set: none).
+
+**Next:** step 2 (losses: the hole, the wreck, false alarms).
