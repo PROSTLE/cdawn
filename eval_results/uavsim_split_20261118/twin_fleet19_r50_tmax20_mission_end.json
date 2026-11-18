@@ -1,0 +1,175 @@
+{
+ "mission_end": {
+  "t": 3600.0,
+  "ev": "mission_end",
+  "network": {
+   "telemetry": {
+    "originated": 68400,
+    "delivered": 68400,
+    "dropped": 0,
+    "pdr": 1.0,
+    "lat_p50_ms": 2.256000000215863,
+    "lat_p95_ms": 2.256000000215863
+   },
+   "plan": {
+    "originated": 5813,
+    "delivered": 5813,
+    "dropped": 0,
+    "pdr": 1.0,
+    "lat_p50_ms": 3.024000000095839,
+    "lat_p95_ms": 15.120000000024447
+   },
+   "coverage": {
+    "originated": 16927,
+    "delivered": 16927,
+    "dropped": 0,
+    "pdr": 1.0,
+    "lat_p50_ms": 12.095999999928608,
+    "lat_p95_ms": 27.215999999953056
+   },
+   "report": {
+    "originated": 143,
+    "delivered": 143,
+    "dropped": 0,
+    "pdr": 1.0,
+    "lat_p50_ms": 227.21599999999853,
+    "lat_p95_ms": 763.5872000001688
+   },
+   "image": {
+    "originated": 2288,
+    "delivered": 2288,
+    "dropped": 0,
+    "pdr": 1.0,
+    "lat_p50_ms": 454.86399999981586,
+    "lat_p95_ms": 891.4400000001024
+   }
+  },
+  "min_sep_m": 25.0,
+  "min_sep_pair": [
+   "uav_11",
+   "uav_17",
+   1220.0
+  ],
+  "safety_interventions": 0,
+  "safety_interventions_acting": 0,
+  "home": {
+   "uav_0": true,
+   "uav_1": true,
+   "uav_2": true,
+   "uav_3": true,
+   "uav_4": true,
+   "uav_5": true,
+   "uav_6": true,
+   "uav_7": true,
+   "uav_8": true,
+   "uav_9": true,
+   "uav_10": true,
+   "uav_11": true,
+   "uav_12": true,
+   "uav_13": true,
+   "uav_14": true,
+   "uav_15": true,
+   "uav_16": true,
+   "uav_17": true,
+   "uav_18": true
+  },
+  "vehicles": {
+   "uav_0": {
+    "status": "ok",
+    "dist_m": 6893.9,
+    "airborne_s": 1706.6
+   },
+   "uav_1": {
+    "status": "ok",
+    "dist_m": 7225.2,
+    "airborne_s": 1752.8
+   },
+   "uav_2": {
+    "status": "ok",
+    "dist_m": 7609.6,
+    "airborne_s": 1798.6
+   },
+   "uav_3": {
+    "status": "ok",
+    "dist_m": 7948.3,
+    "airborne_s": 1844.2
+   },
+   "uav_4": {
+    "status": "ok",
+    "dist_m": 8271.8,
+    "airborne_s": 1890.4
+   },
+   "uav_5": {
+    "status": "ok",
+    "dist_m": 8688.0,
+    "airborne_s": 1936.4
+   },
+   "uav_6": {
+    "status": "ok",
+    "dist_m": 9017.1,
+    "airborne_s": 1982.0
+   },
+   "uav_7": {
+    "status": "ok",
+    "dist_m": 9197.3,
+    "airborne_s": 2027.8
+   },
+   "uav_8": {
+    "status": "ok",
+    "dist_m": 9599.8,
+    "airborne_s": 2073.6
+   },
+   "uav_9": {
+    "status": "ok",
+    "dist_m": 9831.2,
+    "airborne_s": 2119.2
+   },
+   "uav_10": {
+    "status": "ok",
+    "dist_m": 9924.6,
+    "airborne_s": 2165.2
+   },
+   "uav_11": {
+    "status": "ok",
+    "dist_m": 9804.4,
+    "airborne_s": 2211.2
+   },
+   "uav_12": {
+    "status": "ok",
+    "dist_m": 9424.8,
+    "airborne_s": 2256.8
+   },
+   "uav_13": {
+    "status": "ok",
+    "dist_m": 8867.2,
+    "airborne_s": 2303.0
+   },
+   "uav_14": {
+    "status": "ok",
+    "dist_m": 8157.0,
+    "airborne_s": 2349.0
+   },
+   "uav_15": {
+    "status": "ok",
+    "dist_m": 7276.9,
+    "airborne_s": 2348.8
+   },
+   "uav_16": {
+    "status": "ok",
+    "dist_m": 6490.5,
+    "airborne_s": 2349.0
+   },
+   "uav_17": {
+    "status": "ok",
+    "dist_m": 5429.2,
+    "airborne_s": 2348.6
+   },
+   "uav_18": {
+    "status": "ok",
+    "dist_m": 5255.3,
+    "airborne_s": 1174.6
+   }
+  }
+ },
+ "safety_intervention_list": []
+}
