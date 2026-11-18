@@ -627,3 +627,31 @@ speed) at the cost of a longer pass; the rule above takes the fastest that keeps
 Flight 3 should still fly `487ddea` as the sixth review set it: that flight measures the landings and F1, and the split
 chain has not flown in `uavsim`. The split chain needs its own `uavsim` flight at 50 (its line slides along itself and
 the arm straightens at the sweep's ends: separation there is proven only in `uavsim`, CLAUDE.md §3 rule 1).
+
+### Small items, 2026-11-18
+
+**(a) The analyser names what binds** (`formation._sizing`; test `test_the_analyser_names_what_holds_the_line`).
+When no period fits, the reason is now found by asking the same sizing again with one limit lifted: **`step`** if the
+line fits once the period may be shorter than a step (`step_timing`); **`apron`** if it fits with no step floor and an
+apron that takes no time; else `battery` (in practice only the existing "no time on station" case reaches it: with
+neither limit any line with time on station fits). It runs the same apron modes and launch-order search as the sizing
+itself (a first version that skipped the launch-order check called today's line at 50 `step`, wrongly: only 8 pads
+can overlap). The review's `f6_limits.py` again (`f6_limits_after_item_a.txt`; `design` now returns the split chain at
+50, whose label is today's line's): scenario **`apron`**; landing 15 s, and that with a 10 s take-off cycle,
+**`step`** (they said `apron`); battery 25 min `apron`. Today's line at 50 is held by the apron (a landing then a
+take-off's hold, 60.1 s a period), as the F6 ideation found.
+
+**(b) F11: the 16 command changes during the fill at `R_COMM` 85: the cause, not a planner fault.** Flown again with
+a trace of the neighbour behind each change (`f11_trace.py` → `f11_r85_trace.jsonl`; `baseline`, seed 1, 14 slots,
+fleet 18; the same 16 at the same times as the review's dump). In all 16 the drone changing its command is one sliding
+outward along the folded arm in a fill step (its desired velocity, 7.3–7.6 m/s, points back north-west along the
+bend), and the neighbour is the drone two entries later, entering the gate at 1.0–1.5 m/s, 57.7–59.0 m away. The safety
+layer extrapolates both in straight lines over its 6 s horizon (`policy.cpa_horizon_s`) and predicts 20.0–23.4 m; the
+two drones' clock schedules over the same 6 s never come closer than **36.7–38.2 m**, and the chosen avoidance keeps
+the prediction at 25.2–26.4 m. The pair reaches the layer at all because D119 leaves a pair to the schedule only while
+both drones are within a quarter of the buffer (1.25 m) of their scheduled points: the sliding drone is **1.30–1.36 m**
+behind its point (a fill slide is the fastest motion on the schedule, 07 D116, and the twin's dead time leaves that
+lag), the entrant 0.56–0.59 m. So the plan is clear by 11.7 m or more, and the change comes from a tracking lag 0.05–0.11 m
+over D119's threshold meeting the layer's straight-line model of a drone on a curve: not a planner fault. Not changed:
+loosening D119's threshold spends the half-buffer its proof keeps for the dead time, and the layer is the last line under
+every mode. Re-flown with the offsets recorded (the file above is that run). The flight's closest pair is 25.01 m.
