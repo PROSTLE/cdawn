@@ -8,9 +8,11 @@ rate de/dt (pose rate minus scheduled rate, both by central differences over 0.2
 (2) Every ordered pair of airborne drones within R_COMM, every 0.25 s: does the trigger fire?
     today  : `_conv_traffic` (07 D119) drops the pair when both are within buffer/4 of their points, otherwise
              `SafetyLayer._conflict`: the neighbour straight on from its measured velocity, the drone straight on from
-             its command (feed-forward + CONV_GAIN x offset), inside sep now or at the closest point within the horizon;
+             its command (feed-forward + CONV_GAIN x offset, dead-time lead 0.675 s, capped at v_max), inside sep now
+             or at the closest point within the horizon;
     sched  : a pair both within the buffer of their points is predicted along the schedule, each point plus its offset
-             plus the offset's rate for at most 1 / CONV_GAIN (the tracking loop's time constant); a drone further off,
+             plus the offset's rate (measured velocity minus scheduled) for at most 1 / CONV_GAIN (the tracking loop's
+             time constant), as agent `_conv_traffic` (2) since 07 D150; a drone further off,
              or a pair with one off, keeps today's check.
 The flight was flown with today's rule, so poses after an intervention carry its effect: this is a replay of the
 trigger, not of the flight. Counts are trigger ticks at 4 Hz (the runner logged at about 4 Hz).
@@ -50,6 +52,8 @@ SEP, H = R_SAFE + BUF, sc.num("policy.cpa_horizon_s")
 TOL = BUF / 4.0
 K = 0.8                                     # agent.CONV_GAIN
 DT = 0.25
+LEAD = 0.675                               # vehicle.vary response_delay_s [0.55, 0.80], middle (uavsim airframes)
+VMAX = sc.num("vehicle.v_max_mps")
 print(f"schedule rebuilt with {how}; R_SAFE {R_SAFE} R_COMM {R_COMM} sep {SEP} horizon {H} tol {TOL} loose {BUF}")
 
 
@@ -104,7 +108,13 @@ for i in grid:
     names = sorted(st)
     for a in names:
         A = st[a]
-        vcmd = A["sv"] + K * (A["x"] - A["p"])
+        # today's command (agent `_conveyor_step`): feed-forward from the schedule at t + lead, CONV_GAIN x the offset of
+        # the predicted position from the point at t + lead, horizontal speed capped at v_max
+        tgt, nxt = S(a, A["e"], tm + LEAD), S(a, A["e"], tm + LEAD + 0.5)
+        vcmd = (nxt - tgt) / 0.5 + K * (tgt - (A["p"] + A["v"] * LEAD))
+        hs = float(np.hypot(vcmd[0], vcmd[1]))
+        if hs > VMAX:
+            vcmd[:2] *= VMAX / hs
         for b in names:
             if a == b:
                 continue
@@ -128,7 +138,7 @@ for i in grid:
             if ea <= TOL and eb <= TOL:
                 continue
             if ea <= BUF and eb <= BUF:
-                ra, rb = vcmd - A["sv"], B["v"] - B["sv"]
+                ra, rb = A["v"] - A["sv"], B["v"] - B["sv"]       # both from measured velocity (agent `_path_of`)
                 hit = d < SEP
                 for tau in np.arange(0.0, H + 1e-9, DT):
                     if hit:

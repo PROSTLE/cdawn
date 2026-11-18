@@ -810,7 +810,7 @@ class Agent:
         v_des[2] = max(-self.cfg.descent_max, min(self.cfg.climb_max, v_des[2]))
         landing = state in ("LANDING", "TAKEOFF")
         floor = -1e9 if landing else self._floor(pos[0], pos[1], self._look_r())
-        traffic = self._conv_traffic(t, pos, beacons, s, z0)
+        traffic = self._conv_traffic(t, pos, beacons, s, z0, own.vel)
         sp_out = self.safety.filter(t, self.sysid, pos, v_des, traffic, floor, landing=landing, on_final=on_final,
                                     floor_margin=self.cfg.clearance, v_now=own.vel, v_cap=self.cfg.v_max,
                                     own_landing=state == "LANDING",
@@ -898,33 +898,85 @@ class Agent:
             j -= 1
         return False
 
-    def _conv_traffic(self, t: float, pos, beacons: list[Beacon], s, z0: float) -> list[Beacon]:
-        """The neighbours the safety layer must watch (B02 step 6(a), 07 D119). On the clock schedule every
-        pair of scheduled points is at least R_SAFE + buffer apart at every instant (gate items 1 and 2), so a
-        pair that are both within a quarter of the buffer of their scheduled points are at least R_SAFE + half
+    def _conv_traffic(self, t: float, pos, beacons: list[Beacon], s, z0: float, vel=None) -> list[Beacon]:
+        """The neighbours the safety layer must watch (B02 step 6(a), 07 D119; B04 S7, 07 D150). On the clock schedule
+        every pair of scheduled points is at least R_SAFE + buffer apart at every instant (gate items 1 and 2).
+        (1) A pair that are both within a quarter of the buffer of their scheduled points are at least R_SAFE + half
         the buffer apart, the other half left for the airframe's dead time: the layer leaves that pair to the
-        schedule. Any drone off its schedule by more, or one this drone cannot place (no pad known, a turn it
-        does not know of, another schedule), stays traffic, and so does every neighbour while this drone
-        itself is off its schedule. Before, the layer changed a command 2713-5317 times a flight on pairs
-        flying their schedules 24.99-25.05 m apart (08 I20)."""
+        schedule. Before, the layer changed a command 2713-5317 times a flight on pairs flying their schedules
+        24.99-25.05 m apart (08 I20).
+        (2) A pair that are both within the buffer of their points, but not both within a quarter of it, is predicted
+        along the schedule (`_sched_clear`): each drone's scheduled path, plus its offset from it now, plus the
+        offset's measured rate for at most the tracking loop's time constant. It stays traffic only if that comes
+        within R_SAFE + buffer inside the safety layer's horizon. Before, the straight line from the measured velocity
+        took two neighbours sliding round the sweep's end on curved scheduled paths 29-39 m apart for a conflict:
+        40 acting interventions in B10's `uavsim` flight, 34 on station (07 D148).
+        (3) Any drone further off its schedule, or one this drone cannot place (no pad known, a turn it does not know
+        of, another schedule), stays traffic for the full check, and so does every neighbour while this drone itself
+        is further off its schedule than the buffer."""
         e = self.conv_entry
         if e is None or not s.pads:
             return beacons
-        tol = s.inp.buffer_m / 4.0
-        here = s.where(t, e, (float(self.home[0]), float(self.home[1]))).pos
-        if math.dist(pos, (here[0], here[1], z0 + here[2])) > tol:
+        buf = s.inp.buffer_m
+        tol = buf / 4.0
+        pad = (float(self.home[0]), float(self.home[1]))
+        here = s.where(t, e, pad).pos
+        off_a = np.asarray(pos, float) - np.array((here[0], here[1], z0 + here[2]))
+        ea = float(np.linalg.norm(off_a))
+        if ea > buf:
             return beacons
         view = self._roster_view()
         out = []
+        mine = None
         for b in beacons:
-            pad = s.pads.get(b.sysid)
-            eb = None if pad is None else s.flying_entry(b.sysid, b.t, view)
+            padb = s.pads.get(b.sysid)
+            eb = None if padb is None else s.flying_entry(b.sysid, b.t, view)
             if eb is not None:
-                q = s.where(b.t, eb, pad).pos
-                if math.dist(b.pos, (q[0], q[1], z0 + q[2])) <= tol:
-                    continue                             # both on their schedules: the schedule keeps them apart
+                q = s.where(b.t, eb, padb).pos
+                off_b = np.asarray(b.pos, float) - np.array((q[0], q[1], z0 + q[2]))
+                d_b = float(np.linalg.norm(off_b))
+                if ea <= tol and d_b <= tol:
+                    continue                             # (1) both on their schedules: the schedule keeps them apart
+                if d_b <= buf:
+                    if mine is None:
+                        mine = self._sched_path(t, s, e, pad, z0, off_a, vel if vel is not None else (0.0, 0.0, 0.0))
+                    if self._sched_clear(t, s, mine, eb, padb, z0, off_b, b, pos):
+                        continue                         # (2) predicted along the schedule: clear
             out.append(b)
         return out
+
+    SCHED_DT = 0.25          # s: the step of `_sched_path`'s samples (as the land-out and bridge checks, half of theirs)
+
+    def _sched_path(self, t: float, s, e: int, pad, z0: float, off, vel) -> np.ndarray:
+        """This drone's predicted path over the safety layer's horizon (`_conv_traffic` (2)): its scheduled point at
+        t + tau, plus its offset now, plus the offset's rate (its own measured velocity minus the schedule's) for at most
+        1 / CONV_GAIN. The tracking loop pulls the offset back at CONV_GAIN, so an offset that grows at a rate r under a
+        steady disturbance settles near r / CONV_GAIN further out: the straight piece covers that."""
+        taus = np.arange(0.0, self.safety.cfg.horizon_s + 1e-9, self.SCHED_DT)
+        return self._path_of(s, e, pad, z0, t, t, taus, off, vel)
+
+    def _path_of(self, s, e: int, pad, z0: float, t_meas: float, t: float, taus, off, vel) -> np.ndarray:
+        h = 0.25
+        p0, p1 = s.where(t_meas - h, e, pad).pos, s.where(t_meas + h, e, pad).pos
+        rate = np.asarray(vel, float) - (np.array(p1) - np.array(p0)) / (2 * h)
+        tc = 1.0 / self.CONV_GAIN
+        P = np.empty((len(taus), 3))
+        for i, tau in enumerate(taus):
+            q = s.where(t + tau, e, pad).pos
+            P[i] = (q[0], q[1], z0 + q[2])
+            P[i] += off + rate * min(t + tau - t_meas, tc)
+        return P
+
+    def _sched_clear(self, t: float, s, mine: np.ndarray, eb: int, padb, z0: float, off_b, b: Beacon, pos) -> bool:
+        """True when neighbour `b` (on its schedule, within the buffer of its point) and this drone, both predicted
+        along the schedule (`_sched_path`), stay at least R_SAFE + buffer apart over the horizon, and are now. Its
+        offset and its rate come from its beacon, at the beacon's time."""
+        sep = self.safety.air.sep
+        if math.dist(pos, b.pos) < sep:
+            return False
+        taus = np.arange(0.0, self.safety.cfg.horizon_s + 1e-9, self.SCHED_DT)
+        theirs = self._path_of(s, eb, padb, z0, b.t, t, taus, off_b, b.vel)
+        return bool(np.min(np.linalg.norm(theirs - mine, axis=1)) >= sep)
 
     def _conveyor_tmax(self, t: float, own: OwnState) -> None:
         """A live T_MAX_BATTERY change (S22), seen in its own battery: capacity = hover power x the limit
