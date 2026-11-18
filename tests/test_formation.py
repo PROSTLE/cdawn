@@ -238,7 +238,7 @@ def test_search_footprints_cover_the_width_or_the_stated_share():
             assert ch.covered_fraction == pytest.approx(scan, abs=2e-3), "covered share is not what the footprints cover"
             assert ch.covered_fraction >= fm._design_classic(inp).covered_fraction + fm.SPLIT_GAIN_MIN
             if ch.covered_fraction < 1.0 - 1e-9:
-                assert ch.reason in ("fleet", "apron") or ch.reason.startswith("battery"), ch.reason
+                assert ch.reason in ("fleet", "apron", "step") or ch.reason.startswith("battery"), ch.reason
             continue
         scan = covered_by_scan(inp, ch, width)
         assert ch.covered_fraction == pytest.approx(scan, abs=2e-3), "covered share is not what the footprints cover"
@@ -247,7 +247,7 @@ def test_search_footprints_cover_the_width_or_the_stated_share():
         if ch.n_search == ch.n_search_full:
             assert scan == 1.0 and ch.reason == ""
         else:
-            assert ch.reason in ("fleet", "apron") or ch.reason.startswith("battery"), ch.reason
+            assert ch.reason in ("fleet", "apron", "step") or ch.reason.startswith("battery"), ch.reason
             assert ch.covered_fraction < 1.0
 
 
@@ -712,3 +712,20 @@ def test_the_sweep_turns_and_starts_at_a_rate_every_slot_can_follow():
         at_ends = [abs(r) for w, r in near if min(w - ch.w_lo, ch.w_hi - w) < 1e-3 * span + a * 0.01]
         assert at_ends and min(at_ends) <= a * 0.1 + 1e-9, "the line does not come to rest at a limit"
         assert ch.pass_s == pytest.approx(fm.sweep_pass_s(ch, inp)) and ch.pass_s >= span / inp.search_speed_mps
+
+
+def test_the_analyser_names_what_holds_the_line():
+    """Brief B02 seventh session, small item (a): the reason said "apron" where the step time binds
+    (`eval_results/b02_review6_20261118/f6_limits.txt`). At R_COMM 50 today's line is held by the apron (a landing then
+    a take-off's hold, 60.1 s a period); with a 15 s landing (and a 10 s take-off cycle) by the step, 55.7-59.5 s."""
+    inp = base(r_comm=50.0)
+    assert fm._design_classic(inp).reason == "apron"
+    for over in (dict(landing_budget_s=15.0), dict(landing_budget_s=15.0, takeoff_cycle_s=10.0)):
+        short = fm._design_classic(replace(inp, **over))
+        assert short.n_search < short.n_search_full and short.reason == "step"
+        # one more search slot does not fit
+        longer = replace(short, n_search=short.n_search + 1,
+                         search_u=short.search_u + (short.search_u[-1] + min(inp.hop_m, inp.footprint_across_m
+                                                                              * (1.0 - inp.lane_overlap)),))
+        assert isinstance(fm._sizing(replace(inp, **over), longer), str)
+

@@ -1,0 +1,9 @@
+| R_COMM 50 | slots | covered | period s | step s | fleet | reason |
+|---|---|---|---|---|---|---|
+| scenario (36.5 s landing, 19 s take-off cycle, 20 min) | 15 | 0.8703974011753365 | 69.47 | 55.71 | 19 | apron |
+| landing 15 s | 17 | 0.9666910084639422 | 62.44 | 55.71 | 21 | step |
+| landing 15 s, take-off cycle 10 s | 17 | 0.9666910084639422 | 62.44 | 55.71 | 21 | step |
+| battery 25 min | 18 | 0.9880620697711674 | 74.37 | 55.71 | 22 | apron |
+| battery 30 min | 20 | 1.0 | 81.88 | 57.62 | 23 |  |
+| battery 40 min | 20 | 1.0 | 110.47 | 57.62 | 23 |  |
+| battery 60 min | 20 | 1.0 | 171.88 | 57.62 | 22 |  |

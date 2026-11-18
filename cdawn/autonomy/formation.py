@@ -140,7 +140,7 @@ class ChainInputs:
 @dataclass(frozen=True)
 class Chain:
     feasible: bool
-    reason: str                    # why not, or what limits the line: "", "fleet", "apron", "battery", ...
+    reason: str                    # why not, or what limits the line: "", "fleet", "apron", "step", "battery", ...
     axis: int = 0                  # 0: the line lies along x; 1: along y
     sign: float = 1.0              # +1 if u grows with the axis coordinate
     u_near: float = 0.0            # axis coordinate of the area edge nearest the GCS
@@ -1146,32 +1146,46 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
     reach, clear = _apron_reach(inp, g)
     matrix = overlap_matrix(g, inp) if inp.pads_xy else []
     core = _overlap_core(matrix)
-    short_of_fleet = False
-    for overlap in (False, True):
-        got = _period(n, budget, t_home + lead, landing, takeoff, overlap, tm.step_s, (reach + lead, clear))
-        if got is None:
-            continue
-        period, start = got                                    # start: from the shifted step
-        need = n + math.ceil((start + landing + inp.swap_s + takeoff) / period - TOL_M)
-        order: tuple[int, ...] = ()
-        if need > inp.fleet:
-            short_of_fleet = True
-            continue
-        if overlap:
-            lag = n + int(math.floor(start / period + TOL_M)) + 1      # steps between a drone's entry and the
-            found = None                                               # take-off that overlaps its landing
-            for size in range(need, min(inp.fleet, len(core)) + 1):
-                found = _launch_order(matrix, core, size, lag)
-                if found is not None:
-                    need = size
-                    break
-            if found is None:
+    def attempt(p_floor: float, land: float, hold: float, apron: tuple[float, float] | None) -> dict | str | None:
+        """The sized line with these apron times and this floor on the period, "fleet", or None."""
+        short_of_fleet = False
+        for overlap in (False, True):
+            got = _period(n, budget, t_home + lead, land, hold, overlap, p_floor, apron)
+            if got is None:
                 continue
-            order = found
-        return dict(period_s=period, landing_start_s=start - lead, sortie_s=t_to + n * period + start - lead + landing,
-                    apron_mode="overlap" if overlap else "sequential", launch_order=order, overlap_pads=len(core),
-                    fleet_needed=need, time_home_s=t_home, takeoff_s=t_to, apron_hold_s=takeoff)
-    return "fleet" if short_of_fleet else "apron"
+            period, start = got                                    # start: from the shifted step
+            need = n + math.ceil((start + land + inp.swap_s + hold) / period - TOL_M)
+            order: tuple[int, ...] = ()
+            if need > inp.fleet:
+                short_of_fleet = True
+                continue
+            if overlap:
+                lag = n + int(math.floor(start / period + TOL_M)) + 1      # steps between a drone's entry and the
+                found = None                                               # take-off that overlaps its landing
+                for size in range(need, min(inp.fleet, len(core)) + 1):
+                    found = _launch_order(matrix, core, size, lag)
+                    if found is not None:
+                        need = size
+                        break
+                if found is None:
+                    continue
+                order = found
+            return dict(period_s=period, landing_start_s=start - lead, sortie_s=t_to + n * period + start - lead + land,
+                        apron_mode="overlap" if overlap else "sequential", launch_order=order, overlap_pads=len(core),
+                        fleet_needed=need, time_home_s=t_home, takeoff_s=t_to, apron_hold_s=hold)
+        return "fleet" if short_of_fleet else None
+
+    got = attempt(tm.step_s, landing, takeoff, (reach + lead, clear))
+    if got is not None:
+        return got
+    # What binds (brief B02 seventh session, small item (a): this said "apron" for all three). "step": with no floor
+    # on the period the line would fit, so the time a step takes binds (`step_timing`); "apron": with no floor and an
+    # apron that takes no time it would fit; else the battery holds fewer periods on station.
+    if attempt(0.0, landing, takeoff, (reach + lead, clear)) is not None:
+        return "step"
+    if attempt(0.0, 0.0, 0.0, None) is not None:
+        return "apron"
+    return "battery: the battery holds fewer periods on station"
 
 
 def _covered(inp: ChainInputs, search_u: tuple[float, ...], width: float) -> float:
