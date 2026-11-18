@@ -1,0 +1,44 @@
+== 1. pair50: R_COMM 50, seeds 1-5, Part 1's five profiles, paired
+paired runs: 25
+| | old planner | 16-slot line | split, batch50 | split, w33f6 seeds 1-5 |
+|---|---|---|---|---|
+| sites found | 9.48 | 7.88 | 9.80 | 9.80 |
+| reports inside 10 s | 0.00 | 6.92 | 8.36 | 8.36 |
+| connectivity % | 14.53 | 81.34 | 80.17 | 80.17 |
+| appearance -> detection s | 413.48 | 250.11 | 204.60 | 204.60 |
+| collisions (sum) | 0 | 0 | 0 | 0 |
+| separation_violations (sum) | 38 | 0 | 0 | 0 |
+| geofence_exits (sum) | 0 | 0 | 0 | 0 |
+| out_of_charge (sum) | 0 | 0 | 0 | 0 |
+| sortie_overtime (sum) | 0 | 0 | 0 | 0 |
+| closest pair m | 10.86 | 25.01 | 25.00 | 25.00 |
+batch50 and w33f6 (seeds 1-5) metrics identical run for run: True
+
+per profile, found / inside 10 s / connectivity %:
+  baseline  9.8 / 0.0 / 17.2 | 8.0 / 7.8 / 92.5 | 9.8 / 9.8 / 93.4 | 9.8 / 9.8 / 93.4
+  ber_1e-4  9.8 / 0.0 / 14.7 | 8.0 / 7.8 / 92.5 | 9.8 / 9.8 / 93.4 | 9.8 / 9.8 / 93.4
+  combined  9.0 / 0.0 / 14.1 | 8.0 / 6.0 / 70.4 | 9.8 / 6.4 / 65.5 | 9.8 / 6.4 / 65.5
+  fail1     9.6 / 0.0 / 13.6 | 8.0 / 7.0 / 78.6 | 9.8 / 7.8 / 75.0 | 9.8 / 7.8 / 75.0
+  fail3     9.2 / 0.0 / 13.1 | 7.4 / 6.0 / 72.7 | 9.8 / 8.0 / 73.5 | 9.8 / 8.0 / 73.5
+
+== 2. gate item 4 from w33f6_20261118/runs.jsonl
+runs 180, groups 18, seeds per group [10], duplicates []
+runs with a hard-constraint event or not all home: []
+tolerated overtime (sum): 0
+closest pair 25.00 m; longest sortie 1174.8 s
+R_COMM 100 baseline: worst seed connectivity 97.96 %, inside 10 s 10 -> PASS
+R_COMM 100 ber_1e-4: worst seed connectivity 97.96 %, inside 10 s 10 -> PASS
+distinct flights per group (connectivity, closest pair, longest sortie identical across seeds?): [1]
+
+== 3. recovery, both measures, seed 1 (every seed is the same flight)
+| R_COMM | profile | failed | 16-slot line: whole again (gate4.md) / conveyor_recovery_s (D121) | split: same |
+|---|---|---|---|---|
+| 100 | fail1 | uav_2 / uav_2 | 35.0 / [None] | 35.0 / [None] |
+| 100 | fail3 | uav_2 / uav_2 | 109.0 / [None, None, None] | 109.0 / [None, None, None] |
+| 100 | combined | uav_13 / uav_13 | None / [None, None] | None / [None, None] |
+| 75 | fail1 | uav_2 / uav_2 | 50.0 / [None] | 50.0 / [None] |
+| 75 | fail3 | uav_2 / uav_2 | 124.0 / [None, None, None] | 124.0 / [None, None, None] |
+| 75 | combined | uav_12 / uav_12 | None / [None, None] | None / [None, None] |
+| 50 | fail1 | uav_1 / uav_1 | 18.0 / [None] | 64.0 / [1181.0] |
+| 50 | fail3 | uav_1 / uav_1 | 72.0 / [None, None, None] | 64.0 / [None, None, None] |
+| 50 | combined | uav_11 / uav_12 | 600.0 / [None, None] | 759.0 / [None, None] |

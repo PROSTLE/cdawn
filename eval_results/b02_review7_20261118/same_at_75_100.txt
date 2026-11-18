@@ -1,0 +1,7 @@
+R_COMM 100: 60 runs, 10 differ in any metric; profiles differing: ['endurance_drop']
+R_COMM 75: 60 runs, 10 differ in any metric; profiles differing: ['endurance_drop']
+R_COMM 50: 60 runs, 60 differ in any metric; profiles differing: ['baseline', 'ber_1e-4', 'combined', 'endurance_drop', 'fail1', 'fail3']
+drops/drop_rot900_s1_r100 line: [24.14, 8, 0, 0, 0.8835, 9, 9, 897.2] split: [25.02, 3, 1, 0, 0.9794, 10, 10, 902.0] tmax_replans [[900.2, 900.0, 23, 0, 14]]
+drops/drop_rot1200_s1_r100 line: [10.47, 8, 0, 1, 0.9854, 9, 9, 1098.0] split: [25.02, 4, 0, 0, 0.9745, 9, 9, 1102.8] tmax_replans [[1200.2, 900.0, 27, 0, 14], [1248.8, 900.0, 27, 0, 14]]
+drops/drop_rot900_s1_r50 line: [15.25, 9, 0, 1, 0.8826, 8, 8, 896.0] split: [25.01, 3, 0, 0, 0.9447, 9, 9, 896.0] tmax_replans [[900.2, 900.0, 24, 0, 15]]
+delayed/baseline_s1_r100 line: [25.01, 0, 0, 0, 0.9796, 10, 10, 1174.4] split: [25.01, 0, 0, 0, 0.9796, 10, 10, 1174.4] tmax_replans []

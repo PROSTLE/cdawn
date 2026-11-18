@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **seventh session done, awaiting review** (2026-11-18; `## Result, seventh session` at the bottom; F6 adopted, 07 D135) (task written 2026-11-18 by the sixth review, 07 D132: F6, coverage at `R_COMM` 50, and two small items) · sixth session reviewed 2026-11-18, accepted with follow-ups, kill criterion not met (07 D131; `## Review, sixth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **closed: seventh session reviewed 2026-11-18, accepted with follow-ups** (07 D138; `## Review, seventh session` at the bottom; the split chain flies at `R_COMM` 50; follow-ups to brief B04, rewritten the same day, and brief B10) · seventh session done 2026-11-18 (`## Result, seventh session`; F6 adopted, 07 D135) (task written 2026-11-18 by the sixth review, 07 D132: F6, coverage at `R_COMM` 50, and two small items) · sixth session reviewed 2026-11-18, accepted with follow-ups, kill criterion not met (07 D131; `## Review, sixth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -752,3 +752,132 @@ lag), the entrant 0.56–0.59 m. So the plan is clear by 11.7 m or more, and the
 over D119's threshold meeting the layer's straight-line model of a drone on a curve: not a planner fault. Not changed:
 loosening D119's threshold spends the half-buffer its proof keeps for the dead time, and the layer is the last line under
 every mode. Re-flown with the offsets recorded (the file above is that run). The flight's closest pair is 25.01 m.
+
+---
+
+## Review, seventh session
+
+Reviewer, 2026-11-18, on the Mac, a fresh session (CLAUDE.md §8, `cdawn-review`). Scope: F6's split chain (07 D133, D135),
+small items (a) and (b), the re-flown gate batch; the diff `1b94d3f..9a769af` (code: `formation.py`, `agent.py`, `relay.py`,
+three test files; `tools/uavsim_line_check.py` and `tools/uavsim_apron_gap.py` are brief B09's). Evidence:
+[`eval_results/b02_review7_20261118/`](../../eval_results/b02_review7_20261118/README.md). **Every figure here is from the
+twin** unless it says `uavsim`; nothing was flown in `uavsim`.
+
+**Verdict: accepted with follow-ups.** F6 (D135), item (a) and item (b) are accepted, and the split chain flies at `R_COMM`
+50. The two costs the Result names are weighed below: one is not a cost, the other is real and small. **Brief B02 is closed.**
+Its follow-ups go to brief B04 (rewritten with this review) and brief B10 (the split chain's first `uavsim` flight, written
+by B09's reviewer). B10 flies `main` at this review's commit: the code is `9a769af`'s.
+
+### What I re-ran
+
+| Check | Worker | Reviewer | Evidence |
+|---|---|---|---|
+| `pair50.txt` from the three `runs.jsonl` files alone (no `cdawn` import, not `pair50.py`) | 9.80 found, 8.36 inside 10 s, 80.2 % | **same to the last digit**: 25 paired runs, 9.48 / 7.88 / 9.80 found, 0.00 / 6.92 / 8.36 inside 10 s, 14.5 / 81.3 / 80.2 %, 0 hard-constraint events, 25.00 m. `batch50/` and the gate batch's seeds 1–5 at 50 are identical run for run | `recompute_tables.txt` §1 |
+| Gate item 4 from `w33f6_20261118/runs.jsonl` alone | PASS | **PASS, every figure the same**: 180 runs, 18 groups × 10 seeds, no duplicate; 0 events, 0 tolerated overtime, all home; closest pair 25.00 m; longest sortie 1174.8 s; `baseline` and `ber_1e-4` at 100 97.96 % in every seed, 10 of 10. Still one flight per group (finding 3) | `recompute_tables.txt` §2 |
+| Two batch runs from their raw logs (`fail1` seed 1 and `combined` seed 4 at 50) | — | connectivity 75.01 / 65.53 %, closest pair 25.00 / 25.00 m, 10 / 10 found, 9 / 5 inside 10 s, longest sortie 1174.6 s: **equal to `runs.jsonl`** | `recompute_raw.txt` |
+| Re-flown on a clean worktree of `9a769af`: `baseline` and `fail1` at 50 (check set), `combined` at 50 (batch) | — | **identical in all 82 fields** to `check_items/` and to the batch's seed 1 | `compare_refly.txt` |
+| `python tools/verify_all.py` on `9a769af` | 348 passed, 1 skipped | **same**: 348 passed, 1 skipped (8 min 27 s), every audit passes, no upstream drift | `verify_all_9a769af.txt` |
+| The diff, line by line (`_design_split`, `_geometry_split`, `_split_grid`, `_covered_split`, `is_link`, `_sizing`'s reason, the cached `entry_point`) | — | no defect found. The split chain goes through the same `_check` (every pair at rest and in a step over a whole sweep, hops, pads, fence, slot speed) as today's line. It is used only where it covers ≥ 1 % more. `_covered_split` counts line slots only (not optimistic) | `git diff 1b94d3f 9a769af -- cdawn` |
+
+### What I flew (twin, `R_COMM` 50, seed 1)
+
+**`fail1` with the loss at eight times**, both commits (`failtimes_table.md`). `fail1` fails the first airborne drone at
+600 s. A seed moves only the markers (sixth review, finding 3). So the batch's ten `fail1` runs at 50 are **one failure**,
+and "18 → 64 s" is one pair of numbers. This sweep gives the first spread:
+
+| Loss at (s) | 450 | 525 | 600 | 675 | 750 | 825 | 900 | 1050 | mean |
+|---|---|---|---|---|---|---|---|---|---|
+| connectivity, line → split (%) | 78.5 → 75.2 | 78.4 → 75.2 | 78.6 → 75.0 | 79.1 → 75.9 | 78.8 → 76.0 | 81.3 → 78.2 | 82.9 → 80.7 | 85.2 → 85.0 | 80.3 → **77.7** |
+| sites found | 9 → 10 | 9 → 10 | 9 → 10 | 9 → 10 | 9 → 10 | 9 → 10 | 9 → 10 | 9 → 10 | 9.00 → **10.00** |
+| reports inside 10 s | 9 → 9 | 9 → 9 | 9 → 9 | 8 → 9 | 9 → 9 | 9 → 9 | 9 → 9 | 9 → 10 | 8.88 → 9.12 |
+| recovery, the driver's "whole again" (s) | 27 → 9 | 16 → 74 | 18 → 64 | 74 → 56 | 1037 → 1033 | 962 → 958 | 887 → 883 | 737 → 733 | |
+| recovery, 07 D121's measure (s) | 1312 → 1320 | 1246 → 1250 | never → 1181 | never → never | 984 → 973 | 918 → 903 | 852 → 834 | 721 → 695 | |
+
+0 hard-constraint events in all sixteen; closest pair 25.00 m; 0 hand-overs in every one.
+
+**With spare drones on the pads** (`spares_table.md`; the analyser's fleet + 1, and + 2 once). This was to test the
+Result's "a fleet one above the analyser's is the obvious remedy". `fail1` at 600, 750 and 900 s, `fail3` and `baseline`
+at 50: the spares fly 2–4 hand-overs, and connectivity, finds, reports and both recovery figures are **identical** to the
+analyser's fleet. At 50 a drone lost after the fill has no later launch turn before the line ends, so a spare has nothing
+to take over. The hole it leaves rides outward one slot per step (rule 3, 07 D97) and cuts every drone outboard of it off
+the mast until it leaves the far end. The run of short windows is 695–1320 s (`conn_windows_batch.txt`). **A spare is not
+the remedy at 50.** `fail1` at 100 with a spare logged **20.67 m**: the failed drone's wreck falling from the return
+layer past a drone on its slot below (`spare_r100_pair.txt`). That is not a planner fault and not caused by the spare
+(the same drone fails at the same moment in both runs; only where its neighbours are differs). It is finding 4.
+
+### Findings, by weight × size of the gap
+
+1. **The recovery figures in `gate4.md`, in STATUS and in the Result are not 07 D121's measure** (fault recovery 15 %).
+   `gate4.md`'s column is the flight driver's `recovery_whole_again_s`: the first instant after the loss at which the count
+   of drones on station is back to the slots. D121 replaced that kind of measure with `conveyor_recovery_s`: until every
+   slot is held in a whole period-long window. By D121's measure **no single or triple loss in the gate batch, at any range,
+   is recovered before the line ends** (`recompute_tables.txt` §3, both batches). The one exception is the split chain's
+   `fail1` at 50, at 1181 s. So the Result's cost "`fail1` recovery 18 → 64 s" **is not a cost**. The driver's figure
+   swings 27 → 9 and 16 → 74 s with the loss time; by D121 the split chain is the same or a few seconds better at every
+   time. The sixth review reproduced the same column without catching this; neither did I until I read the metric.
+   **What stands is the real gap:** a lost drone cuts the chain outboard of it for 700–1300 s at 50. Spares do not help
+   there. The targets of 15 s / 30 s (gate item 5) are missed by an order of magnitude at every range, by both designs.
+   → **F12**, brief B04 step 2. I corrected STATUS's fault-recovery row with this review. The worker's evidence files are
+   left as they are (append-only).
+2. **The split chain's connectivity cost under a loss is real, systematic and small** (communication 25 %). It is lower in
+   8 of 8 loss times, by 0.2–3.6 points (mean 2.6). In `baseline` it is 0.9 points **higher** (93.4 against 92.5 %). Over
+   Part 1's five profiles the paired figure is −1.1 point. `combined`'s −4.9 points at 50 is one flight. Its windows show
+   the same mechanism, a hole cutting the arm (`conn_windows_batch.txt`), and its two losses fall on different drones in
+   the two designs (`uav_11` / `uav_12` at 600 s: the relay label now follows the sweep).
+   **Against the gain:** sites found at 50 rise by 1.92 of 10 (paired), and by exactly 1 in every one of the eight loss
+   times. Reports inside 10 s rise by 1.44 (paired) and 0.25 under a loss. Appearance → detection falls 250 → 205 s.
+   Mission completion and communication weigh 25 % each. One more site of ten is worth far more than 2.6 points of
+   airborne connectivity under an injected loss. Neither cost touches a hard constraint. **Adopted, as the Result
+   decided.**
+3. **The seeds still do not vary the flight** (every criterion; the strength of the evidence). Every gate-batch group is
+   one flight with ten marker layouts. The trade-off in finding 2 is the first one measured over more than one flight, and
+   only because I moved the failure time by hand. → F9, B04 step 0.
+4. **A drone failed over the line falls through the search layer** (safety 10 %, a hard constraint in the organisers'
+   reading). In the twin `fail` drops the drone where it is. A drone failed on the return layer, which runs over the line's
+   own track (07 D61), falls past the slot below it (20.67 m, `R_SAFE` 20). In `uavsim` brief B05 plans "switch off" as a
+   landing where it is, radio silent. That is a slower descent through the same layer. Whether the organisers count a
+   switched-off drone in their separation is not in 03. → F13, B04 step 2.
+5. **Brief B09's follow-up (d), the waiting point at `R_COMM` 50** (asked by the user). **The split chain does not change
+   it**: the analyser puts it at (−339, 52) on both commits, 58.1 m from the mast and 53.9 m from the gate, out of radio
+   range of both. At 60, 75 and 100 it is in range (`waiting_point.txt`, estimate; B09 measured 59 m in `uavsim`). The
+   point is the nearest grid point clear of every pad and of every slot at every time. Slot 2 fans ±66° round the gate as
+   the sweep goes (try 0 above), and that, not the pads (40.7 m away), keeps it out. **Cost:** an entrant waiting there
+   carries no data (it has not searched yet), but it counts as an airborne drone with no route, in our metric and in B09's
+   bag check: 0.72 % of airborne time on the 16-slot line, 0.81 % on the split chain (`unrouted_by_state.txt`, `ENROUTE`).
+   The largest share without a route at 50 is drones flying home (4.25 %). **B02 should not act on it:** it is not a fault,
+   it is under one point of a 25 % criterion, and moving the point means a new waiting rule against slot 2's fan, a change
+   to the entry that only `uavsim` can prove safe. It goes to B04 as a reported item (F14), after the work that moves more
+   score.
+6. **"75 and 100 unchanged" holds for every profile except `endurance_drop`** (record accuracy). After a drop to 15 min
+   the successor line at 100 is a split chain too (10 slots; the Result says so). The gate batch's `endurance_drop` at 75 and
+   100 therefore differs from `w33_20261118/` (seed 1 at 75: 8 → 10 found, appearance → detection 240 → 582 s, 0 → 6
+   command changes; `same_at_75_100.txt`). `w33_20261118/` predates F2 (`8d8df0a`), so the difference mixes F2 and F6.
+   Not a defect: written down here.
+7. **The analyser is slower on board.** `design` at `R_COMM` 50 takes 10.8 s on the Mac with a batch running (0.3 s at 100;
+   8.9 s after a drop at 50). Every drone runs it at the start and on a live change. The change takes effect 360 s later
+   (`policy.change_effect_s`), so there is room. It has not been timed on the simulator machine: B10 should log it. The
+   test suite now takes 8.7–20 min against about 45 s (CLAUDE.md §5); B04 step 0 may move the random analyser cases under a
+   marker that `verify_all` still runs.
+8. **Two gaps for B04, measured here.** The GCS judges a drone lost 2–7 times in every undisturbed gate-batch run (B09
+   saw 4 in `uavsim`). `emergency_response_s` is empty in every `combined` run at every range: the sweep does not turn
+   toward an emergency (07 D121 (3), not built).
+
+**Not verified:** anything in `uavsim` (B10 is the split chain's first flight there); the split chain under live `R_COMM`
+or `R_SAFE` changes (none in the check set); the harness matrices of gate item 2 beyond the worker's files.
+
+### Plan marks
+
+W5.4 ☑ in 05 for the twin (the analyser's covered share, fleet and the reason for the split chain at 50 are in every run's
+log and in the console's situation report). W3.3 stays ☑. W3.4, W5.1 and W5.2 stay as they are: their `uavsim` side is
+B10's and B05's.
+
+### Follow-ups
+
+| # | What | Owner | Blocks |
+|---|---|---|---|
+| F9 | Seeds that vary the flight (loss time and victim, B03's take-off delay spread, response jitter) | B04 step 0 | B06's final batch |
+| F10 | After a `T_MAX_BATTERY` drop: the given-up drones, `all_home` over every drone not lost to an injected failure | B04 step 4 | — |
+| F12 | A lost drone cuts the chain outboard of it for 700–1300 s at 50; recovery by D121's measure in every table | B04 step 0 (measure), step 2 (design) | fault recovery 15 % |
+| F13 | A failed drone's path through the search layer, in the twin and as B05's "switch off" | B04 step 2, with B05 | — |
+| F14 | The waiting point at 50 out of radio range (B09 (d)) | B04, reported item | — |
+| — | The split chain in `uavsim`; the on-board analyser's time there | B10 | the hand-in at 50 |

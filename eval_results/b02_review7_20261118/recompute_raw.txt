@@ -1,0 +1,11 @@
+== uavsim_forest_500_fail1_R_COMM50_n19_s1_20261118T155747
+slots 15, period 69.5 s; connectivity 0.7501; closest airborne pair 25.00 m at (1220.0, 'uav_11', 'uav_17')
+sites found 10, reports inside 10 s 9; longest sortie 1174.6 s of 1200; sorties 36, ended ['failed', 'landed']
+failure: uav_1 at 600 s; recovery 1181.0 s; windows short [(808, 878), (878, 947), (947, 1017), (1017, 1086), (1086, 1156), (1156, 1225), (1225, 1295), (1295, 1364), (1364, 1434), (1434, 1503), (1503, 1573), (1573, 1642), (1642, 1712), (1712, 1781)]
+== uavsim_forest_500_combined_R_COMM50_n19_s4_20261118T160633
+slots 15, period 69.5 s; connectivity 0.6553; closest airborne pair 25.00 m at (1220.0, 'uav_11', 'uav_17')
+sites found 10, reports inside 10 s 5; longest sortie 1174.6 s of 1200; sorties 35, ended ['failed', 'landed']
+failure: uav_12 at 600 s; recovery None s; windows short [(669, 739), (739, 808), (808, 878), (878, 947), (947, 1017), (1017, 1086), (1086, 1156), (1156, 1225), (1225, 1295), (1573, 1642), (1642, 1712), (1712, 1781), (1781, 1850)]
+failure: uav_13 at 1200 s; recovery None s; windows short [(1200, 1269), (1269, 1339), (1547, 1617), (1617, 1686), (1686, 1756), (1756, 1825), (1825, 1895)]
+runs.jsonl combined 4 0.6553 25.0 10 5 1174.6 [None, None]
+runs.jsonl fail1 1 0.7501 25.0 10 9 1174.6 [1181.0]

@@ -1,0 +1,10 @@
+commit 487ddea
+R_COMM 50: split False, 16 slots; waiting point (-339.0, 52.0); to the mast 58.1 m, to the gate 53.9 m, gate to the mast 40.0 m, nearest pad 40.7 m; in range of the mast: False, of the gate: False
+R_COMM 60: split False, 15 slots; waiting point (-331.0, -28.0); to the mast 44.0 m, to the gate 31.3 m, gate to the mast 48.0 m, nearest pad 28.2 m; in range of the mast: True, of the gate: True
+R_COMM 75: split False, 14 slots; waiting point (-329.0, 10.0); to the mast 37.4 m, to the gate 26.0 m, gate to the mast 60.0 m, nearest pad 27.0 m; in range of the mast: True, of the gate: True
+R_COMM 100: split False, 14 slots; waiting point (-309.0, 10.0); to the mast 56.9 m, to the gate 26.0 m, gate to the mast 80.0 m, nearest pad 47.0 m; in range of the mast: True, of the gate: True
+commit 9a769af
+R_COMM 50: split True, 15 slots; waiting point (-339.0, 52.0); to the mast 58.1 m, to the gate 53.9 m, gate to the mast 40.0 m, nearest pad 40.7 m; in range of the mast: False, of the gate: False
+R_COMM 60: split True, 14 slots; waiting point (-333.0, 28.0); to the mast 42.5 m, to the gate 32.2 m, gate to the mast 48.0 m, nearest pad 26.4 m; in range of the mast: True, of the gate: True
+R_COMM 75: split False, 14 slots; waiting point (-329.0, 10.0); to the mast 37.4 m, to the gate 26.0 m, gate to the mast 60.0 m, nearest pad 27.0 m; in range of the mast: True, of the gate: True
+R_COMM 100: split False, 14 slots; waiting point (-309.0, 10.0); to the mast 56.9 m, to the gate 26.0 m, gate to the mast 80.0 m, nearest pad 47.0 m; in range of the mast: True, of the gate: True

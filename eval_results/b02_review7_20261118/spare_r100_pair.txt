@@ -1,0 +1,12 @@
+logged closest pair: 20.67 ['uav_2', 'uav_16', 602.4]
+598.0 uav_2 RETURNING ok [-242.4, 25.8, 45.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 55.68 m
+599.0 uav_2 RETURNING ok [-252.1, 23.3, 45.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 47.43 m
+600.0 uav_2 RETURNING ok [-261.8, 20.9, 45.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 39.97 m
+601.0 uav_2 FAILED failed [-269.0, 19.0, 39.1] | uav_16 WORKING [-285.0, 0.0, 20.0] | 31.39 m
+602.0 uav_2 FAILED failed [-273.2, 18.0, 25.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 22.09 m
+603.0 uav_2 FAILED failed [-275.7, 17.3, 10.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 22.08 m
+604.0 uav_2 FAILED failed [-276.9, 17.0, 0.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 27.49 m
+605.0 uav_2 FAILED failed [-276.9, 17.0, 0.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 27.49 m
+606.0 uav_2 FAILED failed [-276.9, 17.0, 0.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 27.49 m
+607.0 uav_2 FAILED failed [-276.9, 17.0, 0.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 27.49 m
+608.0 uav_2 FAILED failed [-276.9, 17.0, 0.0] | uav_16 WORKING [-285.0, 0.0, 20.0] | 27.49 m
