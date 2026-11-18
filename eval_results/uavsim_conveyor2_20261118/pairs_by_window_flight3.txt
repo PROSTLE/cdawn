@@ -1,0 +1,2 @@
+fill 26.13 (224.9, 'ardupilot_iris_gimbal_5', 'ardupilot_iris_gimbal_6', [-255.5, -14.4, 20.2], [-267.4, -37.7, 20.2])
+apron 24.94 (767.3, 'ardupilot_iris_gimbal_1', 'ardupilot_iris_gimbal_4', [-351.1, 8.7, 20.2], [-351.8, 8.9, 45.2])
