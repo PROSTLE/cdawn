@@ -147,6 +147,12 @@ class GCSBrain:
         self.bridge_slack = sc.num(p + "bridge_takeoff_slack_s") if self.bridge_on else 0.0
         self.bridges: dict[int, object] = {}             # lost entry -> its bridge (bridge.Route), as ordered
         self._heard_from: dict[str, float] = {}          # drone -> start of the stretch it has been heard without a break
+        # B04 step 2 (b), 07 D145: drones switched off from the panel (S25; the command passes through this GCS):
+        # name -> (entry, pad, when); their landing routes to open ground (land_out.plan_switch_off), and the routes
+        # not yet handed to the drone over the panel's channel (it is radio silent)
+        self._switch_pending: dict[str, tuple] = {}
+        self.switch_routes: dict[str, object] = {}
+        self._switch_out: list[tuple[str, object]] = []
         self._bridge_busy: dict[int, float] = {}         # spare sysid -> when it is ready again after its bridge
         self._bridge_tried: dict[int, float] = {}        # lost entry -> when a bridge was last looked for
         if sc.opt("policy.mode", "frontier") == "conveyor":
@@ -632,6 +638,8 @@ class GCSBrain:
         r_comm, r_safe = lp["r_comm_m"], lp["r_safe_m"]
         self.air.sep = r_safe + self.buffer
         roster = self._conveyor_turns(t)
+        if self._switch_pending:
+            self._conveyor_switch_off(t)
         if self.bridge_on and self.turns is not None:
             self._conveyor_bridges(t)
         known = [f["xy"] for f in self.found]
@@ -701,20 +709,20 @@ class GCSBrain:
                 if rh is None or rh < t - self.t_eff / 2.0:
                     continue                             # it does not hear the GCS
             elif silent:
-                # Lost only if a route to it is expected: its scheduled position within R_COMM of the mast or of
-                # a drone heard now. Behind a hole the chain is cut and silence is expected (the frontier
-                # detection, `f.lost`, flags every drone beyond the hole: 122 alarms in `fail1`, 2026-11-17)
+                # B04 step 2 (c), 07 D146: lost only when its chain neighbours stop hearing it. On station, its
+                # neighbours are the drones one step younger and one step older on the chain (the mast for the gate):
+                # judged lost if one of them, heard now and within radio range of its scheduled point, reports not
+                # hearing it. Off station (waiting, entering, going home) it has no neighbour on the chain: its silence
+                # is no evidence (the waiting point at 50 is out of the mast's range, F14). The old test (its point
+                # within R_COMM of a drone heard now) raised 2-7 false alarms a flight, 89-263 under interference
                 sc_ = by_tag.get(tag)
                 e = tel.get("conv_entry")
                 if sc_ is None or not e:
                     if f.lost:
                         continue
-                else:
-                    x, y, z = sc_.where(t, e, (f.spawn[0], f.spawn[1])).pos
-                    p = (x, y, f.spawn[2] + z)
-                    if math.dist(p, mast) <= r_comm or any(math.dist(p, q) <= r_comm for q in heard):
-                        self._conv_judge_lost(f, t, "silent_where_route_expected")
-                        continue
+                elif self._chain_says_lost(sc_, int(e), f, t, mast, r_comm):
+                    self._conv_judge_lost(f, t, "chain_neighbours_lost_it")
+                    continue
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
         for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable):
@@ -785,7 +793,8 @@ class GCSBrain:
                 rh = g.tel.get("roster_h")
                 if rh is None or rh < t - self.t_eff / 2.0:
                     continue                             # it does not hear the GCS
-                r = br.plan(s, e, x, t + self.bridge_lead, view.owner, tuple(self.bridges.values()),
+                r = br.plan(s, e, x, t + self.bridge_lead, view.owner,
+                            tuple(self.bridges.values()) + tuple(self.switch_routes.values()),
                             spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack)
                 if r is None:
                     continue
@@ -800,6 +809,67 @@ class GCSBrain:
                 break
             else:
                 self.events.append({"t": t, "ev": "bridge_none", "lost": f.name, "entry": e, "slot": q})
+
+    def _chain_says_lost(self, s, e: int, f, t: float, mast, r_comm: float) -> bool:
+        pad = (f.spawn[0], f.spawn[1])
+        q = s.slot_q(t, e)
+        if q is None:
+            return False
+        x, y, z = s.where(t, e, pad).pos
+        p = (x, y, f.spawn[2] + z)
+        if q < 2.0 - 1e-9 and math.dist(p, mast) <= r_comm:
+            return True                                  # the gate: the mast is its inboard neighbour, and is silent
+        view = self.turns.view(s) if self.turns is not None else s.roster
+        by_sysid = {g.sysid: g for g in self.fleet.values()}
+        for nb in (e + 1, e - 1):
+            if s.slot_q(t, nb) is None:
+                continue
+            g = by_sysid.get(view.owner(nb))
+            if g is None or g.tel is None or g.lost or t - g.t_tel > self.hb_timeout or "heard" not in g.tel:
+                continue
+            if math.dist(tuple(g.tel["pos"]), p) <= r_comm and f.sysid not in g.tel["heard"]:
+                return True
+        return False
+
+    def switch_off(self, name: str, t: float) -> None:
+        """The control panel switched `name` off (S25, QA Q32; B04 step 2 (b), 07 D145). It is radio silent from now;
+        it is judged lost at once (the GCS issued the command), and its landing route is planned here, where every
+        bridge is known, and handed to it over the panel's channel (`take_switch_routes`)."""
+        f = self.fleet.get(name)
+        if f is None or self.turns is None:
+            return
+        tel = f.tel
+        e = None if tel is None else tel.get("conv_entry")
+        self._conv_judge_lost(f, t, "switched_off")
+        if tel is None or tel["on_ground"] or not e or tel.get("conv_tag") != self.turns.s.tag:
+            return                                       # on its pad, or on no line: it stays down
+        self._switch_pending[name] = (int(e), (float(f.spawn[0]), float(f.spawn[1])), t)
+
+    def _conveyor_switch_off(self, t: float) -> None:
+        from . import conveyor as cv
+        from .land_out import plan_switch_off
+        s = self.turns.s
+        view = self.turns.view(s)
+        spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+        for name, (e, pad, t_off) in list(self._switch_pending.items()):
+            if s.where(t, e, pad).phase in (cv.CLIMB, cv.HOME, cv.DESCEND, cv.PAD):   # its schedule lands it home
+                del self._switch_pending[name]
+                self.events.append({"t": t, "ev": "switch_off_home", "drone": name, "entry": e})
+                continue
+            r = plan_switch_off(s, e, pad, t + self.bridge_lead, view.owner,
+                                tuple(self.bridges.values()) + tuple(self.switch_routes.values()), spares=spares,
+                                horizon_s=self.plan_period, slack_s=self.bridge_slack)
+            if r is None:
+                continue
+            del self._switch_pending[name]
+            self.switch_routes[name] = r
+            self._switch_out.append((name, r))
+            self.events.append({"t": t, "ev": "switch_off_route", "drone": name, "entry": e, "t0": round(r.t0, 2),
+                                "spot": [round(c, 1) for c in r.spot], "t_land": round(r.t_land, 1)})
+
+    def take_switch_routes(self) -> list[tuple[str, object]]:
+        out, self._switch_out = self._switch_out, []
+        return out
 
     def _conv_judge_lost(self, f: FleetEntry, t: float, why: str) -> None:
         """Conveyor mode: judged lost until heard again (`_telemetry` clears `lost` and logs the recovery)."""

@@ -238,6 +238,27 @@ class Simulation:
         self.rec.event(rec)
 
     def fail_uav(self, name: str) -> None:
+        """The control panel's "switch off" (S25, QA Q32). In conveyor mode (B04 step 2 (b), 07 D145) as `uavsim`
+        will fly it (brief B05): the drone goes radio silent, the GCS (which issued the command) plans its landing on
+        open ground, clear of every drone, and hands it over the panel's channel; until then, or if none is clear,
+        it keeps its schedule silently, and it never launches again. It stays a flying drone for the separation
+        check until it is down, and leaves the connectivity count at once (it has no radio). Elsewhere, and for
+        `crash`, the old failure: the airframe falls where it is."""
+        v = self.vehicles[name]
+        if not v.alive:
+            return
+        ag = self.agents[name]
+        if self.conveyor is None or getattr(ag, "conv", None) is None:
+            return self.crash_uav(name)
+        where = self._slot_of(name)
+        v.radio_ok, v.status = False, "switched_off"
+        self.injected.add(name)
+        self.net.drop_node_queue(name)
+        ag.switch_off(self.t)
+        self.gcs.switch_off(name, self.t)
+        self._disturb("uav_failure", drone=name, mode="switch_off", **where)
+
+    def crash_uav(self, name: str) -> None:
         v = self.vehicles[name]
         if not v.alive:
             return
@@ -429,6 +450,8 @@ class Simulation:
                 self.agents[n].on_obs(obs, t)
         # GCS plans
         if self.gcs_up:
+            for n, r in self.gcs.take_switch_routes():   # B04 step 2 (b): the panel's channel, not the radio
+                self.agents[n].switch_route(r, t)
             for p in self.gcs.step(t):
                 self.net.send(p)
             for e in self.gcs.take_events():
@@ -680,7 +703,7 @@ class Simulation:
                          "task_kind": ag.task.kind if ag.task else None, "radio": v.radio_ok,
                          "connected": self.net.connected(n), "hops": self.net.hops.get(n)}
         self.rec.event({"t": t, "ev": "state", "drones": drones}, keep=True)
-        airborne = [n for n, v in self.vehicles.items() if v.alive and not v.on_ground]
+        airborne = [n for n, v in self.vehicles.items() if v.alive and not v.on_ground and v.status != "switched_off"]
         self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
                         "connected": [n for n in airborne if self.net.connected(n)],
                         "edges": len(self.net.edges) // 2, "r_comm": self.live.r_comm_m, "ber": self.live.ber,

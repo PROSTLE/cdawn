@@ -68,11 +68,13 @@ def _apply(sim, step: dict) -> None:
     if c == "fail":
         role = step.get("role", "any")
         from ..twin.roles import role_of
-        pick = [n for n, v in sim.vehicles.items() if v.alive and not v.on_ground
-                and (role == "any" or role_of(sim.agents[n], v) == role)]
+        pick = [n for n, v in sim.vehicles.items() if v.alive and not v.on_ground and v.status != "switched_off"
+                and (role == "any" or role_of(sim.agents[n], v) == role)]   # a switched-off drone is lost already
         if pick:                    # a varied seed's draw (B04 step 0) picks among them; else the first, as always
             u = step.get("pick_u")
-            sim.fail_uav(pick[int(u * len(pick)) if u is not None else 0])
+            name = pick[int(u * len(pick)) if u is not None else 0]
+            # `fail`: the panel's switch off (07 D145); `mode: crash`: the airframe falls where it is
+            (sim.crash_uav if step.get("mode") == "crash" else sim.fail_uav)(name)
     elif c == "set_param":
         sim.set_param(step["name"], float(step["value"]))
     elif c == "gcs_outage":

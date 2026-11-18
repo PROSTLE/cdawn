@@ -165,3 +165,80 @@ def plan(s: "cv.Schedule", J: int, owner, t_c: float, airborne_lo: int | None = 
         if found is not None:
             planned[g] = found
     return planned
+
+
+def plan_switch_off(s: "cv.Schedule", e: int, pad, t_off: float, owner, others=(), spares=(),
+                    horizon_s: float | None = None, slack_s: float = 3.0) -> Route | None:
+    """Brief B04 step 2 (b), 07 D145: the route of a drone switched off from the control panel (S25) while it flies
+    entry `e` from `pad`: radio silent, it leaves the line for open ground and lands there, as a given-up drone does
+    (`plan`): climb on its own scheduled point to the return layer, straight to the nearest spot, down. Straight
+    down instead where it already stands over open ground. Landing in place over the forest hit trees (07 D141).
+    Starts tried every second from `t_off` for `horizon_s` (default one period), on station or waiting to enter;
+    a route is taken only if every `CHECK_DT_S` sample is one separation from every scheduled drone (the apron as
+    columns, `bridge._Traffic`) and from the routes in `others` (bridges, other switched-off drones). None: it keeps
+    its schedule, silent, and lands on its own pad at its end (07 D130's rule; always clear)."""
+    from . import bridge as br
+    inp = s.inp
+    m = inp.min_sep_m
+    a = inp.a_max_mps2
+    n = s.ch.n_slots
+    horizon = s.ch.period_s if horizon_s is None else horizon_s
+    lo = max(1, e - 2 * n - 4)
+    spare_pads = [s.pads[x] for x in spares if x in s.pads]
+    pads = {}
+    for j in range(lo, e + 3 * n + 4):
+        if j == e or not s.launches_on(j):
+            continue
+        o = owner(j)
+        p0 = s.pads.get(o) if o is not None else None
+        movable = s.t_eff is not None and s.takeoff_at(j) >= t_off + s.t_eff - 1e-9
+        pads[j] = ([p0] if p0 is not None else []) + ([p for p in spare_pads if p != p0] if movable else [])
+    traffic = br._Traffic(s, pads, slack_s)
+    spots = candidate_spots(s)
+    limit = inp.t_max_s - inp.landing_reserve_s
+    deadline = s.takeoff_at(e) + limit
+
+    def other_at(r2, t):
+        if isinstance(r2, br.Route):
+            b = br.band(s, r2, t)
+            return ("c", r2.pad, b[1]) if b is not None else (lambda q: None if q is None or q[2] <= 1.0 else ("p", q))(
+                br.route_pos(s, r2, t))
+        q = route_pos(s, r2, t)
+        return None if q is None or q[2] <= 1.0 else ("p", q)
+
+    def clear(r: Route) -> bool:
+        for k in range(int(math.ceil(r.t0 / CHECK_DT_S)), int(math.floor(r.t_land / CHECK_DT_S)) + 1):
+            t = k * CHECK_DT_S
+            p = route_pos(s, r, t)
+            if p is None or p[2] <= 1.0:
+                continue
+            items = traffic.at(k) + [x for x in (other_at(r2, t) for r2 in others) if x is not None]
+            for it in items:
+                d = math.dist(p, it[1]) if it[0] == "p" else br._seg_dist(p, it[1], it[2], 1.0)
+                if d < m - 1e-6:
+                    return False
+        return True
+
+    t0 = math.ceil(t_off)
+    while t0 <= t_off + horizon:
+        sp = s.where(t0, e, pad)
+        if sp.phase not in (cv.STATION, cv.WAIT, cv.ENTER):
+            if sp.phase in (cv.CLIMB, cv.HOME, cv.DESCEND, cv.PAD):
+                return None                              # on its way home: its schedule lands it on its pad
+            t0 += 1.0
+            continue
+        here = tuple(sp.pos[:2])                        # on station, waiting or entering: on the search layer
+        cands = []
+        if _outside(s, here):
+            cands.append(Route(e, t0, pad, 0.0, here, here, 0.0, s.zs, fm.leg_time(s.zs, s.descent, a)))
+        climb_s = fm.leg_time(s.zr - s.zs, inp.climb_max_mps, a)
+        start = tuple(s.where(t0 + climb_s, e, pad).pos[:2])
+        for spot in sorted(spots, key=lambda q: math.dist(start, q))[:12]:
+            tt = fm.leg_time(math.dist(start, spot), inp.v_max_mps, a)
+            cands.append(Route(e, t0, pad, climb_s, start, spot, tt, s.zr, fm.leg_time(s.zr, s.descent, a)))
+        cands.sort(key=lambda r: (r.t_land > deadline, r.t_land))
+        for r in cands:
+            if clear(r):
+                return r
+        t0 += 1.0
+    return None

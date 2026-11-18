@@ -283,6 +283,14 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
                 return True
         t = k * CHECK_DT_S
         for r2 in others_routes:
+            if not isinstance(r2, Route):                # a switched-off drone's landing (land_out.Route, 07 D145)
+                from .land_out import route_pos as lo_pos
+                q = lo_pos(s, r2, t) if t >= r2.t0 else None
+                if q is not None and q[2] > 1.0:
+                    d = _seg_dist(q, pad, col[1], max(col[0], 1.0)) if col else math.dist(p, q)
+                    if d < m - 1e-6:
+                        return True
+                continue
             q = route_pos(s, r2, t, None)
             if q is None or q[2] <= 1.0:
                 continue

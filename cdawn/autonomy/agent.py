@@ -70,6 +70,7 @@ class AgentConfig:
     hold_agl: float
     report_resend_s: float
     handoff_s: float = 0.0           # vehicle.landing: the autopilot's centring and LAND (07 D80)
+    heard_window_s: float = 0.0      # health.heartbeat_timeout_s: a drone's telemetry lists who it heard this recently (07 D146)
 
     @classmethod
     def from_scenario(cls, sc) -> "AgentConfig":
@@ -102,7 +103,8 @@ class AgentConfig:
                    mule_settle_s=sc.num("health.mule_settle_s"),
                    land_speed=sc.num("vehicle.land_speed_mps"), hold_speed=sc.num("vehicle.hold_speed_mps"),
                    hold_agl=sc.num("policy.hold_agl_m"),
-                   report_resend_s=sc.num("policy.plan_refresh_s"), handoff_s=handoff_s(sc))
+                   report_resend_s=sc.num("policy.plan_refresh_s"), handoff_s=handoff_s(sc),
+                   heard_window_s=sc.num("health.heartbeat_timeout_s"))
 
 
 class Agent:
@@ -153,6 +155,8 @@ class Agent:
         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
         self.conv_out = None                     # 07 D142: its landing on open ground after a T_MAX_BATTERY drop
         self.conv_bridge = None                  # 07 D144: the bridge it flies over a lost drone's hole (bridge.Route)
+        self.switched_off = False                # 07 D145: switched off from the panel: silent, it lands and stays down
+        self._heard_t: dict[int, float] = {}     # sysid -> when its beacon last reached this drone (07 D146)
         self.conv_exit: tuple[float, float, float] | None = None   # early exit (energy backstop): where it began
         self._conv_cap: float | None = None      # battery capacity last seen (a live T_MAX_BATTERY change shows here)
         self._conv_ready = 0.0                   # when it was last ready on its pad
@@ -275,6 +279,24 @@ class Agent:
         elif new is not None:
             self.task.waypoints = new.waypoints or self.task.waypoints
             self.task.target = new.target
+
+    def switch_off(self, t: float) -> None:
+        """07 D145: the panel switched this drone off (its radio is off). It keeps its schedule until the GCS hands it
+        a landing route over the panel's channel (`switch_route`), or until its schedule lands it on its pad; it
+        never launches again."""
+        self.switched_off = True
+        self.conv_bridge = None if self.state in ("PAD_READY", "CHARGING") else self.conv_bridge
+        self.events.append({"t": t, "ev": "switched_off", "drone": self.name, "state": self.state})
+
+    def switch_route(self, r, t: float) -> None:
+        """Its landing route to open ground (land_out.Route, planned by the GCS). Flown only if it arrives before the
+        route starts and the drone is still on its schedule in the air."""
+        if self.conv is None or self.conv_out is not None or self.state not in ("WORKING", "ENROUTE") \
+                or t > r.t0 - self.cfg.response_delay:
+            self.events.append({"t": t, "ev": "switch_route_refused", "drone": self.name, "state": self.state})
+            return
+        self.conv_out = r
+        self.events.append({"t": t, "ev": "switch_route_taken", "drone": self.name, "t0": round(r.t0, 2)})
 
     def _on_bridge(self, r, t: float) -> None:
         """07 D144: the GCS orders this spare to bridge a hole. Taken only if it is for this drone, it reaches it at
@@ -488,6 +510,8 @@ class Agent:
             self.ground_here = pos[2] - own.agl_m
         self.connected = connected
         self.heard = beacons
+        for b in beacons:                                # B04 step 2 (c): who it hears, for the GCS's loss judgement
+            self._heard_t[b.sysid] = t
         if connected:
             self.t_last_connected = t
         if self.state == "FAILED":
@@ -498,6 +522,10 @@ class Agent:
             if self.state == "LANDING":
                 self._go("CHARGING", t, "touchdown")
                 self.confirm = None
+            if self.switched_off:                        # 07 D145: down for good
+                self.conv_entry = None
+                self._telemetry(t, own)
+                return None
             if self.state == "CHARGING" and own.battery_frac >= 0.999:
                 self._go("PAD_READY", t, "battery_swapped")
             if self.state == "PAD_READY":
@@ -667,6 +695,10 @@ class Agent:
                             self._conv_to(s.successor)
                             s = self.conv
                             self.conv_entry = self._conv_next(self._conv_ready, 0)
+            if self.switched_off:                        # 07 D145: down for good
+                self.conv_entry = None
+                self._telemetry(t, own)
+                return None
             if self.state == "CHARGING" and own.battery_frac >= 0.999:
                 self._go("PAD_READY", t, "battery_swapped")
             if self.state == "PAD_READY" and self.conv_entry is not None:
@@ -1126,7 +1158,10 @@ class Agent:
                                            "conv_tag": self.conv.tag if self.conv is not None else None,
                                            "roster_h": self.roster_h(),
                                            "conv_entry": self.conv_entry,
-                                           "conv_bridge": None if self.conv_bridge is None else self.conv_bridge.entry}))
+                                           "conv_bridge": None if self.conv_bridge is None else self.conv_bridge.entry,
+                                           # 07 D146: the drones it heard within the heartbeat timeout
+                                           "heard": sorted(k for k, v in self._heard_t.items()
+                                                           if t - v <= self.cfg.heard_window_s)}))
 
     def take_outbox(self) -> list[Packet]:
         out, self.outbox = self.outbox, []
