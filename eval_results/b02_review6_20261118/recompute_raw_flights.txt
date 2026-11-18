@@ -1,0 +1,6 @@
+== uavsim_forest_500_baseline_R_COMM100_n18_s1_20261118T094611
+connectivity 0.9796; closest airborne pair 25.13 m at (1329.0, 'uav_7', 'uav_12', 'WORKING', 'RETURNING'); line reach x -304.3 .. 223.5 m; longest sortie 1174.4 s; sorties 35
+  reports inside 10 s: 10 of 10
+== uavsim_forest_500_drop_rot600_R_COMM50_n20_s1_20261118T094634
+connectivity 0.9612; closest airborne pair 25.01 m at (1895.0, 'uav_3', 'uav_15', 'RETURNING', 'WORKING'); line reach x -325.2 .. 96.5 m; longest sortie 874.2 s; sorties 35
+  reports inside 10 s: 7 of 10

@@ -1,0 +1,54 @@
+runs: 180
+groups: 18 seeds per group: [10]
+duplicate (group, seed): []
+runs with a hard-constraint event or not all home: []
+tolerated overtime (sum): 0
+min_sep over all runs: 24.99 m
+longest sortie over all runs: 1174.8 s
+commit/run_dir sample: eval_results/w33_20261118/runs/logs/uavsim_forest_500_baseline_R_COMM100_n18_s10_20261118T032350
+
+| R_COMM | profile | n | fleet | connectivity | in 10 s | found | min sep | sep viol | flat | overtime | interventions | last down |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 100 | baseline | 10 | [18] | 98.0 % | 10.0 | 10.0 | 25.01 | 0 | 0 | 0 | 0 | 3015-3015 s |
+| 100 | ber_1e-4 | 10 | [18] | 98.0 % | 10.0 | 10.0 | 25.01 | 0 | 0 | 0 | 0 | 3015-3015 s |
+| 100 | combined | 10 | [18] | 92.8 % | 9.8 | 10.0 | 25.01 | 0 | 0 | 0 | 0 | 3015-3015 s |
+| 100 | endurance_drop | 10 | [18] | 99.4 % | 7.7 | 7.7 | 25.00 | 0 | 0 | 0 | 0 | 2668-2668 s |
+| 100 | fail1 | 10 | [18] | 95.8 % | 9.9 | 10.0 | 25.01 | 0 | 0 | 0 | 0 | 3015-3015 s |
+| 100 | fail3 | 10 | [18] | 83.0 % | 8.6 | 9.8 | 25.01 | 0 | 0 | 0 | 0 | 3015-3015 s |
+| 75 | baseline | 10 | [18] | 96.5 % | 9.9 | 9.9 | 25.02 | 0 | 0 | 0 | 0 | 2964-2964 s |
+| 75 | ber_1e-4 | 10 | [18] | 96.5 % | 9.9 | 9.9 | 25.02 | 0 | 0 | 0 | 0 | 2964-2964 s |
+| 75 | combined | 10 | [18] | 75.9 % | 8.0 | 9.9 | 25.02 | 0 | 0 | 0 | 0 | 2964-2964 s |
+| 75 | endurance_drop | 10 | [18] | 98.2 % | 7.4 | 7.4 | 24.99 | 0 | 0 | 0 | 0 | 2669-2669 s |
+| 75 | fail1 | 10 | [18] | 85.0 % | 8.6 | 9.9 | 25.02 | 0 | 0 | 0 | 0 | 2964-2964 s |
+| 75 | fail3 | 10 | [18] | 78.4 % | 7.5 | 9.4 | 25.02 | 0 | 0 | 0 | 0 | 2964-2964 s |
+| 50 | baseline | 10 | [20] | 92.5 % | 7.6 | 7.7 | 25.01 | 0 | 0 | 0 | 0 | 2972-2972 s |
+| 50 | ber_1e-4 | 10 | [20] | 92.5 % | 7.6 | 7.7 | 25.01 | 0 | 0 | 0 | 0 | 2972-2972 s |
+| 50 | combined | 10 | [20] | 70.4 % | 6.1 | 7.7 | 25.01 | 0 | 0 | 0 | 0 | 2972-2972 s |
+| 50 | endurance_drop | 10 | [20] | 97.8 % | 4.1 | 4.1 | 25.00 | 0 | 0 | 0 | 50 | 2709-2709 s |
+| 50 | fail1 | 10 | [20] | 78.6 % | 6.9 | 7.7 | 25.01 | 0 | 0 | 0 | 0 | 2972-2972 s |
+| 50 | fail3 | 10 | [20] | 72.7 % | 6.0 | 7.4 | 25.04 | 0 | 0 | 0 | 0 | 2972-2972 s |
+
+Asserted at R_COMM 100 (D126): baseline and ber_1e-4, connectivity >= 90 %, reports inside 10 s >= 9 of 10
+  baseline: mean 97.96 % (worst seed 97.96 %), in 10 s mean 10.00 (worst seed 10) -> PASS
+  ber_1e-4: mean 97.96 % (worst seed 97.96 %), in 10 s mean 10.00 (worst seed 10) -> PASS
+
+sites spawned per run: [(10, 150), (11, 30)]
+connectivity identical across seeds?
+  (100.0, 'baseline'): 1 distinct values [0.9796]
+  (100.0, 'ber_1e-4'): 1 distinct values [0.9796]
+  (100.0, 'combined'): 1 distinct values [0.9275]
+  (100.0, 'endurance_drop'): 1 distinct values [0.9935]
+  (100.0, 'fail1'): 1 distinct values [0.9583]
+  (100.0, 'fail3'): 1 distinct values [0.8303]
+  (75.0, 'baseline'): 1 distinct values [0.9652]
+  (75.0, 'ber_1e-4'): 1 distinct values [0.9652]
+  (75.0, 'combined'): 1 distinct values [0.759]
+  (75.0, 'endurance_drop'): 1 distinct values [0.9818]
+  (75.0, 'fail1'): 1 distinct values [0.8503]
+  (75.0, 'fail3'): 1 distinct values [0.7842]
+  (50.0, 'baseline'): 1 distinct values [0.9254]
+  (50.0, 'ber_1e-4'): 1 distinct values [0.9254]
+  (50.0, 'combined'): 1 distinct values [0.7038]
+  (50.0, 'endurance_drop'): 1 distinct values [0.978]
+  (50.0, 'fail1'): 1 distinct values [0.786]
+  (50.0, 'fail3'): 1 distinct values [0.7266]

@@ -1,6 +1,6 @@
 # B02 · Build the conveyor line on the calibrated twin
 
-Status: **done, awaiting review** (sixth worker session, 2026-11-18: F1 `1d771bc`, F3 `ebfdc2f` + `24713cf`, the gate batch on `8d8df0a`, F2 and task item 5 `487ddea`; 07 D127–D130; `## Result, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
+Status: **sixth session reviewed 2026-11-18, accepted with follow-ups; kill criterion not met** (07 D131; `## Review, sixth session` at the bottom; the seventh session's task, F6, F8 and F11, is still to be written) · was: done, awaiting review (sixth worker session, 2026-11-18: F1 `1d771bc`, F3 `ebfdc2f` + `24713cf`, the gate batch on `8d8df0a`, F2 and task item 5 `487ddea`; 07 D127–D130; `## Result, sixth session` at the bottom) (fifth session reviewed 2026-11-18, accepted with follow-ups, step 4's fill rejected as it stands, 07 D123; `## Review, fifth session` at the bottom) · written 2026-11-16 by the reviewer, cut down to the
 current task on 2026-11-17 (07 D91) · plan steps **W3.3, W3.4, W5.1, W5.2 (twin side), W5.4** in
 [05](../05_PLAN.md) · machine: **any** (nothing here needs the organisers' simulator) · decisions
 it implements: 07 **D60–D63, D67–D70, D88, D89, D92–D101** · design: [00 §4](../00_STRATEGY.md).
@@ -822,3 +822,116 @@ batch run broke a hard constraint, so no trace goes to the review under task ite
 - `endurance_drop` at 300 s after F2: still 0 events, but one site fewer at `R_COMM` 100 (8 against 9, seed 1).
 - Landing budget: the tripwire is mine (34.5 s); B03's worst scripted landing (36.25 s) is 0.25 s inside the budget.
 - The branch worktree: F2 was built on `b02-f2` and fast-forwarded into `main`; the branch can be deleted.
+
+---
+
+## Review, sixth session
+
+Reviewer, 2026-11-18, on the Mac, a fresh session (CLAUDE.md §8, `cdawn-review`). Scope: F1, D128, F3 (D129), the gate
+batch, F2 (D130) and task item 5, `f374eeb` to `487ddea` (code: `agent.py`, `conveyor.py`, `formation.py`, the scenario's
+`apron` block, five test files; `runner.py`'s three lines are brief B09's F5). Evidence:
+[`eval_results/b02_review6_20261118/`](../../eval_results/b02_review6_20261118/README.md). **Every figure here is from the
+twin** unless it says `uavsim`; I could not fly `uavsim` from here.
+
+**Verdict: accepted with follow-ups.** F1, D128, D129, F2 (D130) and task item 5 are accepted; the gate batch passes gate
+item 4 as 07 D126 reads it, and I reproduce it. **Kill criterion (00 §4): not met** (below). W3.3 is marked ☑ in 05 for its
+twin gate; separation, take-off and landing are still proven only in `uavsim` (07 D72): B09's flight 3, then B05.
+
+### What I re-ran
+
+| Check | Worker | Reviewer | Evidence |
+|---|---|---|---|
+| Gate item 4 from `w33_20261118/runs.jsonl` alone (no `gate4.py`, no `cdawn` import) | PASS | **PASS, every figure the same**: 180 runs, 18 groups × 10 seeds, no duplicate; 0 collisions, separation violations, fence exits, flat batteries, overtime sorties (0 tolerated), all home; closest pair 24.99 m; longest sortie 1174.8 s; `baseline` and `ber_1e-4` at 100: 97.96 % in every seed, 10 of 10 inside 10 s | `recompute_gate4.txt` |
+| Two batch runs from their raw logs, no `cdawn` code (`fail3` at 50 seed 3, `endurance_drop` at 75 seed 7) | — | connectivity 72.66 % / 98.18 %, reports inside 10 s 6 / 6, longest sortie 1174.8 / 874.2 s: **equal to `runs.jsonl`**; closest pair 25.03 / 25.02 m at 1 s samples | `recompute_raw_batch.txt` |
+| The kill criterion's comparison, paired (seeds 1–5, Part 1's five profiles), from the two `runs.jsonl` | 43.3 → 93.5 %, 3.5 → 9.6 | **same**: at 100, connectivity 43.3 → 93.5 %, inside 10 s 3.52 → 9.60, separation violations 575 → 0 (worst pair 4.71 → 25.01 m); at 50, 14.5 → 81.3 %, 0.00 → 6.92, found **9.48 → 7.88** | `recompute_kill.txt` |
+| `python tools/verify_all.py` on `487ddea` | 339 passed, 1 skipped | **same**, every audit passes, no upstream drift | `verify_all.txt` |
+| `ber_1e-4` identical to `baseline` in connectivity and finds: is the profile applied? | — | yes: the disturbance is logged at 300 s and the report latency doubles (median 0.43 → 0.89 s); every packet arrives after retries, so connectivity does not move. Not a defect | logs of seed 1 at 100 |
+
+### What I flew (twin, seed 1, a clean worktree of `487ddea`)
+
+| Case | Closest pair | Hard-constraint events | Beside the worker's | Evidence |
+|---|---|---|---|---|
+| `baseline` at 100 and at 50 | 25.01 / 25.01 m | 0 / 0 | **identical** to the batch's seed 1 on `8d8df0a` in all 16 fields: with no drop `487ddea` flies as the batch did, so the batch stands for `487ddea` | `table.md` |
+| `baseline` at 100 and 50, `uavsim`'s take-off delays (first launch 20.25 s, later 7.3 s) | 25.01 / 25.01 m | 0 / 0 | identical to `w33_20261118/extra/delayed/` and `check_f2/delayed/` (67 and 4 command changes, chain whole 315.8 / 391.8 s) | same |
+| First launch **24.0 s** (beyond F1's limit: 15 s late against `late_limit_s` 14.83 s), later 7.3 s, 100 | **25.01 m** | 0 | not flown by the worker. The hold cascades and the lag dies out: measured lag 12.8 → 9.17 → 5.33 → 1.9 s over four launches (the hand-over height test reads it about 2 s short, as the Result says); 122 command changes; chain whole 315.8 s, as with no delay | `runs/delayed24` events, `recompute_raw_flights.txt` |
+| `T_MAX_BATTERY` to 15 min at 900 s, 100 | 25.06 m | 0 separation; **3 flat, 1 overtime** (the same drone) | identical to `f2_try2/` | `table.md` |
+| same at **600 s**, 50 | 25.00 m | **0** | not flown by the worker: 0 flat, 7 found (`endurance_drop` at 50: 4 to 5) | same |
+| same at **1500 s**, 100 | 25.01 m | 0 separation; **4 flat** | not flown by the worker; 4 given up, 14 alive at the end | same |
+| `baseline` at **`R_COMM` 85** (a range between the check set's, where D128's defect lived) | 25.01 m | 0 | not flown by the worker; 14 slots, fleet 18; **16 safety-layer command changes** in an undisturbed flight: the 15 I dumped fall one per fill step, 76–318 s, each by the drone that has just reached station, closest approach 25.2–26.4 m | `r85_interventions.jsonl` |
+
+### Findings, by weight × size of the gap
+
+1. **At `R_COMM` 50, the organisers' default `[S22]`, the conveyor finds fewer sites than the old planner** (mission
+   completion 25 %): 7.88 of 10 against 9.48, paired; 7.7 over the batch's `baseline` seeds. The line covers 75.5 % of the
+   width, so the eastern quarter is never searched. Reports inside 10 s are 6.92 against 0.00, so the score at 50 is a
+   trade, not a loss everywhere. This is F6, owed to this review: it is the largest gap left and the seventh session's
+   task (follow-up F6 below). After a `T_MAX_BATTERY` drop at 300 s the line finds 4.1 of 10 at 50 and 7.7 at 100
+   (`endurance_drop`): the same question under a shorter battery.
+2. **D129: the 36.5 s budget leaves no time at run time for a slow landing at `R_COMM` 50** (safety 10 %, a hard
+   constraint). From the analyser's own schedule (`apron_slack.txt`, estimate): at 50 a landing that takes more than
+   **36.8 s** from its descent start still runs when the next take-off from the apron begins (with 45 s: 45.8 s); at 75 and
+   100 there are 11.1 and 6.5 s more. With 36.5 s the drone with the farthest trip home starts down the moment it arrives
+   at every range (at 50 with 45 s it held 2.3 s first). B03 saw the slowest landings in that case, the first drones home
+   overshooting their pads (34–36.25 s from descent start, 3 of 12, scripted with harder braking). The conveyor's own 34
+   `uavsim` landings (27.3–28.0 s, all at `R_COMM` 100, where the analyser has the farthest-pad drones descend on arrival too) leave 8.8 s, so **the budget is accepted**. But
+   the tripwire (34.5 s) is read after a flight, and nothing in the code holds a launch for a slow lander: F1's hold
+   (`Agent._conv_apron_held`) skips every beacon not in `TAKEOFF`, as the Result's "Not covered" says. One slow landing
+   in the scored run would be a separation event on the apron. **The work, not the gate.** → F8.
+3. **The seeds do not vary the flight** (every criterion; the strength of the evidence). On the conveyor a seed moves only
+   the markers: closest pair, longest sortie and connectivity are the same to the last digit in all ten seeds of every
+   group (`recompute_gate4.txt`). The batch's "0 hard-constraint events in 180 runs" is 0 in **18 distinct flights**, with
+   ten marker layouts each. That meets gate item 4 as written; it should be stated so, and a seed should also vary the
+   vehicle (the take-off delays B03 measured, response jitter) so that a batch tests safety, not only search. → F9.
+4. **D130 makes some drones run flat on purpose** (safety, a hard constraint). Accepted: after a drop with several drones
+   short at once it is the best order found, it removes every separation event in six drop flights (the worker's four and
+   my 600 s and 1500 s), and it lowers the drones with a hard-constraint event from 8–10 to 3–5 per flight. One counter
+   rises: at 900 s / 100 one overtime sortie appears (0 before), and it is one of the three flat drones, so the drones
+   with an event fall from 8 to 3. CLAUDE.md §3.6 is read per drone here, and the zero it requires is still not met.
+   Two things to know: in `uavsim` nothing empties a battery (03 C6), so a given-up drone holds its slot and comes home
+   late. The organisers would log that as an overtime sortie, not a flat one (estimate; they judge battery from logs,
+   `[S27]`). And `all_home` counts only drones still alive (`cdawn/twin/sim.py:665`), so a run with flat drones reads
+   "all home" (drop at 1500 s: 4 flat, `all_home` true). → F10.
+5. **D128 is sound and was worth finding.** With both budgets, from `R_COMM` 50 to 100 in steps, the next leaver reaches
+   the apron 40–55 s after the lander is `R_SAFE + buffer` down (`apron_slack.txt`), so a slow descent does not undo it.
+   The flight at `R_COMM` 85 is clean. The worker's point stands: gate item 2's `rotations` case, swept over `R_COMM` and
+   `T_MAX_BATTERY`, would have found it earlier. It goes into the check set of B04 (F9).
+6. **F1 holds beyond the measured spread** (24 s first launch, above). Its limits are the ones the Result names: a late
+   drone whose beacons are lost, and a late take-off meeting a planned landing (F8 covers the second).
+7. **Command changes in an undisturbed flight at `R_COMM` 85** (16, all during the fill). Small, and no pair came close.
+   But the brief's target is zero in undisturbed runs, and each one is a planner fault to trace. → F11.
+8. **Docs.** STATUS's scoreboard twin column still quotes the fourth review's flights. I updated it with this review.
+   Commits `1b94d3f` (the worker's Result) and `6dbccaf` (B09's twin dry run of flight 3) are on local `main`, not on
+   `origin`.
+
+**Not verified:** anything in `uavsim`; the slow-landing breach of finding 2 itself, which is an analyser estimate (I did
+not slow the twin's landings); F2's bound (`f2_bound.py`) beyond reading it; the GCS changes of F5 (B09's); the harness
+matrices of gate item 2 beyond the worker's files.
+
+### Kill criterion and the Fri 2026-11-20 checkpoint
+
+**Not met.** The conveyor beats the Part 1 baseline at `R_COMM` 100 by far on connectivity (93.5 % against 43.3 %) and on
+reports inside 10 s (9.60 against 3.52, paired, recomputed). It reaches zero separation violations in every batch flight,
+in every drop flight after F2 and in all ten flights of this review. The fleets differ (18 against the scenario's 8), as
+the Result says. That does not weaken the case: the old planner breaks `R_SAFE` in 21 of 25 runs at 100 whatever its
+fleet. No fallback of 00 §4 applies; the conveyor stays. The miss at `R_COMM` 50 on sites found is not a kill by 00 §4
+("a gate met at 100 but not at 50 is not a kill"); it is finding 1. One thing would reopen this before the checkpoint: a
+separation violation in brief B09's flight 3 (`uavsim`, `487ddea`, `R_COMM` 50) whose cause no fix in B02's files can
+remove.
+
+### Brief B09's flight 3
+
+**Fly `487ddea`** (this review's code; B09's twin dry run on it is `6dbccaf`). Add to what it measures (07 D124): for every
+landing, the scheduled descent start → disarm against D129's 34.5 s, and the start of the next take-off from any pad
+within `R_SAFE + buffer` of the lander's pad. That gap is the margin of finding 2: at least 0.3 s at `R_COMM` 50 by the
+analyser.
+
+### Follow-ups
+
+| # | What | Owner | Blocks |
+|---|---|---|---|
+| F6 | **Coverage at `R_COMM` 50.** Start with `cdawn-ideate`: two or three options, each with the analyser's covered share at 50 and what it costs at 100. Ideas already in 08: I21 (two landings at once on far pads, more apron throughput, so a longer line). Gate: sites found at 50 against the old planner's 9.48 (paired seeds 1–5) **reported, not asserted** (no design has been shown to reach it); 0 hard-constraint events in every flight asserted; connectivity and reports inside 10 s at 100 no worse than this batch | B02, seventh session | mission completion at the default range |
+| F8 | **A launch waits for a slow lander.** Today nothing holds a take-off for a landing that overruns its budget. Gate, on the quantity: with every landing slowed in the twin's physics to 42.5 s (the budget + 6 s), `baseline` at 50, 75 and 100 and the delayed take-offs give 0 hard-constraint events. First show the breach with today's code. Reach (arithmetic, not flown): a 6 s hold is inside F1's `late_limit_s` (13.8 s at 50 during the fill), so F1's late take-off absorbs it. How is the worker's to choose; rule 3 of D88 holds for any hold on the pad | B02, seventh session | B05's full fleet; not B09's flight 3 |
+| F9 | Seeds that vary the vehicle (take-off delays from B03's spread, response jitter), and gate item 2's `rotations` case swept over `R_COMM` and `T_MAX_BATTERY` | B04 (sketch, rewritten by its reviewer) | the B06 final batch |
+| F10 | After a `T_MAX_BATTERY` drop: the given-up drones (08 I22, landing off the apron, needs a rule reading in 03 first); `all_home` to count every drone not lost to an injected failure; `endurance_drop`'s finds | B04 | — |
+| F11 | Trace the 16 command changes during the fill at `R_COMM` 85 | B02, seventh session, beside F8 | — |
+| D129 tripwire | Stays: a conveyor landing above 34.5 s from its descent start in `uavsim` → budget back to 40 s, and F8 before any further flight | B09 flight 3 measures it | — |

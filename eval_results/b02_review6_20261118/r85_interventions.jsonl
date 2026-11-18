@@ -1,0 +1,16 @@
+{"t": 76.4, "sysid": 1, "min_cpa_m": 26.28, "dv": [1.35, -1.32, 1.5], "tag": "station"}
+{"t": 76.6, "sysid": 1, "min_cpa_m": 25.82, "dv": [1.29, -1.29, -0.0], "tag": "station"}
+{"t": 98.4, "sysid": 2, "min_cpa_m": 25.37, "dv": [0.0, 0.0, -2.0], "tag": "station"}
+{"t": 120.4, "sysid": 3, "min_cpa_m": 26.44, "dv": [0.0, 0.0, -2.0], "tag": "station"}
+{"t": 142.2, "sysid": 4, "min_cpa_m": 26.28, "dv": [1.35, -1.32, 1.5], "tag": "station"}
+{"t": 142.4, "sysid": 4, "min_cpa_m": 25.82, "dv": [1.29, -1.29, -0.0], "tag": "station"}
+{"t": 164.2, "sysid": 5, "min_cpa_m": 25.37, "dv": [0.0, 0.0, -2.0], "tag": "station"}
+{"t": 186.2, "sysid": 6, "min_cpa_m": 26.44, "dv": [0.0, 0.0, -2.0], "tag": "station"}
+{"t": 208.0, "sysid": 7, "min_cpa_m": 26.28, "dv": [1.35, -1.32, 1.5], "tag": "station"}
+{"t": 208.2, "sysid": 7, "min_cpa_m": 25.82, "dv": [1.29, -1.29, -0.0], "tag": "station"}
+{"t": 230.0, "sysid": 8, "min_cpa_m": 25.37, "dv": [0.0, 0.0, -2.0], "tag": "station"}
+{"t": 252.0, "sysid": 9, "min_cpa_m": 26.44, "dv": [0.0, 0.0, -2.0], "tag": "station"}
+{"t": 273.8, "sysid": 10, "min_cpa_m": 26.28, "dv": [1.35, -1.32, 1.5], "tag": "station"}
+{"t": 274.0, "sysid": 10, "min_cpa_m": 25.82, "dv": [1.29, -1.29, -0.0], "tag": "station"}
+{"t": 295.8, "sysid": 11, "min_cpa_m": 25.37, "dv": [0.0, 0.0, -2.0], "tag": "station"}
+{"t": 317.8, "sysid": 12, "min_cpa_m": 25.19, "dv": [0.0, 0.0, 1.5], "tag": "station"}
