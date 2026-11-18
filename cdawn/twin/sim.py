@@ -167,6 +167,16 @@ class Simulation:
         self.response_delay = sc.num("vehicle.response_delay_s")
         k = int(math.floor(self.response_delay / self.dt + 1e-9))
         self.delay_ticks, self.delay_frac = k, self.response_delay / self.dt - k
+        # brief B04 S7: what a neighbour hears of a drone that tracks its setpoint as loosely as ArduCopter does in
+        # uavsim (B10's flight: offset from the scheduled point median 0.18 m, p95 0.81 m on station; its rate p95
+        # 0.42 m/s). A critically damped random offset per drone, horizontal, added to the position and velocity in
+        # its beacon only (the flight itself is unchanged); its own stream, so nothing else draws differently. Off
+        # (sigma 0) unless the scenario sets it
+        te = sc.opt("vehicle.beacon_track_error", None) or {}
+        self.track_sigma = float(te.get("sigma_m", 0.0))
+        self.track_rate = float(te.get("rate_sigma_mps", 0.0))
+        self.track_rng = np.random.default_rng([self.seed, 0x57]) if self.track_sigma > 0.0 else None
+        self.track_err: dict[str, np.ndarray] = {}
         self.min_sep = math.inf
         self.min_sep_pair = None
         self.sep_violations: dict[tuple, bool] = {}
@@ -395,6 +405,20 @@ class Simulation:
     def active_sites(self) -> list[Site]:
         return [s for s in self.world.sites if s.index in self.spawned]
 
+    def _track_step(self, dt: float) -> None:
+        """Advance every drone's beacon offset (brief B04 S7): e'' = -2 w e' - w^2 e + q noise, per horizontal axis,
+        w = rate_sigma / sigma, q = sqrt(4 w^3) sigma, so the offset's standard deviation is sigma and its rate's
+        is rate_sigma. Euler-Maruyama at the tick; state [ex, ey, vx, vy]."""
+        w = self.track_rate / self.track_sigma
+        q = math.sqrt(4.0 * w ** 3) * self.track_sigma
+        for n in sorted(self.vehicles):
+            x = self.track_err.get(n)
+            if x is None:
+                x = self.track_err[n] = np.zeros(4)
+            noise = self.track_rng.standard_normal(2)
+            x[2:] += (-2.0 * w * x[2:] - w * w * x[:2]) * dt + q * math.sqrt(dt) * noise
+            x[:2] += x[2:] * dt
+
     # ------------------------------------------------------------------ the tick
     def step(self) -> None:
         dt = self.dt
@@ -414,6 +438,8 @@ class Simulation:
             up[n] = v.alive and v.radio_ok
         lp = self.live.snapshot()
         self.net.rebuild(positions, up, lp["r_comm_m"], lp["ber"], self._los, self._interf)
+        if self.track_rng is not None:
+            self._track_step(dt)
         # agents
         plans: dict[str, tuple[int, int]] = {}
         for n, ag in self.agents.items():
@@ -434,7 +460,12 @@ class Simulation:
                     nb, k = plans.get(m) or plans.setdefault(m, self.net.beacon_plan(m, *self._beacon_cfg))
                     if e and self.rng.random() >= self.link.per(e.ber, nb) ** k:
                         u = self.vehicles[m]
-                        beacons.append(Beacon(m, u.sysid, tuple(u.pos), tuple(u.vel), t, self.agents[m].state,
+                        bp, bv = tuple(u.pos), tuple(u.vel)
+                        if m in self.track_err and not u.on_ground:
+                            x = self.track_err[m]
+                            bp = (bp[0] + x[0], bp[1] + x[1], bp[2])
+                            bv = (bv[0] + x[2], bv[1] + x[3], bv[2])
+                        beacons.append(Beacon(m, u.sysid, bp, bv, t, self.agents[m].state,
                                               u.on_ground, u.battery.energy_j / max(self.power.hover, 1e-6)))
             sp = ag.step(t, dt, own, beacons, v.radio_ok and self.net.connected(n))
             self.setpoints[n] = sp

@@ -246,10 +246,10 @@ class SafetyLayer:
         if traffic and self._conflict(p, v, traffic):
             v_now = v if v_now is None else np.asarray(v_now, float)
             floor_lim = None if landing else floor_z
-            v, worst = self._avoid(p, v, v_now, traffic, floor_lim, None if landing else floor_margin, v_lim)
+            v, worst, other = self._avoid(p, v, v_now, traffic, floor_lim, None if landing else floor_margin, v_lim)
             self.interventions.append({"t": t, "sysid": sysid, "min_cpa_m": round(worst, 2),
                                        "dv": [round(float(x), 2) for x in v - np.asarray(v_des, float)],
-                                       "tag": tag})
+                                       "tag": tag, "other": other})
         # geofence: keep the stopping point inside an inset fence (stopping distance with the
         # airframe's dead time and lag, plus half a second of reaction as before)
         hs = float(np.linalg.norm(v[:2]))
@@ -306,7 +306,7 @@ class SafetyLayer:
 
     def _avoid(self, p: np.ndarray, v_des: np.ndarray, v_now: np.ndarray, traffic: list[Beacon],
                floor_z: float | None, floor_margin: float | None = None,
-               v_lim: float | None = None) -> tuple[np.ndarray, float]:
+               v_lim: float | None = None) -> tuple[np.ndarray, float, int]:
         """Sampled reciprocal velocity obstacles (07 D36; 08 P15, source R9: van den Berg et al.).
 
         Every candidate velocity u is scored against *all* heard neighbours at once:
@@ -321,7 +321,8 @@ class SafetyLayer:
                        than the largest possible deviation, and opening fast costs nothing.
         The right bias breaks head-on symmetry the way the rules of the air do (both turn right), so
         two drones never dodge the same way or flip sides tick to tick, which the old push-apart rule
-        did (trace 06 §D 2026-11-14). Returns the chosen velocity and the worst current/CPA distance."""
+        did (trace 06 §D 2026-11-14). Returns the chosen velocity, the worst current/CPA distance and the sysid of the
+        neighbour it belongs to (logged with the intervention, brief B04 S7)."""
         c = self.cfg
         sep, H = self.air.sep, c.horizon_s
         U = self._candidates(p, v_des, floor_z, floor_margin, c.v_max if v_lim is None else v_lim)
@@ -357,4 +358,6 @@ class SafetyLayer:
         k = int(np.argmin(cost))
         ts = np.clip(-np.einsum("kd,kd->k", P, W[k]) / np.maximum(a[k], 1e-9), 0.0, H)
         cpa = np.linalg.norm(P + W[k] * ts[:, None], axis=1)
-        return U[k].copy(), float(min(now.min(), cpa.min()))
+        worst = np.minimum(now, cpa)
+        j = int(np.argmin(worst))
+        return U[k].copy(), float(worst[j]), traffic[j].sysid

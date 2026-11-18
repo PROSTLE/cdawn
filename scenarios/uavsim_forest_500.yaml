@@ -78,6 +78,10 @@ vehicle:
     first_arm_to_air_s: [17.50, 20.25]
     arm_to_air_s: [6.95, 7.30]
     response_delay_s: [0.55, 0.80]
+  # brief B04 S7: the twin's stand-in for ArduCopter's tracking error as a neighbour hears it, beacons only (sim.py
+  # `_track_step`). Off here; B04 S7 flies it at sigma 0.33 m, rate 0.17 m/s, which matches B10's uavsim flight's p95 on
+  # station (offset 0.81 m, rate 0.42 m/s: eval_results/b04_worker3_20261119/s7_replay.txt; median 0.39 m, twice uavsim's)
+  beacon_track_error: {sigma_m: 0.0, rate_sigma_mps: 0.0}
 
 policy:
   sector_lanes: 1                             # A: one swath per sector, as verified in eval_results/b500_v1
