@@ -1,6 +1,6 @@
 # B04 · The conveyor under every disturbance the evaluators can inject
 
-Status: **open, ready to start** · rewritten 2026-11-18 by B02's seventh reviewer against what B02 delivered (07 D138;
+Status: **in progress (worker)** · rewritten 2026-11-18 by B02's seventh reviewer against what B02 delivered (07 D138;
 the sketch of 2026-11-16 is in git history, `9a769af:docs/briefs/B04_communication_under_disturbance.md`) · plan steps
 **W4.1–W4.7** in [05](../05_PLAN.md), plus follow-ups F9, F10, F12, F13, F14 of brief B02's reviews · machine: **any**
 (the twin; nothing here needs `uavsim`) · target end **Mon 2026-11-23**; the autonomy freezes **Wed 2026-11-25** (05 §2) ·
@@ -175,3 +175,182 @@ row 14's order: W4.7, then block coding, then step 6.
 `## Result`: per step what changed (files, commits), the design chosen and why, its gate with the evidence path; step 1's
 table; the bit-error curve; the recovery table by slot position and range (D121); the final batch against
 `w33f6_20261118/`; what you could not verify; what changes how drones fly, for B05. Status **done, awaiting review**.
+
+## Progress
+
+Worker, first session, 2026-11-18 (macOS arm64, twin only; evidence `eval_results/b04_worker1_20261118/`, its
+`README.md`). Developed on branch `b04` in a worktree; batches flown from worktrees of fixed commits.
+
+**Step 0, measures first: done** (07 D139).
+- (a) **Recovery per loss.** A `uav_failure` record now carries where the drone was on the line (`phase`, and on
+  station `slot` and `slot_kind` link / search, as the agent labels its task). `metrics.conveyor_losses` gives every
+  loss with its slot and 07 D121's recovery (`recovery_s`, or `never`, or `after_line_end`); `conveyor_recovery_s` is
+  unchanged. `check_table.py` writes "never" as never and puts the driver's `recovery_whole_again_s` beside it,
+  labelled.
+- (b) **Seeds that vary the flight (F9).** `python -m cdawn.eval.batch --vary` (job key `vary`; `fly_vary.py` for B02's
+  driver): a step's `vary_t` window in `scenarios/eval_profiles.yaml` moves it (steps with the same window share one
+  draw, so `fail3` stays simultaneous and `gcs_outage` keeps its 90 s), `pick: random` draws the lost drone among the
+  candidates; the twin draws each launch's arm-to-air time (first launch 17.50–20.25 s, later 6.95–7.30 s) and each
+  airframe's dead time (0.55–0.80 s) from `vehicle.vary`. Separate random streams: without `--vary` nothing is drawn.
+  `fail1`'s window is 450–1050 s (B02's eight loss times). `drop_rot900` and `drop_rot1200` are batch profiles now
+  (±60 s when varied).
+- (c) **`all_home` (F10)** counts every drone not lost to an injected failure: a drone run flat or crashed is not home.
+- (d) Not done (optional): the suite's speed.
+- **Gate: PASS.** Frontier `baseline` / `fail1` and conveyor `baseline` / `fail1` without `--vary` hash identically on
+  the step 0 code and on `0f7dc33` (`step0/replay_hash.jsonl`); a varied seed replays bit for bit
+  (`step0/replay_vary.jsonl`); ten varied seeds of `fail1` at 50: ten loss times 506.8–1047.0 s, connectivity
+  54.0–82.2 %, 0 hard-constraint events, closest pair 25.00 m, every drone home; D121 recovery 555.8–764.2 s in 3,
+  never in 7; loss alarms 7–14 a run (`step0/vary_fail1_r50.md`). `verify_all`: 355 tests pass, 1 skipped, audits pass (`verify_all_step0.txt`).
+- Changes how drones fly: **no** (logging, metrics and the twin's physics under `--vary` only). B10 keeps `7cf2bf5`.
+
+**Check set on step 0 (`770950e`): PASS** (`eval_results/b04_worker1_20261118/check_step0/table_b04.md`). Every
+flight of B02's seventeen is identical to its `check_f6/` row (connectivity, finds, closest pair 25.00–25.02 m), F2's
+drops 4 / 4 / 3 / 3 flat and 1 overtime as before (`all_home` now False in those four: F10 counts drones run flat);
+`fail1` at 50 at 450 / 675 / 900 s: 75.2 / 75.9 / 80.7 %, D121 1319.9 s / never / 833.7 s (the review's split
+column); gate item 2 every run passed at 50 / 75 / 100, closest pair 25.00 / 25.01 / 25.00 m. No hard-constraint
+event that B02's check set did not have. Two of the losses fell on drones on the return layer (`home`), the wreck of
+step 2 (b). The fail-time flights were missing from the first pass of the script (a quoting bug) and were flown
+again on the same commit.
+
+**Step 1, every profile once: done** (07 D140; `eval_results/w4_first_20261118/README.md`). Thirteen profiles × varied
+seeds 1–3 × `R_COMM` 50 and 100 on `770950e`, 78 flights, none failed, logs kept locally.
+- Hard-constraint events only in the late drops: flat 3–4 a flight as before, and **one non-tolerated overtime sortie
+  in eight of the twelve drop flights** (B02's check set: one, in `drop_rot900` at 100). *(Corrected 2026-11-18: first written as seven; 46 flat in all.)* The 66 other flights: none.
+- **Closest pair at 100: 23.69–24.50 m in every varied flight** (25.01 m unvaried; 25.00 m at 50 always), between two
+  drones of consecutive launch turns. Above `R_SAFE` 20: reported, not a violation.
+- 54 losses: D121 recovery never in 40, 445–903 s in 14. Connectivity under losses at 50: 56.3–84.0 % (93.3 % without).
+- Loss alarms 2–7 undisturbed, **89–263 under `interference`**, 9–15 under `gcs_outage`.
+- `emergency_response_s` empty everywhere; `ber_1e-4` flies as `baseline`; `endurance_drop` finds 5.33 at 50.
+- **Order from here:** step 4's late drops first (with `gcs_outage`, `interference`), then step 2, 3, 5, 6.
+- Changes how drones fly: no (nothing changed). B10 keeps `7cf2bf5`.
+
+**Step 4, late drops: diagnosed, nothing built yet.** In all three traced flights (`drop_rot1200` / 100, `drop_rot900`
+/ 50 and / 100, seed 1, `w4_first_20261118`) the non-tolerated overtime sortie is **one of the drones the unwind gives
+up on purpose** (07 D130), not an extra one: at the drop its battery still covers its own trip home (uav_16 at
+1252.2 s: 147.5 s left, 138.6 s needed) but not the apron's turn the unwind gives it, so it holds its slot
+(`conveyor_battery_short`), flies past 900 s and runs flat (sortie 907.6 s, `out_of_charge`). The twin's judge does
+not tolerate it because the drone alone could have got home (`sortie_limit_drop` `tolerated: false`). So "flat 3–4"
+and "1 overtime" overlap: the overtime drone is one of the flat ones. Rule reading for I22 (land a given-up drone off
+the apron): 03 neither allows nor forbids a landing away from the pad (S6 says only how to return: fly to the spawn
+pose and land; S47 judges airborne pairs; no hard constraint names the landing place). "Every drone on its pad at
+the end" is our W4.6 target, not an organiser rule. Open: whether to read that silence as allowing I22, which the
+brief asks for before building.
+
+**Step 4, attempt 1, a given-up drone lands straight down: not adopted** (07 D141;
+`eval_results/b04_worker1_20261118/step4_try1/README.md`). With the user's go-ahead: the drones 07 D130 gives up land
+where they are from the first pause step after the drop. Over the twelve late-drop flights: flat 46 → 0,
+non-tolerated overtime 8 → 0 *(corrected 2026-11-18: first written 34 and 7)*, separation violations 0 → 0, but **collisions 0 → 8, all drone–tree** (8 of 46
+descents, every one over the forest). CLAUDE.md §3.6 rejects a change that raises any hard-constraint count, so the
+code is kept as a patch, not on `main`. Organiser wording checked for the reading: the problem statement says no UAV
+should be without charge; Q8 says the endurance may change from 20 to 15 minutes; nothing says where a drone must land.
+
+**Step 4, attempt 2, a given-up drone lands on open ground: adopted** (07 D142, **commit `41a94e3`**;
+`eval_results/b04_worker1_20261118/step4_try2/README.md`). `cdawn/autonomy/land_out.py`: at the drop every drone plans,
+from the shared schedule alone, a route for each given-up drone (oldest first): climb on its own scheduled point to
+the return layer, fly straight to a spot inside the fence at least one separation outside the search area (and two from
+the pads, GCS, gate and waiting point), descend; or straight down if it already stands over that ground. A route is
+taken only if every 0.5 s sample is at least `R_SAFE + buffer` (25 m) from every other airborne drone's scheduled point
+and from the routes already planned; starts tried: the drop, then the next three pause steps; landing inside the new
+limit preferred. No clear route: the drone keeps its schedule (07 D130), so no plan is worse for separation than
+before. The twin lands it off its pad (`LANDING_OUT`, sortie end `landed_out`, no battery swap).
+- **Twelve late-drop flights** (same seeds as step 1, the committed code): **0 collisions, 0 separation violations,
+  0 fence exits, 0 flat batteries, 0 non-tolerated overtime sorties** (step 1: 0 / 0 / 0 / 46 / 8); 46 drones given up,
+  46 routes, 46 landed on open ground; closest pair unchanged (23.86–25.01 m); tolerated overtime 40 → 31 (drones
+  past the new limit at the drop); finds 93 → 92, inside 10 s 93 → 92.
+- Tests: `tests/test_land_out.py` (spots on open ground in the fence; every route clear of every drone at 0.25 s at
+  50 and 100, drops at 900 and 1200 s, 3–4 routes each; the same plan on every drone; no open ground, no plan).
+- **For B10:** this fixes a hard-constraint event (flat batteries and overtime after a late `T_MAX_BATTERY` drop), at
+  commit `41a94e3`. B10's flight has no battery drop, so the new code never runs there and the check set shows every
+  undisturbed flight unchanged: **B10 should keep flying `7cf2bf5`**.
+- **For B05 (changes how drones fly, after a drop only):** a given-up drone's setpoints now take it off its schedule to
+  a spot outside the search area and down to the ground there. The `uavsim` runner hands a landing to ArduCopter only
+  near the drone's own pad; B05 must land a drone in state `LANDING_OUT` at its spot (the same "land in place" B05
+  plans for "switch off"), and fly one late drop to show it. `uavsim` column: not flown.
+
+- **Check set on `41a94e3`: PASS** (`eval_results/b04_worker1_20261118/check_step4/table_b04.md`): every flight but
+  the four drops identical to step 0's; the drops 0 flat and 0 overtime (were 4 / 4 / 3 / 3 flat, 1 overtime), 0
+  separation violations, closest pair 23.38 m in `drop_rot1200` at 50 (uav_14 on its route's climb, 1.6 m behind its
+  scheduled point; above `R_SAFE` 20); gate item 2 every run passed at 50 / 75 / 100. `verify_all`: 361 tests pass,
+  1 skipped, audits pass; upstream drift skipped (no network to github.com) (`verify_all_step4.txt`).
+
+**Step 4, the rest: `gcs_outage` and `interference`** (`eval_results/b04_worker1_20261118/step4_rest/README.md`; 07 D143).
+- `gcs_outage`: **0 hard-constraint events** in 24 outage flights (step 1's six and 18 at 300 / 400 / 500 s); every
+  launch identical to the baseline flight (rotation from the clock, launches by the pad rule), 0 turns missed; 28 of 28
+  finds made during an outage delivered after it (0.2 s after the GCS returns in 25). They arrive oldest first: the swarm
+  sees marker ids, not site types (S13), so it cannot order by type priority (by true type 4 of 18 backlogs were not in
+  that order); an emergency region is the one priority it knows (step 5).
+- `interference`: **0 hard-constraint events**; routes stand and every report arrives, but images through the zone
+  take up to 43.8 s (1–3 finds a flight late) and the GCS raises 89–263 loss alarms a flight. Fixed, if at all, by steps
+  3 and 2 (c).
+- **Step 4's gate: PASS** (0 hard-constraint events in `gcs_outage` and `interference`; in the late drops 0 separation
+  violations and fewer flat batteries and overtime sorties than B02's check set: none).
+
+Worker, second session, 2026-11-18 (macOS arm64, twin only; evidence `eval_results/b04_worker2_20261118/`, its
+`README.md`). Developed on local branch `b04s2`; batches flown from worktrees of fixed commits.
+
+**Step 2 (a), the hole: adopted** (07 D144; 08 I28, options I29-I31; `cdawn/autonomy/bridge.py`, `gcs._conveyor_bridges`,
+`agent._conv_bridge`, tests `tests/test_bridge.py`).
+- Design: a **spare flies the lost drone's own scheduled point one separation (25 m) above the search layer**. A silent
+  drone still there is straight below it (rule 3 holds: nothing on the line moves); both neighbours stay in range
+  (47.2 m at 50). Relay layer 45 m at 50, 70 m at 100; cruise at 70 m above every returning drone. Route checked every
+  0.5 s against every scheduled drone, bridge and switched-off drone, scheduled take-offs and landings as columns over
+  their pads for their whole apron time. Ordered by the GCS for a drone judged lost on station and for a lost drone's
+  turns too close to hand over (`T_eff`). **Fleet: the analyser's `fleet_needed` plus one spare** (QA Q10: fleet size is
+  the team's decision; FAQ Q5: the outage after a failure is scored as downtime and recovery).
+- Why this one: close-up (I29) breaks rule 3 and cascades; a denser chain (I30) is a new geometry past the time box;
+  with every hop at 0.8 R_COMM nobody on the line can reach across a hole, so only an added drone shortens it.
+- **Flown, seed 1, B02's eight loss times, before (`d4395e5`) and after with the same fleet** (`try3_s1/table.md`):
+  connectivity under a loss at 50 higher in 7 of 8, unchanged in 1, lower in none, mean **77.7 → 80.2 %** (+2.0 to
+  +6.3 points); at 100 higher in 6 of 8, mean **96.2 → 97.5 %** (one 0.01 points lower: a search-line loss at 100 needs
+  no bridge). `baseline` 93.4 / 96.6 / 98.0 % at 50 / 75 / 100, not lower. **No new hard-constraint event**; one pair at
+  19.18 m in `fail1_t450` at 100 before and after alike (the falling wreck, step 2 (b)). Finds and reports inside
+  10 s unchanged. **Adoption rule met.**
+- The limit at 50 is the apron: the bridge is over the hole 275-875 s after a loss at 50 (67-366 s at 100), waiting for
+  a clear launch gap on a sequential apron. A second spare adds one flight's gain (`try3_s2/`). 07 D121's recovery is
+  unchanged (the slot stays empty): the reported targets (30 s at 50, 15 s at 100) are missed.
+- A first try (`try1_s1/`) passed a lander still over its pad at **12.0 m** (it took a lander as gone once its planned
+  descent ended) and launched a bridge on a false alarm. Fixed before adoption; not on `main`.
+- **Check set on the step 2 (a) commit: PASS**, every row identical to step 4's (`check_step2a/table_b04.md`; with the
+  analyser's fleet there is no spare, so no bridge flies); gate item 2 passed at 50 / 75 / 100.
+- **For B10:** fixes no hard-constraint event; B10 has no loss. **B10 keeps flying `7cf2bf5`.**
+- **For B05 (changes how drones fly, after a loss, with a spare):** the spare's setpoints take it to 45-70 m over the
+  hole. The `uavsim` runner must fly a spare's take-off outside the roster's turns and its landing on its own pad; one
+  `fail1` flight with a spare shows it. `uavsim` column: not flown.
+
+**Step 2 (b), the wreck and "switch off": done** (07 D145; `land_out.plan_switch_off`, `gcs.switch_off`,
+`agent.switch_off`, `sim.fail_uav`; tests `tests/test_switch_off.py`).
+- Rule reading: 03 S47 is not silent: the organisers' review counts every pair of drones more than 1 m above their
+  lowest point, so a switched-off drone counts until it is down. Asserted.
+- Design: the panel's switch off (S25, QA Q32: an evaluator "can be selected and switched off") makes the drone radio
+  silent at once; the GCS, which issued the command and knows every bridge, plans its landing on open ground outside
+  the forest on a route checked clear of every drone (step 4's planner) and hands it over the panel's channel. On its
+  way home it keeps its schedule and lands on its pad; with no clear route it keeps its schedule silently. It never
+  launches again. Landing in place over the forest hit trees (07 D141), so B05's "land in place" should become this
+  route. The old fall stays as `mode: crash`. The other drones are kept clear because they keep their schedules and the
+  one drone under control picks a route clear of them.
+- A draw that could pick an already switched-off drone again (it is still airborne) put two losses on one drone in a
+  `fail3` flight; fixed (`batch._apply`), every multi-loss flight re-flown.
+
+**Step 2 (c), false loss alarms: done** (07 D146; `gcs._chain_says_lost`, telemetry field `heard`). A drone on station is
+judged lost only when a chain neighbour heard by the GCS and in range of its scheduled point reports not hearing it (the
+mast for the gate). Off station, silence alone judges nothing. Undisturbed: **0-1 alarms a flight** (step 1: 2-7);
+`interference` at 100: 42 (183-263), and every hand-over it caused was moved back before its launch: no spare launched
+into a live drone's turn.
+
+**Step 2's gate: PASS** (`eval_results/b04_worker2_20261118/gate_step2/table.md`): `fail1`, `fail2`, `fail3`,
+`relay_loss` and `baseline` at 50 and 100, varied seeds 1-5, fleet `fleet_needed` + 1, 50 flights: **0 collisions,
+separation violations, fence exits, flat batteries and non-tolerated overtime; 0 separation violations with a
+switched-off drone**; closest pair 23.89-25.02 m; loss alarms in undisturbed flights 0-1. Reported, missed: D121
+recovery ≤ 30 s at 50 and ≤ 15 s at 100 (never in every `fail2` and `fail3` loss; 222-903 s in single losses); alarms
+not 0. **Check set on the step's code: PASS** (`check_step2bc/table_b04.md`): every hard-constraint count, connectivity,
+find, recovery and closest pair identical to step 2 (a)'s; only the loss alarms changed, all lower (e.g. `baseline` at 50
+7 → 1, `fail1` at 50 14 → 2); gate item 2 passed at 50 / 75 / 100. `verify_all`: `verify_all_step2bc.txt`. Frontier
+flights replay identically before and after (the same hash on `d4395e5` and this code; step 0's recorded hash cannot be
+reproduced even on step 0's own commit today, so it depends on where the flight ran, not on the code).
+- **For B10:** fixes a hard-constraint event only when a drone fails (the wreck); B10 has no failure. **B10 keeps
+  flying `7cf2bf5`.**
+- **For B05:** switch off flies a route to open ground (state `LANDING_OUT`, as step 4's given-up drones); the GCS
+  hands the route to the drone over the panel's channel (`gcs.take_switch_routes`). One switched-off drone in a B05
+  flight shows it. `uavsim` column: not flown.
+
+**Next:** step 3 (bit errors), then 5, 6 and the final batch (7), with fleet `fleet_needed` + 1.

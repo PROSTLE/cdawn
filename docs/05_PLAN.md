@@ -23,7 +23,7 @@ How to use this file:
 | W1 | `uavsim`: one drone end to end | all (tier A) | ubuntu | W0 | 2–3 days | ☑ 2026-11-16 |
 | W2 | `uavsim`: fleet backend, comms overlay, Docker | all (tier A/B) | ubuntu | W1 | 3–4 days | ◐ |
 | W3 | Twin: Docker image, scored-world fidelity, sortie cap, connected sweep line | completion 25 %, comms 25 %, relay 20 % | any | — | 4 days | ◐ |
-| W4 | Communication that degrades gracefully | comms 25 %, recovery 15 % | any | W3.3 | 2–3 days | ☐ |
+| W4 | Communication that degrades gracefully | comms 25 %, recovery 15 % | any | W3.3 | 2–3 days | ◐ |
 | W5 | Safety to zero and the fleet-size curve | safety 10 %, relay 20 % | any | W3.3 | 2 days | ☐ |
 | W6 | Evidence: baseline, full profile set, 20 seeds | all | any | W3–W5 | 2 days (mostly compute) | ☐ |
 | W7 | Demo console essentials | comms, recovery (shown live) | any | W3.3 | 1–2 days | ☐ |
@@ -44,7 +44,7 @@ development Mac ("any") and the simulator machine ("ubuntu": campus network only
 |---|---|---|---|---|---|
 | [B02](briefs/B02_calibrated_twin_and_conveyor_line.md) | Calibrate the twin to the organisers' simulator; build the conveyor line with structural separation and the apron rule | W3.2b, W3.3, W3.4, W5.1, W5.2, W5.4 | any | now | Part 1: Tue 17 Nov · Part 2: Fri 20 Nov (kill criterion) |
 | [B03](briefs/B03_apron_and_fleet_scaling_in_uavsim.md) | Real-time factor against fleet size; the apron procedure measured; dependency install script; twin image on x86-64 | W2.2, W2.5 (half), W5.2, W3.0 follow-up | ubuntu | reviewed 2026-11-17, accepted with follow-ups (07 D107) | Thu 19 Nov |
-| [B04](briefs/B04_communication_under_disturbance.md) | The conveyor under every disturbance: losses, bit errors, no GCS, endurance drop, emergency, end of mission | W4.1–W4.7 | any | B02 accepted 2026-11-18 (07 D138); **rewritten the same day, ready to start** | Mon 23 Nov |
+| [B04](briefs/B04_communication_under_disturbance.md) | The conveyor under every disturbance: losses, bit errors, no GCS, endurance drop, emergency, end of mission | W4.1–W4.7 | any | B02 accepted 2026-11-18 (07 D138); rewritten the same day; **◐ in progress: step 0 done 2026-11-18 (07 D139)** | Mon 23 Nov |
 | [B05](briefs/B05_conveyor_on_the_real_fleet.md) | The conveyor on the organisers' fleet, control from outside, one-command packaging, hand-in archives, clean rehearsal | W2.3–W2.6, W9 | ubuntu | B02 and B03 accepted | Fri 27 Nov (tier decision), archives by Sun 29 Nov |
 | [B06](briefs/B06_evidence_and_control_panel.md) | Fixed-role baseline, fleet curve, control panel essentials, final batch, report assets by script | W5.3, W6.2–W6.4, W7.1–W7.5 | any | step 1 with B04; the rest when B04 is accepted | final batch started Wed 25 Nov |
 | [B07](briefs/B07_report_video_handin.md) | Report on the template, video, package, hand-in checklist | W8.1–W8.5 | any | Thu 26 Nov (outline earlier) | Tue 01 Dec |

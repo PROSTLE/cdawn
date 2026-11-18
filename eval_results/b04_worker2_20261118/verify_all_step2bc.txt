@@ -1,0 +1,6 @@
+A5 ledger citations  PASS     33 distinct S# cited, all present in 03 (66 in ledger)
+A2 hardcode audit    PASS     3 passed in 0.40s
+A3 fair-play audit   PASS     10 passed in 0.09s
+A1 unit tests (all)  PASS     368 passed, 1 skipped, 1 warning in 808.16s (0:13:28)
+A4 upstream drift    PASS     no drift: every pinned organiser fact still matches upstream
+EXIT 0

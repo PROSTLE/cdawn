@@ -68,10 +68,13 @@ def _apply(sim, step: dict) -> None:
     if c == "fail":
         role = step.get("role", "any")
         from ..twin.roles import role_of
-        pick = [n for n, v in sim.vehicles.items() if v.alive and not v.on_ground
-                and (role == "any" or role_of(sim.agents[n], v) == role)]
-        if pick:
-            sim.fail_uav(pick[0])
+        pick = [n for n, v in sim.vehicles.items() if v.alive and not v.on_ground and v.status != "switched_off"
+                and (role == "any" or role_of(sim.agents[n], v) == role)]   # a switched-off drone is lost already
+        if pick:                    # a varied seed's draw (B04 step 0) picks among them; else the first, as always
+            u = step.get("pick_u")
+            name = pick[int(u * len(pick)) if u is not None else 0]
+            # `fail`: the panel's switch off (07 D145); `mode: crash`: the airframe falls where it is
+            (sim.crash_uav if step.get("mode") == "crash" else sim.fail_uav)(name)
     elif c == "set_param":
         sim.set_param(step["name"], float(step["value"]))
     elif c == "gcs_outage":
@@ -82,6 +85,34 @@ def _apply(sim, step: dict) -> None:
         sim.emergency(x0 + step["fx"] * (x1 - x0), y0 + step["fy"] * (y1 - y0))
 
 
+def vary_schedule(schedule: list[dict], seed: int) -> list[dict]:
+    """A profile's disturbances as a varied seed flies them (brief B04 step 0, F9, 07 D139). A step with
+    `vary_t: [lo, hi]` moves by an offset drawn uniformly in that range; steps of one profile that carry the same
+    range share one draw, so `fail3`'s three losses stay simultaneous and `gcs_outage` keeps its length. A step
+    with `pick: random` fails a drone drawn among the candidates, not the first. Without these keys a step is
+    unchanged. The draws come from the seed alone, on a stream of their own."""
+    rng = np.random.default_rng([int(seed), 0xB04, 1])
+    shift: dict[tuple, float] = {}
+    out = []
+    for st in schedule:
+        st = dict(st)
+        vt = st.pop("vary_t", None)
+        if vt is not None:
+            key = tuple(float(x) for x in vt)
+            if key not in shift:
+                shift[key] = float(rng.uniform(*key))
+            st["t"] = round(float(st["t"]) + shift[key], 2)
+        if st.pop("pick", None) == "random":
+            st["pick_u"] = float(rng.random())
+        out.append(st)
+    return out
+
+
+def plain_schedule(schedule: list[dict]) -> list[dict]:
+    """A profile's disturbances with the varied-seed keys dropped: exactly as before B04 step 0."""
+    return [{k: v for k, v in st.items() if k not in ("vary_t", "pick")} for st in schedule]
+
+
 def run_tag(job: dict) -> str:
     """Log-folder tag: profile plus every evaluator parameter the job sets, so jobs that share a
     seed never share a folder (05 W6.1)."""
@@ -90,6 +121,8 @@ def run_tag(job: dict) -> str:
         parts.append(f"{k}{v:g}" if isinstance(v, (int, float)) else f"{k}{v}")
     if job.get("fleet"):
         parts.append(f"n{job['fleet']}")
+    if job.get("vary"):
+        parts.append("vary")
     return "_".join(parts)
 
 
@@ -97,13 +130,15 @@ def make_sim(job: dict):
     from ..twin.sim import Simulation
     return Simulation(job["scenario"], seed=job["seed"], fleet=job.get("fleet"), log_dir=job.get("log_dir", False),
                       params_override=job.get("params") or None, overrides=job.get("overrides") or None,
-                      use_tuned=job.get("use_tuned", True), run_tag=run_tag(job))
+                      use_tuned=job.get("use_tuned", True), run_tag=run_tag(job), vary=bool(job.get("vary")))
 
 
 def run_one(job: dict) -> dict:
     t0 = time.time()
     sim = make_sim(job)
-    schedule = sorted(job.get("schedule", []), key=lambda s: s["t"])
+    sch = job.get("schedule", [])
+    sch = vary_schedule(sch, job["seed"]) if job.get("vary") else plain_schedule(sch)
+    schedule = sorted(sch, key=lambda s: s["t"])
     k = 0
     while sim.t < sim.duration - 1e-9:
         while k < len(schedule) and sim.t >= schedule[k]["t"]:
@@ -122,6 +157,7 @@ def run_one(job: dict) -> dict:
     m["completion_time_s"] = max(rx) if rx else None
     prov = sim.rec.events[0]
     return {"job": {k2: v for k2, v in job.items() if k2 != "schedule"}, "profile": job["profile"], "metrics": m,
+            "schedule_flown": schedule,
             "wall_s": round(time.time() - t0, 1), "run_dir": fin["run_dir"],
             "provenance": {k2: prov.get(k2) for k2 in ("code_version", "scenario_sha256", "world_fingerprint",
                                                        "params", "seed", "fleet")}}
@@ -150,13 +186,14 @@ def summarise(records: list[dict]) -> str:
 
 
 def make_jobs(scenario: str, seeds: list[int], profile_names: list[str], rcomms: list, profiles: dict,
-              fleet: int | None = None, log_dir: str | bool = False) -> list[dict]:
+              fleet: int | None = None, log_dir: str | bool = False, vary: bool = False) -> list[dict]:
     jobs = []
     for prof in profile_names:
         for rc in rcomms:
             for seed in seeds:
                 jobs.append({"scenario": scenario, "seed": seed, "profile": prof, "schedule": profiles[prof] or [],
-                             "fleet": fleet, "params": ({"R_COMM": rc} if rc else None), "log_dir": log_dir})
+                             "fleet": fleet, "params": ({"R_COMM": rc} if rc else None), "log_dir": log_dir,
+                             **({"vary": True} if vary else {})})
     return jobs
 
 
@@ -169,6 +206,8 @@ def main(argv=None) -> int:
     ap.add_argument("--fleet", type=int, default=None)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     ap.add_argument("--keep-logs", action="store_true")
+    ap.add_argument("--vary", action="store_true", help="a seed also draws the loss times, the lost drones, the "
+                    "take-off delays and the dead time (B04 step 0; scenario vehicle.vary, profiles' vary_t / pick)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
     profiles = yaml.safe_load((SCENARIOS_DIR / "eval_profiles.yaml").read_text(encoding="utf-8"))
@@ -176,7 +215,7 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     rcomms = [float(x) for x in a.rcomm.split(",") if x] or [None]
     jobs = make_jobs(a.scenario, parse_seeds(a.seeds), a.profiles.split(","), rcomms, profiles, a.fleet,
-                     str(out / "logs") if a.keep_logs else False)
+                     str(out / "logs") if a.keep_logs else False, vary=a.vary)
     print(f"{len(jobs)} runs on {a.workers} workers -> {out}")
     records = []
     with ProcessPoolExecutor(max_workers=a.workers) as ex, open(out / "runs.jsonl", "w", encoding="utf-8") as f:

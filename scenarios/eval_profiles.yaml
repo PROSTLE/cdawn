@@ -1,30 +1,35 @@
 # Disturbance schedules for batch evaluation (docs/02 §5, template §7, §9.2). Times are sim seconds.
 # Positions are fractions of the search extent (0..1), so a profile works on any world size.
 # "fail" picks the airborne drone with the given role at that moment (any = first airborne).
+# Varied seeds (brief B04 step 0, F9, 07 D139; `python -m cdawn.eval.batch --vary`): a step's `vary_t: [lo, hi]`
+# moves it by an offset drawn from the seed in that range (steps with the same range share one draw), and
+# `pick: random` fails a drone drawn among the candidates instead of the first. Without --vary both keys are
+# ignored and every profile flies exactly as before. The fail window 450-1050 s is the span of B02's eight loss
+# times (eval_results/b02_review7_20261118/failtimes_table.md).
 
 baseline: []
 
 fail1:
-  - {t: 600, cmd: fail, role: any}
+  - {t: 600, cmd: fail, role: any, vary_t: [-150, 450], pick: random}
 
 fail2:
-  - {t: 600, cmd: fail, role: any}
-  - {t: 600, cmd: fail, role: any}
+  - {t: 600, cmd: fail, role: any, vary_t: [-150, 450], pick: random}
+  - {t: 600, cmd: fail, role: any, vary_t: [-150, 450], pick: random}
 
 fail3:
-  - {t: 600, cmd: fail, role: any}
-  - {t: 600, cmd: fail, role: any}
-  - {t: 600, cmd: fail, role: any}
+  - {t: 600, cmd: fail, role: any, vary_t: [-150, 450], pick: random}
+  - {t: 600, cmd: fail, role: any, vary_t: [-150, 450], pick: random}
+  - {t: 600, cmd: fail, role: any, vary_t: [-150, 450], pick: random}
 
 relay_loss:
-  - {t: 600, cmd: fail, role: RLY}
+  - {t: 600, cmd: fail, role: RLY, vary_t: [-150, 450], pick: random}
 
 ber_1e-4:
   - {t: 300, cmd: set_param, name: ber, value: 1.0e-4}
 
 gcs_outage:
-  - {t: 600, cmd: gcs_outage, "on": true}
-  - {t: 690, cmd: gcs_outage, "on": false}
+  - {t: 600, cmd: gcs_outage, "on": true, vary_t: [-150, 450]}
+  - {t: 690, cmd: gcs_outage, "on": false, vary_t: [-150, 450]}
 
 interference:
   - {t: 500, cmd: interference, fx: 0.3, fy: 0.5}
@@ -37,6 +42,14 @@ endurance_drop:
 
 combined:
   - {t: 400, cmd: set_param, name: ber, value: 1.0e-5}
-  - {t: 600, cmd: fail, role: RLY}
+  - {t: 600, cmd: fail, role: RLY, vary_t: [-150, 300], pick: random}
   - {t: 900, cmd: emergency, fx: 0.7, fy: 0.3}
-  - {t: 1200, cmd: fail, role: SCT}
+  - {t: 1200, cmd: fail, role: SCT, vary_t: [-150, 0], pick: random}
+
+# F2's drops during rotation (brief B02 fifth review, eval_results/b02_review5_20261118/fly_extra.py), batch
+# profiles since B04 step 0: T_MAX_BATTERY to 15 min at 900 s and at 1200 s
+drop_rot900:
+  - {t: 900, cmd: set_param, name: t_max_battery_min, value: 15, vary_t: [-60, 60]}
+
+drop_rot1200:
+  - {t: 1200, cmd: set_param, name: t_max_battery_min, value: 15, vary_t: [-60, 60]}

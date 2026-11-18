@@ -1,0 +1,231 @@
+{"ev": "sortie_overtime", "t": 1252.4, "drone": "uav_11", "start": 238.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.4, "drone": "uav_12", "start": 259.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.4, "drone": "uav_13", "start": 281.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1256.0, "drone": "uav_14", "start": 355.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1323.2, "drone": "uav_16", "start": 504.2, "duration_s": 819.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1327.8, "drone": "uav_15", "start": 430.0, "duration_s": 897.8, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1332.6, "drone": "uav_14", "start": 355.8, "duration_s": 976.8, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1337.2, "drone": "uav_13", "start": 281.6, "duration_s": 1055.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_12", "entry": 13, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.0, "spot": [-293.0, -50.0], "t_land": 1337.4, "climb": true}}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.0, "spot": [-293.0, -75.0], "t_land": 1332.7, "climb": true}}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_15", "entry": 16, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.0, "spot": [-293.0, 75.0], "t_land": 1328.2, "climb": true}}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_16", "entry": 17, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.0, "spot": [-293.0, -100.0], "t_land": 1323.5, "climb": true}}
+{"t": 1252.6, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-293.0, -50.0], "z": 20.0, "battery_s": 160.9}
+{"t": 1252.6, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-293.0, -75.0], "z": 20.0, "battery_s": 169.0}
+{"t": 1252.6, "ev": "conveyor_land_out", "drone": "uav_15", "entry": 16, "spot": [-293.0, 75.0], "z": 20.0, "battery_s": 164.1}
+{"t": 1252.6, "ev": "conveyor_land_out", "drone": "uav_16", "entry": 17, "spot": [-293.0, -100.0], "z": 20.0, "battery_s": 159.2}
+{"t": 1323.4, "ev": "conveyor_landed_out", "drone": "uav_16", "xy": [-293.0, -100.0]}
+{"t": 1328.0, "ev": "conveyor_landed_out", "drone": "uav_15", "xy": [-293.0, 75.0]}
+{"t": 1332.8, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-293.0, -75.0]}
+{"t": 1337.4, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-293.0, -50.0]}
+{"ev": "sortie_overtime", "t": 1252.8, "drone": "uav_11", "start": 238.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.8, "drone": "uav_12", "start": 259.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.8, "drone": "uav_13", "start": 281.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1256.0, "drone": "uav_14", "start": 355.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1324.0, "drone": "uav_16", "start": 504.2, "duration_s": 819.8, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1329.4, "drone": "uav_15", "start": 430.0, "duration_s": 899.4, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1333.8, "drone": "uav_14", "start": 355.8, "duration_s": 978.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1338.2, "drone": "uav_13", "start": 281.6, "duration_s": 1056.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_12", "entry": 13, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.5, "spot": [-293.0, -50.0], "t_land": 1337.9, "climb": true}}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.5, "spot": [-293.0, -75.0], "t_land": 1333.3, "climb": true}}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_15", "entry": 16, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.5, "spot": [-293.0, -100.0], "t_land": 1328.9, "climb": true}}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_16", "entry": 17, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.5, "spot": [-293.0, 75.0], "t_land": 1323.8, "climb": true}}
+{"t": 1253.0, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-293.0, -50.0], "z": 20.0, "battery_s": 160.9}
+{"t": 1253.0, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-293.0, -75.0], "z": 20.0, "battery_s": 168.9}
+{"t": 1253.0, "ev": "conveyor_land_out", "drone": "uav_15", "entry": 16, "spot": [-293.0, -100.0], "z": 20.0, "battery_s": 164.0}
+{"t": 1253.0, "ev": "conveyor_land_out", "drone": "uav_16", "entry": 17, "spot": [-293.0, 75.0], "z": 20.0, "battery_s": 159.2}
+{"t": 1324.2, "ev": "conveyor_landed_out", "drone": "uav_16", "xy": [-293.0, 75.0]}
+{"t": 1329.6, "ev": "conveyor_landed_out", "drone": "uav_15", "xy": [-293.0, -100.0]}
+{"t": 1334.0, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-293.0, -75.0]}
+{"t": 1338.4, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-293.0, -50.0]}
+{"ev": "sortie_overtime", "t": 1259.6, "drone": "uav_11", "start": 238.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1259.6, "drone": "uav_12", "start": 259.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1259.6, "drone": "uav_13", "start": 281.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1259.6, "drone": "uav_14", "start": 355.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1330.2, "drone": "uav_15", "start": 430.0, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1332.2, "drone": "uav_16", "start": 504.2, "duration_s": 828.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1337.0, "drone": "uav_15", "start": 430.0, "duration_s": 907.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1340.4, "drone": "uav_14", "start": 355.8, "duration_s": 984.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1345.6, "drone": "uav_13", "start": 281.6, "duration_s": 1064.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_12", "entry": 13, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [14, 15, 16, 17], "route": {"t0": 1260.5, "spot": [-293.0, -50.0], "t_land": 1345.5, "climb": true}}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [14, 15, 16, 17], "route": {"t0": 1260.5, "spot": [-293.0, 125.0], "t_land": 1340.7, "climb": true}}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_15", "entry": 16, "given_up": [14, 15, 16, 17], "route": {"t0": 1260.5, "spot": [-293.0, -75.0], "t_land": 1336.4, "climb": true}}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_16", "entry": 17, "given_up": [14, 15, 16, 17], "route": {"t0": 1260.5, "spot": [-293.0, 150.0], "t_land": 1331.8, "climb": true}}
+{"t": 1260.0, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-293.0, -50.0], "z": 20.0, "battery_s": 160.9}
+{"t": 1260.0, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-293.0, 125.0], "z": 20.0, "battery_s": 167.4}
+{"t": 1260.0, "ev": "conveyor_land_out", "drone": "uav_15", "entry": 16, "spot": [-293.0, -75.0], "z": 20.0, "battery_s": 162.5}
+{"t": 1260.0, "ev": "conveyor_land_out", "drone": "uav_16", "entry": 17, "spot": [-293.0, 150.0], "z": 20.0, "battery_s": 157.7}
+{"t": 1332.4, "ev": "conveyor_landed_out", "drone": "uav_16", "xy": [-293.0, 150.0]}
+{"t": 1337.2, "ev": "conveyor_landed_out", "drone": "uav_15", "xy": [-293.0, -75.0]}
+{"t": 1340.6, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-293.0, 125.0]}
+{"t": 1345.8, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-293.0, -50.0]}
+{"ev": "sortie_overtime", "t": 1252.4, "drone": "uav_11", "start": 260.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.4, "drone": "uav_12", "start": 283.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.4, "drone": "uav_13", "start": 307.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.4, "drone": "uav_14", "start": 331.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1300.8, "drone": "uav_15", "start": 400.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1326.2, "drone": "uav_16", "start": 470.2, "duration_s": 856.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1329.6, "drone": "uav_15", "start": 400.6, "duration_s": 929.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1333.4, "drone": "uav_14", "start": 331.2, "duration_s": 1002.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1338.2, "drone": "uav_13", "start": 307.6, "duration_s": 1030.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_12", "entry": 13, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.0, "spot": [-299.0, -75.0], "t_land": 1337.4, "climb": true}}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.0, "spot": [-299.0, -100.0], "t_land": 1333.5, "climb": true}}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_15", "entry": 16, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.0, "spot": [-299.0, -125.0], "t_land": 1329.8, "climb": true}}
+{"t": 1252.4, "ev": "conveyor_land_out_planned", "drone": "uav_16", "entry": 17, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.0, "spot": [-299.0, -150.0], "t_land": 1326.4, "climb": true}}
+{"t": 1252.6, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-299.0, -75.0], "z": 20.0, "battery_s": 162.3}
+{"t": 1252.6, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-299.0, -100.0], "z": 20.0, "battery_s": 169.5}
+{"t": 1252.6, "ev": "conveyor_land_out", "drone": "uav_15", "entry": 16, "spot": [-299.0, -125.0], "z": 20.0, "battery_s": 165.7}
+{"t": 1252.6, "ev": "conveyor_land_out", "drone": "uav_16", "entry": 17, "spot": [-299.0, -150.0], "z": 20.0, "battery_s": 162.0}
+{"t": 1326.4, "ev": "conveyor_landed_out", "drone": "uav_16", "xy": [-299.0, -150.0]}
+{"t": 1329.8, "ev": "conveyor_landed_out", "drone": "uav_15", "xy": [-299.0, -125.0]}
+{"t": 1333.6, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-299.0, -100.0]}
+{"t": 1338.4, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-299.0, -75.0]}
+{"ev": "sortie_overtime", "t": 1252.8, "drone": "uav_11", "start": 260.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.8, "drone": "uav_12", "start": 283.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.8, "drone": "uav_13", "start": 307.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1252.8, "drone": "uav_14", "start": 331.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1300.8, "drone": "uav_15", "start": 400.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1326.8, "drone": "uav_16", "start": 470.2, "duration_s": 856.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1330.8, "drone": "uav_15", "start": 400.6, "duration_s": 930.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1334.4, "drone": "uav_14", "start": 331.2, "duration_s": 1003.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1338.6, "drone": "uav_13", "start": 307.6, "duration_s": 1031.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_12", "entry": 13, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.5, "spot": [-299.0, -75.0], "t_land": 1337.8, "climb": true}}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.5, "spot": [-299.0, -100.0], "t_land": 1333.9, "climb": true}}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_15", "entry": 16, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.5, "spot": [-299.0, -125.0], "t_land": 1330.2, "climb": true}}
+{"t": 1252.8, "ev": "conveyor_land_out_planned", "drone": "uav_16", "entry": 17, "given_up": [14, 15, 16, 17], "route": {"t0": 1253.5, "spot": [-299.0, -150.0], "t_land": 1326.7, "climb": true}}
+{"t": 1253.0, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-299.0, -75.0], "z": 20.0, "battery_s": 162.3}
+{"t": 1253.0, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-299.0, -100.0], "z": 20.0, "battery_s": 169.5}
+{"t": 1253.0, "ev": "conveyor_land_out", "drone": "uav_15", "entry": 16, "spot": [-299.0, -125.0], "z": 20.0, "battery_s": 165.8}
+{"t": 1253.0, "ev": "conveyor_land_out", "drone": "uav_16", "entry": 17, "spot": [-299.0, -150.0], "z": 20.0, "battery_s": 162.0}
+{"t": 1327.0, "ev": "conveyor_landed_out", "drone": "uav_16", "xy": [-299.0, -150.0]}
+{"t": 1331.0, "ev": "conveyor_landed_out", "drone": "uav_15", "xy": [-299.0, -125.0]}
+{"t": 1334.6, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-299.0, -100.0]}
+{"t": 1338.8, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-299.0, -75.0]}
+{"ev": "sortie_overtime", "t": 1259.6, "drone": "uav_11", "start": 260.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1259.6, "drone": "uav_12", "start": 283.8, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1259.6, "drone": "uav_13", "start": 307.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1259.6, "drone": "uav_14", "start": 331.2, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1300.8, "drone": "uav_15", "start": 400.6, "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1331.6, "drone": "uav_16", "start": 470.2, "duration_s": 861.4, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1335.4, "drone": "uav_15", "start": 400.6, "duration_s": 934.8, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1340.8, "drone": "uav_14", "start": 331.2, "duration_s": 1009.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie", "t": 1342.8, "drone": "uav_13", "start": 307.6, "duration_s": 1035.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_12", "entry": 13, "given_up": [14, 15, 16, 17], "route": null}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [14, 15, 16, 17], "route": {"t0": 1260.5, "spot": [-299.0, -100.0], "t_land": 1342.5, "climb": true}}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [14, 15, 16, 17], "route": {"t0": 1260.5, "spot": [-299.0, -125.0], "t_land": 1338.6, "climb": true}}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_15", "entry": 16, "given_up": [14, 15, 16, 17], "route": {"t0": 1260.5, "spot": [-299.0, -150.0], "t_land": 1334.8, "climb": true}}
+{"t": 1259.6, "ev": "conveyor_land_out_planned", "drone": "uav_16", "entry": 17, "given_up": [14, 15, 16, 17], "route": {"t0": 1260.5, "spot": [-299.0, -175.0], "t_land": 1331.3, "climb": true}}
+{"t": 1260.0, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-299.0, -100.0], "z": 20.0, "battery_s": 161.1}
+{"t": 1260.0, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-299.0, -125.0], "z": 20.0, "battery_s": 169.6}
+{"t": 1260.0, "ev": "conveyor_land_out", "drone": "uav_15", "entry": 16, "spot": [-299.0, -150.0], "z": 20.0, "battery_s": 165.8}
+{"t": 1260.0, "ev": "conveyor_land_out", "drone": "uav_16", "entry": 17, "spot": [-299.0, -175.0], "z": 20.0, "battery_s": 162.0}
+{"t": 1331.8, "ev": "conveyor_landed_out", "drone": "uav_16", "xy": [-299.0, -175.0]}
+{"t": 1335.6, "ev": "conveyor_landed_out", "drone": "uav_15", "xy": [-299.0, -150.0]}
+{"t": 1341.0, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-299.0, -125.0]}
+{"t": 1343.0, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-299.0, -100.0]}
+{"ev": "sortie", "t": 1018.6, "drone": "uav_13", "start": 281.6, "duration_s": 737.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1027.6, "drone": "uav_11", "start": 238.2, "duration_s": 789.4, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1032.2, "drone": "uav_10", "start": 216.6, "duration_s": 815.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1037.2, "drone": "uav_9", "start": 195.0, "duration_s": 842.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1073.6, "drone": "uav_8", "start": 173.4, "t_max_s": 900.0, "tolerated": true}
+{"t": 952.4, "ev": "conveyor_land_out_planned", "drone": "uav_8", "entry": 9, "given_up": [10, 11, 12, 14], "route": null}
+{"t": 952.4, "ev": "conveyor_land_out_planned", "drone": "uav_9", "entry": 10, "given_up": [10, 11, 12, 14], "route": {"t0": 953.0, "spot": [-293.0, 100.0], "t_land": 1037.2, "climb": true}}
+{"t": 952.4, "ev": "conveyor_land_out_planned", "drone": "uav_10", "entry": 11, "given_up": [10, 11, 12, 14], "route": {"t0": 953.0, "spot": [-293.0, 125.0], "t_land": 1032.4, "climb": true}}
+{"t": 952.4, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [10, 11, 12, 14], "route": {"t0": 953.0, "spot": [-293.0, 150.0], "t_land": 1027.8, "climb": true}}
+{"t": 952.4, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [10, 11, 12, 14], "route": {"t0": 953.0, "spot": [-293.0, 175.0], "t_land": 1018.8, "climb": true}}
+{"t": 952.6, "ev": "conveyor_land_out", "drone": "uav_9", "entry": 10, "spot": [-293.0, 100.0], "z": 20.0, "battery_s": 171.5}
+{"t": 952.6, "ev": "conveyor_land_out", "drone": "uav_10", "entry": 11, "spot": [-293.0, 125.0], "z": 20.0, "battery_s": 166.3}
+{"t": 952.6, "ev": "conveyor_land_out", "drone": "uav_11", "entry": 12, "spot": [-293.0, 150.0], "z": 20.0, "battery_s": 181.6}
+{"t": 952.6, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-293.0, 175.0], "z": 20.0, "battery_s": 225.0}
+{"t": 1018.8, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-293.0, 175.0]}
+{"t": 1027.8, "ev": "conveyor_landed_out", "drone": "uav_11", "xy": [-293.0, 150.0]}
+{"t": 1032.4, "ev": "conveyor_landed_out", "drone": "uav_10", "xy": [-293.0, 125.0]}
+{"t": 1037.4, "ev": "conveyor_landed_out", "drone": "uav_9", "xy": [-293.0, 100.0]}
+{"ev": "sortie", "t": 1019.8, "drone": "uav_13", "start": 281.6, "duration_s": 738.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1028.2, "drone": "uav_11", "start": 238.2, "duration_s": 790.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1033.0, "drone": "uav_10", "start": 216.6, "duration_s": 816.4, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1038.0, "drone": "uav_9", "start": 195.0, "duration_s": 843.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1073.6, "drone": "uav_8", "start": 173.4, "t_max_s": 900.0, "tolerated": true}
+{"t": 952.8, "ev": "conveyor_land_out_planned", "drone": "uav_8", "entry": 9, "given_up": [10, 11, 12, 14], "route": null}
+{"t": 952.8, "ev": "conveyor_land_out_planned", "drone": "uav_9", "entry": 10, "given_up": [10, 11, 12, 14], "route": {"t0": 953.5, "spot": [-293.0, 100.0], "t_land": 1037.7, "climb": true}}
+{"t": 952.8, "ev": "conveyor_land_out_planned", "drone": "uav_10", "entry": 11, "given_up": [10, 11, 12, 14], "route": {"t0": 953.5, "spot": [-293.0, 125.0], "t_land": 1032.9, "climb": true}}
+{"t": 952.8, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [10, 11, 12, 14], "route": {"t0": 953.5, "spot": [-293.0, 150.0], "t_land": 1028.3, "climb": true}}
+{"t": 952.8, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [10, 11, 12, 14], "route": {"t0": 953.5, "spot": [-293.0, 175.0], "t_land": 1019.2, "climb": true}}
+{"t": 953.0, "ev": "conveyor_land_out", "drone": "uav_9", "entry": 10, "spot": [-293.0, 100.0], "z": 20.0, "battery_s": 171.5}
+{"t": 953.0, "ev": "conveyor_land_out", "drone": "uav_10", "entry": 11, "spot": [-293.0, 125.0], "z": 20.0, "battery_s": 166.4}
+{"t": 953.0, "ev": "conveyor_land_out", "drone": "uav_11", "entry": 12, "spot": [-293.0, 150.0], "z": 20.0, "battery_s": 181.2}
+{"t": 953.0, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-293.0, 175.0], "z": 20.0, "battery_s": 224.7}
+{"t": 1020.0, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-293.0, 175.0]}
+{"t": 1028.4, "ev": "conveyor_landed_out", "drone": "uav_11", "xy": [-293.0, 150.0]}
+{"t": 1033.2, "ev": "conveyor_landed_out", "drone": "uav_10", "xy": [-293.0, 125.0]}
+{"t": 1038.2, "ev": "conveyor_landed_out", "drone": "uav_9", "xy": [-293.0, 100.0]}
+{"ev": "sortie", "t": 1025.2, "drone": "uav_13", "start": 281.6, "duration_s": 743.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1035.0, "drone": "uav_11", "start": 238.2, "duration_s": 796.8, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1039.6, "drone": "uav_10", "start": 216.6, "duration_s": 823.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1044.8, "drone": "uav_9", "start": 195.0, "duration_s": 849.8, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"ev": "sortie_overtime", "t": 1073.6, "drone": "uav_8", "start": 173.4, "t_max_s": 900.0, "tolerated": true}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_8", "entry": 9, "given_up": [10, 11, 12, 14], "route": null}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_9", "entry": 10, "given_up": [10, 11, 12, 14], "route": {"t0": 960.5, "spot": [-293.0, 125.0], "t_land": 1044.7, "climb": true}}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_10", "entry": 11, "given_up": [10, 11, 12, 14], "route": {"t0": 960.5, "spot": [-293.0, 150.0], "t_land": 1039.8, "climb": true}}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [10, 11, 12, 14], "route": {"t0": 960.5, "spot": [-293.0, 100.0], "t_land": 1034.9, "climb": true}}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_13", "entry": 14, "given_up": [10, 11, 12, 14], "route": {"t0": 960.5, "spot": [-293.0, 125.0], "t_land": 1024.8, "climb": true}}
+{"t": 960.0, "ev": "conveyor_land_out", "drone": "uav_9", "entry": 10, "spot": [-293.0, 125.0], "z": 20.0, "battery_s": 171.6}
+{"t": 960.0, "ev": "conveyor_land_out", "drone": "uav_10", "entry": 11, "spot": [-293.0, 150.0], "z": 20.0, "battery_s": 166.8}
+{"t": 960.0, "ev": "conveyor_land_out", "drone": "uav_11", "entry": 12, "spot": [-293.0, 100.0], "z": 20.0, "battery_s": 174.2}
+{"t": 960.0, "ev": "conveyor_land_out", "drone": "uav_13", "entry": 14, "spot": [-293.0, 125.0], "z": 20.0, "battery_s": 217.3}
+{"t": 1025.4, "ev": "conveyor_landed_out", "drone": "uav_13", "xy": [-293.0, 125.0]}
+{"t": 1035.2, "ev": "conveyor_landed_out", "drone": "uav_11", "xy": [-293.0, 100.0]}
+{"t": 1039.8, "ev": "conveyor_landed_out", "drone": "uav_10", "xy": [-293.0, 150.0]}
+{"t": 1045.0, "ev": "conveyor_landed_out", "drone": "uav_9", "xy": [-293.0, 125.0]}
+{"ev": "sortie", "t": 1020.2, "drone": "uav_14", "start": 331.2, "duration_s": 689.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1031.4, "drone": "uav_11", "start": 260.2, "duration_s": 771.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1039.2, "drone": "uav_9", "start": 213.0, "duration_s": 826.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"t": 952.4, "ev": "conveyor_land_out_planned", "drone": "uav_9", "entry": 10, "given_up": [10, 12, 15], "route": {"t0": 953.0, "spot": [-299.0, 100.0], "t_land": 1039.2, "climb": true}}
+{"t": 952.4, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [10, 12, 15], "route": {"t0": 953.0, "spot": [-299.0, -50.0], "t_land": 1031.6, "climb": true}}
+{"t": 952.4, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [10, 12, 15], "route": {"t0": 953.0, "spot": [-299.0, 125.0], "t_land": 1020.2, "climb": true}}
+{"t": 952.6, "ev": "conveyor_land_out", "drone": "uav_9", "entry": 10, "spot": [-299.0, 100.0], "z": 20.0, "battery_s": 172.5}
+{"t": 952.6, "ev": "conveyor_land_out", "drone": "uav_11", "entry": 12, "spot": [-299.0, -50.0], "z": 20.0, "battery_s": 203.6}
+{"t": 952.6, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-299.0, 125.0], "z": 20.0, "battery_s": 274.6}
+{"t": 1020.4, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-299.0, 125.0]}
+{"t": 1031.6, "ev": "conveyor_landed_out", "drone": "uav_11", "xy": [-299.0, -50.0]}
+{"t": 1039.4, "ev": "conveyor_landed_out", "drone": "uav_9", "xy": [-299.0, 100.0]}
+{"ev": "sortie", "t": 1021.4, "drone": "uav_14", "start": 331.2, "duration_s": 690.2, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1032.2, "drone": "uav_11", "start": 260.2, "duration_s": 772.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1040.0, "drone": "uav_9", "start": 213.0, "duration_s": 827.0, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"t": 952.8, "ev": "conveyor_land_out_planned", "drone": "uav_9", "entry": 10, "given_up": [10, 12, 15], "route": {"t0": 953.5, "spot": [-299.0, 100.0], "t_land": 1039.7, "climb": true}}
+{"t": 952.8, "ev": "conveyor_land_out_planned", "drone": "uav_11", "entry": 12, "given_up": [10, 12, 15], "route": {"t0": 953.5, "spot": [-299.0, -50.0], "t_land": 1032.2, "climb": true}}
+{"t": 952.8, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [10, 12, 15], "route": {"t0": 953.5, "spot": [-299.0, 125.0], "t_land": 1020.6, "climb": true}}
+{"t": 953.0, "ev": "conveyor_land_out", "drone": "uav_9", "entry": 10, "spot": [-299.0, 100.0], "z": 20.0, "battery_s": 172.5}
+{"t": 953.0, "ev": "conveyor_land_out", "drone": "uav_11", "entry": 12, "spot": [-299.0, -50.0], "z": 20.0, "battery_s": 203.2}
+{"t": 953.0, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-299.0, 125.0], "z": 20.0, "battery_s": 274.3}
+{"t": 1021.6, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-299.0, 125.0]}
+{"t": 1032.4, "ev": "conveyor_landed_out", "drone": "uav_11", "xy": [-299.0, -50.0]}
+{"t": 1040.2, "ev": "conveyor_landed_out", "drone": "uav_9", "xy": [-299.0, 100.0]}
+{"ev": "sortie", "t": 1025.8, "drone": "uav_14", "start": 331.2, "duration_s": 694.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1033.4, "drone": "uav_12", "start": 283.8, "duration_s": 749.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1041.0, "drone": "uav_10", "start": 236.6, "duration_s": 804.4, "end": "landed_out", "t_max_s": 900.0, "tolerated": false}
+{"ev": "sortie", "t": 1045.6, "drone": "uav_9", "start": 213.0, "duration_s": 832.6, "end": "landed_out", "t_max_s": 900.0, "tolerated": true}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_8", "entry": 9, "given_up": [10, 11, 13, 15], "route": null}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_9", "entry": 10, "given_up": [10, 11, 13, 15], "route": {"t0": 960.5, "spot": [-299.0, 100.0], "t_land": 1044.9, "climb": true}}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_10", "entry": 11, "given_up": [10, 11, 13, 15], "route": {"t0": 960.5, "spot": [-299.0, 125.0], "t_land": 1041.1, "climb": true}}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_12", "entry": 13, "given_up": [10, 11, 13, 15], "route": {"t0": 960.5, "spot": [-299.0, 150.0], "t_land": 1033.7, "climb": true}}
+{"t": 959.6, "ev": "conveyor_land_out_planned", "drone": "uav_14", "entry": 15, "given_up": [10, 11, 13, 15], "route": {"t0": 960.5, "spot": [-299.0, 125.0], "t_land": 1025.3, "climb": true}}
+{"t": 960.0, "ev": "conveyor_land_out", "drone": "uav_9", "entry": 10, "spot": [-299.0, 100.0], "z": 20.0, "battery_s": 172.4}
+{"t": 960.0, "ev": "conveyor_land_out", "drone": "uav_10", "entry": 11, "spot": [-299.0, 125.0], "z": 20.0, "battery_s": 172.6}
+{"t": 960.0, "ev": "conveyor_land_out", "drone": "uav_12", "entry": 13, "spot": [-299.0, 150.0], "z": 20.0, "battery_s": 219.8}
+{"t": 960.0, "ev": "conveyor_land_out", "drone": "uav_14", "entry": 15, "spot": [-299.0, 125.0], "z": 20.0, "battery_s": 267.2}
+{"t": 1026.0, "ev": "conveyor_landed_out", "drone": "uav_14", "xy": [-299.0, 125.0]}
+{"t": 1033.6, "ev": "conveyor_landed_out", "drone": "uav_12", "xy": [-299.0, 150.0]}
+{"t": 1041.2, "ev": "conveyor_landed_out", "drone": "uav_10", "xy": [-299.0, 125.0]}
+{"t": 1045.8, "ev": "conveyor_landed_out", "drone": "uav_9", "xy": [-299.0, 100.0]}

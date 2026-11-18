@@ -67,6 +67,17 @@ vehicle:
   # value, the relaunch figure, not tuned; the run's first arming is longer and is met by the stoppable
   # approach to the waiting point (cdawn/autonomy/agent.py), not by this value
   takeoff: {handoff_m: 5.0, arm_to_air_s: 9.0}
+  # brief B04 step 0 (F9, 07 D139): what a seed draws in the twin's physics when a batch job sets `vary`
+  # (python -m cdawn.eval.batch --vary). The schedule still plans takeoff.arm_to_air_s; only the airframe
+  # differs, each value drawn uniformly in [lo, hi] from the seed. Take-off: the run's first launch and every
+  # later one, launch command -> velocity control, measured over 14 uavsim archives
+  # (eval_results/b03_review_20261117/takeoff_delay.txt: 17.50-20.25 s, n 11; 6.95-7.30 s, n 76). Dead time,
+  # per drone: the fitted response_delay_s up to 0.25 s more, the gap between the measured median 0.75 s and
+  # 90th percentile 1.0 s of command -> first response (eval_results/uavsim_scale_20261116/scale_table.md)
+  vary:
+    first_arm_to_air_s: [17.50, 20.25]
+    arm_to_air_s: [6.95, 7.30]
+    response_delay_s: [0.55, 0.80]
 
 policy:
   sector_lanes: 1                             # A: one swath per sector, as verified in eval_results/b500_v1

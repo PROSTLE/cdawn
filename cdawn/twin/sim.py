@@ -90,7 +90,7 @@ class Simulation:
     def __init__(self, scenario: str | Scenario = "forest_1km", seed: int | None = None,
                  params_path: str | None = None, fleet: int | None = None, log_dir: Path | None | bool = None,
                  overrides: dict | None = None, params_override: dict | None = None, use_tuned: bool = True,
-                 run_tag: str | None = None):
+                 run_tag: str | None = None, vary: bool = False):
         sc = scenario if isinstance(scenario, Scenario) else load_scenario(scenario)
         self.policy_sha = None
         if use_tuned:                    # M10: a tuned policy is used only if it beat the default on held-out seeds
@@ -105,6 +105,11 @@ class Simulation:
         self.seed = int(seed if seed is not None else (sc.opt("seed", None) or secrets.randbelow(2 ** 31)))
         self.rng = np.random.default_rng(self.seed + 1)
         self.world = build_world(sc, self.seed)
+        # brief B04 step 0 (F9, 07 D139): with `vary` a seed also draws the airframe's take-off and dead time from
+        # `vehicle.vary`, on a stream of its own, so the world, the sensors and the radio draw exactly as without it
+        self.vary = sc.opt("vehicle.vary", None) if vary else None
+        self.vary_rng = np.random.default_rng([self.seed, 0xB04]) if self.vary else None
+        self.injected: set[str] = set()          # drones lost to an injected failure (F10: all_home counts the rest)
         ep = load_params(params_path)
         if params_override:            # start-of-run evaluator values (e.g. from the console's reset form)
             from dataclasses import replace
@@ -185,7 +190,8 @@ class Simulation:
                             decode_fit={"px50": self.suite.decode.px50, "slope": self.suite.decode.slope,
                                         "lapse": self.suite.decode.lapse, "deviance": self.suite.decode.deviance},
                             feasibility=self.gcs.feasibility(n),
-                            blas_threads=os.environ.get("OPENBLAS_NUM_THREADS"))   # 07 D39
+                            blas_threads=os.environ.get("OPENBLAS_NUM_THREADS"),   # 07 D39
+                            **({"vary": self.vary} if self.vary else {}))
         for s in self.world.sites:
             self.rec.truth({"ev": "site_layout", "index": s.index, "marker_id": s.marker_id, "type": s.type,
                             "xy": [s.x, s.y], "appear_s": s.appear_s, "under_canopy": s.under_canopy,
@@ -197,6 +203,11 @@ class Simulation:
         pad = tuple(v.spawn_enu[:3])
         veh = Vehicle(v.name, v.sysid, pad, np.array(pad, float), np.zeros(3),
                       Battery.full(self.power, self.live.t_max_battery_s))
+        if self.vary and "response_delay_s" in self.vary:     # B04 step 0: this airframe's own dead time
+            d = float(self.vary_rng.uniform(*self.vary["response_delay_s"]))
+            k = int(math.floor(d / sc.num("mission.sim_dt_s") + 1e-9))
+            veh.extra["delay_kf"] = (k, d / sc.num("mission.sim_dt_s") - k)
+            veh.extra["delay_s"] = round(d, 3)
         self.vehicles[v.name] = veh
         self.agents[v.name] = Agent(v.name, v.sysid, v.spawn_enu, self.agent_cfg, self.air, self.safety,
                                     self.power, self.grid, sc.num("belief.prior_gap_fraction"),
@@ -227,13 +238,50 @@ class Simulation:
         self.rec.event(rec)
 
     def fail_uav(self, name: str) -> None:
+        """The control panel's "switch off" (S25, QA Q32). In conveyor mode (B04 step 2 (b), 07 D145) as `uavsim`
+        will fly it (brief B05): the drone goes radio silent, the GCS (which issued the command) plans its landing on
+        open ground, clear of every drone, and hands it over the panel's channel; until then, or if none is clear,
+        it keeps its schedule silently, and it never launches again. It stays a flying drone for the separation
+        check until it is down, and leaves the connectivity count at once (it has no radio). Elsewhere, and for
+        `crash`, the old failure: the airframe falls where it is."""
         v = self.vehicles[name]
         if not v.alive:
             return
+        ag = self.agents[name]
+        if self.conveyor is None or getattr(ag, "conv", None) is None:
+            return self.crash_uav(name)
+        where = self._slot_of(name)
+        v.radio_ok, v.status = False, "switched_off"
+        self.injected.add(name)
+        self.net.drop_node_queue(name)
+        ag.switch_off(self.t)
+        self.gcs.switch_off(name, self.t)
+        self._disturb("uav_failure", drone=name, mode="switch_off", **where)
+
+    def crash_uav(self, name: str) -> None:
+        v = self.vehicles[name]
+        if not v.alive:
+            return
+        where = self._slot_of(name)
         v.alive, v.radio_ok, v.status, v.falling = False, False, "failed", not v.on_ground
         self.agents[name].state = "FAILED"
+        self.injected.add(name)
         self.net.drop_node_queue(name)
-        self._disturb("uav_failure", drone=name)
+        self._disturb("uav_failure", drone=name, **where)
+
+    def _slot_of(self, name: str) -> dict:
+        """Where a conveyor drone is on the line at this moment (brief B04 step 0 (a)): the phase of its schedule,
+        and on station its slot coordinate and whether that slot is a link (gate and arm relays) or a search
+        slot, as the agent labels its task. Empty outside conveyor mode."""
+        ag = self.agents[name]
+        sl = getattr(ag, "conv_slot", None)
+        if self.conveyor is None or sl is None:
+            return {}
+        phase, q, kind = sl
+        out = {"phase": phase}
+        if q is not None:
+            out.update(slot=round(float(q), 2), slot_kind="link" if kind == "relay" else "search")
+        return out
 
     def set_radio(self, name: str, on: bool) -> None:
         v = self.vehicles[name]
@@ -255,6 +303,7 @@ class Simulation:
             v.vel[:] = 0
             v.on_ground, v.alive, v.radio_ok, v.status, v.falling = True, True, True, "ok", False
             v.battery = Battery.full(self.power, self.live.t_max_battery_s)
+            self.injected.discard(name)
             ag = self.agents[name]
             ag.state = "PAD_READY"
             ag.task = None
@@ -401,6 +450,8 @@ class Simulation:
                 self.agents[n].on_obs(obs, t)
         # GCS plans
         if self.gcs_up:
+            for n, r in self.gcs.take_switch_routes():   # B04 step 2 (b): the panel's channel, not the radio
+                self.agents[n].switch_route(r, t)
             for p in self.gcs.step(t):
                 self.net.send(p)
             for e in self.gcs.take_events():
@@ -465,6 +516,14 @@ class Simulation:
                     v.on_ground = True
                     v.swap_until = self.t + self.sc.num("vehicle.battery_swap_s")
                     self._end_sortie(n, v, "landed")
+                elif (sp.landing and self.agents[n].state == "LANDING_OUT"
+                      and v.pos[2] <= self.world.ground_z(v.pos[0], v.pos[1]) + 0.05):
+                    # 07 D142: a drone given up after a T_MAX_BATTERY drop lands on open ground, off its pad: no swap
+                    v.pos[2] = self.world.ground_z(v.pos[0], v.pos[1])
+                    v.vel[:] = 0
+                    v.extra.pop("sp_hist", None)
+                    v.on_ground = True
+                    self._end_sortie(n, v, "landed_out")
                 if v.battery.energy_j <= 0 and not v.on_ground:
                     v.alive, v.status, v.falling = False, "out_of_charge", True
                     self.agents[n].state = "FAILED"
@@ -480,7 +539,7 @@ class Simulation:
         within the tick, not of the targets (a mixed target would be undone by the acceleration
         limit and round the dead time down to whole ticks). Until the first command arrives the
         airframe holds the velocity it had. Returns ((weight, setpoint), ...)."""
-        k, f = self.delay_ticks, self.delay_frac
+        k, f = v.extra.get("delay_kf", (self.delay_ticks, self.delay_frac))
         hist = v.extra.get("sp_hist")
         if hist is None:
             hist = v.extra["sp_hist"] = deque([v.vel.copy()], maxlen=k + 2)
@@ -504,15 +563,24 @@ class Simulation:
             if not v.on_ground or self.agents[v.name].state != "TAKEOFF":
                 return None
             t0 = v.extra["takeoff_t"] = self.t
+            if self.vary:                              # B04 step 0: this launch's own arm-to-air time
+                first = not getattr(self, "_launched", False)
+                self._launched = True
+                lo, hi = self.vary["first_arm_to_air_s" if first else "arm_to_air_s"]
+                v.extra["arm_s"] = float(self.vary_rng.uniform(lo, hi))
+                self.rec.event({"t": round(self.t, 2), "ev": "vary_takeoff", "drone": v.name,
+                                "arm_to_air_s": round(v.extra["arm_s"], 3), "first": first})
+        arm = v.extra.get("arm_s", tp["arm_to_air_s"])
         tau_s = self.t - t0
-        if tau_s >= tp["arm_to_air_s"] or not v.alive:
+        if tau_s >= arm or not v.alive:
             v.extra.pop("takeoff_t", None)
+            v.extra.pop("arm_s", None)
             v.extra.pop("sp_hist", None)               # velocity control starts now: nothing older reaches it
             return None
         out = np.zeros(3)
         out[:2] = (np.asarray(v.pad[:2], float) - v.pos[:2]) / max(tau, self.dt)
-        rate = tp["handoff_m"] / tp["arm_to_air_s"]
-        z_want = v.pad[2] + rate * min(tau_s + self.dt, tp["arm_to_air_s"])
+        rate = tp["handoff_m"] / arm
+        z_want = v.pad[2] + rate * min(tau_s + self.dt, arm)
         out[2] = (z_want - v.pos[2]) / self.dt
         return out
 
@@ -615,7 +683,7 @@ class Simulation:
                 self.rec.truth({"ev": "collision", "t": t, "kind": "uav-tree", "drone": n,
                                 "xy": v.pos[:2].round(1), "z": round(float(v.pos[2]), 1)})
             g = self.world.ground_z(v.pos[0], v.pos[1])
-            if v.alive and v.pos[2] < g:          # every landing is on the own pad (agent), so this is a crash
+            if v.alive and v.pos[2] < g:          # every landing is on the own pad or open ground (07 D142)
                 v.alive, v.status, v.falling = False, "crashed", True
                 self.agents[n].state = "FAILED"
                 self.rec.truth({"ev": "collision", "t": t, "kind": "uav-ground", "drone": n,
@@ -635,7 +703,7 @@ class Simulation:
                          "task_kind": ag.task.kind if ag.task else None, "radio": v.radio_ok,
                          "connected": self.net.connected(n), "hops": self.net.hops.get(n)}
         self.rec.event({"t": t, "ev": "state", "drones": drones}, keep=True)
-        airborne = [n for n, v in self.vehicles.items() if v.alive and not v.on_ground]
+        airborne = [n for n, v in self.vehicles.items() if v.alive and not v.on_ground and v.status != "switched_off"]
         self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
                         "connected": [n for n in airborne if self.net.connected(n)],
                         "edges": len(self.net.edges) // 2, "r_comm": self.live.r_comm_m, "ber": self.live.ber,
@@ -662,8 +730,9 @@ class Simulation:
                         # of those, the ones that changed the command (a conflict flagged with no change is not an action)
                         "safety_interventions_acting": sum(1 for r in self.safety.interventions
                                                            if max(abs(x) for x in r["dv"]) > 0.01),
+                        # every drone not lost to an injected failure (F10): one run flat or crashed counts as not home
                         "home": {n: bool(v.alive and v.on_ground and math.dist(v.pos[:2], v.pad[:2]) < self.world.pad_radius_m)
-                                 for n, v in self.vehicles.items() if v.alive},
+                                 for n, v in self.vehicles.items() if n not in self.injected},
                         "vehicles": {n: {"status": v.status, "dist_m": round(v.dist_m, 1),
                                          "airborne_s": round(v.airborne_s, 1)} for n, v in self.vehicles.items()}})
         self.rec.close()
