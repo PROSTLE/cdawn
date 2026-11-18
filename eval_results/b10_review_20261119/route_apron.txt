@@ -1,0 +1,5 @@
+route to the mast at R_COMM 50: 35573.6 of 38126.1 airborne s = 93.31 %
+landings with an arming within 25 m in [-60 s, end]: 19 ; gap disarm -> arming min -58.76 median -56.41 max 80.22; negative 17
+armings within 25 m after a lander's scheduled descent start, first per landing:
+  all such armings: n 174; min gap to the lander's disarm 11.11 s (negative = armed before the disarm)
+neighbour climbing (below layer-0.5 m, vz > 0.3) during a descent: 0 cases; closest lander-neighbour while both airborne in a descent: 27.10 m

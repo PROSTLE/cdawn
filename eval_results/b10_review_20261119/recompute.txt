@@ -1,0 +1,23 @@
+sample dt: median 0.101 max 0.104 s; 0 gaps > 0.5 s
+sorties: 37 ; still airborne at end: 0
+longest 5 (span first-airborne -> first-grounded sample):
+  ardupilot_iris_gimbal_18   635.65 -> 1797.32  1161.66 s (last airborne sample 1161.56 s)
+  ardupilot_iris_gimbal_15   427.44 -> 1588.87  1161.43 s (last airborne sample 1161.33 s)
+  ardupilot_iris_gimbal_14   357.95 -> 1519.37  1161.42 s (last airborne sample 1161.32 s)
+  ardupilot_iris_gimbal_17   566.41 -> 1727.82  1161.40 s (last airborne sample 1161.30 s)
+  ardupilot_iris_gimbal_16   496.94 -> 1658.34  1161.40 s (last airborne sample 1161.30 s)
+over 1200 s: 0 ; margin 38.34 s
+sorties per drone: [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+closest airborne pair: 25.001 m ardupilot_iris_gimbal_1/ardupilot_iris_gimbal_14 t=573.8
+  25.001 m  ardupilot_iris_gimbal_1  ardupilot_iris_gimbal_14 t=  573.8  z 45.00 / 20.01  horiz 0.58 m  a=(-258.2,-34.6) c=(-258.0,-35.1)
+  25.008 m  ardupilot_iris_gimbal_11 ardupilot_iris_gimbal_17 t= 1242.2  z 45.01 / 20.00  horiz 0.58 m  a=(-46.6,136.6) c=(-46.0,136.9)
+  25.017 m  ardupilot_iris_gimbal_8  ardupilot_iris_gimbal_18 t= 1738.3  z 19.99 / 45.01  horiz 0.52 m  a=(-131.6,-99.9) c=(-132.0,-99.5)
+  25.022 m  ardupilot_iris_gimbal_8  ardupilot_iris_gimbal_11 t= 1275.7  z 20.03 / 44.98  horiz 1.97 m  a=(-353.9,16.3) c=(-355.5,17.5)
+  25.037 m  ardupilot_iris_gimbal_6  ardupilot_iris_gimbal_10 t= 1206.6  z 20.01 / 45.00  horiz 1.38 m  a=(-325.0,-0.0) c=(-325.6,-1.2)
+  25.037 m  ardupilot_iris_gimbal_0  ardupilot_iris_gimbal_15 t=  509.3  z 45.01 / 20.00  horiz 1.34 m  a=(-324.9,-1.3) c=(-325.0,-0.0)
+  25.038 m  ardupilot_iris_gimbal_3  ardupilot_iris_gimbal_16 t= 2037.8  z 45.01 / 20.01  horiz 1.35 m  a=(-289.7,16.7) c=(-289.3,18.0)
+  25.052 m  ardupilot_iris_gimbal_10 ardupilot_iris_gimbal_14 t= 2521.4  z 45.01 / 20.00  horiz 1.61 m  a=(-238.4,-76.6) c=(-238.2,-75.0)
+airborne samples below 20 m: 0 ; below 25 m: 0
+home (end pose vs first pose, horizontal m; on ground at end):
+  max 0.077 m, min 0.009; on ground at end 19 of 19
+poses x -374.1..223.8, y -227.1..226.9; margin to the fence box: west 24.9 east 26.2 south 22.9 north 23.1 m

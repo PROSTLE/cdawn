@@ -1,0 +1,8 @@
+conveyor_schedule events: [(22.082, 22.082, 38)]
+schedules identical: True
+landings: 37 with a disarm after the scheduled descent start: 37
+scheduled descent start -> disarm: min 26.27 median 26.62 max 27.02 s; over 34.5 s: 0
+scheduled descent start -> touchdown (z <= pad+0.3 m): min 23.90 median 24.31 max 24.84 s
+lag of flown descent start behind schedule: median 0.63 max 0.94 s; height at scheduled start: 44.86-44.97 m
+worst: ardupilot_iris_gimbal_8 entry 28 27.02 s
+disarms per drone: [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] total 37

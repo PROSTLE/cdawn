@@ -1,6 +1,6 @@
 # B10 · The split chain's first flight in the organisers' simulator: `R_COMM` 50, the analyser's fleet
 
-Status: **done, awaiting review** (worker, 2026-11-18; flown and checked, `## Result` below) · written 2026-11-18 by the reviewer of B09 (07 D137) · plan step **W2.9** in
+Status: **reviewed 2026-11-19, accepted with follow-ups** (07 D148; `## Review` at the bottom; worker's `## Result` above it) · written 2026-11-18 by the reviewer of B09 (07 D137) · plan step **W2.9** in
 [05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only; one flight at a time).
 
 **Commit to fly: `7cf2bf5`** (B02's seventh review, which accepts the split chain at `R_COMM` 50 and closes B02; 07 D138;
@@ -280,3 +280,55 @@ B05 should fly the split chain. Whatever (a) changes, it must be flown in `uavsi
 - **Pose checks to re-run:** `bag_check_flight.*` (H1, H2, H4, S3), `split_check_flight.*` (H3, H5, S4–S7, S2), `apron_gap_flight.*` (S8).
 - **Archive:** `../uavsim_runs/cdawn_20261118T121354Z.tar.gz`, SHA-256 above. Flight 3's `ground_truth.json` is byte-identical.
 - **Not verified:** the cause of the interventions (guess 1), and whether they changed tracking (guess 2). No disturbance was injected.
+
+---
+
+## Review
+
+Reviewer, 2026-11-19 (a fresh session on the Mac; 07 D148). Evidence: [`eval_results/b10_review_20261119/`](../../eval_results/b10_review_20261119/README.md).
+**Verdict: accepted with follow-ups. W2.9 ☑.**
+
+**Re-run from the raw pose log, with no project code** (B09's reviewer's own decoder and scripts, unchanged; archive
+SHA-256 and its `SHA256SUMS` checked). Every hard gate reproduces:
+
+| Gate | Worker | Reviewer (pose log) |
+|---|---|---|
+| H1 closest airborne pair | 25.00 m (1 / 14, 573.8 s) | **25.001 m**, the same pair and time; 0 samples under 25 m |
+| H2 longest sortie | 1161.66 s, 37 sorties | **1161.66 s** (drone 18), 37 sorties, 0 over 1200 s |
+| H3 fence | 22.92 m inside (south) | **22.9 m** (W 24.9, E 26.2, S 22.9, N 23.1) |
+| H4 home | 19 of 19, 0.01–0.08 m | **19 of 19**, 0.009–0.077 m |
+| H5 descent start → disarm | 26.27–27.01 s | **26.27–27.02 s**, 37 of 37, 0 over 34.5 s |
+| S3 route to the mast | 93.3 % | **93.31 %** |
+| S7 interventions | 49 / 40 acting | **49 / 40** (from `mission_end`) |
+
+The runner change (step 1) was read: it gathers every safety layer once and writes the twin's "acting" rule. The suite
+passes on the merge (`verify_all_merged.txt`: 373 passed, 1 skipped, every audit). S4, S6 and S2 were not recomputed by
+the reviewer; they come from the worker's `uavsim_split_check.py`, whose output on flight 3 matched B09's numbers.
+
+**Findings**
+
+1. **S5 is not caused by the safety layer, as far as the log shows** (corrects guess 2). The 10.27 m is drone 9 on the
+   slide from slot 7 to slot 8 at the sweep's end. **Drone 9 has no safety-layer record in the whole window.** Drone 10's
+   burst moved drone 10 by at most 0.12 m. Three seconds later drone 10 left its own point by 9.01 m, again with no
+   record. Both happen while the scheduled distance between 9 and 10 falls from 40.0 to 32.9 m and back in about 6 s,
+   where the arm straightens (`s5_trace.txt`). The cause is open; it looks like ArduCopter lagging a sharp turn in the
+   scheduled path. Drones 9 and 10 stayed at least 29.8 m apart, and the 8–9 hop reached 48.1 m (under `R_COMM` 50). **→ B04** (owner of `cdawn/autonomy/`), as item (b) of the
+   Result.
+2. **S7's mechanism is in the code, as guess 1 says.** `SafetyLayer._conflict` predicts each neighbour from its beacon,
+   which in `uavsim` carries ArduPilot's measured velocity (`runner.py`, `Beacon(... u.tel.vel ...)`). It predicts the
+   drone itself from its commanded velocity, with `sep` 25 m and `cpa_horizon_s` 6.0 s. Two neighbours 29–39 m apart trip it
+   with a closing error of (29 − 25) / 6 ≈ 0.7 m/s. That is a guess at the trigger, not measured. It never mattered for
+   separation: 40 acting, 0 with scheduled points under 25 m, closest pair 25.00 m. Each one still moves a drone that was
+   safe off its schedule. **→ B04**, as item (a).
+3. **The loss alarms (6, all false) are on the code before 07 D146.** The B04 check flight of 2026-11-19 (`affc43e`,
+   which carries D146; a new layout) measures them. Nothing to do here.
+4. **The Result calls the split chain fit for the hand-in run at 50, and the reviewer agrees.** It had 0 hard-constraint
+   events on re-run and 9 of 10 sites on the layout where the 16-slot line found 6, the plan's maximum. One layout is n = 1;
+   the 2026-11-19 flight flies a fresh one.
+
+**Follow-ups**
+- (a) and (b) above → **B04** (the paragraph handed to the B04 session on 2026-11-19 is in 07 D148). B04 must not edit
+  this brief.
+- Whatever B04 changes for (a) or (b) changes how drones fly, so it is flown in `uavsim` by **B05** before the hand-in
+  (B05's first flights).
+- B10's tools (`uavsim_split_check.py`, `flown_schedule`) are B05's from now on.
