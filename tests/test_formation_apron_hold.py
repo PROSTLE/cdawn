@@ -56,9 +56,11 @@ def test_the_next_leaver_reaches_the_apron_only_after_the_lander_is_a_separation
 
 
 def test_the_scenario_s_own_lines_are_unchanged():
-    """At the three ranges of the check set the rule changes nothing (the lander there lands on arrival or nearly)."""
+    """At the three ranges of the check set the rule changes nothing (the lander there lands on arrival or nearly).
+    Today's line (`_design_classic`): at R_COMM 50 `design` may now return a split chain instead (07 D133), whose own
+    apron margins the test above checks."""
     for r, slots, period in ((50.0, 15, 69.46), (75.0, 14, 73.83), (100.0, 13, 79.37)):
-        ch = fm.design(_inp(45.0, r, 20.0))
+        ch = fm._design_classic(_inp(45.0, r, 20.0))
         assert ch.n_slots == slots and ch.period_s == pytest.approx(period, abs=0.01)
 
 

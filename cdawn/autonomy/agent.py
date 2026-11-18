@@ -696,7 +696,7 @@ class Agent:
         # what it does, as a task label (telemetry, the console, a batch's role-targeted failure): a link slot is a
         # relay, a search slot a sweep (B02 step 7, 07 D121)
         if sp.phase == cv.STATION:
-            kind = "relay" if sp.q < s.ch.n_link + 1 - 1e-9 else "sweep"
+            kind = "relay" if fm.is_link(s.ch, s.w_at(t), sp.q) else "sweep"   # a split chain's arm follows the sweep
             if self.task is None or self.task.kind != kind:
                 self.task = Task(kind, f"slot:{kind}", (sp.pos[0], sp.pos[1]))
         elif self.task is not None:

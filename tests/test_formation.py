@@ -151,12 +151,14 @@ def test_search_slots_sweep_together_at_the_search_speed_between_the_inset_edges
         assert min(ws) == pytest.approx(ch.w_lo, abs=2.0) and max(ws) == pytest.approx(ch.w_hi, abs=2.0)
         t = rng.uniform(0.0, 10.0 * ch.pass_s)
         w, rate = fm.sweep_w(ch, inp, t)
-        assert ch.w_lo - 1e-9 <= w <= ch.w_hi + 1e-9 and abs(rate) <= inp.search_speed_mps + 1e-9
+        v = fm.sweep_speed(ch, inp)            # a split chain may sweep slower than the policy's speed (07 D133)
+        assert v <= inp.search_speed_mps + 1e-9 and (ch.split or v == inp.search_speed_mps)
+        assert ch.w_lo - 1e-9 <= w <= ch.w_hi + 1e-9 and abs(rate) <= v + 1e-9
         a = fm.sweep_accel(ch, inp)
-        ramp = inp.search_speed_mps ** 2 / (2.0 * a)
-        if t > inp.search_speed_mps / a and ch.w_lo + ramp + 1e-6 < w < ch.w_hi - ramp - 1e-6:
-            assert abs(rate) == pytest.approx(inp.search_speed_mps)    # at the search speed between the turns
-        coords = {round(p[1 - ch.axis], 6) for p in fm.slots_at(ch, w)[ch.n_link:]}
+        ramp = v ** 2 / (2.0 * a)
+        if t > v / a and ch.w_lo + ramp + 1e-6 < w < ch.w_hi - ramp - 1e-6:
+            assert abs(rate) == pytest.approx(v)    # at the sweep speed between the turns
+        coords = {round(p[1 - ch.axis], 6) for q, p in enumerate(fm.slots_at(ch, w), start=1) if not fm.is_link(ch, w, q)}
         assert coords == {round(w, 6)}, "search slots are not abreast on one line"
 
 
@@ -216,9 +218,28 @@ def covered_by_scan(inp, ch, width, n=4000) -> float:
     return hit / n
 
 
+def covered_area_by_scan(inp, ch, width, n=1000) -> float:
+    """A split chain (07 D133): each row of the sweep is the width share under the line's slots there."""
+    half = inp.footprint_across_m / 2.0
+    cells = (np.arange(n) + 0.5) * width / n
+    rows = []
+    for w in fm._sweep_samples(ch):
+        us = np.array([ch.sign * (p[ch.axis] - ch.u_near) for q, p in enumerate(fm.slots_at(ch, w), start=1)
+                       if not fm.is_link(ch, w, q)])
+        rows.append(float((np.abs(cells[:, None] - us[None, :]) <= half).any(axis=1).mean()) if len(us) else 0.0)
+    return float(np.mean(rows))
+
+
 def test_search_footprints_cover_the_width_or_the_stated_share():
     for inp, ch in FEASIBLE:
         width = fm._frame(inp)[3]
+        if ch.split:
+            scan = covered_area_by_scan(inp, ch, width)
+            assert ch.covered_fraction == pytest.approx(scan, abs=2e-3), "covered share is not what the footprints cover"
+            assert ch.covered_fraction >= fm._design_classic(inp).covered_fraction + fm.SPLIT_GAIN_MIN
+            if ch.covered_fraction < 1.0 - 1e-9:
+                assert ch.reason in ("fleet", "apron") or ch.reason.startswith("battery"), ch.reason
+            continue
         scan = covered_by_scan(inp, ch, width)
         assert ch.covered_fraction == pytest.approx(scan, abs=2e-3), "covered share is not what the footprints cover"
         gaps = [b - a for a, b in zip(ch.search_u, ch.search_u[1:])]
@@ -233,6 +254,21 @@ def test_search_footprints_cover_the_width_or_the_stated_share():
 def test_the_line_is_never_shorter_than_it_has_to_be():
     """One more search slot than the analyser gives must break the battery, the apron or the fleet."""
     for inp, ch in FEASIBLE:
+        if ch.split:
+            # one slot more: beyond today's line it cannot fit (its far end flies farther home on the same apron,
+            # 07 D133); within it, that split chain cannot be sized even at the slowest sweep
+            classic = fm._design_classic(inp)
+            assert ch.n_slots <= classic.n_slots
+            if ch.n_slots < classic.n_slots:
+                lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)
+                more = fm._geometry_split(inp, ch.n_slots + 1, classic.n_search_full, min(inp.hop_m, lane), lane / 2.0)
+                slow = min(fm.SPLIT_SWEEP_FRACTIONS)
+                for g in ([] if isinstance(more, str) else more[:fm.SPLIT_TRIES]):
+                    if fm.entry_point(g, inp) is None:
+                        continue
+                    g = replace(g, sweep_mps=inp.search_speed_mps * slow, max_slot_speed_mps=g.max_slot_speed_mps * slow)
+                    assert isinstance(fm._sizing(inp, g), str)
+            continue
         if ch.n_search == ch.n_search_full:
             continue
         lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)
@@ -442,7 +478,11 @@ def test_a_faster_apron_a_bigger_fleet_or_a_longer_battery_never_shortens_the_li
                        replace(inp, t_max_s=inp.t_max_s * rng.uniform(1.05, 1.5)),
                        replace(inp, swap_s=inp.swap_s * rng.uniform(0.3, 0.9))):
             got = fm.design(better)
-            assert got.feasible and got.n_search >= ch.n_search
+            assert got.feasible
+            if ch.split or got.split:     # the line's length then changes with the sweep: compare the share covered
+                assert got.covered_fraction >= ch.covered_fraction - 1e-3
+            else:
+                assert got.n_search >= ch.n_search
 
 
 def test_turning_or_mirroring_the_world_changes_nothing_but_the_frame():

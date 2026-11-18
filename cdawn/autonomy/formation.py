@@ -27,6 +27,15 @@ it to the next slot at the same moment, and two drones never pass each other. (T
 folded at one sharp elbow: it could not fold at all with an odd number of hops, and where it could,
 two drones in a step passed within 13 to 15 m of each other at the elbow.)
 
+The split chain (07 D133, brief B02 F6). Where the line cannot cover the width (at R_COMM 50 the battery and the
+apron hold the chain to about 16 drones, 7 of them relays), `design` also tries one chain of slots one hop apart
+along gate -> arm -> line in which the arm is only as long as it must be to reach the line's start at the current
+sweep position (times 1 + a small slack, and at least a fixed minimum, folded in the same Z where the reach is
+shorter): the relays the arm does not need there extend the line. The line's length then changes with the sweep, it
+slides along itself as the arm grows and shrinks, and the sweep slows (`Chain.sweep_mps`) so a slide keeps its speed
+and is no longer than today's line's. It is used only where it covers more of the area (`covered_fraction` is then
+an area share, row by row); the same checks apply.
+
 A step, as `design` checks it:
   1. the drone in the last slot climbs straight up to the return layer; nobody else moves;
   2. every other drone slides one slot outward along the chain, all at the same fraction of the way
@@ -52,6 +61,7 @@ Nothing here is a result: sizes come out of the stated inputs. Units: metres, se
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import asdict, dataclass, field, replace
 
@@ -166,6 +176,17 @@ class Chain:
     max_hop_m: float = 0.0         # longest hop in the chain over a whole sweep, at rest and during a step
     min_pad_m: float = 0.0         # closest a slot or a stepping drone comes to a pad (horizontal)
     max_slot_speed_mps: float = 0.0   # fastest any slot moves as the line sweeps
+    # The split chain (07 D133, 08 I25): slot q sits (q - 1) x split_hop_m along one curve gate -> arm -> line; the arm
+    # is as long as the reach from the gate to the line's start (`u_join`), at least `arm_min_m` (the Z-fold where the
+    # reach is shorter), and the slots beyond it are the line. Relays the arm does not need at a sweep position search.
+    # `n_link` / `n_search` are then the split at the sweep's ends (the most relays), `search_u` the line there.
+    split: bool = False
+    split_hop_m: float = 0.0
+    arm_min_m: float = 0.0
+    u_join: float = 0.0
+    arm_slack: float = 0.0         # split: the arm is at least this fraction longer than its reach (it never runs
+    #                                straight, so its first relay keeps to one side of the gate, as today's Z does)
+    sweep_mps: float = 0.0         # the line's sweep speed; 0: policy.search_speed_mps (a split chain may need it slower)
 
     @property
     def n_slots(self) -> int:
@@ -198,19 +219,26 @@ def _xy(ch: Chain, u: float, w: float) -> tuple[float, float]:
     return (a, w) if ch.axis == 0 else (w, a)
 
 
+def sweep_speed(ch: Chain, inp: ChainInputs) -> float:
+    """The line's sweep speed: the chain's own (a split chain may sweep slower so that a slide has speed left, 07
+    D133), else `policy.search_speed_mps`."""
+    return ch.sweep_mps if ch.sweep_mps > 0.0 else inp.search_speed_mps
+
+
 def sweep_accel(ch: Chain, inp: ChainInputs) -> float:
     """The sweep's acceleration at its turns and its start (B02 step 6(b), 07 D120): the fastest at which no
     slot needs more than the vehicle's `a_max / SLIDE_MARGIN`. A slot moves `max_slot_speed_mps /
     search_speed_mps` times as fast as the line, so the line may change speed at `a_max x search speed /
     (SLIDE_MARGIN x max_slot_speed)`. Infinite (the old instant turn) for a chain without a slot speed."""
-    if ch.max_slot_speed_mps <= 0.0 or inp.search_speed_mps <= 0.0:
+    v = sweep_speed(ch, inp)
+    if ch.max_slot_speed_mps <= 0.0 or v <= 0.0:
         return math.inf
-    return inp.a_max_mps2 * inp.search_speed_mps / (SLIDE_MARGIN * ch.max_slot_speed_mps)
+    return inp.a_max_mps2 * v / (SLIDE_MARGIN * ch.max_slot_speed_mps)
 
 
 def sweep_pass_s(ch: Chain, inp: ChainInputs) -> float:
     """One pass of the line from edge to edge, with its turns (`sweep_w`)."""
-    span, v = ch.w_hi - ch.w_lo, inp.search_speed_mps
+    span, v = ch.w_hi - ch.w_lo, sweep_speed(ch, inp)
     if v <= 0.0:
         return math.inf
     a = sweep_accel(ch, inp)
@@ -233,7 +261,7 @@ def sweep_w(ch: Chain, inp: ChainInputs, t: float, offset_m: float = 0.0) -> tup
     span = ch.w_hi - ch.w_lo
     if span <= 0.0:
         return ch.w_lo, 0.0
-    v = inp.search_speed_mps
+    v = sweep_speed(ch, inp)
     a = sweep_accel(ch, inp)
     if not math.isfinite(a) or v <= 0.0:              # the triangle wave (hand-built chains)
         s = (ch.w_start - ch.w_lo + v * t + offset_m) % (2.0 * span)
@@ -314,15 +342,22 @@ def _arm_local(lam: float, b: float, rho: float, alpha: float, s: float) -> tupl
     return p2x + rho * sa + s, p2y + rho * (1.0 - ca)
 
 
+def _join_u(ch: Chain) -> float:
+    """Where the arm meets the line (u): the first search slot, or a split chain's `u_join`."""
+    return ch.u_join if ch.split else ch.search_u[0]
+
+
 def _arm_world(ch: Chain, w: float):
-    """A function arc length -> world (x, y) for the arm with the line at sweep coordinate `w`."""
+    """A function arc length -> world (x, y) for the arm with the line at sweep coordinate `w`, and the arm's
+    length there (a split chain's arm is as long as its reach, at least `arm_min_m`)."""
     gx, gy = ch.gate_xy
-    fx, fy = _xy(ch, ch.search_u[0], w)
+    fx, fy = _xy(ch, _join_u(ch), w)
     dx, dy = fx - gx, fy - gy
-    if ch.arm_hops < 2:                                     # one hop: the straight segment gate -> line
+    if not ch.split and ch.arm_hops < 2:                    # one hop: the straight segment gate -> line
         length = math.hypot(dx, dy)
         return (lambda s: (gx + dx * s / length, gy + dy * s / length) if length > 0.0 else (gx, gy)), length
-    lam, b, rho = ch.arm_len_m, ch.arm_mid_m, ch.arm_radius_m
+    lam = max(ch.arm_min_m, math.hypot(dx, dy) * (1.0 + ch.arm_slack)) if ch.split else ch.arm_len_m
+    b, rho = ch.arm_mid_m, ch.arm_radius_m
     alpha = _arm_alpha(lam, b, rho, math.hypot(dx, dy))
     ex, ey = _arm_end(lam, b, rho, alpha)
     psi = math.atan2(dy, dx) - math.atan2(ch.arm_side * ey, ex)
@@ -340,6 +375,12 @@ def _points(ch: Chain, w: float, qs) -> list[tuple[float, float]]:
     that far along the chain toward the next slot), for the line at sweep coordinate `w`."""
     arm = None
     out = []
+    if ch.split:
+        point, lam = _arm_world(ch, w)
+        for q in qs:
+            s = (q - 1.0) * ch.split_hop_m
+            out.append(point(s) if s < lam - TOL_M else _xy(ch, ch.u_join + s - lam, w))   # as `is_link`
+        return out
     for q in qs:
         if ch.n_link >= 1 and q < ch.n_link + 1:
             if arm is None:
@@ -359,6 +400,13 @@ def slot_point(ch: Chain, w: float, q: float) -> tuple[float, float]:
     """(x, y) at slot coordinate `q` (1 .. n_slots) for the line at sweep coordinate `w`. A drone
     stepping from slot i to slot i + 1 is at `q = i + f` when it is the fraction f of the way."""
     return _points(ch, w, [q])[0]
+
+
+def is_link(ch: Chain, w: float, q: float) -> bool:
+    """Whether slot coordinate `q` is a relay on the arm (not a search slot) with the line at `w`."""
+    if ch.split:
+        return (q - 1.0) * ch.split_hop_m < _arm_world(ch, w)[1] - TOL_M
+    return q < ch.n_link + 1 - 1e-9
 
 
 def slots_at(ch: Chain, w: float) -> list[tuple[float, float]]:
@@ -399,41 +447,52 @@ def _line_grid(ch: Chain, ws: np.ndarray, u: np.ndarray) -> np.ndarray:
     return np.stack((along, across) if ch.axis == 0 else (across, along), axis=-1)
 
 
-def _arm_grid(ch: Chain, ws: np.ndarray, t: np.ndarray) -> np.ndarray:
-    """(len(ws), len(t), 2): the arm point at each fraction `t` of its length, for each sweep
-    coordinate. The same curve as `_arm_world`, for arrays (tests hold the two together)."""
-    gate = np.array(ch.gate_xy)
-    d = _line_grid(ch, ws, np.array(ch.search_u[0])) - gate              # (W, 2)
+def _arm_lengths(ch: Chain, ws: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(gate -> line start for each sweep coordinate (W, 2); the arm's length there (W,))."""
+    d = _line_grid(ch, ws, np.array(_join_u(ch))) - np.array(ch.gate_xy)
     dist = np.linalg.norm(d, axis=-1)
-    if ch.arm_hops < 2:
-        return gate + d[:, None, :] * t[None, :, None]
-    lam, b, rho = ch.arm_len_m, ch.arm_mid_m, ch.arm_radius_m
+    lam = np.maximum(ch.arm_min_m, dist * (1.0 + ch.arm_slack)) if ch.split else np.full_like(dist, ch.arm_len_m)
+    return d, lam
 
-    def end(al):
-        return (lam - b - 2.0 * rho * al + 2.0 * rho * np.sin(al) + b * np.cos(al),
+
+def _arm_grid(ch: Chain, ws: np.ndarray, t: np.ndarray | None, arc: np.ndarray | None = None) -> np.ndarray:
+    """(len(ws), T, 2): the arm point at each fraction `t` (T,) of its length, or at each arc length `arc` (W, T),
+    for each sweep coordinate. The same curve as `_arm_world`, for arrays (tests hold the two together)."""
+    gate = np.array(ch.gate_xy)
+    d, lam_w = _arm_lengths(ch, ws)
+    dist = np.linalg.norm(d, axis=-1)
+    if not ch.split and ch.arm_hops < 2:
+        return gate + d[:, None, :] * t[None, :, None]
+    b, rho = ch.arm_mid_m, ch.arm_radius_m
+    lam = lam_w[:, None]                                                  # (W, 1)
+
+    def end(al, lm):
+        return (lm - b - 2.0 * rho * al + 2.0 * rho * np.sin(al) + b * np.cos(al),
                 2.0 * rho * (1.0 - np.cos(al)) + b * np.sin(al))
     lo, hi = np.zeros_like(dist), np.full_like(dist, math.pi)
     for _ in range(48):
         mid = (lo + hi) / 2.0
-        far = np.hypot(*end(mid)) > dist
+        far = np.hypot(*end(mid, lam_w)) > dist
         lo, hi = np.where(far, mid, lo), np.where(far, hi, mid)
     al = ((lo + hi) / 2.0)[:, None]                                       # (W, 1)
-    ex, ey = end(al[:, 0])
+    ex, ey = end(al[:, 0], lam_w)
     psi = (np.arctan2(d[:, 1], d[:, 0]) - np.arctan2(ch.arm_side * ey, ex))[:, None]
     sa, ca = np.sin(al), np.cos(al)
-    a, arc = (lam - b) / 2.0 - rho * al, rho * al
-    s = t[None, :] * lam
+    a, arc_b = (lam - b) / 2.0 - rho * al, rho * al
+    s = arc if arc is not None else t[None, :] * lam
     s1 = s - a
-    s2 = s1 - arc
+    s2 = s1 - arc_b
     s3 = s2 - b
-    s4 = s3 - arc
-    th1, th2 = np.clip(s1 / rho, 0.0, al), np.clip(s3 / rho, 0.0, al)
+    s4 = s3 - arc_b
+    with np.errstate(divide="ignore", invalid="ignore"):
+        th1 = np.clip(np.where(rho > 0.0, s1 / rho, 0.0), 0.0, al)
+        th2 = np.clip(np.where(rho > 0.0, s3 / rho, 0.0), 0.0, al)
     p1x, p1y = a + rho * sa, rho * (1.0 - ca)
     p2x, p2y = p1x + b * ca, p1y + b * sa
-    lx = np.where(s <= a, s, np.where(s1 <= arc, a + rho * np.sin(th1), np.where(
-        s2 <= b, p1x + s2 * ca, np.where(s3 <= arc, p2x + rho * sa - rho * np.sin(al - th2), p2x + rho * sa + s4))))
-    ly = ch.arm_side * np.where(s <= a, 0.0, np.where(s1 <= arc, rho * (1.0 - np.cos(th1)), np.where(
-        s2 <= b, p1y + s2 * sa, np.where(s3 <= arc, p2y - rho * ca + rho * np.cos(al - th2), p2y + rho * (1.0 - ca)))))
+    lx = np.where(s <= a, s, np.where(s1 <= arc_b, a + rho * np.sin(th1), np.where(
+        s2 <= b, p1x + s2 * ca, np.where(s3 <= arc_b, p2x + rho * sa - rho * np.sin(al - th2), p2x + rho * sa + s4))))
+    ly = ch.arm_side * np.where(s <= a, 0.0, np.where(s1 <= arc_b, rho * (1.0 - np.cos(th1)), np.where(
+        s2 <= b, p1y + s2 * sa, np.where(s3 <= arc_b, p2y - rho * ca + rho * np.cos(al - th2), p2y + rho * (1.0 - ca)))))
     c, s_ = np.cos(psi), np.sin(psi)
     return np.stack((gate[0] + c * lx - s_ * ly, gate[1] + s_ * lx + c * ly), axis=-1)
 
@@ -441,6 +500,8 @@ def _arm_grid(ch: Chain, ws: np.ndarray, t: np.ndarray) -> np.ndarray:
 def _grid(ch: Chain, ws: np.ndarray, fracs: np.ndarray) -> np.ndarray:
     """(len(ws), len(fracs), n_slots, 2): where the drone from each slot is at each fraction of a
     step, for each sweep coordinate. The drone from the last slot does not move along the chain."""
+    if ch.split:
+        return _split_grid(ch, ws, fracs)
     w_n, f_n, n_s = len(ws), len(fracs), len(ch.search_u)
     u = np.array(ch.search_u)
     du = np.append(np.diff(u), 0.0)
@@ -450,6 +511,22 @@ def _grid(ch: Chain, ws: np.ndarray, fracs: np.ndarray) -> np.ndarray:
     t = ((np.arange(ch.n_link)[None, :] + fracs[:, None]) / ch.arm_hops).reshape(-1)
     arm = _arm_grid(ch, ws, t).reshape(w_n, f_n, ch.n_link, 2)
     return np.concatenate((arm, line), axis=2)
+
+
+def _split_grid(ch: Chain, ws: np.ndarray, fracs: np.ndarray) -> np.ndarray:
+    """`_grid` for a split chain: the drone from slot i at arc (i - 1 + f) x split_hop_m, on the arm where that is
+    no longer than the arm, else on the line that far beyond its start."""
+    n, w_n, f_n = ch.n_slots, len(ws), len(fracs)
+    moving = (np.arange(n) < n - 1).astype(float)                         # the last drone does not move along
+    arc = (np.arange(n)[None, :] + fracs[:, None] * moving[None, :]) * ch.split_hop_m       # (F, n)
+    arc_w = np.broadcast_to(arc[None], (w_n, f_n, n))
+    _d, lam = _arm_lengths(ch, ws)
+    arm = _arm_grid(ch, ws, None, arc_w.reshape(w_n, -1)).reshape(w_n, f_n, n, 2)
+    u = ch.u_join + arc_w - lam[:, None, None]
+    along = ch.u_near + ch.sign * u
+    across = np.broadcast_to(ws[:, None, None], along.shape)
+    line = np.stack((along, across) if ch.axis == 0 else (across, along), axis=-1)
+    return np.where((arc_w < lam[:, None, None] - TOL_M)[..., None], arm, line)
 
 
 def _min_pair(pts: np.ndarray) -> float:
@@ -469,7 +546,12 @@ def _check(ch: Chain, inp: ChainInputs) -> Chain | str:
     grid = _grid(ch, ws, np.arange(STEP_SAMPLES) / STEP_SAMPLES)          # f = 0 is the chain at rest
     rest = grid[:, 0]                                                     # (W, n, 2)
     move = grid[:, 1:, :n - 1].reshape(-1, n - 1, 2)                      # the last drone is on the return layer
-    if ch.arm_hops >= 2:                                                  # the arm must reach the line everywhere
+    if ch.split:                                                          # the arm must reach the line everywhere
+        _d, lam = _arm_lengths(ch, ws)
+        reach = _arm_grid(ch, ws, None, lam[:, None])[:, 0] - _line_grid(ch, ws, np.array(ch.u_join))
+        if float(np.abs(reach).max()) > 1e-3:
+            return "the arm cannot fold short enough"
+    elif ch.arm_hops >= 2:
         reach = _arm_grid(ch, ws, np.array([1.0]))[:, 0] - _line_grid(ch, ws, np.array(ch.search_u[0]))
         if float(np.abs(reach).max()) > 1e-3:
             return "the arm cannot fold short enough"
@@ -495,7 +577,7 @@ def _check(ch: Chain, inp: ChainInputs) -> Chain | str:
         return "a slot leaves the geofence"
     speed = 0.0
     if len(ws) > 1 and ws[1] > ws[0]:
-        speed = float(np.linalg.norm(rest[1:] - rest[:-1], axis=-1).max()) / float(ws[1] - ws[0]) * inp.search_speed_mps
+        speed = float(np.linalg.norm(rest[1:] - rest[:-1], axis=-1).max()) / float(ws[1] - ws[0]) * sweep_speed(ch, inp)
     if speed > inp.v_max_mps + TOL_M:
         return f"a slot would have to move at {speed:.1f} m/s, above the vehicle's top speed"
     return replace(ch, min_pair_m=min_pair if math.isfinite(min_pair) else 0.0,
@@ -694,6 +776,30 @@ def _clear_of(pts: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 
 def entry_point(ch: Chain, inp: ChainInputs) -> tuple[float, float] | None:
+    """`_entry_point`, remembered per geometry: it depends on where the slots are, not on the sweep speed or the
+    sizing, and `design` asks for it once per speed it tries (07 D133)."""
+    if not ch.feasible:
+        return None
+    return _entry_point_cached(_geometry_key(ch), replace(inp, t_max_s=0.0, fleet=0, swap_s=0.0, landing_budget_s=0.0,
+                                                           takeoff_cycle_s=0.0, landing_reserve_s=0.0))
+
+
+_SIZING_FIELDS = dict(reason="", sweep_mps=0.0, max_slot_speed_mps=0.0, period_s=0.0, landing_start_s=0.0,
+                      sortie_s=0.0, apron_mode="", launch_order=(), overlap_pads=0, fleet_needed=0,
+                      covered_fraction=0.0, pass_s=0.0, mean_wait_s=0.0, time_home_s=0.0, takeoff_s=0.0,
+                      apron_hold_s=0.0)
+
+
+def _geometry_key(ch: Chain) -> Chain:
+    return replace(ch, **_SIZING_FIELDS)
+
+
+@functools.lru_cache(maxsize=256)
+def _entry_point_cached(ch: Chain, inp: ChainInputs) -> tuple[float, float] | None:
+    return _entry_point(ch, inp)
+
+
+def _entry_point(ch: Chain, inp: ChainInputs) -> tuple[float, float] | None:
     """Where the entrant waits on the search layer while the gate drone slides away (brief B02, "What
     the module does not cover": entry). The point nearest the gate, on a grid of ENTRY_GRID_M, that
     is at least R_SAFE + buffer + ENTRY_MARGIN_M (horizontally) from every pad, from every slot at
@@ -990,7 +1096,7 @@ def _apron_reach(inp: "ChainInputs", g: "Chain") -> tuple[float, float]:
     climb = leg_time(sep, inp.climb_max_mps, inp.a_max_mps2)
     reach = math.inf
     for w in _sweep_samples(g):
-        a = np.array(_xy(g, g.search_u[-1], w), float)
+        a = np.array(_points(g, w, [g.n_slots])[0], float)
         for b in pads:
             d = float(np.linalg.norm(b - a))
             if d <= 0.0:
@@ -1013,7 +1119,9 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
     sep = inp.min_sep_m
     n = g.n_slots
     pads = inp.pads_xy or (inp.gcs_xy,)
-    far = max(math.dist(p, _xy(g, g.search_u[-1], w)) for p in pads for w in (g.w_lo, g.w_hi))
+    ends = _sweep_samples(g) if g.split else (g.w_lo, g.w_hi)              # a split line is longest mid-sweep
+    lasts = [_points(g, w, [g.n_slots])[0] for w in ends]
+    far = max(math.dist(p, a) for p in pads for a in lasts)
     t_home = leg_time(far, inp.v_max_mps, inp.a_max_mps2) + leg_time(sep, inp.climb_max_mps, inp.a_max_mps2)
     # The apron is busy for `takeoff_apron_s` from each launch; a launch is `takeoff_time` before its step.
     # Where the take-off is longer than its hold on the apron (lead > 0) the apron frees up `lead` before
@@ -1096,6 +1204,159 @@ FLEET_UNBOUNDED = 10 ** 6   # "no limit on the fleet", for `design`'s label only
 
 
 def _design(inp: ChainInputs) -> Chain:
+    """Today's line (`_design_classic`), or a split chain (07 D133) where one covers more of the area."""
+    classic = _design_classic(inp)
+    if classic.feasible and classic.covered_fraction < 1.0 - SPLIT_GAIN_MIN:
+        sp = _design_split(inp, classic)
+        if sp is not None and sp.covered_fraction >= classic.covered_fraction + SPLIT_GAIN_MIN:
+            return sp
+    return classic
+
+
+SPLIT_SWEEP_FRACTIONS = (1.0, 0.9, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5)   # sweep speeds a split chain tries, as
+#                                                     fractions of policy.search_speed_mps (fastest first; algorithm choice)
+SPLIT_FEWER = 3         # a split chain may have up to this many slots fewer than today's line (search effort)
+SPLIT_SHAPES = 6        # `_geometry_split` stops once this many shapes pass `_check` (search effort)
+SPLIT_TRIES = 2         # split shapes (best first) sized per chain length before a shorter one is tried (search effort)
+SPLIT_GAIN_MIN = 0.01   # a split chain is used only if it covers at least this much more of the area (algorithm choice)
+
+
+def _covered_split(inp: ChainInputs, ch: Chain, width: float) -> float:
+    """Share of the area under a split line's footprints: the line's length changes with the sweep coordinate, so
+    each row is the width share of the line there (`_covered`), averaged over the sweep. Only the line's slots count
+    (an arm relay over the forest's edge sees it too; left out, so the figure is not optimistic)."""
+    if width <= 0.0:
+        return 1.0
+    rows = []
+    for w in _sweep_samples(ch):
+        lam = _arm_world(ch, w)[1]
+        us = tuple(ch.u_join + i * ch.split_hop_m - lam for i in range(ch.n_slots) if i * ch.split_hop_m > lam + TOL_M)
+        rows.append(_covered(inp, us, width))
+    return float(np.mean(rows)) if rows else 0.0
+
+
+def _geometry_split(inp: ChainInputs, n: int, n_full: int, spacing: float, edge: float) -> list[Chain] | str:
+    """Split chains of `n` slots `spacing` apart (07 D133) that pass every check of `_check`, best first: the gate as
+    in `_geometry`; the arm as long as the reach from the gate to the line's start times (1 + slack), and at least
+    `arm_min_m` = the chain's length less the line's full length (folded in `_geometry`'s Z where the reach is
+    shorter). The reason if there is none, or if the arm would never be longer than that minimum (then it is today's
+    chain, which `_geometry` builds)."""
+    axis, sign, u_near, width, _gap, w_min, w_max = _frame(inp)
+    hop, sep = inp.hop_m, inp.min_sep_m
+    half_along = inp.footprint_along_m / 2.0
+    w_lo, w_hi = w_min + half_along, w_max - half_along
+    if w_hi < w_lo:
+        w_lo = w_hi = (w_min + w_max) / 2.0
+    gw = inp.gcs_xy[1] if axis == 0 else inp.gcs_xy[0]
+    base = Chain(feasible=True, reason="", axis=axis, sign=sign, u_near=u_near, w_lo=w_lo, w_hi=w_hi,
+                 w_start=min(max(gw, w_lo), w_hi), n_search_full=n_full, split=True, split_hop_m=spacing, u_join=edge)
+    joins = [_xy(base, edge, w) for w in _sweep_samples(base)]
+    a_min = (n - 1) * spacing - (max(width - edge, edge) - edge)
+    reason = "a split chain is no longer than the line it would replace"
+    out: list[tuple[tuple, Chain]] = []
+    for gi, gf in enumerate(GATE_FRACTIONS):
+        ga = ((inp.gcs_xy[0] + sign * gf * hop, inp.gcs_xy[1]) if axis == 0
+              else (inp.gcs_xy[0], inp.gcs_xy[1] + sign * gf * hop))
+        if inp.pads_xy and min(math.dist(ga, p) for p in inp.pads_xy) < sep:
+            continue
+        reach = [math.dist(ga, p) for p in joins]
+        d_min, d_max = min(reach), max(reach)
+        if d_max <= hop:
+            continue
+        for si, slack in enumerate(ARM_SLACK):
+            longest = d_max * (1.0 + slack)
+            if a_min >= longest - TOL_M:
+                continue
+            shapes = []
+            for ri, rf in enumerate(ARM_RADIUS):
+                rho, fold = rf * sep, ARM_FOLD_MARGIN * d_min
+                if fold <= 4.0 * rho:
+                    continue
+                lam_min = max(a_min, d_min * (1.0 + slack))            # the shortest the arm ever is
+                b = max((lam_min - 2.0 * math.pi * rho - math.sqrt(fold * fold - 16.0 * rho * rho)) / 2.0, 0.0)
+                if (lam_min - b) / 2.0 - math.pi * rho >= 0.0:
+                    shapes.append((ri, b, rho))
+            if not shapes:
+                reason = "the arm cannot fold short enough"
+            n_link = sum(1 for i in range(n) if i * spacing < longest - TOL_M)
+            search_u = tuple(edge + i * spacing - longest for i in range(n) if i * spacing >= longest - TOL_M)
+            if not search_u:                                          # every row of the sweep gets searched
+                reason = "a split chain would leave the sweep's ends unsearched"
+                continue
+            for ri, b, rho in shapes:
+                cand = replace(base, gate_xy=ga, n_link=n_link, n_search=n - n_link, search_u=search_u,
+                               arm_hops=n_link, arm_hop_m=spacing, arm_len_m=longest, arm_mid_m=b, arm_radius_m=rho,
+                               arm_min_m=max(a_min, 0.0), arm_slack=slack)
+                for side in (1.0, -1.0):
+                    got = _check(replace(cand, arm_side=side), inp)
+                    if isinstance(got, str):
+                        reason = got
+                    else:
+                        out.append(((gi, si, ri, -got.min_pair_step_m), got))
+                if len(out) >= SPLIT_SHAPES:
+                    return [c for _k, c in sorted(out, key=lambda kc: kc[0])]
+    if not out:
+        return reason
+    return [c for _k, c in sorted(out, key=lambda kc: kc[0])]
+
+
+def _design_split(inp: ChainInputs, classic: Chain) -> Chain | None:
+    """The longest split chain (07 D133) the battery, the apron and the fleet sustain, at the fastest sweep in
+    SPLIT_SWEEP_FRACTIONS that leaves a step no longer than the period; None if there is none. `_design` uses it
+    only if it covers more of the area than `classic` (it may have fewer slots: its far end flies farther home)."""
+    _axis, _sign, _u_near, width, _gap, _w_min, _w_max = _frame(inp)
+    lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)
+    spacing, edge = min(inp.hop_m, lane), lane / 2.0
+    if spacing < inp.min_sep_m or inp.search_speed_mps <= 0.0:
+        return None
+    # The hand-over at the gate: the entrant can follow the gate drone in only so early (`entry_lead`), so the chain's
+    # route to the mast breaks for part of every slide, and longer the longer the slide (07 D133: 7.2 s a step at a
+    # 36 s slide against 4.4 s for today's line at R_COMM 50, from the schedule). A split chain sweeps no faster than
+    # leaves its slide no longer than today's line's: the hand-over is then no worse than today.
+    tm_classic = step_timing(classic, inp)
+    slide_max = tm_classic.slide_s if tm_classic.ok else math.inf
+    # No longer than today's line: a split chain's far end flies farther home on the same apron, so a length the
+    # battery or the apron refused today's line is refused this one too (`_sizing`). At most SPLIT_FEWER shorter.
+    for n in range(classic.n_slots, max(classic.n_slots - SPLIT_FEWER, 1), -1):
+        cands = _geometry_split(inp, n, classic.n_search_full, spacing, edge)
+        if isinstance(cands, str):
+            continue
+        v0, tried = inp.search_speed_mps, 0
+        for g in cands:
+            if tried >= SPLIT_TRIES:
+                break
+            if entry_point(g, inp) is None:                           # no waiting point: no speed helps
+                continue
+            tried += 1
+            # The slowest sweep gives the shortest step. If even that chain cannot be sized, no speed can size it
+            # (battery, apron, fleet). Otherwise its period stands for every faster sweep whose step still fits in
+            # it, and the step is `step_timing`'s sum with the slide at the speed the sweep leaves over.
+            slow = min(SPLIT_SWEEP_FRACTIONS)
+            g_slow = replace(g, sweep_mps=v0 * slow, max_slot_speed_mps=g.max_slot_speed_mps * slow)
+            size = _sizing(inp, g_slow)
+            if isinstance(size, str):
+                break                                                 # another shape of this length neither
+            tm = step_timing(g_slow, inp)
+            per_slot = tm.slide_s * (inp.v_max_mps / SLIDE_MARGIN - g_slow.max_slot_speed_mps) / SLIDE_PEAK
+            fixed = tm.step_s - tm.slide_s
+            for fr in sorted(SPLIT_SWEEP_FRACTIONS, reverse=True):
+                spare = inp.v_max_mps / SLIDE_MARGIN - g.max_slot_speed_mps * fr
+                if spare <= 0.0 or fixed + SLIDE_PEAK * per_slot / spare > size["period_s"] + TOL_M:
+                    continue
+                if SLIDE_PEAK * per_slot / spare > slide_max + TOL_M:
+                    continue
+                gv = replace(g, sweep_mps=v0 * fr, max_slot_speed_mps=g.max_slot_speed_mps * fr)
+                got = _sizing(inp, gv)
+                if isinstance(got, str):
+                    continue
+                pass_s = sweep_pass_s(gv, inp)
+                cov = _covered_split(inp, gv, width)
+                return replace(gv, reason="" if cov >= 1.0 - TOL_M else classic.reason, covered_fraction=cov,
+                               pass_s=pass_s, mean_wait_s=MEAN_WAIT_FACTOR * pass_s, **got)
+    return None
+
+
+def _design_classic(inp: ChainInputs) -> Chain:
     _axis, _sign, _u_near, width, _gap, _w_min, _w_max = _frame(inp)
     hop, sep = inp.hop_m, inp.min_sep_m
     lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)

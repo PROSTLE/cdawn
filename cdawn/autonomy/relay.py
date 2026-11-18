@@ -97,6 +97,11 @@ def conveyor_feasibility(sc, manifest, r_comm: float, r_safe: float, t_max_s: fl
             "sortie_s": round(ch.sortie_s, 1), "pass_s": round(ch.pass_s, 1), "timed": bool(tm.ok),
             # for the console's situation report (cdawn/server/sitrep.py reads these two)
             "full_area_reachable_simultaneously": bool(ch.covered_fraction >= 1.0 - 1e-9),
-            "note": (f"conveyor line: {ch.n_link} link + {ch.n_search} of {ch.n_search_full} search slots, "
+            "split": bool(ch.split), "sweep_mps": round(fm.sweep_speed(ch, inp), 2),
+            "note": ((f"conveyor chain of {ch.n_slots} slots, split between arm and line with the sweep (07 D133): "
+                      f"{ch.n_link} link + {ch.n_search} search slots at the sweep's ends, more in between, "
+                      f"{ch.covered_fraction:.0%} of the area, sweep {fm.sweep_speed(ch, inp):.1f} m/s, "
+                      f"fleet needed {ch.fleet_needed}") if ch.split else
+                     f"conveyor line: {ch.n_link} link + {ch.n_search} of {ch.n_search_full} search slots, "
                      f"{ch.covered_fraction:.0%} of the width, fleet needed {ch.fleet_needed}"
                      + ("" if not ch.reason else f", limited by {ch.reason}"))}
