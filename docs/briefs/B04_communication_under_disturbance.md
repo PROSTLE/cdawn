@@ -175,3 +175,32 @@ row 14's order: W4.7, then block coding, then step 6.
 `## Result`: per step what changed (files, commits), the design chosen and why, its gate with the evidence path; step 1's
 table; the bit-error curve; the recovery table by slot position and range (D121); the final batch against
 `w33f6_20261118/`; what you could not verify; what changes how drones fly, for B05. Status **done, awaiting review**.
+
+## Progress
+
+Worker, first session, 2026-11-18 (macOS arm64, twin only; evidence `eval_results/b04_worker1_20261118/`, its
+`README.md`). Developed on branch `b04` in a worktree; batches flown from worktrees of fixed commits.
+
+**Step 0, measures first: done** (07 D139).
+- (a) **Recovery per loss.** A `uav_failure` record now carries where the drone was on the line (`phase`, and on
+  station `slot` and `slot_kind` link / search, as the agent labels its task). `metrics.conveyor_losses` gives every
+  loss with its slot and 07 D121's recovery (`recovery_s`, or `never`, or `after_line_end`); `conveyor_recovery_s` is
+  unchanged. `check_table.py` writes "never" as never and puts the driver's `recovery_whole_again_s` beside it,
+  labelled.
+- (b) **Seeds that vary the flight (F9).** `python -m cdawn.eval.batch --vary` (job key `vary`; `fly_vary.py` for B02's
+  driver): a step's `vary_t` window in `scenarios/eval_profiles.yaml` moves it (steps with the same window share one
+  draw, so `fail3` stays simultaneous and `gcs_outage` keeps its 90 s), `pick: random` draws the lost drone among the
+  candidates; the twin draws each launch's arm-to-air time (first launch 17.50–20.25 s, later 6.95–7.30 s) and each
+  airframe's dead time (0.55–0.80 s) from `vehicle.vary`. Separate random streams: without `--vary` nothing is drawn.
+  `fail1`'s window is 450–1050 s (B02's eight loss times). `drop_rot900` and `drop_rot1200` are batch profiles now
+  (±60 s when varied).
+- (c) **`all_home` (F10)** counts every drone not lost to an injected failure: a drone run flat or crashed is not home.
+- (d) Not done (optional): the suite's speed.
+- **Gate: PASS.** Frontier `baseline` / `fail1` and conveyor `baseline` / `fail1` without `--vary` hash identically on
+  the step 0 code and on `0f7dc33` (`step0/replay_hash.jsonl`); a varied seed replays bit for bit
+  (`step0/replay_vary.jsonl`); ten varied seeds of `fail1` at 50: ten loss times 506.8–1047.0 s, connectivity
+  54.0–82.2 %, 0 hard-constraint events, closest pair 25.00 m, every drone home; D121 recovery 555.8–764.2 s in 3,
+  never in 7; loss alarms 7–14 a run (`step0/vary_fail1_r50.md`). `verify_all`: 355 tests pass, 1 skipped, audits pass (`verify_all_step0.txt`).
+- Changes how drones fly: **no** (logging, metrics and the twin's physics under `--vary` only). B10 keeps `7cf2bf5`.
+
+**Next:** the check set on the step 0 commit, then step 1 (every profile once, 3 seeds, 50 and 100).

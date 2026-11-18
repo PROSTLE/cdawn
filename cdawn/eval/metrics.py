@@ -56,6 +56,7 @@ class LiveMetrics:
         self.conv_n: list[tuple[float, int]] = []    # (from t, slots in force): a live T_MAX_BATTERY drop shortens it
         self.held: list[tuple[float, int]] = []      # (t, drones on station) per state row
         self.failures: list[float] = []             # uav_failure times
+        self.losses: list[dict] = []                # uav_failure events: drone, phase, slot (B04 step 0 (a))
         self.steps_flown = 0
         self.steps_handed = 0
         self.turns_withheld = 0
@@ -108,6 +109,7 @@ class LiveMetrics:
             self.held.append((t, sum(1 for d in e["drones"].values() if d.get("state") == "WORKING")))
         if ev == "disturbance" and e.get("kind") == "uav_failure":
             self.failures.append(t)
+            self.losses.append({k: e[k] for k in ("t", "drone", "phase", "slot", "slot_kind") if k in e})
         if ev == "gcs_report":
             self.reports.append(e)
         elif ev == "gcs_image_complete":
@@ -217,24 +219,45 @@ class LiveMetrics:
         P = float(self.conv["period_s"])
         end = self.conv.get("line_end_s") or self.held[-1][0]
         end = min(end, self.held[-1][0])
+        n_at = self._n_fn()
+        return [r for r in (self._recovery_of(tf, P, end, n_at) for tf in self.failures) if r != "after_end"]
 
+    def _recovery_of(self, tf: float, P: float, end: float, n_at):
+        """07 D121 for one failure at tf: seconds, None (never before the line's end) or "after_end"."""
+        if tf >= end:
+            return "after_end"
+        short = _windows_short(self.held, tf, end, P, n_at)
+        if not short:
+            return 0.0
+        if short[-1][1] + P > end + 1e-9:
+            return None
+        return round(short[-1][1] - tf, 1)
+
+    def _n_fn(self):
         def n_at(t: float) -> int:
             n = self.conv_n[0][1]
             for t0, k in self.conv_n:
                 if t0 <= t:
                     n = k
             return n
+        return n_at
+
+    def conveyor_losses(self) -> list[dict] | None:
+        """Every injected loss with where it was on the line and 07 D121's recovery for it (brief B04 step 0 (a)):
+        `recovery_s` in seconds, or `never` true when the line stayed short until its end, or `after_line_end` true
+        when the loss came after the line's end."""
+        if self.conv is None:
+            return None
+        if not self.held:
+            return [dict(x) for x in self.losses]
+        P = float(self.conv["period_s"])
+        end = min(self.conv.get("line_end_s") or self.held[-1][0], self.held[-1][0])
+        n_at = self._n_fn()
         out = []
-        for tf in self.failures:
-            if tf >= end:
-                continue
-            short = _windows_short(self.held, tf, end, P, n_at)
-            if not short:
-                out.append(0.0)
-            elif short[-1][1] + P > end + 1e-9:
-                out.append(None)
-            else:
-                out.append(round(short[-1][1] - tf, 1))
+        for x in self.losses:
+            r = self._recovery_of(x["t"], P, end, n_at)
+            out.append({**x, "recovery_s": r if isinstance(r, float) else None, "never": r is None,
+                        "after_line_end": r == "after_end"})
         return out
 
     def summary(self) -> dict:
@@ -275,6 +298,7 @@ class LiveMetrics:
             else self.planned_reallocs,
             "recovery_mean_s": round(float(np.mean(rec)), 1) if rec else None, "recoveries": len(rec),
             "conveyor_recovery_s": conv_rec if self.conv is not None else None,
+            "conveyor_losses": self.conveyor_losses(),
             "conveyor_steps": None if self.conv is None else {
                 "flown": self.steps_flown, "handed_over": self.steps_handed, "withheld": self.turns_withheld,
                 "missed": self.turns_missed, "handovers_planned": self.handovers},

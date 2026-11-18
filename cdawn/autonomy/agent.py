@@ -149,6 +149,7 @@ class Agent:
         self._climb_cache: tuple[tuple[float, float], float] | None = None
         self.conv: cv.Schedule | None = None     # conveyor mode (policy.mode: conveyor, 07 D92): the clock schedule
         self.conv_entry: int | None = None       # the step this drone flies (its own turn on the roster)
+        self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
         self.conv_exit: tuple[float, float, float] | None = None   # early exit (energy backstop): where it began
         self._conv_cap: float | None = None      # battery capacity last seen (a live T_MAX_BATTERY change shows here)
         self._conv_ready = 0.0                   # when it was last ready on its pad
@@ -699,8 +700,11 @@ class Agent:
             kind = "relay" if fm.is_link(s.ch, s.w_at(t), sp.q) else "sweep"   # a split chain's arm follows the sweep
             if self.task is None or self.task.kind != kind:
                 self.task = Task(kind, f"slot:{kind}", (sp.pos[0], sp.pos[1]))
-        elif self.task is not None:
-            self.task = None
+            self.conv_slot = (cv.PHASE_NAME[sp.phase], sp.q, kind)            # B04 step 0 (a): a loss's slot, logged
+        else:
+            self.conv_slot = (cv.PHASE_NAME[sp.phase], None, None)
+            if self.task is not None:
+                self.task = None
         if sp.phase == cv.PAD:                           # past its descent: settle on the pad
             target = (pad[0], pad[1], z0)
         elif sp.phase in (cv.TAKEOFF, cv.WAIT):
