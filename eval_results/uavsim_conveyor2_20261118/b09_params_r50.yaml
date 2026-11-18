@@ -1,0 +1,4 @@
+# B09 flight 3 in uavsim (07 D124): the analyser's fleet at the organisers' default range. Evaluator parameters for this run.
+R_SAFE: 20
+R_COMM: 50
+T_MAX_BATTERY: 20
