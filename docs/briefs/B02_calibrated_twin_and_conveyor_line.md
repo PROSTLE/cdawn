@@ -620,8 +620,30 @@ speed) at the cost of a longer pass; the rule above takes the fastest that keeps
 
 **Adopted** (07 D135): at 50 sites found rise (7.88 → 9.80, above the old planner's 9.48) and reports inside 10 s rise
 (6.92 → 8.36). Connectivity is 1.1 points lower over the five profiles (it was higher in `baseline`, 93.4 against
-92.5 %): what is left of the hand-over gap, written down. Gate item 4's batch is flying again on `b4176e8`
-(`eval_results/w33f6_20261118/`, from a worktree of that commit), result below when it lands.
+92.5 %): what is left of the hand-over gap, written down. Gate item 4's batch flew again on `b4176e8` (below).
+
+**Gate item 4 again on `b4176e8`** ([`eval_results/w33f6_20261118/`](../../eval_results/w33f6_20261118/README.md); 180
+runs, the same batch as `w33_20261118/`): **PASS** as 07 D126 reads it. 0 collisions, separation violations, fence
+exits, flat batteries or overtime sorties in any run, every drone home, closest pair 25.00 m; `sortie_duration.py` exit
+0 (19.59 min); `baseline` and `ber_1e-4` at 100: 98.0 %, 10.0 of 10 inside 10 s. `R_COMM` 75 and 100 are identical to
+the gate batch row for row. At 50, against the 16-slot line (ten seeds each):
+
+| `R_COMM` 50 | sites found | inside 10 s | connectivity | recovery (mean) | appearance → detection |
+|---|---|---|---|---|---|
+| `baseline` / `ber_1e-4` | 7.7 → **9.7** | 7.6 → **9.7** | 92.5 → 93.4 % | – | 200.2 → 172.2 s |
+| `fail1` | 7.7 → 9.7 | 6.9 → 7.8 | 78.6 → **75.0 %** | 18 → **64 s** (target 30 s) | 202.5 → 173.6 s |
+| `fail3` | 7.4 → 9.6 | 6.0 → 7.7 | 72.7 → 73.5 % | 72 → 64 s | |
+| `combined` | 7.7 → 9.7 | 5.5 → 5.7 | 70.4 → **65.5 %** | 600 → 759 s | |
+| `endurance_drop` | 4.1 → 6.0 | 4.1 → 6.0 | 97.8 → 96.2 % | – | |
+
+Written down as costs: `fail1` connectivity and its recovery (64 s against 18 s; the target of 30 s was met before and
+is missed now), and `combined` connectivity. The last drone is down at 3033.8 s (2971.6 s). Partly traced (`fail1` at 50, seed 1, `check_f6`; the seeds move only
+the markers, so every seed is this flight): uav_1 is lost at 600 s while it lands (descent from 570.8 s), not on the
+chain; no later turn of its is handed over (0 hand-overs: the fleet is 19, exactly what the analyser needs, so no drone
+has slack for it, as 07 D118 found at 100), and from 775 s to 1844 s the chain has a hole riding out
+(`eval_results/b02_review4_20261117/recompute.py`). The 16-slot line lost the same drone at another point of its
+cycle; that flight's logs are not kept, so the difference is not traced further. A fleet one above the analyser's
+(24 pads, 19 used) is the obvious remedy and brief B05's choice (the real fleet).
 
 **For brief B09:** `7110f51` changes the analyser at `R_COMM` 50 (a 15-slot split chain, fleet 19, sweep 4.8 m/s).
 Flight 3 should still fly `487ddea` as the sixth review set it: that flight measures the landings and F1, and the split

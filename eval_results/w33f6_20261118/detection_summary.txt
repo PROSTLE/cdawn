@@ -1,0 +1,21 @@
+eval_results/w33f6_20261118/detection.md
+| `R_COMM` | profile | appearance → detection, all found (mean, s) | after the chain is whole (mean, s) |
+|---|---|---|---|
+| 100 | `baseline` | 146.4 | 52.2 |
+| 100 | `ber_1e-4` | 146.4 | 52.3 |
+| 100 | `combined` | 150.5 | 59.2 |
+| 100 | `endurance_drop` | 231.0 | 173.8 |
+| 100 | `fail1` | 148.4 | 55.8 |
+| 100 | `fail3` | 159.1 | 69.2 |
+| 75 | `baseline` | 150.6 | 52.2 |
+| 75 | `ber_1e-4` | 150.6 | 52.2 |
+| 75 | `combined` | 158.8 | 66.5 |
+| 75 | `endurance_drop` | 301.0 | 219.3 |
+| 75 | `fail1` | 153.3 | 55.9 |
+| 75 | `fail3` | 162.8 | 60.1 |
+| 50 | `baseline` | 172.2 | 50.8 |
+| 50 | `ber_1e-4` | 172.2 | 50.8 |
+| 50 | `combined` | 173.1 | 52.3 |
+| 50 | `endurance_drop` | – | – |
+| 50 | `fail1` | 173.6 | 53.6 |
+| 50 | `fail3` | 180.5 | 61.2 |

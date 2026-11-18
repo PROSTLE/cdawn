@@ -1,0 +1,3 @@
+paired runs: 50; profiles ['baseline', 'ber_1e-4', 'combined', 'fail1', 'fail3']; seeds [1, 2, 3, 4, 5]
+R_COMM 100 (25 pairs): connectivity 43.3 % -> 93.5 %; inside 10 s 3.52 -> 9.60; found 8.88 -> 9.96; separation violations 575 -> 0; worst pair 4.71 -> 25.01 m
+R_COMM 50 (25 pairs): connectivity 14.5 % -> 80.2 %; inside 10 s 0.00 -> 8.36; found 9.48 -> 9.80; separation violations 38 -> 0; worst pair 10.86 -> 25.00 m
