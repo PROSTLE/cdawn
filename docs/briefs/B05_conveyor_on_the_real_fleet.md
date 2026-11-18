@@ -41,6 +41,33 @@ for the simulator.
    `eval_results/uavsim_full_<yyyymmdd>/`.
 7. **W9.1 clean rehearsal:** a fresh container, the runbook only.
 
+## Side step: two flights at once (time-boxed, 07 D134)
+
+Do this once, early, beside the first long flight of step 2. A 16-drone flight takes about 4.5 hours
+of wall time (B09), and one flight used about 4.5 of the machine's 24 cores, so a second flight beside
+it would nearly double what this brief can fly before 2026-11-27. On 2026-11-17 a second container
+(bridge network) froze twice at start-up at 3.9 s of simulated time, with lockstep warnings
+(`Drained n packets`, `Duplicate input frame`) the main container never shows, and the cause was not
+found; the main flight's real-time factor did not change (B09, Progress before flight 1).
+
+- **Keep the bridge network for the second container.** `uavsim` assigns fixed ports per drone
+  (`14650 + 10·i`, `14750 + i`, `5760 + 10·i`; MAN §4.3), so two simulations on `--network host`
+  would collide. Each container needs its own loopback.
+- **Check first what the two containers share.** If both mount the same organisers' folder at
+  `/workspace`, the second `uavsim up` writes its run state, manifest and generated world into the
+  same paths as the first. Give the second container its own copy of the organisers' repository
+  (same commit, `d42d39e`) and its own `test/` folder, and start it from the saved image.
+  Write down in the Progress note exactly how each container was started (`docker inspect`), so the
+  difference is on record whatever the outcome.
+- **Order:** 1 drone, then 4, then the real case, each beside a flight that is already past its
+  take-offs (never during the main flight's first take-offs). Start nothing between 00:00 and 06:00.
+- **Pass:** the second flight reaches take-off and finishes with no `LinkStalled`, no lockstep
+  warnings, and both flights keep their lone real-time factor within 10 %; the main flight's archive
+  passes its usual checks.
+- **Stop rule:** one hour of work in all. Any freeze at start-up, or the main flight slowing by more
+  than 10 %: stop, record what was tried and seen, and fly one at a time, back to back, for the
+  rest of Stage 2. Do not come back to this.
+
 ## Gate
 
 The gates of 05 W2.3–W2.6 and W9.1–W9.4. Above all: **no archive that is handed in contains a
