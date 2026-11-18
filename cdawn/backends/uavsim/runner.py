@@ -242,6 +242,7 @@ class Runner:
         self.mode = sc.opt("policy.mode", "frontier")
         self.conveyor = None                     # the clock schedule in conveyor mode (attached in connect)
         self.t_start: float | None = None        # mission time 0 on the runner's clock
+        self.design_wall_s: float | None = None  # wall seconds the schedule took to build (brief B10 S10)
         self.cfg = RunnerConfig.from_scenario(sc)
         self.m = manifest or load_manifest_file()
         ep = load_params(params_path)
@@ -330,8 +331,12 @@ class Runner:
         (B02 review, finding 5; brief B09 flight 3): it judges a silent drone lost from where this schedule
         puts it, and its rosters carry this schedule's tag, the only one the drones keep rosters for."""
         from cdawn.autonomy.conveyor import schedule_from_scenario
+        w0 = time.perf_counter()
         base = schedule_from_scenario(self.sc, self.m, self.live.r_comm_m, self.live.r_safe_m,
                                       self.live.t_max_battery_s)
+        # brief B10 S10: what `formation.design` + the schedule cost on this machine (wall seconds; each drone and
+        # the GCS run the same call at the start, and it must stay well under `policy.change_effect_s`)
+        self.design_wall_s = round(time.perf_counter() - w0, 3)
         self.conveyor = s = base.shifted(self.t_start)
         for ag in self.agents.values():
             ag.attach_conveyor(s)
@@ -350,7 +355,9 @@ class Runner:
             turns.append({"step": j, "drone": names.get(s.roster.owner(j)),
                           "takeoff": round(s.takeoff_at(j) - ts, 2), "step_time": round(s.clock.step_time(j) - ts, 2),
                           "descent_start": round(s.descent_start(j) - ts, 2), "ready": round(s.ready_at(j) - ts, 2)})
-        return {"t_start": ts, "n_slots": s.ch.n_slots, "n_link": s.ch.n_link, "period_s": round(s.ch.period_s, 2),
+        return {"t_start": ts, "n_slots": s.ch.n_slots, "n_link": s.ch.n_link, "split": bool(s.ch.split),
+                "covered_fraction": round(s.ch.covered_fraction, 4), "sweep_mps": round(s.ch.sweep_mps, 2),
+                "design_wall_s": self.design_wall_s, "period_s": round(s.ch.period_s, 2),
                 "fill_period_s": round(s.tm.fill_period_s, 2), "n_fill": s.clock.n_fill,
                 "takeoff_s": round(s.tm.takeoff_s, 2), "fleet_needed": s.ch.fleet_needed,
                 "roster": [names.get(i) for i in s.roster.sysids], "search_agl_m": s.zs, "return_agl_m": s.zr,
@@ -481,8 +488,28 @@ class Runner:
         stays in TAKEOFF on the pad (W2.1 run 1), so the pilots' phase decides, not the agents' state."""
         return all(p.phase == GROUND for p in self.pilots.values())
 
+    def safety_interventions(self) -> list[dict]:
+        """Every record of every safety layer the agents fly with (brief B10 step 1, B09 follow-up a): the runner's
+        own and any other an agent holds, each counted once. One record per conflict the layer flagged: the drone,
+        `t` on the runner's clock (the time the agent stepped with), `min_cpa_m`, `dv` (command out − command in)
+        and `tag` (what the drone was doing). The twin writes the same layer's count into its `mission_end`."""
+        layers, seen = [], set()
+        for lay in (self.safety, *(getattr(a, "safety", None) for a in self.agents.values())):
+            if lay is not None and id(lay) not in seen:
+                seen.add(id(lay))
+                layers.append(lay)
+        names = {v.sysid: v.name for v in self.m.vehicles}
+        out = [{"drone": names.get(r["sysid"], r["sysid"]), "t": r["t"], "min_cpa_m": r["min_cpa_m"], "dv": r["dv"],
+                "tag": r.get("tag")} for lay in layers for r in lay.interventions]
+        return sorted(out, key=lambda r: r["t"])
+
     def finish(self, why: str) -> dict:
+        iv = self.safety_interventions()
         summary = {"t": self.t, "ev": "mission_end", "why": why, "network": self.net.summary(),
+                   "safety_interventions": len(iv),
+                   # the twin's rule (`cdawn/twin/sim.py::finish`): acting = some component of dv over 0.01 m/s
+                   "safety_interventions_acting": sum(1 for r in iv if max(abs(x) for x in r["dv"]) > 0.01),
+                   "safety_intervention_list": iv,
                    "found": self.gcs.found, "decodes": self.decodes, "camera": self.feed.stats(),
                    "camera_errors": list(getattr(self.feed, "errors", []))[:10],
                    "phases": {n: p.phase for n, p in self.pilots.items()}}
@@ -566,7 +593,8 @@ def main() -> int:
     finally:
         s = r.finish(why)
         r.close()
-        print(json.dumps({k: s[k] for k in ("why", "found", "decodes", "phases")}, default=str))
+        print(json.dumps({k: s[k] for k in ("why", "found", "decodes", "phases", "safety_interventions",
+                                            "safety_interventions_acting")}, default=str))
     return 0
 
 
