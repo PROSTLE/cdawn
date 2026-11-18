@@ -1,0 +1,139 @@
+diff --git a/cdawn/autonomy/agent.py b/cdawn/autonomy/agent.py
+index b8cef57..f3bc4a4 100644
+--- a/cdawn/autonomy/agent.py
++++ b/cdawn/autonomy/agent.py
+@@ -30,7 +30,8 @@ from .observations import Beacon, CandidateObs, CanopyObs, MarkerObs, OwnState,
+ from .safety import Airspace, SafeSetpoint, SafetyLayer, horizon_speed, stop_speed
+ from .tasks import Plan, Task
+ 
+-AIRBORNE_STATES = {"TAKEOFF", "ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING", "LANDING"}
++AIRBORNE_STATES = {"TAKEOFF", "ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING", "LANDING",
++                   "LANDING_OUT"}
+ # vertical layers, in units of sep = R_SAFE + buffer above the local search height (docs/01 M8)
+ BAND_LAYER = {"search": 0.0, "hold": 0.0, "inbound": 1.0, "relay": 2.0, "outbound": 3.0}
+ 
+@@ -150,6 +151,8 @@ class Agent:
+         self.conv: cv.Schedule | None = None     # conveyor mode (policy.mode: conveyor, 07 D92): the clock schedule
+         self.conv_entry: int | None = None       # the step this drone flies (its own turn on the roster)
+         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
++        # 07 D141: a drone the line gives up after a T_MAX_BATTERY drop lands where it is, from this moment
++        self.conv_out: dict | None = None
+         self.conv_exit: tuple[float, float, float] | None = None   # early exit (energy backstop): where it began
+         self._conv_cap: float | None = None      # battery capacity last seen (a live T_MAX_BATTERY change shows here)
+         self._conv_ready = 0.0                   # when it was last ready on its pad
+@@ -626,6 +629,15 @@ class Agent:
+         self._conveyor_tmax(t, own)
+         s = self.conv
+         self._service_reports(t, connected)
++        if self.conv_out is not None and t >= self.conv_out["t0"]:      # 07 D141: given up, lands where it is
++            if self.conv_out["xy"] is None and (self.conv_slot or (None,))[0] not in self.OUT_PHASES:
++                # it left the search layer before its pause step (climbing out or on the return layer, above the
++                # line): straight down from there would cross the search layer, so it keeps its schedule home
++                self.events.append({"t": t, "ev": "conveyor_land_out_cancelled", "drone": self.name,
++                                    "phase": (self.conv_slot or (None,))[0]})
++                self.conv_out = None
++            else:
++                return self._conv_land_out(t, own, pos, beacons)
+         if own.on_ground:
+             if self.state in ("LANDING", "RETURNING", "TAKEOFF", "ENROUTE", "WORKING"):
+                 if self.state != "TAKEOFF":
+@@ -847,6 +859,8 @@ class Agent:
+         e = self.conv_entry
+         overrun = bool(e is not None and e < J and new.overruns(e))
+         self.conv = new
++        if overrun and not own.on_ground and self.conv_out is None:
++            self._conv_plan_out(t, new, J)
+         if e is not None and e >= J:                         # not launched yet: its turn may be a pause now
+             self.conv_entry = self._conv_next(max(self._conv_ready, t), e - 1)
+             if self.conv_entry is None and new.successor is not None:   # the line unwinds: its turn is on the new one
+@@ -858,6 +872,62 @@ class Agent:
+                             "successor_t0": None if new.successor is None else round(new.successor.clock.t0, 1),
+                             "overrun": overrun})
+ 
++    OUT_PHASES = ("station", "wait", "enter")
++
++    def _conv_plan_out(self, t: float, s, J: int) -> None:
++        """07 D141 (brief B04 step 4): after a T_MAX_BATTERY drop this drone's own planned sortie passes the new limit
++        (the unwind gives it up, 07 D130), so it would hold its slot until its battery ran flat, which the organisers
++        rule out (no UAV without charge, problem statement). It lands where it is instead, as an autopilot's battery
++        failsafe does: from the start of the first pause step at or after the effect step J (nobody slides or launches
++        in a pause step, so a drone that holds its position and goes straight down is never nearer a neighbour than it
++        was on its slot; leavers pass on the return layer above it), holding its position, down to the ground. Only
++        from the search layer (on station, waiting or entering): a drone already climbing out or on its way home keeps
++        its schedule. Every drone builds the same schedule at the drop, so each knows the others' choice."""
++        ph = self.conv_slot[0] if self.conv_slot else None
++        if ph not in self.OUT_PHASES:
++            return
++        j = next((k for k in range(J, J + 4 * s.ch.n_slots + 4) if s.is_pause(k)), None)
++        if j is None:                                   # no pause step to land in: keep the schedule (07 D130)
++            return
++        self.conv_out = {"t0": s.clock.step_time(j), "step": j, "xy": None}
++        self.events.append({"t": t, "ev": "conveyor_land_out_planned", "drone": self.name, "entry": self.conv_entry,
++                            "step": j, "t0": round(self.conv_out["t0"], 2), "phase": ph})
++
++    def _conv_land_out(self, t: float, own: OwnState, pos, beacons: list[Beacon]):
++        """Straight down from where it stood at the start of its pause step (07 D141)."""
++        if own.on_ground:
++            if self.state != "LANDED_OUT":
++                self._go("LANDED_OUT", t, "touchdown_out")
++                self.conv_entry = None
++                self.events.append({"t": t, "ev": "conveyor_landed_out", "drone": self.name,
++                                    "xy": [round(float(pos[0]), 1), round(float(pos[1]), 1)]})
++            self._telemetry(t, own)
++            return None
++        o = self.conv_out
++        if o["xy"] is None:
++            o["xy"] = (float(pos[0]), float(pos[1]))
++            sl = self.conv_slot or (None, None, None)
++            self.events.append({"t": t, "ev": "conveyor_land_out", "drone": self.name, "entry": self.conv_entry,
++                                "xy": [round(o["xy"][0], 1), round(o["xy"][1], 1)], "z": round(float(pos[2]), 1),
++                                "phase": sl[0], "slot": None if sl[1] is None else round(float(sl[1]), 2),
++                                "battery_s": round(own.battery_j / max(self.power.hover, 1e-6), 1)})
++        if self.state != "LANDING_OUT":
++            self._go("LANDING_OUT", t, "given_up")
++        self.task = None
++        lead = self.cfg.response_delay
++        pred = pos + np.asarray(own.vel, float) * lead
++        v_des = np.zeros(3)
++        v_des[:2] = self.CONV_GAIN * (np.asarray(o["xy"]) - pred[:2])
++        h = float(pos[2]) - self._ground(pos[0], pos[1])
++        v_des[2] = -min(self.cfg.descent_max, max(0.3, 0.5 * h))
++        sp = self.safety.filter(t, self.sysid, pos, v_des, beacons, -1e9, landing=True, on_final=h < 1.0,
++                                floor_margin=self.cfg.clearance, v_now=own.vel, v_cap=self.cfg.v_max,
++                                own_landing=True, own_endurance_s=own.battery_j / max(self.power.hover, 1e-6),
++                                tag="land_out")
++        self._record(t, own)
++        self._telemetry(t, own)
++        return sp
++
+     def _land_time_s(self, pos, z_hold: float) -> float:
+         """Time from the current position to touchdown on the own pad (the LANDING branch)."""
+         return (math.dist(pos[:2], self.home[:2]) / self.cfg.land_speed
+diff --git a/cdawn/twin/sim.py b/cdawn/twin/sim.py
+index 2f9b4cb..7727d49 100644
+--- a/cdawn/twin/sim.py
++++ b/cdawn/twin/sim.py
+@@ -493,6 +493,14 @@ class Simulation:
+                     v.on_ground = True
+                     v.swap_until = self.t + self.sc.num("vehicle.battery_swap_s")
+                     self._end_sortie(n, v, "landed")
++                elif (sp.landing and self.agents[n].state == "LANDING_OUT"
++                      and v.pos[2] <= self.world.ground_z(v.pos[0], v.pos[1]) + 0.05):
++                    # 07 D141: a drone given up after a T_MAX_BATTERY drop lands where it is, off its pad: no swap
++                    v.pos[2] = self.world.ground_z(v.pos[0], v.pos[1])
++                    v.vel[:] = 0
++                    v.extra.pop("sp_hist", None)
++                    v.on_ground = True
++                    self._end_sortie(n, v, "landed_out")
+                 if v.battery.energy_j <= 0 and not v.on_ground:
+                     v.alive, v.status, v.falling = False, "out_of_charge", True
+                     self.agents[n].state = "FAILED"
+@@ -652,7 +660,7 @@ class Simulation:
+                 self.rec.truth({"ev": "collision", "t": t, "kind": "uav-tree", "drone": n,
+                                 "xy": v.pos[:2].round(1), "z": round(float(v.pos[2]), 1)})
+             g = self.world.ground_z(v.pos[0], v.pos[1])
+-            if v.alive and v.pos[2] < g:          # every landing is on the own pad (agent), so this is a crash
++            if v.alive and v.pos[2] < g:          # every landing is on the own pad or a given-up drone's (07 D141)
+                 v.alive, v.status, v.falling = False, "crashed", True
+                 self.agents[n].state = "FAILED"
+                 self.rec.truth({"ev": "collision", "t": t, "kind": "uav-ground", "drone": n,

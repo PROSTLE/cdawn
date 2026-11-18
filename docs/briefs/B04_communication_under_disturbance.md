@@ -236,4 +236,13 @@ pose and land; S47 judges airborne pairs; no hard constraint names the landing p
 the end" is our W4.6 target, not an organiser rule. Open: whether to read that silence as allowing I22, which the
 brief asks for before building.
 
-**Next:** the I22 decision, then the fix (or the gate's reading written down), then `gcs_outage` and `interference`.
+**Step 4, attempt 1, a given-up drone lands straight down: not adopted** (07 D141;
+`eval_results/b04_worker1_20261118/step4_try1/README.md`). With the user's go-ahead: the drones 07 D130 gives up land
+where they are from the first pause step after the drop. Over the twelve late-drop flights: flat 34 → 0,
+non-tolerated overtime 7 → 0, separation violations 0 → 0, but **collisions 0 → 8, all drone–tree** (8 of 46
+descents, every one over the forest). CLAUDE.md §3.6 rejects a change that raises any hard-constraint count, so the
+code is kept as a patch, not on `main`. Organiser wording checked for the reading: the problem statement says no UAV
+should be without charge; Q8 says the endurance may change from 20 to 15 minutes; nothing says where a drone must land.
+
+**Next:** attempt 2, a landing on ground known to be open (08 I22, outside the search area), or stop at attempt 1's
+evidence; then `gcs_outage` and `interference`.
