@@ -353,4 +353,69 @@ reproduced even on step 0's own commit today, so it depends on where the flight 
   hands the route to the drone over the panel's channel (`gcs.take_switch_routes`). One switched-off drone in a B05
   flight shows it. `uavsim` column: not flown.
 
-**Next:** step 3 (bit errors), then 5, 6 and the final batch (7), with fleet `fleet_needed` + 1.
+**Step 3, bit errors: done** (07 D149; `comms/link.py`, `comms/network.py`, `twin/sim.py`, `agent.py`, `gcs.py`; tests
+`tests/test_fragment.py`; curve `eval_results/w4_ber_20261119/`).
+- Today's code (`162b85a`): up to 1e-4 everything passes; at 1e-3 every report arrives but **no image ever does** (0 of 758);
+  from 1e-2 nothing arrives. **One separation violation in every flight at 1e-3 and above, and one at 1e-4** (14.2-18.6 m):
+  the launch hold (07 D127) looked only at this step's beacons, so one lost beacon let a drone launch beside a neighbour
+  still climbing late.
+- Design, and why it is the best option: every radio decision follows the delivery the radio itself measures. A node counts
+  its own acknowledged and failed attempts on each link, as a real radio does (SiK's RADIO_STATUS, 802.11 rate control), and
+  sizes fragments for the most payload a second at that rate (12 B header and 2 ms of processing an attempt paid by every
+  fragment); fragments through stay through. The report is its 40 B text alone with priority, repeated per fragment to 0.997 a
+  hop; the image follows. Beacons go lean (28 B) and repeated when the sender's links are poor. The launch hold remembers a
+  neighbour for the heartbeat window, and when beacons are too poor to see a late take-off a drone launches only after every
+  earlier nearby take-off was heard clear: silence never clears (rule 3). Loss judgements (D146, `silent_on_pad`) count a
+  silence only when the measured delivery says a live drone would have been heard. Fixed packet sizes lose the images at 1e-3
+  and the reports at 1e-2; a bound from the clock cannot cover a late lift-off (arming is the vehicle's: up to 19 s here).
+- Fair play (03 S17): only the drone's own radio counts, its own beacons and the GCS's own telemetry receipts; never the
+  true rate. Not hardcoding (04): every number is a graded scenario key (`comms.header_bytes`, `report_hop_target`,
+  `max_attempts_per_tick`, `packet_bytes.report` / `beacon_lean`, `beacon_step_target`, `beacon_max_repeats`,
+  `health.beacon_measure_s`, `beacon_measure_min`, `hear_miss_p`); nothing depends on the map. On an unseen map: nothing
+  here reads the map; poor links cost latency, then launches (missed turns), never separation.
+- The curve (`after/table.md`, `340991c`, 3 varied seeds each, fleet + 1), **0 hard-constraint events and 0 launches into
+  a live drone's turn at every rate**:
+
+  | bit-error rate | sites reported (50 / 100) | report latency s | images inside 10 s (50 / 100) | connectivity % | turns missed |
+  |---|---|---|---|---|---|
+  | 1e-5, 1e-4 | all | 0.2 | all | 93.3 / 98.0 | 0 |
+  | 1e-3 | 30/30 / 30/30 | 0.2 | 30/30 / 30/30 | 93.3 / 98.0 | 0 |
+  | 3e-3 | 29/29 / 30/30 | 0.2-0.3 | 4/29 / 16/30 | 93.3 / 98.0 | 0 |
+  | 1e-2 | 30/30 / 30/30 | 0.4-0.6 | 0 (images in 192-219 s) | 90.6 / 98.0 | 0 |
+  | 3e-2 | 29/29 / 30/30 | 347 / 8.3 | 0 | 27.0 / 78.9 | 8-17 a flight |
+  | 1e-1 | nothing | – | – | 0 / 22.6 | every launch |
+
+  **Above which rate nothing passes:** images inside 10 s fail above 1e-3 (some at 3e-3, none at 1e-2); text reports pass up
+  to 3e-2; at 1e-1 nothing passes at all (a 12 B header alone gets through 1 time in 25 000).
+- Drones hold their slots when beacons fail: airborne drones fly the clock at every rate. Launches are the cost: none missed up
+  to 1e-2; 8-17 a flight at 3e-2; at 1e-1 no drone launches (it cannot hear a late take-off, so it stays on its pad).
+- W4.1 (reported): **100 % of text reports at 1e-3** (60 of 60 sites; report delivery ratio 1.000 in all six flights), target
+  95 %. Per hop: at 1e-3 the 40 B report fails 27.4 % of attempts, so 5 attempts give **0.9985 a hop each step** (0.977 over
+  15 hops in one step; a report not through waits at the drone it reached and goes on next step). At 1e-2 a report is three
+  25 B fragments repeated to 0.997 a hop by construction; above about 2e-2 the 64-attempt cap binds.
+- Loss alarms: at 3e-2 the measured silence limit cut them from 16-47 a flight (first build) to 0-4.
+- **Check set on `340991c`: identical to step 2's in every figure** (`check_step3/table_b04.md`); gate item 2 passed at
+  50 / 75 / 100. `verify_all`: `verify_all_step3.txt`.
+- **For B10:** fixes a hard-constraint event (the separation violation after a lost beacon) that appears only when beacons
+  are lost: in the twin at 1e-4 and above. B10 flies with no operator bit-error rate, where beacon loss on the apron is
+  about 0, so **B10 keeps flying `7cf2bf5`**; fly `340991c` only if B10 flies a bit-error profile.
+- **For B05 / B09:** the `uavsim` runner (B09's file) still draws one 64 B beacon a step (08 I33): at 1e-2 and above its
+  drones fall back to the positive-clearance hold and miss turns. The fragmenting radio and the agent and GCS rules apply
+  there unchanged.
+
+- **Commit and gate (for B05, which flies the latest `main` commit that passed a B04 gate): `ab18ca7` passed step 3's
+  gate.** The flights ran on `340991c`, the same code before it was rebased onto B10's `affc43e`: the two differ only in the
+  decision number in comments and B10's runner files, which the twin does not run.
+
+**Next, in order** (B04's rules: hard-constraint items first; neither of these is one, B10 review, 07 D148):
+1. **S7, the safety layer acting where there is no conflict** (40 acting interventions in `uavsim`, twin 0; 34 between chain
+   neighbours on station whose scheduled points stayed 29-39 m apart). `SafetyLayer._conflict` predicts a neighbour from its
+   beacon velocity (ArduPilot's measured one in `uavsim`) and itself from its command. Reproduce in the twin on B10's case
+   (19 drones, `R_COMM` 50, seed 1) with `uavsim`-sized noise on beacon velocities, then decide whether two drones both on
+   the shared schedule are predicted from their scheduled velocities (or a filtered measured one). The full check against
+   a drone off its schedule stays; rule 3: the move must be safe if the beacon is wrong.
+2. **S5, a 10.27 m tracking excess the safety layer did not cause**: drones 9 and 10 left their scheduled points by 10.3 and
+   9.0 m on the slide from slot 7 to 8 at the sweep's end, where the arm straightens (scheduled distance 40.0 → 32.9 m and
+   back in about 6 s). Check the scheduled path's acceleration and turn rate at the sweep's ends against
+   `vehicle.a_max_mps2` and ArduCopter's response.
+3. Step 5 (emergency turn), then 6 and the final batch (7), with fleet `fleet_needed` + 1.
