@@ -376,6 +376,11 @@ report packet and an image chunk from `LinkModel.per` (W7.5 part); a Reports tab
 in the browser at 1440 × 900 (`eval_results/b06_20261119/ui/`). Still owed in step 6: packet loss and cut a link (B05's
 answer), the frame-time gate with the pane shown, and this layout in `uavsim` mode and from the image.
 
+**Colour rule (07 D174), the user's question whether the panel is too colourful:** orange only for the primary action
+and what is selected, green / amber / red only for a status, two role hues, healthy links near-white, their grass
+graded darker. Display only. Checked from source at 1600 × 960 (`eval_results/b06_20261119/ui/colour_fix_*`); the
+`uavsim` mode and the image are owed with the rest of the layout's checks.
+
 **Second request to B05 (for the user to relay), logging only, one field:** in `runner.py::_console_fields`, add the
 distance the radio measured as a fifth entry of each link, as the twin's console now reads it (`Edge.d`):
 

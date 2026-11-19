@@ -35,7 +35,7 @@ export function buildOrganiserWorld(init, group, groundAt) {
   // ground: their 15 m grass tiles, textured from their own file when the server has it
   const tex = L.grass_png ? new THREE.TextureLoader().load('/organiser/grass.png') : null;
   if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
-  const gmat = patchMaterial(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xd8f0d0 : 0x6f8a4a }));
+  const gmat = patchMaterial(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xb4c2ae : 0x5e7444 }));   // their texture, graded darker and greyer so the overlays read (07 D174)
   const tile = new THREE.PlaneGeometry(L.grass_tile_m, L.grass_tile_m).rotateX(-Math.PI / 2);
   const grass = new THREE.InstancedMesh(tile, gmat, L.grass_xy.length), m4 = new THREE.Matrix4();
   L.grass_xy.forEach(([x, y], i) => grass.setMatrixAt(i, m4.makeTranslation(x, groundAt(x, y) + 0.03, -y)));

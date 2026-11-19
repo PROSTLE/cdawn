@@ -12,7 +12,7 @@ import { Director, SHOTS } from './scene/director.js';
 
 const $ = (id) => document.getElementById(id);
 // One source for role colours: the scene uses the hex, the CSS variables are set from it below.
-const ROLE_COLOR = { SCT: 0x4aa8ff, RLY: 0x19e3c2, CNF: 0xffc53d, MUL: 0xb794ff, RTN: 0xa7b3c2, PAD: 0x7d8da1,
+const ROLE_COLOR = { SCT: 0x4aa8ff, RLY: 0x19e3c2, CNF: 0x9cc9ff, MUL: 0x8fa3b8, RTN: 0xa7b3c2, PAD: 0x7d8da1,
                      IDL: 0xa7b3c2, RSV: 0x7d8da1, FAIL: 0xff5a52 };
 const ROLE_NAME = { SCT: 'line search', RLY: 'link relay', CNF: 'confirming', MUL: 'data mule', RTN: 'returning',
                     PAD: 'on pad', IDL: 'idle', RSV: 'spare', FAIL: 'off' };
@@ -108,7 +108,8 @@ linkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_
 linkGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX_LINKS * 6), 3));
 const linkLines = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, fog: false }));
 linkLines.frustumCulled = false; G.links.add(linkLines);
-const LINK_OK = new THREE.Color(0x3ddc84), LINK_WARN = new THREE.Color(0xffc53d), LINK_BAD = new THREE.Color(0xff5a52);
+const LINK_OK = new THREE.Color(0xe6edf3),        // a healthy link is neutral; colour only for weak / failing (07 D174)
+      LINK_WARN = new THREE.Color(0xffc53d), LINK_BAD = new THREE.Color(0xff5a52);
 
 function nodePos(name) { if (name === 'GCS') return gcsNode; const A = fleet.get(name); return A ? A.root.position : null; }
 function updateLinks(st) {
@@ -172,11 +173,11 @@ const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
 function updateSites(st) {
   markLabels('s:'); markLabels('t:');
   const cell = S.init.belief_grid.cell, beamH = canopyTop + cell * 2, deadline = S.init.deadline_s;
-  const pool = pooled(G.sites, () => new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })));
+  const pool = pooled(G.sites, () => new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x3fcf8e, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })));
   for (const f of st.found) {
     const [x, y] = f.xy, z = groundAt(x, y), m = pool.next();
-    // green: id + image inside the deadline; amber: late; violet: type-only (no marker id decoded)
-    const col = f.marker_id == null ? 0xb794ff : (f.img_lat != null && f.img_lat <= deadline ? 0x3ddc84 : 0xffc53d);
+    // green: id + image inside the deadline; amber: late; grey: type-only (no marker id decoded)
+    const col = f.marker_id == null ? 0xa7b3c2 : (f.img_lat != null && f.img_lat <= deadline ? 0x3fcf8e : 0xffc53d);
     m.scale.set(cell * 0.12, beamH, cell * 0.12); m.position.copy(w2t(x, y, z + beamH / 2)); m.material.color.setHex(col);
     const what = f.marker_id != null && f.marker_id >= 0 ? `M${f.marker_id} ${f.type ?? ''}` : `${f.type_class} (id ?)`;
     addLabel(`s:${what}:${x}`, `${what} · ${f.img_lat != null ? f.img_lat.toFixed(1) + ' s' : 'image pending'}`, w2t(x, y, z + beamH + 2), 'site', hex(col));
