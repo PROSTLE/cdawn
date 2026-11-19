@@ -299,3 +299,9 @@ Plan: fly the probe after step 2, then step 3 on fleet 20 on the same layout (`-
 as step 2 (`ardupilot_iris_gimbal_16`, link slot 3, mission time 700 s), so switch off and silent failure compare directly.
 Step 3 flies the step 3 commit: the autonomy is still B04's step 5 gate (`3ba35c5`); only the runner differs.
 
+**Queue changed 2026-11-19 07:35 UTC:** the probe flies first, then step 2 (one waiter in the container runs them one
+after the other once the undisturbed flight prints `ALL_DONE`; 07 D151). The probe takes about 30 wall minutes
+(estimate), and its answer lets step 3 be designed while step 2 flies its 6 hours. The probe flies `2b382ac` (copied
+to `test/cdawn_b05step3`). Its runner times out at 2400 wall s, so a frozen world cannot hold up step 2 for long. The
+undisturbed flight was at mission time 2970 s with 10 of 10 sites found and one drone airborne at 07:26 UTC.
+
