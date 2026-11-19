@@ -88,11 +88,17 @@ def conveyor_feasibility(sc, manifest, r_comm: float, r_safe: float, t_max_s: fl
     ch = fm.design(inp)
     if not ch.feasible:
         return {"mode": "conveyor", "feasible": False, "reason": ch.reason, "search_slots_full": ch.n_search_full}
-    tm = fm.step_timing(ch, inp)
+    return feasibility_of(ch, fm.step_timing(ch, inp), inp, fleet if fleet is not None else len(manifest.vehicles))
+
+
+def feasibility_of(ch, tm, inp, fleet: int) -> dict:
+    """`conveyor_feasibility`'s numbers for a line already designed (`ch`, its `tm` and `inp`): the runner logs the
+    line the GCS flies without running the analyser again (brief B06 U13 (f), 07 D166)."""
+    from . import formation as fm
     return {"mode": "conveyor", "feasible": bool(tm.ok), "reason": ch.reason or ("" if tm.ok else tm.reason),
             "search_slots": ch.n_search, "search_slots_full": ch.n_search_full, "link_slots": ch.n_link,
             "airborne": ch.n_slots, "period_s": round(ch.period_s, 2), "fill_period_s": round(tm.fill_period_s, 2),
-            "fleet_needed": ch.fleet_needed, "fleet": fleet if fleet is not None else len(manifest.vehicles),
+            "fleet_needed": ch.fleet_needed, "fleet": fleet,
             "covered_fraction": round(ch.covered_fraction, 4), "apron_mode": ch.apron_mode,
             "sortie_s": round(ch.sortie_s, 1), "pass_s": round(ch.pass_s, 1), "timed": bool(tm.ok),
             # for the console's situation report (cdawn/server/sitrep.py reads these two)

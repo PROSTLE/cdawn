@@ -374,3 +374,38 @@ The reviewer's three cases are in 07 D164:
 Next: the combined `uavsim` flight in the hard order (radio off on a link drone about 450 s, emergency about 600 s, the
 bit-error window, the `T_MAX_BATTERY` drop last), dry-run in the twin first.
 
+### 2026-11-19, worker: B06's logging request (U13) built, 07 D166; the simulator machine's flight plan
+
+**B06's U13 request (a)–(g), landed in `runner.py::_log_state`, logging only (07 D166):**
+- `topology.links`: `[a, b, delivery ratio of a 256 B packet, on the route tree]`, as the twin's console lists them;
+- `topology.network`: `net.summary()`;
+- `topology.queued`: the store-and-forward count;
+- `topology.params`: `live.snapshot()`, plus `gcs_up` (always true: the runner has no GCS outage);
+- `state.drones[n].slot`: `slot_of(n)`;
+- `topology.feasibility`: the line the GCS flies;
+- `state.drones[n].yaw`: the autopilot's heading, ENU rad.
+
+Feasibility comes from `relay.feasibility_of` on the line already designed (`gcs.turns.s`), recomputed only when that
+line changes. Running the analyser again would stall the runner 1.2–1.4 s while ArduPilot flies on.
+
+`tests/test_uavsim_console_log.py` (3 tests): the same fake-fleet flight with and without these fields writes the same
+events, in the same order, with the same values, apart from the fields. It reaches `uavsim` with the next code copied
+to the machine (the combined flight).
+
+**Step 2 in `uavsim`, first read (the flight is still running):** `ardupilot_iris_gimbal_16` was switched off at mission
+time 700.2 s in link slot 3. The GCS judged it lost at once (`switched_off`), and the route was handed over 1.1 s later.
+ArduPilot landed it on open ground 0.01 m from the route's spot at mission time 738.2 s (sortie 267.8 s, 110.3 m from
+its pad). The full check follows when the flight ends.
+
+**Flight plan on the simulator machine** (one flight at a time, 07 D151; a fleet-20 flight takes about 6.5 wall h with
+start-up and checks, estimate). The user starts runs from the campus network; a waiter in the container chains them.
+
+| When (2026) | Flight | Code |
+|---|---|---|
+| Thu 19 Nov, to about 14:00 UTC | Step 2, switch off (flying) | `e65d962` |
+| Fri 20 Nov | The combined flight (B04's order: radio off on a link drone about 450 s, emergency about 600 s, then the bit-error window, `T_MAX_BATTERY` drop last), after its twin dry run | `main` with F1 (D164) and U13 (D166) |
+| Sat 21 – Sun 22 Nov | Step 4: `--schedule-only` at fleet 4 and 24, `R_COMM` 75 and 100, one short flight each (W9.2); the one-command start | the same |
+| **Mon 23 – Tue 24 Nov** | **B06's proof flight, booked**: started by B05 with `--panel-port`. B06 sends the one command it names here first (e.g. radio off for one drone); no other command goes into a B05 flight | the latest `main` |
+| Wed 25 – Fri 27 Nov | Step 5, hand-in on the frozen commit: three undisturbed at fleet 20, `R_COMM` 50, fresh layouts; one switch off (step 2's command); one bit-error flight. Twin on the same commit | the frozen commit |
+| Sat 28 Nov | Step 6, clean rehearsal: a fresh container, the runbook only | the frozen commit |
+

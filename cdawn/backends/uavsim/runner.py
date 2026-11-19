@@ -43,6 +43,7 @@ from cdawn.autonomy.agent import Agent, AgentConfig
 from cdawn.autonomy.gcs import GCSBrain
 from cdawn.autonomy.maps import CellGrid
 from cdawn.autonomy.observations import Beacon, OwnState
+from cdawn.autonomy.relay import feasibility_of
 from cdawn.autonomy.safety import Airspace, SafetyConfig, SafetyLayer
 from cdawn.autonomy.sensing import SensorSuite
 from cdawn.comms.link import LinkModel
@@ -532,7 +533,9 @@ class Runner:
                          "state": ag.state, "phase": pil.phase, "batt": round(self.batt[n].fraction, 4),
                          "task": ag.task.key if ag.task else None, "task_kind": ag.task.kind if ag.task else None,
                          "connected": self.net.connected(n), "hops": self.net.hops.get(n),
-                         "armed": L.tel.armed, "mode": L.tel.mode, "radio": n not in self.radio_off}
+                         "armed": L.tel.armed, "mode": L.tel.mode, "radio": n not in self.radio_off,
+                         # brief B06 U13 (e), (g): the conveyor slot, the autopilot's heading (ENU rad)
+                         "slot": self.slot_of(n), "yaw": None if L.tel.yaw is None else round(L.tel.yaw, 3)}
         clocks = [L.t for n, L in self.links.items() if L.t is not None and n not in self.autopilot_dead]
         self.rec.event({"t": t, "ev": "state", "drones": drones,
                         "clock_spread_s": round(max(clocks) - min(clocks), 3) if clocks else None})
@@ -541,7 +544,29 @@ class Runner:
                         "connected": [n for n in airborne if self.net.connected(n) and n not in self.radio_off],
                         "radio_off": sorted(self.radio_off),
                         "edges": len(self.net.edges) // 2, "r_comm": self.live.r_comm_m, "ber": self.live.ber,
-                        "found": len(self.gcs.found)})
+                        "found": len(self.gcs.found), **self._console_fields()})
+
+    def _console_fields(self) -> dict:
+        """Brief B06 U13 (a)-(d), (f), logging only (07 D166): what the console reads in the twin, logged so it can
+        read a `uavsim` run too. Nothing here draws a random number, moves a packet or runs the analyser: the links
+        as the twin's console lists them (`cdawn/server/app.py`: a, b, delivery ratio of a 256 B packet, on the
+        route tree), the network's running summary, the store-and-forward count, the parameters in force, and the
+        feasibility of the line the GCS flies (`relay.feasibility_of`, recomputed only when that line changes)."""
+        links, seen = [], set()
+        for (a, b), e in self.net.edges.items():
+            if (b, a) in seen:
+                continue
+            seen.add((a, b))
+            on_route = self.net.parent.get(a) == b or self.net.parent.get(b) == a
+            links.append([a, b, round(1.0 - self.linkm.per(e.ber, 256), 3), on_route])
+        line = self.gcs.turns.s if self.gcs.turns is not None else None
+        if line is not None and getattr(self, "_feas_line", None) is not line:
+            self._feas_line, self._feas = line, feasibility_of(line.ch, line.tm, line.inp, len(self.agents))
+        elif line is None and getattr(self, "_feas", None) is None:
+            self._feas = self.gcs.feasibility(len(self.agents))           # frontier mode: the relay analysis
+        return {"links": links, "network": self.net.summary(),
+                "queued": self.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
+                "params": self.live.snapshot(), "gcs_up": True, "feasibility": self._feas}
 
     def slot_of(self, name: str) -> dict:
         """Where a conveyor drone is on the line now (the twin's `_slot_of`, brief B04 step 0 (a)): its schedule phase,
