@@ -116,6 +116,8 @@ class Pilot:
     centre_z: float = 0.0
     gimbal_sent: bool = False
     withheld: bool = False
+    land_here: bool = False          # brief B05 step 1: switched off outside conveyor mode: NAV_LAND where it is
+    target: tuple | None = None      # where the current landing touches down (pad or open-ground spot)
     events: list = field(default_factory=list)
 
     @property
@@ -138,9 +140,16 @@ class Pilot:
     def _land(self) -> None:
         self.link.send_command(ML.MAV_CMD_NAV_LAND, 0, 0, 0, math.nan, 0, 0, 0)
 
-    def update(self, t: float, agent_state: str, sp: Any, allow_launch: bool) -> None:
+    def update(self, t: float, agent_state: str, sp: Any, allow_launch: bool, land_xy=None) -> None:
+        """`land_xy`: where an agent in LANDING_OUT touches down (07 D142, D145; brief B05 step 1): the route's spot on
+        open ground. The pilot centres over it and lands there with NAV_LAND exactly as over its own pad."""
         L, tel, c = self.link, self.link.tel, self.cfg
         if tel.pos is None:
+            return
+        if self.land_here and self.phase in (TAKEOFF_CMD, AIR):
+            self._land()
+            self.phase, self.t_cmd, self.target = LAND_CMD, t, tuple(tel.pos[:2])
+            self._ev(t, "pilot_land", err_m=0.0, centre_s=0.0, timed_out=False, where="here")
             return
         if self.phase == GROUND:
             if agent_state != "TAKEOFF":
@@ -184,12 +193,17 @@ class Pilot:
                 self._land_done(t, "disarmed_in_air_phase")
                 return
             p = tel.pos
-            near_pad = math.dist(p[:2], self.pad[:2]) <= c.land_capture_r_m
-            if agent_state == "LANDING" and near_pad and self._height() <= c.land_handoff_m:
+            out = agent_state == "LANDING_OUT" and land_xy is not None
+            goal = (float(land_xy[0]), float(land_xy[1])) if out else self.pad[:2]
+            near = math.dist(p[:2], goal) <= c.land_capture_r_m
+            # over open ground the height is above the ground, not the pad (the analyser's ground is flat, ground_z_m)
+            h = p[2] - c.ground_z_m if out else self._height()
+            if (agent_state == "LANDING" or out) and near and h <= c.land_handoff_m:
                 # W2.1 run 1: handing straight to LAND while still moving sideways put drones 1.4–2.5 m
                 # off a 1.6 m pad. Hold a position target over the pad until centred and slow, then land.
-                self.phase, self.t_cmd, self.centre_z = CENTRE, t, p[2]
-                self._ev(t, "pilot_centre", err_m=round(math.dist(p[:2], self.pad[:2]), 2))
+                self.phase, self.t_cmd, self.centre_z, self.target = CENTRE, t, p[2], goal
+                self._ev(t, "pilot_centre", err_m=round(math.dist(p[:2], goal), 2),
+                         **({"where": "out", "spot": [round(goal[0], 1), round(goal[1], 1)]} if out else {}))
                 return
             if sp is not None:
                 v = np.asarray(sp.vel, float)
@@ -206,7 +220,8 @@ class Pilot:
                 self._land_done(t, "disarmed_while_centring")
                 return
             p, v = tel.pos, tel.vel or (0.0, 0.0, 0.0)
-            err = math.dist(p[:2], self.pad[:2])
+            goal = self.target or self.pad[:2]
+            err = math.dist(p[:2], goal)
             slow = math.hypot(v[0], v[1]) <= c.land_center_speed_mps
             timed_out = t - self.t_cmd >= c.land_center_timeout_s
             if (err <= c.land_center_tol_m and slow) or timed_out:
@@ -215,7 +230,7 @@ class Pilot:
                          timed_out=timed_out)
                 self.phase, self.t_cmd = LAND_CMD, t
             else:
-                L.position_enu(self.pad[0], self.pad[1], self.centre_z)
+                L.position_enu(goal[0], goal[1], self.centre_z)
             return
         if self.phase == LAND_CMD:
             if not tel.armed:
@@ -226,9 +241,19 @@ class Pilot:
 
     def _land_done(self, t: float, how: str) -> None:
         p = self.link.tel.pos
+        extra = {}
+        if self.target is not None and tuple(self.target) != tuple(self.pad[:2]):
+            how = "landed_out" if how == "landed" else how
+            extra = {"spot": [round(self.target[0], 1), round(self.target[1], 1)],
+                     "spot_err_m": round(math.dist(p[:2], self.target), 2)}
         self._ev(t, "sortie_end", how=how, duration_s=round(t - (self.t_sortie or t), 2),
-                 pad_err_m=round(math.dist(p[:2], self.pad[:2]), 2))
-        self.phase, self.t_sortie = GROUND, None
+                 pad_err_m=round(math.dist(p[:2], self.pad[:2]), 2), **extra)
+        self.phase, self.t_sortie, self.target = GROUND, None, None
+
+    @property
+    def on_pad(self) -> bool:
+        p = self.link.tel.pos
+        return p is not None and math.dist(p[:2], self.pad[:2]) <= self.cfg.land_capture_r_m
 
 
 class Runner:
@@ -289,6 +314,10 @@ class Runner:
         self.decodes = {v.name: 0 for v in self.m.vehicles}
         self.t = 0.0
         self.t_last_state = -math.inf
+        # brief B05 step 1 (inject.py): our own disturbances on our own aircraft
+        self.radio_off: set[str] = set()         # no beacons in or out, no packets, not connected
+        self.switched_off: set[str] = set()      # 07 D145: switched off from the panel; never launches again
+        self.injector = None                     # an inject.Injector, ticked at the start of every step
         self.state_period = sc.num("mission.telemetry_log_period_s")
         self.dt = sc.num("mission.sim_dt_s")
 
@@ -381,12 +410,14 @@ class Runner:
         t_prev, self.t = self.t, round(self._clock(), 3)
         dt, t = self.t - t_prev, self.t
         self._frames(t)
+        if self.injector is not None:
+            self.injector.tick(t)
         gx, gy, gz = self.m.gcs_pose_enu
         positions = {GCS_ID: (gx, gy, gz + self.sc.num("comms.gcs_antenna_m"))}
         up = {GCS_ID: True}
         for n, L in self.links.items():
             if L.tel.pos is not None:
-                positions[n], up[n] = tuple(L.tel.pos), True
+                positions[n], up[n] = tuple(L.tel.pos), n not in self.radio_off
         lp = self.live.snapshot()
         self.net.rebuild(positions, up, lp["r_comm_m"], lp["ber"], lambda a, b: True, lambda a, b: 0.0)
         tel_bytes = int(self.sc.get("comms.packet_bytes.telemetry"))
@@ -400,7 +431,8 @@ class Runner:
             own = OwnState(n, t, pos, tuple(L.tel.vel or (0.0, 0.0, 0.0)), pos[2] - self.cfg.ground_z_m,
                            b.fraction, b.energy_j, pil.on_ground, True)
             beacons = []
-            for mname in self.net.neighbours(n):
+            silent = n in self.radio_off
+            for mname in ([] if silent else self.net.neighbours(n)):
                 e = self.net.edges.get((n, mname))
                 if mname == GCS_ID or e is None or self.rng.random() < self.linkm.per(e.ber, tel_bytes):
                     continue
@@ -408,9 +440,10 @@ class Runner:
                 beacons.append(Beacon(mname, u.sysid, tuple(u.tel.pos), tuple(u.tel.vel or (0.0, 0.0, 0.0)), t,
                                       self.agents[mname].state, self.pilots[mname].on_ground,
                                       self.batt[mname].energy_j / max(self.power.hover, 1e-6)))
-            sp = ag.step(t, dt, own, beacons, self.net.connected(n))
+            sp = ag.step(t, dt, own, beacons, (not silent) and self.net.connected(n))
             for p in ag.take_outbox():
-                self.net.send(p)
+                if not silent:                           # radio off: nothing leaves the airframe (the twin's rule)
+                    self.net.send(p)
             for e in ag.take_events():
                 self.rec.event(e)
             if (self.conveyor is not None and not allow_launch and pil.phase == GROUND
@@ -418,10 +451,16 @@ class Runner:
                 # B08 step 2: after --launch-until a drone on its pad gets no further turn
                 self.rec.event({"t": t, "ev": "conveyor_turn_withheld", "drone": n, "entry": ag.conv_entry})
                 ag.conv_entry = None
-            pil.update(t, ag.state, sp, allow_launch)
+            out = getattr(ag, "conv_out", None)
+            pil.update(t, ag.state, sp, allow_launch and n not in self.switched_off,
+                       land_xy=out.spot if (out is not None and ag.state == "LANDING_OUT") else None)
             for e in pil.events:
                 self.rec.event(e)
             pil.events.clear()
+        for n, r in self.gcs.take_switch_routes():       # 07 D145: the panel's channel, not the radio (as the twin)
+            self.agents[n].switch_route(r, t)
+            self.rec.event({"t": t, "ev": "switch_route_handed", "drone": n, "t0": round(r.t0, 2),
+                            "spot": [round(c, 1) for c in r.spot]})
         for p in self.gcs.step(t):
             self.net.send(p)
         for e in self.gcs.take_events():
@@ -437,7 +476,7 @@ class Runner:
             v = self.links[n].tel.vel or (0.0, 0.0, 0.0)
             self.batt[n].drain(self.power.power(float(math.hypot(v[0], v[1])), float(v[2])), dt)
             self.swap_until[n] = None
-        elif pil.phase == GROUND:
+        elif pil.phase == GROUND and pil.on_pad:          # landed out on open ground (07 D142, D145): no swap
             if self.swap_until[n] is None and self.batt[n].fraction < 0.999:
                 self.swap_until[n] = t + self.sc.num("vehicle.battery_swap_s")
             if self.swap_until[n] is not None and t >= self.swap_until[n]:
@@ -473,15 +512,28 @@ class Runner:
                          "state": ag.state, "phase": pil.phase, "batt": round(self.batt[n].fraction, 4),
                          "task": ag.task.key if ag.task else None, "task_kind": ag.task.kind if ag.task else None,
                          "connected": self.net.connected(n), "hops": self.net.hops.get(n),
-                         "armed": L.tel.armed, "mode": L.tel.mode}
+                         "armed": L.tel.armed, "mode": L.tel.mode, "radio": n not in self.radio_off}
         clocks = [L.t for L in self.links.values() if L.t is not None]
         self.rec.event({"t": t, "ev": "state", "drones": drones,
                         "clock_spread_s": round(max(clocks) - min(clocks), 3) if clocks else None})
         airborne = [n for n, p in self.pilots.items() if p.airborne]
         self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
-                        "connected": [n for n in airborne if self.net.connected(n)],
+                        "connected": [n for n in airborne if self.net.connected(n) and n not in self.radio_off],
+                        "radio_off": sorted(self.radio_off),
                         "edges": len(self.net.edges) // 2, "r_comm": self.live.r_comm_m, "ber": self.live.ber,
                         "found": len(self.gcs.found)})
+
+    def slot_of(self, name: str) -> dict:
+        """Where a conveyor drone is on the line now (the twin's `_slot_of`, brief B04 step 0 (a)): its schedule phase,
+        and on station its slot coordinate and whether that slot is a link or a search slot. Empty otherwise."""
+        sl = getattr(self.agents[name], "conv_slot", None)
+        if self.conveyor is None or sl is None:
+            return {}
+        phase, q, kind = sl
+        out = {"phase": phase}
+        if q is not None:
+            out.update(slot=round(float(q), 2), slot_kind="link" if kind == "relay" else "search")
+        return out
 
     def all_home(self) -> bool:
         """Every drone on its pad and disarmed. An agent that wants to launch after `--launch-until`
@@ -512,7 +564,8 @@ class Runner:
                    "safety_intervention_list": iv,
                    "found": self.gcs.found, "decodes": self.decodes, "camera": self.feed.stats(),
                    "camera_errors": list(getattr(self.feed, "errors", []))[:10],
-                   "phases": {n: p.phase for n, p in self.pilots.items()}}
+                   "phases": {n: p.phase for n, p in self.pilots.items()},
+                   "switched_off": sorted(self.switched_off), "radio_off": sorted(self.radio_off)}
         self.rec.event(summary)
         self.rec.close()
         return summary
@@ -539,6 +592,8 @@ def main() -> int:
                     help="override the scenario's policy.mode (B08); in conveyor mode times count from t_start")
     ap.add_argument("--schedule-only", action="store_true",
                     help="connect, build and print the conveyor schedule, then stop: no take-off")
+    ap.add_argument("--inject", help="panel commands to apply, JSON lines with 't' (mission s) and 'cmd' (inject.py)")
+    ap.add_argument("--panel-port", type=int, help="also take live panel commands on 127.0.0.1:PORT (POST /command)")
     args = ap.parse_args()
 
     r = Runner(scenario=args.scenario, out=Path(args.out),
@@ -553,6 +608,13 @@ def main() -> int:
     try:
         r.connect()
         t0 = r.t
+        if args.inject or args.panel_port is not None:
+            from .inject import Injector, load_schedule
+            r.injector = Injector(r, load_schedule(args.inject) if args.inject else [], t0=t0)
+            if args.panel_port is not None:
+                port = r.injector.serve(args.panel_port)
+                r.rec.event({"t": r.t, "ev": "panel_listening", "port": port})
+            r.rec.event({"t": r.t, "ev": "inject_schedule", "commands": r.injector.pending})
         if r.conveyor is not None:                     # mission time: count from t_start
             end = t0 + end
             if launch_until is not None:
@@ -591,6 +653,8 @@ def main() -> int:
                 pass
         raise
     finally:
+        if r.injector is not None:
+            r.injector.close()
         s = r.finish(why)
         r.close()
         print(json.dumps({k: s[k] for k in ("why", "found", "decodes", "phases", "safety_interventions",

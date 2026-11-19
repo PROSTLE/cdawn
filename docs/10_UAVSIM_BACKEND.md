@@ -1,6 +1,6 @@
 # 10 · Running in the organisers' simulator — backend spec
 
-Status: **spec v1 · 2026-11-15 · the environment ran on 2026-11-16 (§2); `link.py`, `camera.py`, `detect.py` and `runner.py` are built (W1.2–W2.1): our agents and GCS flew 4 drones there (`eval_results/uavsim_w21_20261116/`); `inject.py` is not built.** Packages W1, W2, W9 in
+Status: **spec v1 · 2026-11-15 · the environment ran on 2026-11-16 (§2); `link.py`, `camera.py`, `detect.py` and `runner.py` are built (W1.2–W2.1): our agents and GCS flew 4 drones there (`eval_results/uavsim_w21_20261116/`); `inject.py` is built (brief B05 step 1, 2026-11-19; fake-fleet tests only until B05's switch-off flight).** Packages W1, W2, W9 in
 [05](05_PLAN.md) build it. Facts `[S#]` are in [03](03_SOURCE_OF_TRUTH.md). Upstream files were read
 at `uavsim@a09359a` and `meity_grand_challenge@d42d39e`; anything marked **check** was not verified
 on a running system and is the first thing to confirm in W1.1.
@@ -140,6 +140,21 @@ mast, the height held on each layer and the closest encounters from poses alone.
 | `detect.py` | ArUco decode with the dictionary and ids from the manifest; shim over both OpenCV APIs; pixel → ground position through the camera model (`cdawn/config/geometry.py`), gimbal nadir, vehicle attitude, flat ground | Contain a marker size, image size or field of view as a literal (04) |
 | `runner.py` | The loop of §3; start-up sequence; clean shutdown that lands every drone | Read `ground_truth.json`, pose topics or the run log |
 | `inject.py` | Our own disturbances on our own aircraft: land-and-silence a drone, radio off (drop its packets in `Network`), parameter changes | Touch the world or another process's simulator state |
+
+**`inject.py` as built (brief B05 step 1, 07 D156).** It takes the control panel's own messages (the `{"cmd": ...}`
+format `cdawn/server/app.py::Controller.command` applies to the twin): `fail_uav {name}` (switch off), `radio {name, on}`,
+`set_param {name: ber | r_comm | r_safe | t_max_battery_min, value}`, `emergency {x, y}`. Each is applied at the start of
+the runner's next tick and logged as the twin's `disturbance` event (with `mission_t`); a bad or unknown one is logged
+as `inject_refused` and changes nothing. Sources: `--inject FILE` (JSON lines, each a panel message plus `t` in mission
+seconds) and `--panel-port N` (`POST /command` on 127.0.0.1 only; `python -m cdawn.backends.uavsim.inject send N '<json>'`
+posts one). **Switch off** follows B04's D145 path, as the twin's `fail_uav`: the drone is radio silent at once (no
+beacons in or out, nothing sent, not connected), `Agent.switch_off` and `GCSBrain.switch_off` run, the GCS's landing
+route reaches the agent over the panel's channel (`take_switch_routes` → `Agent.switch_route`, each tick, logged as
+`switch_route_handed`), the agent flies it (`LANDING_OUT`) and the pilot centres over the route's spot and lands there
+with NAV_LAND, as over its pad (`sortie_end` `how: landed_out`, `spot_err_m`). It never launches again and its battery is
+not swapped off its pad. A drone given up after a `T_MAX_BATTERY` drop (07 D142) lands through the same pilot path
+(`LANDING_OUT` with the agent's `conv_out` spot). Outside conveyor mode there is no route: switch off lands the drone
+where it is. `emergency` gives the GCS a priority region and places no site (that would change the world, S17).
 
 Plus `tools/uavsim_one_drone.py` (W1.2 gate), `requirements.txt`, `scripts/run_in_container.sh`.
 

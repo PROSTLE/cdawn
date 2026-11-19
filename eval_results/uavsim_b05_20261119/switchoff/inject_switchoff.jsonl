@@ -1,0 +1,3 @@
+# B05 step 2 (07 D156): switch off one drone on station in a link slot, chosen before the flight from the schedule
+# (pick_victim.py on this flight's manifest): entry 17, link slot q 3, 12 slots outboard, 840 s left on station.
+{"t": 700.0, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_16"}

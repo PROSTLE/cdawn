@@ -1,6 +1,6 @@
 # B05 · B04's fixes in the organisers' simulator, failures injected from outside, then the hand-in flights
 
-Status: **in progress** (worker from 2026-11-19: step 0 done, step 1 next) · rewritten 2026-11-19 by the reviewer of B10 (07 D150; the sketch of 2026-11-16 is
+Status: **in progress** (worker from 2026-11-19: steps 0 and 1 done, step 2 set up and waiting for the machine) · rewritten 2026-11-19 by the reviewer of B10 (07 D150; the sketch of 2026-11-16 is
 in git history, `affc43e:docs/briefs/B05_conveyor_on_the_real_fleet.md`) · plan steps **W2.3, W2.4, W2.5 (second half),
 W2.6, W9** in [05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only) · runs **now,
 in parallel with B04**: do not wait for it · tier decision Fri 2026-11-27, archives by Sun 2026-11-29 (05 §2).
@@ -222,3 +222,52 @@ fact for B04 and the report, not for B05 to fix. It is also a twin-against-`uavs
 **For B04** (no autonomy change from B05): (i) S5's 10.24 m repeats B10's to the drone and second on a new layout, so
 08 I34's diagnosis (velocity steps in the arm) is confirmed in `uavsim`. Its hop stayed at 47.77 m < 50: I34's promotion
 rule (a hop past `R_COMM`) is not met. (ii) The plan's reach estimate above.
+
+### 2026-11-19, worker, step 1 (07 D156)
+
+**`cdawn/backends/uavsim/inject.py` is built** (code and tests on the Mac; no `uavsim` flight yet). It takes the control
+panel's own messages (`{"cmd": ...}`, as `cdawn/server/app.py::Controller.command`), from a schedule file
+(`--inject FILE`, JSON lines with mission time `t`) or a local endpoint (`--panel-port N`, `POST /command`, 127.0.0.1
+only), applies them on the runner's tick and logs each as the twin's `disturbance` event (`inject_refused` otherwise):
+- **switch off (`fail_uav`) through B04's path** (07 D145): radio silent at once (no beacons in or out, no packets),
+  `Agent.switch_off` and `GCSBrain.switch_off`, the GCS's route handed to `Agent.switch_route` by the runner each tick
+  (`switch_route_handed`), the agent flies `LANDING_OUT` and the pilot lands it with ArduPilot at the route's spot
+  (`sortie_end` `how: landed_out`, `spot_err_m`); never armed again, no battery swap off the pad, no RTL. A D142
+  `LANDING_OUT` drone goes through the same pilot path: nothing more was needed;
+- radio off / on; `set_param` for bit-error rate, `R_COMM`, `R_SAFE` and `T_MAX_BATTERY` (each battery rescaled with the
+  twin's floor rule); emergency region (the GCS gets the region; no site is placed, S17).
+
+Tests: `tests/test_uavsim_inject.py`, 14 on the fake fleet in the pattern of `test_uavsim_runner_safety_log.py`; 13 of
+14 fail against the runner before this change. On the fake
+fleet the switched-off drone (link slot, on station) landed 0.0 m from its spot, more than 25 m from its pad, and never
+launched again. **`verify_all` on the rebased code (`3cd4cac` + step 1): 399 passed, 1 skipped, every audit passes**
+([`verify_all_step1_rebased.txt`](../../eval_results/uavsim_b05_20261119/verify_all_step1_rebased.txt)).
+
+**Step 2 is set up** (files in [`eval_results/uavsim_b05_20261119/switchoff/`](../../eval_results/uavsim_b05_20261119/switchoff/)):
+- **Commit:** B04's latest gate is now step 5's, `3ba35c5` (`main` `3cd4cac` = the same code plus two doc commits).
+  Step 2 flies `3cd4cac` + step 1, the commit this step pushes.
+- **The pairing with the undisturbed flight still holds (07 D153).** That flight flies `9907dca` (B04's S7 gate). The twin
+  flight of the same case (fleet 20, seed 1, `R_COMM` 50, 20 min) on `9907dca` and on `3cd4cac` + step 1 writes the same
+  events line for line; only the provenance line differs (`twin_switchoff_undist_{9907dca,3cd4cac}.json`: 10 of 10
+  sites, connectivity 93.41 %, closest pair 25.0 m, longest sortie 1174.6 s, 0 hard-constraint events, all home). B04's
+  step 5 changes act on an emergency or a bridge, and this case has neither.
+- **The drone, chosen from the schedule before the flight** (`pick_victim.py` on the flight's own manifest):
+  `ardupilot_iris_gimbal_16`, turn (entry) 17, switched off at **mission time 700 s**, on station in **link slot 3**,
+  12 slots from the outboard end, 840 s of its turn left. Slot 1 was avoided: an entrant arrives there at a step boundary.
+  The command: `inject_switchoff.jsonl`; the flight script: `b05switch_flight.sh` (fleet 20, `--seed 1734979148`).
+- **Twin dry run** (`fly_twin_switchoff.py --entry 17 --t 700`: the twin's holder of the same turn, `uav_16`, through
+  `Simulation.fail_uav`, the same D145 path), on `3cd4cac` + step 1 and on the old code: **the same events on both**
+  (`twin_switchoff_3cd4cac.json`, `twin_switchoff.json`). Judged lost at 700.0 s (the GCS issued it); route at 701.0 s to
+  (−295.4, −74.3); taken at 701.2 s; landed out at 715.8 s at its spot; its sortie 245.4 s. 0 hard-constraint events,
+  closest pair 25.0 m, 10 of 10 sites, all home, longest sortie 1174.6 s; connectivity **80.86 %** against 93.41 %
+  undisturbed. Two loss alarms that cleared in the same second (`uav_17` at 593 s, also in the undisturbed twin flight;
+  `uav_13` at 1631 s).
+
+**For B04: no spare bridged the hole in the twin** (`bridge_none` 83 times, no bridge ordered, on both commits). The
+spare (`uav_19`) was ready on its pad. `bridge_probe.py` calls the GCS's planner at 712 s: it does return a bridge, but
+one that would start at 1252 s, 552 s after the loss, and land at 2116 s. Meanwhile the spare has been handed the lost
+drone's next turn (turn 36, at 1789.8 s, D118), so the GCS drops the bridge. That is B04's design (D144, D155); B05
+changes nothing in it. Whether it is the right trade (a bridge from 1252 s against the next turn) is B04's call.
+
+Next: when the undisturbed flight ends, check its archive with B10's tools; then fly step 2.
+

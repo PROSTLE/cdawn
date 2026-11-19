@@ -1,0 +1,4 @@
+t 712.0 spares [20] bridges []
+spare uav_19 on_ground True state PAD_READY busy_until None battery_fault False roster_h 707.0 t_eff 360.0
+  br.plan -> {'entry': 17, 'sysid': 20, 't0': 1252.0, 't_join': 1339.26, 't_leave': 1469.74, 't_land': 2116.0, 'z': 70.0, 'z_relay': 45.0, 'high': []}
+  its next turn 36 1789.8
