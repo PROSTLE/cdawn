@@ -291,3 +291,10 @@ body.uavsim .transport, body.uavsim .runwrap { display: none; }
 .grid2 .sel-wide { grid-column: 1 / -1; min-height: 32px; }
 #sel-empty { display: flex; flex-direction: column; gap: 8px; }
 .light span sub { font-size: .8em; }
+
+/* 07 D177: 3D | Map */
+.viewmode { position: absolute; top: 12px; left: 12px; z-index: 4; background: rgba(14, 16, 20, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.viewmode button { padding: 5px 12px; }
+.map2d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; touch-action: none; }
+body.mapview .compass, body.mapview .cambar, body.mapview .followbar, body.mapview .layers, body.mapview .labels3d, body.mapview .lower3 { display: none !important; }
+body.cinema .viewmode { display: none; }

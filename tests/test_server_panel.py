@@ -84,3 +84,29 @@ def test_one_switch_off_click_writes_one_disturbance(tmp_path):
 def test_panel_says_switch_off(text):
     html = (server.WEB / "index.html").read_text(encoding="utf-8") + (server.WEB / "app.js").read_text(encoding="utf-8")
     assert text in html and "Fail UAV" not in html
+
+
+def test_map_view_and_selected_fields(tmp_path):
+    """07 D176/D177: the 3D | Map toggle and its module are served, and every drone in the twin's state carries the
+    selected-aircraft card's `slot` and `sortie_s` (None when it has no slot or is on the ground)."""
+    import threading
+    from fastapi.testclient import TestClient
+    server.CTRL = server.Controller.__new__(server.Controller)
+    c = server.CTRL
+    c.lock = threading.RLock()
+    c.speed, c.paused, c.judge_view, c.sim, c.metrics = 4.0, True, False, None, None
+    c.log, c.seq, c._ei, c._ji, c.metric_cache, c.sitrep_cache, c.t_metrics = [], 0, 0, 0, {}, {}, -1e9
+    c.cfg = {"scenario": "uavsim_forest_500", "seed": 5, "fleet": 4, "params": {}, "log_dir": str(tmp_path),
+             "policy_mode": "frontier"}
+    c.reset(c.cfg)
+    for _ in range(200):
+        c.sim.step()
+    client = TestClient(server.app)
+    assert client.get("/static/scene/map2d.js").status_code == 200
+    assert 'data-view="map"' in client.get("/").text
+    drones = c.state_payload(0)["drones"]
+    assert drones and all("slot" in d and "sortie_s" in d for d in drones)
+    up = [d for d in drones if d["sortie_s"] is not None]
+    assert all(0 <= d["sortie_s"] <= c.sim.t + 1e-6 for d in up)
+    c.sim.close() if hasattr(c.sim, "close") else None
+    server.CTRL = None

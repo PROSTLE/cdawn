@@ -387,6 +387,12 @@ flying to or from a slot), the two latencies named apart, and the selected aircr
 and its slot (the server now sends `slot` and `sortie_s` in both modes). Checked from source at 1440 × 900
 (`eval_results/b06_20261119/ui/text_pass_*`).
 
+**3D | Map (07 D177), the user's question about a 2D view:** a toggle in the view (key M), not a second view: a flat
+north-up map of the same state with the chain, routes, slots, sites and the selected drone's `R_COMM` / `R_SAFE`
+circles; drag, zoom, click to select or place. Labels in both views are placed most important first and never
+overlap. Checked from source in the twin and in `uavsim` mode on the fake fleet (`eval_results/b06_20261119/ui/map_*`).
+Step 5's full `verify_all` on `be32b9a` passed (453 tests, `u15/verify_all.txt`); its worktree is removed.
+
 **Second request to B05 (for the user to relay), logging only, one field:** in `runner.py::_console_fields`, add the
 distance the radio measured as a fifth entry of each link, as the twin's console now reads it (`Edge.d`):
 

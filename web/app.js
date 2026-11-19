@@ -9,6 +9,7 @@ import { buildFuelForest } from './scene/fuel.js';
 import { buildOrganiserWorld, updateReportedProps } from './scene/organiser.js';
 import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
+import { createMap } from './scene/map2d.js';
 
 const $ = (id) => document.getElementById(id);
 // One source for role colours: the scene uses the hex, the CSS variables are set from it below.
@@ -47,13 +48,15 @@ const G = {};
 for (const k of ['world', 'trees', 'gcs', 'drones', 'links', 'slots', 'fp', 'paths', 'sites', 'cands', 'zones', 'truth', 'props'])
   scene.add(G[k] = new THREE.Group());
 const labelLayer = document.createElement('div');
-labelLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1';
+labelLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1'; labelLayer.className = 'labels3d';
 viewport.appendChild(labelLayer);
 
 let LOOK = null; const propsDrawn = new Map();   // 08 U18: their look; their site objects at our reports
 let T = null, F = null, padPitch = Infinity, groundAt = () => 0, beliefTex = null, knownTex = null, canopyTop = 0, gcsNode = new THREE.Vector3();
 const fleet = new Map();      // name -> aircraft glyph
 const labels = new Map();     // key -> {el, pos, alive}
+const map = createMap(viewport, { S, fleet, uavName, roleColor: (r) => hex(ROLE_COLOR[r] ?? ROLE_COLOR.IDL),
+  siteColor: (f) => hex(siteCol(f, S.init.deadline_s)), onSelect: (n) => select(n), onPlace: (x, y) => placeAt(x, y) });
 
 // ------------------------------------------------------------------ world construction
 function buildGCS(init) {
@@ -87,19 +90,37 @@ function buildGCS(init) {
 function addLabel(key, text, pos, cls = '', color = null) {
   let L = labels.get(key);
   if (!L) { const el = document.createElement('div'); labelLayer.appendChild(el); L = { el, pos: new THREE.Vector3() }; labels.set(key, L); }
-  L.el.className = `label3d ${cls}`; L.el.textContent = text; if (color) L.el.style.setProperty('--c', color);
-  L.pos.copy(pos); L.alive = true; return L;
+  if (L.text !== text || L.cls !== cls) { L.el.className = `label3d ${cls}`; L.el.textContent = text; L.text = text; L.cls = cls; L.w = null; }
+  if (color) L.el.style.setProperty('--c', color);
+  L.key = key; L.pos.copy(pos); L.alive = true; return L;
 }
 function sweepLabels(prefix) { for (const [k, L] of labels) if (k.startsWith(prefix) && !L.alive) { L.el.remove(); labels.delete(k); } }
 function markLabels(prefix) { for (const [k, L] of labels) if (k.startsWith(prefix)) L.alive = false; }
 const _v = new THREE.Vector3();
+// Labels are placed most important first (the selected aircraft, faults, sites, relays, searchers); one that would
+// overlap a label already placed is hidden until there is room (07 D177), so names never pile up along the line.
+function labelPrio(L) {
+  if (L.key === `d:${S.sel}`) return 0;
+  if (L.cls?.includes('bad')) return 1;
+  if (L.key.startsWith('s:') || L.key === 'gcs') return 2;
+  if (L.key.startsWith('d:')) return L.text?.includes(' RLY') ? 3 : 4;
+  return 5;
+}
 function drawLabels() {
-  const w = viewport.clientWidth, h = viewport.clientHeight;
+  const w = viewport.clientWidth, h = viewport.clientHeight, items = [], placed = [];
   for (const L of labels.values()) {
     _v.copy(L.pos).project(camera);
     const vis = S.layers.labels && _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05;
-    L.el.style.display = vis ? '' : 'none';
-    if (vis) { L.el.style.left = `${(_v.x * 0.5 + 0.5) * w}px`; L.el.style.top = `${(-_v.y * 0.5 + 0.5) * h}px`; }
+    if (!vis) { L.el.style.display = 'none'; continue; }
+    items.push({ L, x: (_v.x * 0.5 + 0.5) * w, y: (-_v.y * 0.5 + 0.5) * h, p: labelPrio(L) });
+  }
+  items.sort((a, b) => a.p - b.p);
+  for (const { L, x, y, p } of items) {
+    if (L.w == null) { L.el.style.display = ''; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }   // once per new text
+    const r = { x0: x - L.w / 2, x1: x + L.w / 2, y0: y - 1.5 * L.h, y1: y - 0.5 * L.h };             // as translate(-50%, -150%)
+    const hit = p > 1 && placed.some((q) => r.x0 < q.x1 + 2 && r.x1 > q.x0 - 2 && r.y0 < q.y1 + 1 && r.y1 > q.y0 - 1);
+    L.el.style.display = hit ? 'none' : '';
+    if (!hit) { placed.push(r); L.el.style.left = `${x}px`; L.el.style.top = `${y}px`; }
   }
 }
 
@@ -172,14 +193,15 @@ function updatePaths(st) {
   pool.done();
 }
 const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
+// green: id + image inside the deadline; amber: late; grey: type-only (no marker id decoded). One source for 3D and map.
+const siteCol = (f, deadline) => (f.marker_id == null ? 0xa7b3c2 : f.img_lat != null && f.img_lat <= deadline ? 0x3fcf8e : 0xffc53d);
 function updateSites(st) {
   markLabels('s:'); markLabels('t:');
   const cell = S.init.belief_grid.cell, beamH = canopyTop + cell * 2, deadline = S.init.deadline_s;
   const pool = pooled(G.sites, () => new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x3fcf8e, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })));
   for (const f of st.found) {
     const [x, y] = f.xy, z = groundAt(x, y), m = pool.next();
-    // green: id + image inside the deadline; amber: late; grey: type-only (no marker id decoded)
-    const col = f.marker_id == null ? 0xa7b3c2 : (f.img_lat != null && f.img_lat <= deadline ? 0x3fcf8e : 0xffc53d);
+    const col = siteCol(f, deadline);
     m.scale.set(cell * 0.12, beamH, cell * 0.12); m.position.copy(w2t(x, y, z + beamH / 2)); m.material.color.setHex(col);
     const what = f.marker_id != null && f.marker_id >= 0 ? `M${f.marker_id} ${f.type ?? ''}` : `${f.type_class} (id ?)`;
     addLabel(`s:${what}:${x}`, `${what} · ${f.img_lat != null ? f.img_lat.toFixed(1) + ' s' : 'image pending'}`, w2t(x, y, z + beamH + 2), 'site', hex(col));
@@ -315,8 +337,9 @@ function animate() {
   if (S.st) updateLinks(S.st);
   if (S.cam === 'follow' && director.active) director.update(dt, fleet); else controls.update();
   if (T) { const floor = groundAt(camera.position.x, -camera.position.z) + 3; if (camera.position.y < floor) camera.position.y = floor; }   // never under the hills
-  F?.update(camera);
   stage.tick(rawDt, renderStat);
+  if (map.active) { map.draw(); return; }            // 2D map: the 3D scene is not drawn meanwhile
+  F?.update(camera);
   const aim = director.active ? director.look : controls.target;
   $('compass').querySelector('.needle').style.transform = `rotate(${Math.atan2(camera.position.x - aim.x, camera.position.z - aim.z)}rad)`;
   renderer.render(scene, camera);
@@ -591,7 +614,7 @@ function staticUI(init) {
     `<span class="note">Aircraft are drawn life-size up close and enlarged (up to ×${GLYPH.maxScale}) beyond ${GLYPH.nearDist * GLYPH.minScale} m so they stay visible. The ring under each one marks its ground position.</span>`;
 }
 function onInit(init) {
-  S.init = init; S.log = []; S.sel = null; S.st = null; S.slow = null; renderLog.n = -1; nFoundSeen = 0;
+  S.init = init; S.log = []; S.sel = null; S.st = null; S.slow = null; renderLog.n = -1; nFoundSeen = 0; map.reset();
   if (director.active) { director.stop(); S.cam = 'auto'; controls.enabled = true; }
   for (const k of ['world', 'trees', 'gcs', 'slots', 'fp', 'paths', 'sites', 'cands', 'truth', 'zones', 'props']) disposeGroup(G[k]);
   propsDrawn.clear();
@@ -694,11 +717,20 @@ canvas.addEventListener('pointerup', (e) => {
   }
   mouse.set((px / r.width) * 2 - 1, -(py / r.height) * 2 + 1); ray.setFromCamera(mouse, camera);
   const hit = T && ray.intersectObject(T.mesh)[0]; if (!hit) return;
-  const x = hit.point.x, y = -hit.point.z;
+  placeAt(hit.point.x, -hit.point.z);
+});
+function placeAt(x, y) {                           // a click on the 3D terrain or the map in emergency / interference mode
   if (S.mode === 'emergency') { send({ cmd: 'emergency', x, y }); toast(`Emergency reported at (${x.toFixed(0)}, ${y.toFixed(0)})`); }
   if (S.mode === 'interference') { send({ cmd: 'interference', x, y }); toast(`RF interference zone, radius ${num(S.init.interference_radius_m)} m, at (${x.toFixed(0)}, ${y.toFixed(0)})`); }
   setMode('select');
-});
+}
+// 3D | Map (07 D177): the same state drawn flat and north-up; the 3D view stops drawing while the map shows
+function setView(v) {
+  if (v === 'map') { if (document.body.classList.contains('cinema')) setCinema(false); if (S.cam === 'follow') setCam('auto'); }
+  map.setActive(v === 'map'); document.body.classList.toggle('mapview', v === 'map');
+  document.querySelectorAll('#viewmode button').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+}
+document.querySelectorAll('#viewmode button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 function setMode(m) {
   if (m === 'uav') { send({ cmd: 'add_uav' }); m = 'select'; }
   S.mode = m; viewport.classList.toggle('aim', m !== 'select');
@@ -791,8 +823,9 @@ window.addEventListener('keydown', (e) => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); $('btn-play').click(); }
   if (e.code === 'Escape') { if (document.body.classList.contains('cinema')) { setCinema(false); return; } if (S.cam === 'follow') { setCam('free'); return; } select(null); setMode('select'); runOpen(false); }
-  if (e.code === 'KeyF') setCam(S.cam === 'follow' ? 'free' : 'follow');
-  if (e.code === 'KeyC') setCinema(!document.body.classList.contains('cinema'));
+  if (e.code === 'KeyF' && !map.active) setCam(S.cam === 'follow' ? 'free' : 'follow');
+  if (e.code === 'KeyC' && !map.active) setCinema(!document.body.classList.contains('cinema'));
+  if (e.code === 'KeyM') setView(map.active ? '3d' : 'map');
   if (S.cam === 'follow') {
     const shot = Object.keys(SHOTS).find((k) => SHOTS[k].key === e.key);
     if (shot) { director.auto = false; director.setShot(shot); }
@@ -802,7 +835,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-window.cdawn = { S, G, stage, shared, director, get T() { return T; }, get F() { return F; } };   // console/debug handle
+window.cdawn = { S, G, stage, shared, director, map, get T() { return T; }, get F() { return F; } };   // console/debug handle
 setMode('select');
 stage.resize();
 animate();
