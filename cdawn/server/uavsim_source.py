@@ -31,6 +31,7 @@ from ..config import load_scenario
 from ..eval.metrics import LiveMetrics
 from ..twin.roles import ROLE
 from . import sitrep
+from .app import recovery_payload
 
 RUN_ENV = "CDAWN_UAVSIM_RUN"
 PANEL_ENV = "CDAWN_UAVSIM_PANEL"
@@ -128,6 +129,7 @@ class UavsimController:
         self.found: list[dict] = []
         self.img_lat: dict = {}
         self.emergencies: list[dict] = []
+        self.disturbances: list[dict] = []
         self.params: dict = {}
         self.log: list[dict] = []
         self.seq = 0
@@ -231,6 +233,8 @@ class UavsimController:
             self.plan = {k: v for k, v in e.items() if k not in ("t", "ev")}
             return
         if ev == "disturbance":
+            from .app import disturbance_record
+            self.disturbances.append(disturbance_record(e, self.mission_t(e.get("t"))))
             if e.get("kind") == "uav_failure" and e.get("drone") in self.status:
                 self.status[e["drone"]] = "switched_off" if str(e.get("mode", "")).startswith("switch_off") else "failed"
             if e.get("kind") == "emergency":
@@ -346,7 +350,7 @@ class UavsimController:
                 "status": self.plan, "params": {**self.params}, "gcs_up": topo.get("gcs_up"),
                 "interference": [], "wind": [0.0, 0.0], "emergencies": self.emergencies, "apron": None,
                 "log": [x for x in self.log if x["id"] > since][-80:],
-                "judge_view": False,
+                "judge_view": False, "disturbances": self.disturbances[-8:],
                 "min_sep": None if min_sep is None else round(min_sep, 2), "min_sep_source": "our telemetry",
                 "state_age_s": None if self.state_mtime is None else round(time.time() - self.state_mtime, 2),
             }
@@ -363,7 +367,8 @@ class UavsimController:
             return {"type": "slow", "t": self.t_last, "metrics": m, "net": topo.get("network", {}),
                     "net_logged": "network" in topo, "belief": None, "known": None, "belief_max": 0, "belief_ref": 0,
                     "sitrep": rep, "roles": [x for x in self.log if x["cat"] == "tasking"][-8:],
-                    "store_forward": topo.get("queued"), "feasibility": feas, "run_dir": str(self.run_dir)}
+                    "store_forward": topo.get("queued"), "feasibility": feas, "run_dir": str(self.run_dir),
+                    **recovery_payload(self.metrics)}
 
     # ------------------------------------------------------------------ commands
     def command(self, msg: dict) -> dict:

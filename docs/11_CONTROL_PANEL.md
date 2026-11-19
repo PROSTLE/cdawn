@@ -93,7 +93,8 @@ Five lights, green or red, each with its live number: every hop ≤ `R_COMM` · 
 ### 4.3 Event banner and recovery timer (over the map)
 
 When anything in §3 is used: a banner naming it ("UAV-4 switched off at 12:40"), a pulse on the
-affected UAV or link, a running timer, then "recovered in 14 s: slot taken by UAV-9". **Add**
+affected UAV or link, a running timer, then "recovered in 14 s: slot taken by UAV-9". **Have** (B06 step 3, 07 D168:
+the figure is metrics.py's 07 D121 recovery, live "so far" until the line ends; the row pulses, not the 3D link)
 (08 U7). This is what makes fault recovery (15 %) visible in the video and at the finale.
 
 ### 4.4 Reports panel (right)

@@ -203,6 +203,23 @@ def feasibility_of(s) -> dict:
     return f
 
 
+def disturbance_record(e: dict, t: float) -> dict:
+    """One logged `disturbance` for the event banner (11 §4.3), at mission time `t`."""
+    return {"t": round(t, 1), "kind": e.get("kind"),
+            **{k: v for k, v in e.items() if k not in ("t", "ev", "kind", "mission_t")}}
+
+
+def recovery_payload(lm) -> dict:
+    """What the banner's recovery timer shows, straight from `cdawn/eval/metrics.py` (W7.2 gate: equal, not
+    recomputed): on the conveyor, 07 D121's `conveyor_losses()` (seconds until every slot is held again; live it is
+    provisional until the line ends); otherwise the old planner's `recoveries`."""
+    if lm is None:
+        return {"losses": None, "recoveries": [], "line_end_s": None, "period_s": None}
+    conv = lm.conv or {}
+    return {"losses": lm.conveyor_losses(), "recoveries": list(lm.recoveries),
+            "line_end_s": conv.get("line_end_s"), "period_s": conv.get("period_s")}
+
+
 def pick_backend() -> tuple[str, str]:
     """08 U14: the `uavsim` runner named by `$CDAWN_UAVSIM_RUN` / `$CDAWN_UAVSIM_PANEL` if its panel port answers,
     else the twin. Returns (backend, why)."""
@@ -250,6 +267,7 @@ class Controller:
             self.metrics = LiveMetrics(sc.section("scoring"), list(sc.get("sites.types")),
                                        sc.num("comms.report_deadline_s"))
             self.log, self.seq, self._ei, self._ji = [], 0, 0, 0
+            self.disturbances = []
             self.paused = True
             self.t_metrics = -1e9
             self.version = time.time()
@@ -282,6 +300,8 @@ class Controller:
             e = ev[self._ei]
             self._ei += 1
             lm.event(e)
+            if e.get("ev") == "disturbance":
+                self.disturbances.append(disturbance_record(e, e.get("t", sim.t)))
             d = describe(e)
             if d:
                 self.seq += 1
@@ -355,6 +375,7 @@ class Controller:
                 "log": [x for x in self.log if x["id"] > since][-80:],
                 "judge_view": self.judge_view,
                 "min_sep": None if math.isinf(s.min_sep) else round(s.min_sep, 2),
+                "disturbances": self.disturbances[-8:],
             }
             if self.judge_view:
                 out["truth"] = [{"xy": [x.x, x.y], "id": x.marker_id, "type": x.type, "appear": x.appear_s,
@@ -383,7 +404,7 @@ class Controller:
                     "sitrep": rep, "roles": roles,
                     "store_forward": s.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
                     "feasibility": feas,
-                    "run_dir": str(s.run_dir) if s.run_dir else None}
+                    "run_dir": str(s.run_dir) if s.run_dir else None, **recovery_payload(self.metrics)}
 
     # ------------------------------------------------------------------ commands
     def command(self, msg: dict) -> dict:

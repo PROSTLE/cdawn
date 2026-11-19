@@ -243,3 +243,14 @@ body.cinema .viewbar { left: 12px; bottom: calc(9% + 10px); opacity: .25; transi
 .twin-only { opacity: .38; cursor: not-allowed; }
 body.uavsim .transport, body.uavsim .runwrap { display: none; }
 .notlogged { color: #7d8da1; font-style: italic; }
+
+/* B06 step 3 (W7.2, 11 §4.3): event banner and recovery timer over the map */
+.banner { position: absolute; top: 58px; left: calc(var(--ops-w) + 24px); right: 76px; margin: 0 auto; width: fit-content;
+          max-width: calc(100% - var(--ops-w) - 110px); padding: 8px 12px; border-left: 3px solid #ff5a52; z-index: 6; }
+.banner.ok { border-left-color: #19e3c2; } .banner.info { border-left-color: #ffc53d; }
+.banner-head { display: flex; gap: 10px; align-items: baseline; }
+.banner-head b { font-size: 13px; } .banner-timer { font: 700 13px var(--mono); color: #ffc53d; }
+.banner.ok .banner-timer { color: #19e3c2; }
+.banner-sub { font-size: 11.5px; color: var(--ink-2); margin-top: 3px; }
+.uav.pulse { animation: rowpulse 1s ease-in-out 3; }
+@keyframes rowpulse { 50% { box-shadow: inset 0 0 0 2px #ff5a52; } }

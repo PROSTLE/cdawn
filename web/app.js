@@ -452,6 +452,57 @@ function syncControls(st) {
   shared.uWind.value.set(st.wind[0], st.wind[1]);
 }
 
+// ------------------------------------------------------------------ event banner and recovery timer (W7.2, 11 §4.3)
+// The banner names the latest logged disturbance and runs a timer from it. The recovery figure is the one
+// cdawn/eval/metrics.py gives (the server sends LiveMetrics' own records): on the conveyor 07 D121's, seconds until
+// every slot is held again, provisional until the line ends; nothing is recomputed here.
+const KIND_TEXT = { uav_failure: 'switched off', radio_out: 'radio off', radio_on: 'radio back on', battery_fault: 'battery fault',
+  gcs_outage: 'GCS outage', gcs_restored: 'GCS restored', interference: 'RF interference zone', param: 'parameter changed',
+  emergency: 'new emergency', wind: 'wind changed', restore: 'returned to service' };
+const banner = { key: null, hidden: null };
+function bannerWhat(d) {
+  const who = d.drone ? `${uavName(d.drone)} ` : '';
+  if (d.kind === 'param') return `${d.name} set to ${d.value}`;
+  if (d.kind === 'emergency') return `New emergency at (${d.x}, ${d.y})`;
+  const where = d.slot_kind ? ` (${d.slot_kind} slot)` : '';
+  return `${who}${KIND_TEXT[d.kind] ?? (d.kind || '').replace(/_/g, ' ')}${where}`;
+}
+function bannerRecovery(d, st) {
+  const sl = S.slow, el = st.t - d.t;
+  if (d.kind === 'uav_failure' && sl?.losses) {
+    const x = sl.losses.find((l) => l.drone === d.drone && Math.abs(l.t - d.t) < 0.6);
+    if (!x) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'waiting for the metric' };
+    const end = sl.line_end_s != null ? ` until the line ends at T+${fmtT(sl.line_end_s)}` : '';
+    if (x.after_line_end) return { cls: 'info', timer: '', sub: 'after the line\'s end: nothing to recover (07 D121)' };
+    const ended = sl.line_end_s != null && st.t >= sl.line_end_s;
+    // metrics.py returns 0 while no period-long window since the loss has had an empty slot: live that is "so far",
+    // not "recovered" (the hole opens when the lost drone's turn comes round); final once the line has ended
+    if (x.recovery_s === 0 && !ended) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'no slot empty since the loss, so far (07 D121)' };
+    if (x.recovery_s != null) return { cls: 'ok', timer: `recovered in ${x.recovery_s} s`,
+      sub: x.recovery_s === 0 ? 'the line was never short after the loss (07 D121)' : `every slot held again for a full period (07 D121${ended ? '' : `; provisional${end}`})` };
+    return { cls: '', timer: ended ? 'not recovered' : `+${el.toFixed(0)} s`,
+             sub: ended ? 'the line stayed short until its end (07 D121)' : `recovering: a slot not held in the last ${num(sl.period_s)} s period (07 D121)` };
+  }
+  const r = (sl?.recoveries || []).find((x) => x.kind === d.kind && Math.abs(x.t0 - d.t) < 0.6 && (!d.drone || x.drone === d.drone));
+  if (r) return { cls: 'ok', timer: `recovered in ${r.recovery_s} s`, sub: 'next planning cycle after detection (metrics.py)' };
+  return { cls: 'info', timer: `+${el.toFixed(0)} s`, sub: 'logged; metrics.py has no recovery measure for this disturbance' };
+}
+function renderBanner(st) {
+  const ds = st.disturbances || [], d = ds[ds.length - 1], b = $('banner');
+  if (!d) { b.hidden = true; return; }
+  const key = `${d.t}|${d.kind}|${d.drone ?? ''}`;
+  if (key !== banner.key) {
+    banner.key = key; banner.hidden = null;
+    if (d.drone) document.querySelector(`#swarm [data-n="${d.drone}"]`)?.classList.add('pulse');
+  }
+  if (banner.hidden === key) { b.hidden = true; return; }
+  const r = bannerRecovery(d, st);
+  b.hidden = false; b.className = `banner glass ${r.cls}`;
+  $('banner-title').textContent = `${bannerWhat(d)} at T+${fmtT(d.t)}`;
+  $('banner-timer').textContent = r.timer; $('banner-sub').textContent = r.sub;
+}
+$('banner-x').addEventListener('click', () => { banner.hidden = banner.key; $('banner').hidden = true; });
+
 // ------------------------------------------------------------------ messages
 let ws = null;
 function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
@@ -537,7 +588,7 @@ function onState(st) {
   updateDrones(st); updateSlots(st); updateFootprints(st); updatePaths(st); updateSites(st); updateZones(st);
   renderSwarm(st); renderSel(st); renderMission(st); renderComms(st); renderKPIs(st); renderLog(st); syncControls(st);
   $('judge').checked = st.judge_view;
-  directorEvents(st); renderCaption(st);
+  directorEvents(st); renderCaption(st); renderBanner(st);
 }
 function onSlow(sl) { S.slow = sl; updateOverlays(sl); $('sitrep').textContent = sl.sitrep.text; }
 

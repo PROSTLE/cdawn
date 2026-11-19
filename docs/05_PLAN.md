@@ -26,7 +26,7 @@ How to use this file:
 | W4 | Communication that degrades gracefully | comms 25 %, recovery 15 % | any | W3.3 | 2–3 days | ◐ |
 | W5 | Safety to zero and the fleet-size curve | safety 10 %, relay 20 % | any | W3.3 | 2 days | ☐ |
 | W6 | Evidence: baseline, full profile set, 20 seeds | all | any | W3–W5 | 2 days (mostly compute) | ☐ |
-| W7 | Demo console essentials | comms, recovery (shown live) | any | W3.3 | 1–2 days | ◐ W7.1 gate passed from the Docker image (B06, 07 D165); U13+U14 (11 §5 item 9) twin gate passed, `uavsim` proof flight booked (07 D167) |
+| W7 | Demo console essentials | comms, recovery (shown live) | any | W3.3 | 1–2 days | ◐ W7.1 gate passed from the Docker image (B06, 07 D165); U13+U14 (11 §5 item 9) twin gate passed, `uavsim` proof flight booked (07 D167); W7.2 gate passed, twin and Docker image (07 D168) |
 | W8 | Report, video, hand-in package | all | any | W6 | 3–4 days | ☐ |
 | W9 | Rehearsal and portability drill | all | ubuntu | W2 | 1–2 days | ☐ |
 

@@ -302,3 +302,15 @@ joining; from the image (fake runner and console in one container) "Switch off a
 0.51 s (median 0.15 s). Not checkable on this Mac: the host-network arrangement of the proof flight (Docker Desktop
 cannot reach the Mac's loopback); it runs on Linux.
 
+**Step 3 (W7.2): gate passes, twin and from the Docker image** (07 D168). A banner over the map names the latest logged
+`disturbance` ("UAV-13 switched off (link slot) at T+11:41"), runs a timer and gives `metrics.py`'s recovery: the
+server sends `LiveMetrics.conveyor_losses()` (07 D121; the old planner's `recoveries` in frontier mode) as computed, the
+browser only words it. The row of the affected drone pulses (a pulse on the 3D aircraft or link is not built). Both
+backends: the `uavsim` source feeds the same `LiveMetrics` from the runner's log. `eval_results/b06_20261119/w72/`:
+`banner_gate.py` on two twin flights (seed 3, fleet 20, `R_COMM` 50, switch-off at 700 s): link slot `uav_13`
+**recovered in 625.2 s**, search slot `uav_4` **never**; in both the banner's figure at the end equals
+`metrics.from_logs` on the run's `events.jsonl`. Found on the way and decided alone (D168): live, D121 returns 0 until a
+period-long window since the loss has had an empty slot (for the search loss until about 1020 s), so a 0 reads "no slot
+empty since the loss, so far" until the line ends; a positive figure reads "recovered in N s", provisional until the
+line ends. From the image: the same case, banner "recovered in 625.2 s" (`docker_banner_recovered.jpg`).
+
