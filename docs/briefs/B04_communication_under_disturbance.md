@@ -451,7 +451,7 @@ Worker, third session, 2026-11-19 (macOS arm64, twin and offline analysis of B10
   stretched hop 48.1 m of 50), and a geometry change this close to the freeze needs gate items 1 and 2, the check set and
   its own `uavsim` flight. The fix and its promotion rule are in 08 I34 (promote if B05 sees a hop past `R_COMM`).
 
-**Step 5, emergency region: built, check set not yet flown** (07 D153; `eval_results/b04_worker3_20261119/step5/`).
+**Step 5, emergency region: done** (07 D153; `eval_results/b04_worker3_20261119/step5/`).
 - Metric as 02 section 4 defines it: marked -> the first drone's RGB footprint over the region (twin judge
   `emergency_covered`); the GCS's report time stays beside it (`emergency_report_s`).
 - The turn, and why it is the best option: the GCS computes from the schedule alone when a footprint is first over the
@@ -465,10 +465,15 @@ Worker, third session, 2026-11-19 (macOS arm64, twin and offline analysis of B10
   reversed toward the region, so the GCS did not turn); `combined` 29.0-29.6 s (one 1 s gain at 100). **Missed: 60 s in
   `emergency`** (a pass takes 82 s at 50). Connectivity at 100 0.1 points lower with the turn, finds in 10 s 10 -> 9 in one
   flight.
-- **Open: `all_home` False in `combined` seed 2** (drone 0 failed at 872 s) at 50 and 100, before and after alike: not the
-  turn; cause not looked at.
-- Not done: the check set and `verify_all` on the step's commit; the gate's "every drone on its pad" in `combined` s2.
+- **`all_home` False in `combined` seed 2** (50 and 100, before and after the turn alike): the spare's second bridge,
+  ordered late in the line, planned to land at 3089 s, after the line's last drone (the flight ended at 3069 s). Fixed by
+  07 D154 (`770c7a2`): no bridge that would still be landing after the line's last landing. The 12 flights re-flown on
+  `770c7a2`: `all_home` True in all 12, everything else unchanged (`step5/table_770c7a2.md`).
+- **Gate: PASS** (asserted: response logged in every `emergency` and `combined` flight, 0 hard-constraint events, every
+  drone on its pad). Check set on `f88a86a` identical to S7's in every row (`check_step5/table_b04.md`; the bridge rule
+  does not act there: the analyser's fleet has no spare); `verify_all` on `822c8d0` (`verify_all_step5.txt`). The old
+  metric test now checks `emergency_report_s`, and a new one 02's definition.
+- **Commit and gate (for B05): `822c8d0` passed step 5's gate.**
 - For B05: changes how drones fly after an emergency mark (the sweep reverses early); `uavsim` column: not flown.
 
-**Next, in order:** step 5's check set and `verify_all` (and the `combined` s2 home question), then 6 and the final batch
-(7), with fleet `fleet_needed` + 1.
+**Next, in order:** step 6, then the final batch (7), with fleet `fleet_needed` + 1.
