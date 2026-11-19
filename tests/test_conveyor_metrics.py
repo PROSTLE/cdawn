@@ -47,11 +47,25 @@ def test_a_line_never_short_recovers_at_once_and_steps_are_counted():
 
 
 def test_emergency_response_is_report_minus_the_emergency():
+    """Before B04 step 5 this was `emergency_response_s`; it stays beside 02's measure as `emergency_report_s`."""
     m = LiveMetrics(SCORING, ["survivor"], 10.0)
     m.judge({"ev": "site_layout", "index": 0, "marker_id": -1, "type": "survivor", "xy": [10.0, 10.0],
              "appear_s": 900.0, "emergency": True})
     m.judge({"ev": "site_spawned", "t": 900.0, "index": 0, "marker_id": -1, "type": "survivor", "xy": [10.0, 10.0]})
     m.event({"t": 960.0, "ev": "gcs_report", "key": "k", "marker_id": -1, "type_class": None, "xy": [10.5, 10.0],
              "t_detect": 955.0, "latency_s": 5.0, "drone": "uav_0"})
-    assert m.summary()["emergency_response_s"] == 60.0
+    assert m.summary()["emergency_report_s"] == 60.0
+    assert m.summary()["emergency_response_s"] is None          # no footprint was over it (02 section 4)
     assert LiveMetrics(SCORING, ["survivor"], 10.0).summary()["emergency_response_s"] is None
+
+
+def test_emergency_response_is_the_first_footprint_over_the_region():
+    """02 section 4 (B04 step 5, 07 D153): marked -> the first drone's sensor footprint over it, from the judge."""
+    m = LiveMetrics(SCORING, ["survivor"], 10.0)
+    m.judge({"ev": "site_layout", "index": 0, "marker_id": -1, "type": "survivor", "xy": [10.0, 10.0],
+             "appear_s": 900.0, "emergency": True})
+    m.judge({"ev": "site_spawned", "t": 900.0, "index": 0, "marker_id": -1, "type": "survivor", "xy": [10.0, 10.0]})
+    m.judge({"ev": "emergency_covered", "t": 930.0, "index": 0, "drone": "uav_3"})
+    m.judge({"ev": "emergency_covered", "t": 940.0, "index": 0, "drone": "uav_4"})     # only the first counts
+    s = m.summary()
+    assert s["emergency_response_s"] == 30.0 and s["emergencies"] == 1 and s["emergencies_covered"] == 1
