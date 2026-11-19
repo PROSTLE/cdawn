@@ -10,6 +10,10 @@ The twin runs in its own thread at a selectable speed. Browsers connect over one
      gcs_outage, interference, clear_interference, set_param (ber/r_comm/r_safe/t_max_battery_min),
      emergency, add_uav, wind, judge_view
 Ground truth (sites before detection) is sent only while judge view is ON, and is labelled.
+
+The console opens on the organisers' world (`$CDAWN_SCENARIO`, default `uavsim_forest_500`; 05 W7.1). A scenario's
+`console.policy_mode` sets the search mode the console flies (the scenario's own `policy.mode` stays the batch default)
+and, for the conveyor, a blank fleet is the analyser's `fleet_needed` plus `console.spares` (07 D144), as the batches.
 """
 
 from __future__ import annotations
@@ -22,19 +26,78 @@ import os
 import threading
 import time
 
+import secrets
+
 import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from ..config import load_params, load_scenario, parse_manifest
 from ..config.loader import PROJECT_ROOT, SCENARIOS_DIR
 from ..eval.metrics import LiveMetrics
 from ..twin.roles import role_of
-from ..twin.sim import Simulation
+from ..twin.sim import Simulation, make_manifest
+from ..twin.world import build_world
 from . import sitrep
 
 WEB = PROJECT_ROOT / "web"
 TERRAIN_MESH_MAX = 320          # rendering only: longest side of the terrain mesh sent to the browser
+SCENARIO_ENV = "CDAWN_SCENARIO"
+DEFAULT_SCENARIO = "uavsim_forest_500"   # the organisers' world is the scored one (CLAUDE.md §3.1, 05 W7.1)
+
+
+def feasibility_line(f: dict, r_comm_m: float) -> str:
+    """The feasibility line in neutral words (11 §4.5): what the fleet holds connected at this `R_COMM`, from the
+    analyser's own numbers; no verdict words."""
+    n, r = f.get("fleet"), f"R_COMM {r_comm_m:.0f} m"
+    if f.get("mode") == "conveyor":
+        need = f.get("fleet_needed")
+        if need is None:
+            return f"fleet {n} at {r}: no conveyor line fits ({f.get('reason') or 'no reason given'})"
+        cov = float(f.get("covered_fraction", 0.0))
+        held = ("whole area held connected" if f.get("full_area_reachable_simultaneously") else
+                f"{cov:.0%} of the area held connected, the rest searched by store-and-forward")
+        short = f"; the line needs {need}" if n is not None and n < need else ""
+        return f"fleet {n} at {r}: {held}{short}"
+    if f.get("full_area_reachable_simultaneously"):
+        return f"fleet {n} at {r}: whole area held connected"
+    return (f"fleet {n} at {r}: the area is not held connected at once; a moving frontier is searched "
+            f"and the rest reported by store-and-forward")
+
+
+def console_run(cfg: dict) -> dict:
+    """Simulation arguments for a console run: the scenario's `console.policy_mode` and, for the conveyor with no
+    fleet given, the analyser's fleet plus the scenario's spares (07 D144), capped at the pads. Raises ValueError
+    with a sentence for the panel when the conveyor cannot be built with the fleet asked for."""
+    sc = load_scenario(cfg["scenario"])
+    seed = cfg.get("seed")
+    if seed is None:
+        seed = sc.opt("seed", None) or secrets.randbelow(2 ** 31)
+    mode = cfg.get("policy_mode") or sc.opt("console.policy_mode", None)   # a run may name its mode
+    fleet = cfg.get("fleet")
+    if mode == "conveyor":
+        from ..autonomy import formation as fm
+        ep = load_params()
+        p = {k: v for k, v in (cfg.get("params") or {}).items() if v not in (None, "")}
+        r_comm = min(float(p.get("R_COMM", ep.r_comm_m)), sc.num("comms.r_comm_ceiling_m"))
+        r_safe = float(p.get("R_SAFE", ep.r_safe_m))
+        t_max = float(p["T_MAX_BATTERY"]) * 60.0 if "T_MAX_BATTERY" in p else ep.t_max_battery_s
+        w = build_world(sc, int(seed))
+        man = parse_manifest(make_manifest(sc, w, len(w.pads)), "<console>")
+        if fleet is None:
+            ch = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max))
+            if not ch.feasible:
+                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({ch.reason})")
+            fleet = min(ch.fleet_needed + int(sc.num("console.spares")), len(w.pads))
+        else:
+            ch = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max, int(fleet)))
+            if not ch.feasible:
+                need = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max))
+                raise ValueError(f"fleet {fleet} cannot fly the conveyor line at R_COMM {r_comm:.0f} m"
+                                 + (f": it needs {need.fleet_needed}" if need.feasible else f" ({ch.reason})"))
+    return {"seed": int(seed), "fleet": fleet,
+            "overrides": {"policy": {"mode": mode}} if mode else None}
 
 
 def b64(arr: np.ndarray) -> str:
@@ -99,7 +162,8 @@ class Controller:
         self.metrics: LiveMetrics | None = None
         self.log: list[dict] = []
         self.seq = 0
-        self.cfg = {"scenario": "forest_1km", "seed": None, "fleet": None, "params": {}}
+        self.cfg = {"scenario": os.environ.get(SCENARIO_ENV, DEFAULT_SCENARIO), "seed": None, "fleet": None,
+                    "params": {}}
         self._ei = self._ji = 0
         self.metric_cache: dict = {}
         self.sitrep_cache: dict = {}
@@ -110,12 +174,15 @@ class Controller:
     # ------------------------------------------------------------------ lifecycle
     def reset(self, cfg: dict) -> None:
         with self.lock:
+            new = {**self.cfg, **cfg}
+            run = console_run(new)             # ValueError: the current run carries on untouched
             if self.sim is not None:
                 self.sim.finish()
-            self.cfg = {**self.cfg, **cfg}
+            self.cfg = new
             params = {k: v for k, v in (self.cfg.get("params") or {}).items() if v not in (None, "")}
-            self.sim = Simulation(self.cfg["scenario"], seed=self.cfg.get("seed"), fleet=self.cfg.get("fleet"),
-                                  params_override=params or None, log_dir=self.cfg.get("log_dir"))  # None -> runs/
+            self.sim = Simulation(self.cfg["scenario"], seed=run["seed"], fleet=run["fleet"],
+                                  params_override=params or None, overrides=run["overrides"],
+                                  log_dir=self.cfg.get("log_dir"))  # None -> runs/
             sc = self.sim.sc
             self.metrics = LiveMetrics(sc.section("scoring"), list(sc.get("sites.types")),
                                        sc.num("comms.report_deadline_s"))
@@ -164,6 +231,13 @@ class Controller:
             self.log = self.log[-600:]
 
     # ------------------------------------------------------------------ payloads
+    def feasibility(self) -> dict:
+        s = self.sim
+        f = dict(s.gcs.feasibility(len(s.vehicles)))
+        f.setdefault("fleet", len(s.vehicles))
+        f["line"] = feasibility_line(f, s.live.snapshot()["r_comm_m"])
+        return f
+
     def init_payload(self) -> dict:
         with self.lock:
             s = self.sim
@@ -188,7 +262,7 @@ class Controller:
                 "fleet": [{"name": v.name, "sysid": v.sysid, "pad": list(v.pad)} for v in s.vehicles.values()],
                 "belief_grid": {"x0": s.grid.x0, "y0": s.grid.y0, "cell": s.grid.cell, "nx": s.grid.nx, "ny": s.grid.ny},
                 "duration": s.duration, "sim_dt": s.dt, "params": s.live.snapshot(), "params_source": s.params_source,
-                "feasibility": s.gcs.feasibility(len(s.vehicles)),
+                "feasibility": self.feasibility(), "policy_mode": s.sc.opt("policy.mode", "frontier"),
                 "fence": list(s.air.fence_box()), "hold_ring_r": s.air.hold_ring_r, "apron_r": s.air.apron_r,
                 "sector_side": s.gcs.sector_side, "timing": s.sc.section("sites.timing"),
                 "n_sites": s.manifest.roi_count, "decode_fit": {"px50": s.suite.decode.px50, "lapse": s.suite.decode.lapse},
@@ -275,7 +349,8 @@ class Controller:
             known = (~np.isnan(s.gcs.canopy.top)).astype(np.uint8)
             net = s.net.summary()
             recent = [x for x in self.log[-12:]]
-            rep = sitrep.render(s.t, s.gcs.status, m, s.live.snapshot(), s.gcs.feasibility(len(s.vehicles)),
+            feas = self.feasibility()
+            rep = sitrep.render(s.t, s.gcs.status, m, s.live.snapshot(), feas,
                                 s.gcs.found, recent, s.manifest.roi_count)
             roles = [x for x in self.log if x["cat"] == "tasking" and ("relay" in x["text"])][-8:]
             return {"type": "slow", "t": s.t, "metrics": m, "net": net,
@@ -284,7 +359,7 @@ class Controller:
                     "belief_ref": s.gcs.belief.expected_spawned(s.t) / lam.size,
                     "sitrep": rep, "roles": roles,
                     "store_forward": s.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
-                    "feasibility": s.gcs.feasibility(len(s.vehicles)),
+                    "feasibility": feas,
                     "run_dir": str(s.run_dir) if s.run_dir else None}
 
     # ------------------------------------------------------------------ commands
@@ -299,9 +374,18 @@ class Controller:
             elif c == "speed":
                 self.speed = float(min(max(msg.get("value", 1.0), 0.1), 50.0))
             elif c == "reset":
-                self.reset({k: msg.get(k) for k in ("scenario", "seed", "fleet", "params") if k in msg})
+                try:
+                    self.reset({k: msg.get(k) for k in ("scenario", "seed", "fleet", "params", "policy_mode")
+                                if k in msg})
+                except ValueError as e:
+                    return {"error": f"run not started: {e}"}
                 return {"reinit": True}
             elif c == "fail_uav":
+                v = s.vehicles.get(msg.get("name"))
+                if v is None:
+                    return {"error": f"no aircraft {msg.get('name')}"}
+                if not v.alive or v.status != "ok":     # one click, one disturbance (05 W7.1 gate)
+                    return {"error": f"{msg['name']} is already {v.status.replace('_', ' ')}"}
                 s.fail_uav(msg["name"])
             elif c == "fail_role":
                 pick = [n for n, v in s.vehicles.items() if v.alive and not v.on_ground

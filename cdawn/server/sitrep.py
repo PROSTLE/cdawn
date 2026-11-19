@@ -37,9 +37,13 @@ def render(t: float, status: dict, metrics: dict, live: dict, feas: dict, found:
         lines.append(f"   Detection-to-GCS (with image) p50 {p50} s, p95 {metrics.get('detect_to_gcs_p95_s')} s; "
                      f"{metrics.get('in_deadline', 0)} within the deadline.")
     lines.append("3. FEASIBILITY")
-    lines.append(f"   {feas.get('note', '')}")
-    lines.append(f"   Relays for farthest point: {feas.get('relays_for_farthest_point')}; "
-                 f"sustained drones on task: {feas.get('sustained_on_task')}.")
+    lines.append(f"   {feas.get('line') or feas.get('note', '')}")
+    if feas.get("mode") == "conveyor" and feas.get("fleet_needed") is not None:
+        lines.append(f"   Line: {feas.get('link_slots')} link + {feas.get('search_slots')} search slots airborne; "
+                     f"fleet needed {feas.get('fleet_needed')}, rotation every {feas.get('period_s')} s.")
+    elif feas.get("relays_for_farthest_point") is not None:
+        lines.append(f"   Relays for farthest point: {feas.get('relays_for_farthest_point')}; "
+                     f"sustained drones on task: {feas.get('sustained_on_task')}.")
     lines.append("4. RECENT EVENTS")
     for e in recent[-6:]:
         lines.append(f"   {_fmt_t(e.get('t', 0))} {e.get('text', e.get('ev'))}")
@@ -50,7 +54,8 @@ def render(t: float, status: dict, metrics: dict, live: dict, feas: dict, found:
     if conn is not None and conn < 0.6:
         recs.append("Connectivity below 60%: consider raising fleet size or shrinking the active frontier.")
     if not feas.get("full_area_reachable_simultaneously", True):
-        recs.append("Whole-area 10 s reporting is infeasible with current R_COMM/fleet; frontier search active.")
+        recs.append("Part of the area is not held connected at this R_COMM and fleet: "
+                    "sites there are reported by store-and-forward.")
     if not recs:
         recs.append("Continue survey operations.")
     lines += [f"   - {r}" for r in recs]

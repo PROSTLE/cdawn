@@ -173,7 +173,8 @@ body.cinema .viewbar { left: 12px; bottom: calc(9% + 10px); opacity: .25; transi
 .role.PAD, .role.RSV, .role.IDL { background: #233040; color: var(--ink-2); }
 .uav-main { min-width: 0; } .uav-main b { display: inline-block; font-size: 12.5px; }
 .uav-main small { display: block; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.uav-main .btn { float: right; padding: 0 6px; font-size: 10.5px; opacity: 0; transition: opacity .12s; }
+.uav-main .btn { float: right; padding: 0 6px; font-size: 10.5px; opacity: .55; transition: opacity .12s; }
+.uav-main .btn:disabled { visibility: hidden; }
 .uav:hover .uav-main .btn, .uav.sel .uav-main .btn { opacity: 1; }
 .uav-side { text-align: right; font: 11.5px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .batt { width: 62px; height: 4px; background: #1c2734; border-radius: 2px; overflow: hidden; margin: 4px 0 2px auto; }

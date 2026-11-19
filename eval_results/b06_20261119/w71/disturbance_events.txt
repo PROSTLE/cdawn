@@ -1,0 +1,3 @@
+# events.jsonl of the Docker console run uavsim_forest_500_s306263123_20261119T115202, after one click on UAV-0's row Switch off at T+00:50
+disturbance events: 1
+{"t": 50.0, "ev": "disturbance", "kind": "uav_failure", "drone": "uav_0", "mode": "switch_off", "phase": "station", "slot": 1.0, "slot_kind": "link"}

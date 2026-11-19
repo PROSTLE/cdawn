@@ -342,12 +342,13 @@ function renderSwarm(st) {
     let row = box.querySelector(`[data-n="${d.name}"]`);
     if (!row) {
       row = document.createElement('div'); row.className = 'uav'; row.dataset.n = d.name;
-      row.innerHTML = '<div class="role"></div><div class="uav-main"><button class="btn danger sm" title="Switch this aircraft off">Fail</button><b></b><small></small></div><div class="uav-side"><span class="agl"></span><div class="batt"><i></i></div><span class="bp"></span></div>';
+      row.innerHTML = '<div class="role"></div><div class="uav-main"><button class="btn danger sm" title="Switch this aircraft off now (logged as a disturbance)">Switch off</button><b></b><small></small></div><div class="uav-side"><span class="agl"></span><div class="batt"><i></i></div><span class="bp"></span></div>';
       row.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { send({ cmd: 'fail_uav', name: d.name }); e.stopPropagation(); return; } select(d.name); });
       row.addEventListener('dblclick', () => { select(d.name); frameDrone(d.name); });
       box.appendChild(row);
     }
     row.classList.toggle('sel', S.sel === d.name); row.classList.toggle('failed', d.status !== 'ok');
+    row.querySelector('.uav-main .btn').disabled = d.status !== 'ok';
     const role = row.querySelector('.role'); role.className = `role ${d.role}`; role.textContent = d.role;
     row.querySelector('b').textContent = uavName(d.name);
     const hops = d.hops != null ? `${d.hops} hop${d.hops === 1 ? '' : 's'}` : (d.radio ? 'no route · store & forward' : 'radio off');
@@ -374,7 +375,7 @@ function renderMission(st) {
   $('m-score').textContent = m ? `${Math.round((m.priority_score ?? 0) * 100)}%` : '–';
   $('m-relays').textContent = `${st.status.relays_flying ?? 0}/${st.status.relays_needed ?? 0}`;
   const f = S.slow?.feasibility ?? S.init.feasibility, fe = $('feas');
-  fe.textContent = f.note; fe.className = `feas ${f.full_area_reachable_simultaneously ? 'ok' : ''}`;
+  fe.textContent = f.line ?? f.note; fe.className = `feas ${f.full_area_reachable_simultaneously ? 'ok' : ''}`;
   const win = S.init.timing.window_s[1];
   $('last-site-pill').textContent = st.t < win ? `${fmtT(win - st.t)} TO LAST SITE` : 'ALL SITES OUT';
   $('last-site-pill').className = `pill ${st.t < win ? 'danger' : 'ok'}`;

@@ -198,4 +198,71 @@ commit; the asset script's output list; what you could not verify. Status **done
 
 ## Progress
 
-(none yet)
+Worker session 1, 2026-11-19, worktree `../cdawn_b06` (branch `b06`), macOS arm64, `.venv`.
+
+**Added by the user (2026-11-19), done with step 6:** audit every button, label and text on the console against 11 and
+the conveyor; remove or move under "More" anything that no longer applies (frontier-era wording, controls that do
+nothing on the conveyor); use the organisers' metric names; every remaining button works on both simulators or says it
+is twin-only.
+
+**Step 1 (W7.1): gate passes, from the Docker image** (07 D165). The console opens on `uavsim_forest_500`
+(`$CDAWN_SCENARIO`, default in `cdawn/server/app.py`) and flies the hand-in design: the scenario's new
+`console.policy_mode: conveyor` (read by the server only), and a blank fleet is the analyser's `fleet_needed` +
+`console.spares` (1, as 07 D144): 20 drones at the default `R_COMM` 50, 19 at 75 and 100. A fleet too small for the
+line is refused with a sentence ("fleet 8 cannot fly the conveyor line at R_COMM 50 m: it needs 19") and the run carries
+on; a run may name its mode (`policy_mode` in `reset`). The feasibility line is neutral and built from the analyser's
+numbers (`feasibility_line`): "fleet 20 at R_COMM 50 m: 87% of the area held connected, the rest searched by
+store-and-forward"; the situation report no longer says "infeasible". "Fail UAV" / "Fail" / "Fail relay" / "Fail scout"
+are now "Switch off" (selected card and every swarm row, always visible, hidden once the drone is off) and "Switch off a
+link relay" / "Switch off a line UAV". A second Switch off of the same drone is refused, so one click is one
+`disturbance`. Evidence `eval_results/b06_20261119/w71/`: image `cdawn:b06` built from this tree, `scripts/run.sh
+console`, one click on UAV-0's row at T+00:50 → exactly one `disturbance` (`uav_failure`, `switch_off`, link slot 1) in
+the run's `events.jsonl` (`disturbance_events.txt`, screenshot); every request the page made went to 127.0.0.1 (no
+external fetch; the Mac itself was online, so "offline" is shown by the request list, not by a cut network). Tests
+`tests/test_server_panel.py` (7). `verify_all`: `w71/verify_all.txt`.
+
+**Request to B05 (for the user to relay), logging only, no behaviour change, wanted by Sat 2026-11-21 so the proof
+flight carries it.** In `cdawn/backends/uavsim/runner.py::_log_state`, add these fields (names as the twin's console
+payload, so one console reads both):
+
+```diff
+                          "connected": self.net.connected(n), "hops": self.net.hops.get(n),
+-                         "armed": L.tel.armed, "mode": L.tel.mode, "radio": n not in self.radio_off}
++                         "armed": L.tel.armed, "mode": L.tel.mode, "radio": n not in self.radio_off,
++                         "slot": self.slot_of(n),                                            # (e)
++                         "yaw": None if L.tel.pos is None or L.attitude_at(t) is None
++                                else round(L.attitude_at(t).yaw, 3)}                         # (g) optional, ENU rad
+...
+         airborne = [n for n, p in self.pilots.items() if p.airborne]
++        links, seen = [], set()                                                              # (a) the twin's `links`
++        for (a, b), e in self.net.edges.items():
++            if (b, a) in seen:
++                continue
++            seen.add((a, b))
++            links.append([a, b, round(1.0 - self.linkm.per(e.ber, 256), 3),
++                          self.net.parent.get(a) == b or self.net.parent.get(b) == a])
+         self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
+                         "connected": [n for n in airborne if self.net.connected(n) and n not in self.radio_off],
+                         "radio_off": sorted(self.radio_off),
+                         "edges": len(self.net.edges) // 2, "r_comm": self.live.r_comm_m, "ber": self.live.ber,
+-                        "found": len(self.gcs.found)})
++                        "found": len(self.gcs.found),
++                        "links": links,                                                      # (a)
++                        "network": self.net.summary(),                                       # (b)
++                        "queued": self.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),  # (c)
++                        "params": self.live.snapshot()})                                     # (d)
+```
+
+and (f) one `{"t", "ev": "feasibility", **self.gcs.feasibility(len(self.m.vehicles))}` event after `connect()` and
+after each applied `set_param` (`inject.py`), not every second (`formation.design` runs inside it). `gcs_up` (d) is not
+asked: the runner has no GCS outage, so the panel marks that control twin-only. (h) optional: `state` and `topology`
+are written every `mission.telemetry_log_period_s` = 1 **simulation** s, which is about 7 wall s at `uavsim`'s
+real-time factor 0.138 with 18 airborne (`eval_results/uavsim_scale_20261116/`); a `uavsim:` value such as
+`state_log_period_s: 0.25` would make the view move smoothly (log about 4× larger). Without it the console interpolates
+between records. **Answer from B05:** (awaited)
+
+**Proof flight (step 2's `uavsim` gate), to book with B05 for Mon–Tue 2026-11-23/24, before its hand-in flights:** B05
+starts its flight with `--panel-port 8780` (any free port); the console server runs **in the same container** (`docker
+exec`, so 127.0.0.1 is shared) with `CDAWN_UAVSIM_RUN=<the flight's --out>` and `CDAWN_UAVSIM_PANEL=8780`, and the Mac
+watches it through `ssh -L 8765:127.0.0.1:8765`. One panel command, the one B05's flight plan names (for example radio
+off for one drone at a mission time B05 picks), sent from the console; nothing else. **Answer from B05:** (awaited)

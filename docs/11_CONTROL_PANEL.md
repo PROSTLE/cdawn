@@ -46,14 +46,14 @@ with units; nothing about the world is typed in `web/` (04).
 | Group | Control | What it does | Asked for by | Status |
 |---|---|---|---|---|
 | **Selected UAV** | click a UAV on the map or its row | selects it; card shows name, role, hops to GCS, height, battery time left, current task | `[S25]` | Have |
-| | **Switch off** | the UAV fails now (falls or lands dead); logged | `[S25]` "select and switch off" | Have ("Fail UAV"); rename |
+| | **Switch off** | the UAV fails now (falls or lands dead); logged | `[S25]` "select and switch off" | Have (renamed "Switch off", 07 D165) |
 | | **Radio off / on** | its radio stops; the aircraft keeps flying | `[S51]` communication outage | Have |
 | | **Battery fault** | drain multiplied by the scenario's factor | `[S20]` adapt to battery | Have |
 | | **Return to service** | a failed or parked UAV becomes available again | — | Have |
 | | **Recall** | this UAV returns to its pad and lands | `[S58]` return for recharging | Add |
-| **Failures** | **Switch off a line UAV / a link relay** | fails the first airborne UAV in that role | `[S51]` | Have ("Fail scout / Fail relay"); relabel to the roles in use |
+| **Failures** | **Switch off a line UAV / a link relay** | fails the first airborne UAV in that role | `[S51]` | Have ("Switch off a link relay / a line UAV", the conveyor's roles) |
 | | **Switch off N at once** (2, 3) | simultaneous failures | `[S30]` performance after failures | Add |
-| | **Switch off in every row** | a small button on each swarm-list row, so no selection step is needed | `[S25]` | Add |
+| | **Switch off in every row** | a small button on each swarm-list row, so no selection step is needed | `[S25]` | Have (07 D165) |
 | **Communication** | **Bit error rate** slider, 0 to 1, logarithmic, with a number box and presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 | changes the link model live; beside it, the resulting loss rate for a report packet and an image chunk | `[S25]` | Have (slider); add number box, presets, loss read-out |
 | | **Packet loss** slider, 0–100 % | drops that share of packets on every link, independent of bit errors | `[S51]` packet loss | Add |
 | | **Cut a link** | click a link on the map to cut it; click again to restore | `[S51]`, QA Q28 | Add |
@@ -109,7 +109,7 @@ in `uavsim` it is the camera crop. **Add** (08 U6).
 A small top-down graph: GCS, UAVs, links coloured by delivery ratio, hop counts, queue of data
 waiting to be delivered, cut links and interference zones. Feasibility line in neutral words:
 "fleet 14 at `R_COMM` 100: whole area held connected" or "at `R_COMM` 50: 52 % of the area held
-connected, the rest searched by store-and-forward" `[S32]`. **Have** in the 3D view and a text
+connected, the rest searched by store-and-forward" `[S32]`. Reworded as above (07 D165, `cdawn/server/app.py::feasibility_line`). **Have** in the 3D view and a text
 panel; **add** the 2D graph and the reworded feasibility line.
 
 ### 4.6 Swarm list (right)

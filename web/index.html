@@ -64,7 +64,7 @@
           <div class="selmeta" id="sel-meta"></div>
           <div class="btnrow">
             <button class="btn sm" id="sel-frame">Frame</button>
-            <button class="btn sm danger" id="sel-fail">Fail UAV</button>
+            <button class="btn sm danger" id="sel-fail" title="The aircraft is switched off now; logged as a disturbance">Switch off</button>
             <button class="btn sm" id="sel-radio">Radio out</button>
             <button class="btn sm" id="sel-batt">Battery fault</button>
             <button class="btn sm solid" id="sel-restore">Return to service</button>
@@ -86,8 +86,8 @@
 
         <div class="section-title">Inject a disturbance</div>
         <div class="grid2">
-          <button class="btn outline" data-act="fail_role" data-role="RLY">Fail relay</button>
-          <button class="btn outline" data-act="fail_role" data-role="SCT">Fail scout</button>
+          <button class="btn outline" data-act="fail_role" data-role="RLY" title="Switches off the first airborne link relay">Switch off a link relay</button>
+          <button class="btn outline" data-act="fail_role" data-role="SCT" title="Switches off the first airborne search UAV on the line">Switch off a line UAV</button>
           <button class="btn outline" data-act="radio_sel">Radio out</button>
           <button class="btn outline" data-act="gcs_outage" id="btn-gcs">GCS outage</button>
           <button class="btn outline" data-act="batt_sel" id="btn-batt">Battery fault</button>
