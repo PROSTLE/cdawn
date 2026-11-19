@@ -26,7 +26,9 @@ def _fly(params, tmp_path, console: bool):
     while r.t < r.t_start + 400.0:
         r.step()
     r.finish("test")
-    return [json.loads(line) for line in (tmp_path / "run" / "events.jsonl").read_text().splitlines()], r
+    evs = [json.loads(line) for line in (tmp_path / "run" / "events.jsonl").read_text().splitlines()]
+    # 07 D178's wall-time log appears only when the host is slow: it differs run to run, as `design_wall_s`
+    return [e for e in evs if e.get("ev") != "runner_slow_step"], r
 
 
 def _strip(evs):

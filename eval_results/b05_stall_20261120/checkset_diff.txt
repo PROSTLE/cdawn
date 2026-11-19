@@ -1,0 +1,5 @@
+B02's check set (eval_results/b02_worker7_20261118/check_set.sh <out> 4: 17 flights, seed 1), twin, macOS arm64, 2026-11-20, on a worktree of c5acba9 (old) and on c5acba9 + 07 D178's bridge.py and runner.py (new).
+
+table.md (check_table.py, all three tables): identical (diff empty); the new one is checkset_table.md.
+34 logs in old, 34 in new; only in one: []
+34 of 34 logs identical (141183 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']

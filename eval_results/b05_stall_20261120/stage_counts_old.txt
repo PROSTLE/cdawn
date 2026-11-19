@@ -1,0 +1,5 @@
+1
+lead 3.0 refresh 10.0 spares [20] t_eff 360.0 landing_budget 36.5 swap 90.0 last_landing 3039.2316161813424
+spare next turn 36 1789.7604821124937
+calls {'takeoff': 538, 'transit': 37, 'follow+home': 145, 'wait+descent': 68138} samples spanned {'takeoff': 37660, 'transit': 1863, 'follow+home': 173790, 'wait+descent': 39082752} 92.3
+

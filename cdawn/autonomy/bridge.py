@@ -165,6 +165,10 @@ class _Traffic:
     def __init__(self, s: "cv.Schedule", pads: dict[int, list], slack_s: float):
         self.s, self.pads, self.slack = s, pads, slack_s
         self._c: dict[int, list] = {}
+        # (entry, pad) -> earliest time seen back on its pad after its take-off. `Schedule.where` keeps a drone on its
+        # pad from its touchdown on (every later branch is passed and its descent height only falls), so from then
+        # the setpoint is known without computing it (07 D178: it was most of a bridge search's time)
+        self._down: dict[tuple, float] = {}
 
     def at(self, k: int) -> list:
         if k not in self._c:
@@ -178,7 +182,13 @@ class _Traffic:
                     continue
                 ds = s.descent_start(e)
                 for pad in pl:
-                    sp = s.where(t, e, pad)
+                    down = self._down.get((e, pad))
+                    if down is not None and t >= down:
+                        sp = cv.Setpoint(cv.PAD, (pad[0], pad[1], 0.0))
+                    else:
+                        sp = s.where(t, e, pad)
+                        if sp.phase == cv.PAD and t >= t_to and (down is None or t < down):
+                            self._down[(e, pad)] = t
                     if t_to <= t <= t_to + s.inp.arm_to_air_s + self.slack or ds <= t <= ds + s.landing_budget:
                         out.append(("c", pad, max(hand, sp.pos[2])))
                     elif sp.phase != cv.PAD and sp.pos[2] > 1.0:
@@ -225,13 +235,35 @@ def low_s(r: Route) -> float:
     return max(0.0, tot)
 
 
+class _Memo:
+    """The schedule `s` with `where` memoised for one search (07 D178). A search asks where the lost entry is at the
+    same sample times once for every launch time and leave it tries (its follow and its relay-layer conflicts were
+    most of a search's time after the landing loop was split). `where` is a pure function of the clock and `s` does
+    not change during a search, so every answer is the one `s` gives. Everything else is `s`'s own."""
+
+    __slots__ = ("_s", "_w")
+
+    def __init__(self, s: "cv.Schedule"):
+        self._s, self._w = s, {}
+
+    def where(self, t: float, e: int, pad) -> "cv.Setpoint":
+        key = (t, e, pad[0], pad[1])
+        sp = self._w.get(key)
+        if sp is None:
+            sp = self._w[key] = self._s.where(t, e, pad)
+        return sp
+
+    def __getattr__(self, name):
+        return getattr(self._s, name)
+
+
 class _Check:
     """The separation check of a bridge route against the schedule `s` (every scheduled drone, from every pad it may
     fly from) and `others_routes`, by `CHECK_DT_S` samples: `plan`'s own, shared with `recall` (07 D175)."""
 
     def __init__(self, s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_routes=(), spares=(),
                  takeoff_slack_s: float = 3.0):
-        self.s, self.others = s, tuple(others_routes)
+        self.s, self.others = _Memo(s), tuple(others_routes)
         self.m = s.inp.min_sep_m
         self.pad = s.pads[sysid]
         n = s.ch.n_slots
@@ -338,13 +370,18 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
     land_hold_s = s.landing_budget + (z_hi - s.zr) / max(s.descent, 1e-6)     # the line's budget, from higher up
     max_wait = (t_end - t_order) if max_wait_s is None else max_wait_s
 
+    low_hit: dict[int, bool] = {}                      # k -> the relay layer over the hole blocked (07 D178)
+
     def conflicts_low(tj: float, tl: float) -> list[float]:
         out = []
         if layer_s == 0.0:
             return out
         for k in range(int(math.ceil(tj / CHECK_DT_S)), int(math.floor(tl / CHECK_DT_S)) + 1):
-            x, y, _ = s.where(k * CHECK_DT_S, e, lost_pad).pos
-            if hits((x, y, z_lo), k):
+            h = low_hit.get(k)
+            if h is None:                               # the same point and traffic whatever the launch or leave
+                x, y, _ = chk.s.where(k * CHECK_DT_S, e, lost_pad).pos
+                h = low_hit[k] = hits((x, y, z_lo), k)
+            if h:
                 out.append(k * CHECK_DT_S)
         return out
 
@@ -361,6 +398,7 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
         return Route(e, sysid, pad, t0, t0 + climb_s, z_hi, t_go, tj, tl, join_xy, lxy, home, t_desc, descent_s,
                      land_hold_s, z_lo, hi, layer_s)
 
+    desc_ok: dict[float, bool] = {}                     # td -> its descent column clear (07 D178)
     t0 = math.ceil(t_order / START_DT_S) * START_DT_S
     while t0 <= t_order + max_wait:
         t_top = t0 + climb_s
@@ -390,9 +428,22 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
             if not clear_span(stub(t0, t_go, tj, join_xy, tl, lxy, home, math.inf, hi), tj, tl + home):
                 continue
             td = math.ceil((tl + home) / START_DT_S) * START_DT_S
-            while td + land_hold_s <= t0 + limit + 1e-6:      # wait over its pad for a gap on the apron
+            # wait over its pad for a gap on the apron. The same samples as `clear_span(r, tl + home, r.t_land)`,
+            # split (07 D178): before td it waits at one point, the same whatever td, so each waiting sample is
+            # checked once, in order, and a blocked one ends the search for this leave (every later descent waits
+            # through it too); from td the descent column depends on td alone, so each is checked once per call
+            kw = int(math.ceil((tl + home) / CHECK_DT_S))    # waiting samples before kw are clear
+            while td + land_hold_s <= t0 + limit + 1e-6:
                 r = stub(t0, t_go, tj, join_xy, tl, lxy, home, td, hi)
-                if clear_span(r, tl + home, r.t_land):
+                k_td = int(math.ceil(td / CHECK_DT_S))
+                while kw < k_td and clear_span(r, kw * CHECK_DT_S, kw * CHECK_DT_S):
+                    kw += 1
+                if kw < k_td:
+                    break
+                ok = desc_ok.get(td)
+                if ok is None:
+                    ok = desc_ok[td] = clear_span(r, td, r.t_land)
+                if ok:
                     return r
                 td += START_DT_S
         t0 += START_DT_S
@@ -458,10 +509,18 @@ def recall(s: "cv.Schedule", r: Route, t_c: float, owner, others_routes=(), spar
     soonest = math.ceil(max(arrive, t_c) / START_DT_S) * START_DT_S
     td = soonest
     first = None
+    # the samples of `clear_span(cand, t_c, cand.t_land)`, split as `plan`'s landing (07 D178): those before td are
+    # the same whatever td (checked once, in order; a blocked one ends the pad search), the descent from td on
+    kw = int(math.ceil(t_c / CHECK_DT_S))
     while td <= last + 1e-6:
         cand = _with(base, t_desc=td)
         first = first or cand
-        if chk.clear_span(cand, t_c, cand.t_land):
+        k_td = int(math.ceil(td / CHECK_DT_S))
+        while kw < k_td and chk.clear_span(cand, kw * CHECK_DT_S, kw * CHECK_DT_S):
+            kw += 1
+        if kw < k_td:
+            break
+        if chk.clear_span(cand, td, cand.t_land):
             return cand, True
         td += START_DT_S
     # open ground (07 D142's spots): it leaves for the spot from where it would have left for home

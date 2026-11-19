@@ -1,0 +1,7 @@
+B04's gate flights (eval_results/b05_recall_20261119/fly_b05gate.sh: fail1, relay_loss, drop_rot900, drop_rot1200, combined x R_COMM 50, 100 x seeds 1-5, fleet fleet_needed + 1), twin, macOS arm64, 2026-11-20.
+old: a worktree of c5acba9; new: c5acba9 + 07 D178's bridge.py and runner.py (pushed with D178; differ from it only in the D number in comments).
+
+100 logs in old, 100 in new; only in one: []
+100 of 100 logs identical (414806 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+50 of 50 per-flight result files (*.json) identical; tools/sortie_duration.py output (197 lines) identical.
+The 50 new flights exercise the search: 19 bridges ordered, launched and landed, 2011 searches that found none (bridge_none).

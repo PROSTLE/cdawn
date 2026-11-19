@@ -523,3 +523,34 @@ It does not log B06's link distance (07 D169's request): that goes into the next
 | **Mon 23 – Tue 24 Nov** | **B06's proof flight, booked**: started by B05 with `--panel-port`, B06's one command (radio off for one search-slot drone) | the latest `main` |
 | Wed 25 – Fri 27 Nov | Step 5, hand-in flights on the frozen commit | the frozen commit |
 | Sat 28 Nov | Step 6, clean rehearsal | the frozen commit |
+
+### 2026-11-20, worker: the runner stall fixed in the twin (07 D178); the switch-off re-flight next
+
+**Cause, measured** (`eval_results/b05_stall_20261120/`, twin, step 2's case: fleet 20, `R_COMM` 50, entry 17's drone
+switched off at 700 s, on `c5acba9`): every 10 s GCS step after the switch-off took 44.6–91.9 s wall, all of it in
+`bridge.plan` called from `gcs._conveyor_bridges` (one search 180 s); 99 % of its samples were the landing loop, which
+re-checked the whole wait over the pad for each of 68,138 descent times. At `uavsim`'s 0.14 real time, about 140 s wall
+is about 20 s of simulation: the 10–21 s gaps of step 2.
+
+**Fix (07 D178), exact.** The landing loop (and `recall`'s pad descent) checks each waiting sample once, in order, and each
+descent column once; a scheduled drone back on its pad is taken as on its pad without `where`; `where` and the
+relay-layer conflict check are memoised per sample within one search. Not moved off the runner's loop or time-bounded:
+those would change when or whether a bridge is found. The runner logs `runner_slow_step` (`part`, `wall_s`, `sim_s`)
+for any GCS or agent step over `SLOW_STEP_S` = 1.0 s wall (logging only).
+
+| Check (twin, macOS arm64) | Result |
+|---|---|
+| `xcheck.py`: new `plan` / `recall` against `c5acba9`'s | **53 of 53 identical** (35 `plan`, 18 `recall`); slowest new search 2.34 s, old 134.8 s |
+| `time_steps.py`: GCS steps after the switch-off | **1.3–2.0 s** wall (were 44.6–91.9 s); 0.6 s later (were 2.6 s) |
+| `tests/test_bridge_search_cost.py` (new, 4 tests) | passes; fails on `c5acba9` (717,854 / 488,605 / 242,164 separation checks against a bound of 20,000; now 9,063 / 5,473 / 3,244) |
+| B04's gate flights (`fly_b05gate.sh`, 50) on `c5acba9` and on the fix | **all 100 logs event-identical** apart from provenance and wall-time fields; 19 bridges flown, 2,011 searches with none (`gate_diff.txt`) |
+| B02's check set (17 flights) on both | **tables identical**, all 34 logs event-identical (`checkset_diff.txt`) |
+| `python tools/verify_all.py` | PASS, 470 passed, 1 skipped |
+
+Not yet shown in `uavsim`. Done there means the switch-off re-flight logs no `runner_slow_step` over a few seconds and
+no state gap over 3 s after the loss.
+
+**Next, in this order:** check the combined flight (`9c1bffc`) when it ends; copy the pushed `main` to the machine and
+fly the switch-off again with the fix; then, before the freeze (Wed 25 Nov), B06's request in `460ba36` (packet loss and
+cutting a link as commands, the fixed-role baseline, file-name provenance) and 07 D169's link-distance logging; step 4
+on Sat 21 – Sun 22 Nov. B06's proof flight on Mon 23 – Tue 24 Nov stays booked.

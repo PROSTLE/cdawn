@@ -1,0 +1,22 @@
+switched off uav_16
+t 711.0: gcs.step 91.9 s wall
+t 721.0: gcs.step 78.3 s wall
+t 731.0: gcs.step 73.8 s wall
+t 741.0: gcs.step 73.8 s wall
+t 751.0: gcs.step 73.8 s wall
+t 761.0: gcs.step 73.8 s wall
+t 771.0: gcs.step 60.4 s wall
+t 781.0: gcs.step 44.8 s wall
+t 791.0: gcs.step 44.6 s wall
+t 801.0: gcs.step 44.6 s wall
+t 811.0: gcs.step 44.9 s wall
+t 821.0: gcs.step 45.0 s wall
+t 831.0: gcs.step 44.7 s wall
+t 841.0: gcs.step 25.2 s wall
+t 851.0: gcs.step 2.6 s wall
+t 861.0: gcs.step 2.6 s wall
+t 871.0: gcs.step 2.6 s wall
+t 881.0: gcs.step 2.6 s wall
+t 891.0: gcs.step 2.6 s wall
+done
+

@@ -1,0 +1,25 @@
+lead 3.0 refresh 10.0 spares [20] t_eff 360.0 landing_budget 36.5 swap 90.0 last_landing 3039.2316161813424
+spare next turn 36 1789.7604821124937
+plan 180.8 s Route(entry=17, sysid=20, pad=(-374.0, -9.0), t0=1252.0, t_top=1287.0, z=70.0, t_go=1287.0, t_join=1339.2632915268036, t_leave=1469.7416900216126, join_xy=(103.52406868086666, -34.198759040360414), leave_xy=(130.39844260130963, -123.30246262178886), home_s=56.163187841788506, t_desc=2067.0, descent_s=35.888888888888886, land_hold_s=49.0, z_relay=45.0, high=(), layer_s=9.666666666666668, spot=None)
+         1045984819 function calls in 180.622 seconds
+
+   Ordered by: cumulative time
+   List reduced from 86 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.050    0.050  180.752  180.752 cdawn/autonomy/bridge.py:309(plan)
+    68858   11.942    0.000  170.406    0.002 cdawn/autonomy/bridge.py:294(clear_span)
+ 32906863   74.226    0.000  139.624    0.000 cdawn/autonomy/bridge.py:255(hits)
+557919149   37.168    0.000   37.168    0.000 {built-in method math.dist}
+   400261    0.582    0.000   19.068    0.000 cdawn/autonomy/conveyor.py:678(where)
+ 32741549    8.542    0.000   18.069    0.000 cdawn/autonomy/bridge.py:101(route_pos)
+   398385    0.113    0.000   16.599    0.000 cdawn/autonomy/conveyor.py:320(point)
+   398385    0.113    0.000   15.069    0.000 cdawn/autonomy/formation.py:418(slot_point)
+   398385    0.260    0.000   14.956    0.000 cdawn/autonomy/formation.py:392(_points)
+   398385    0.599    0.000   14.588    0.000 cdawn/autonomy/formation.py:369(_arm_world)
+   398385    3.216    0.000   13.499    0.000 cdawn/autonomy/formation.py:328(_arm_alpha)
+      145    0.057    0.000   10.045    0.069 cdawn/autonomy/bridge.py:341(conflicts_low)
+ 19520865    5.842    0.000    9.311    0.000 cdawn/autonomy/formation.py:321(_arm_end)
+ 24466146    5.910    0.000    9.094    0.000 cdawn/autonomy/bridge.py:145(_seg_dist)
+ 32837361    4.263    0.000    7.143    0.000 <frozen importlib._bootstrap>:645(parent)
+ 32906863    2.959    0.000    6.850    0.000 cdawn/autonomy/bridge.py:169(at)

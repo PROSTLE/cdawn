@@ -59,6 +59,8 @@ from .detect import ArucoDecoder, marker_obs
 from .link import ML, MavLink
 
 GCS_ID = "GCS"
+SLOW_STEP_S = 1.0          # a GCS or agent step slower than this (wall s) is logged (07 D178): a logging threshold,
+                           # not a world value; it changes no command
 
 @dataclass(frozen=True)
 class RunnerConfig:
@@ -461,7 +463,12 @@ class Runner:
                 beacons.append(Beacon(mname, u.sysid, tuple(u.tel.pos), tuple(u.tel.vel or (0.0, 0.0, 0.0)), t,
                                       self.agents[mname].state, self.pilots[mname].on_ground,
                                       self.batt[mname].energy_j / max(self.power.hover, 1e-6)))
+            w0 = time.perf_counter()
             sp = ag.step(t, dt, own, beacons, (not silent) and self.net.connected(n))
+            wall = time.perf_counter() - w0
+            if wall > SLOW_STEP_S:                       # 07 D178, as the GCS's below
+                self.rec.event({"t": t, "ev": "runner_slow_step", "part": n, "wall_s": round(wall, 3),
+                                "sim_s": round(self._clock() - t, 3)})
             for p in ag.take_outbox():
                 if not silent:                           # radio off: nothing leaves the airframe (the twin's rule)
                     self.net.send(p)
@@ -482,10 +489,17 @@ class Runner:
             self.agents[n].switch_route(r, t)
             self.rec.event({"t": t, "ev": "switch_route_handed", "drone": n, "t0": round(r.t0, 2),
                             "spot": [round(c, 1) for c in r.spot]})
+        w0 = time.perf_counter()
         for p in self.gcs.step(t):
             self.net.send(p)
+        wall = time.perf_counter() - w0
         for e in self.gcs.take_events():
             self.rec.event(e)
+        if wall > SLOW_STEP_S:
+            # 07 D178: ArduPilot flies on while the runner computes; a step this slow is logged with what it cost in
+            # simulation time (B05 step 2 found 10-21 s of it after a loss). Logging only
+            self.rec.event({"t": t, "ev": "runner_slow_step", "part": "gcs", "wall_s": round(wall, 3),
+                            "sim_s": round(self._clock() - t, 3)})
         self.net.step(t, dt)
         if t - self.t_last_state >= self.state_period:
             self.t_last_state = t
