@@ -1,60 +1,182 @@
-# B06 · Evidence the jury can check, and the control panel the evaluators will use
+# B06 · The control panel on both simulators, the baseline, the final batch and the report assets
 
-Status: **open, starts when B04 is accepted** (step 1 can start as soon as B02 is) · written
-2026-11-16 by the reviewer · plan steps **W5.3, W6.2–W6.4, W7.1–W7.5** in [05](../05_PLAN.md) ·
-machine: **any** · spec for the panel: [11](../11_CONTROL_PANEL.md).
+Status: **open, ready for a worker** · rewritten 2026-11-19 by the reviewer after B04's review (07 D162; the sketch of
+2026-11-16 is in git history, `9899f68:docs/briefs/B06_evidence_and_control_panel.md`) · plan steps **W7.1–W7.5,
+W4.7, W6.2, W5.3, W6.3, W6.4** in [05](../05_PLAN.md) and console ideas **U13–U16** in [08 §4](../08_BACKLOG.md) ·
+machine: **the Mac or the Windows machine** (one check rides on a B05 flight on the simulator machine) · runs **now, in
+parallel with B05**: do not wait for it · console working from the Docker image by Wed 2026-11-25, console code frozen
+Fri 2026-11-27, final batch started Wed 2026-11-25 (05 §2).
 
-**Sketch, not yet a task (07 D91).** Written on 2026-11-16. The evidence and panel work stands whatever search mode flies, but the mode names, profiles and fleet sizes in it assume the conveyor line. **The reviewer who accepts B04 checks every step against what B02 and B04 actually delivered and rewrites what no longer fits** before a worker starts it.
+Read first: `CLAUDE.md` (§3, §8), `docs/STATUS.md`, [11](../11_CONTROL_PANEL.md) (the panel spec), 08 §4 rows U13–U17
+and the note under them, B04's `## Review` ([B04](B04_communication_under_disturbance.md)), B05's "Files this brief
+owns" and its step 1 (`inject.py`) ([B05](B05_conveyor_on_the_real_fleet.md)), then this file.
 
-Read first: `CLAUDE.md`, `docs/STATUS.md`, 00 §2 and §8, 02 §5, 11, the Results of B02 and B04.
-Files: `cdawn/eval/`, `tools/`, `web/`, `cdawn/server/`, `scenarios/` (a `baseline_fixed` mode
-switch), `eval_results/`. Autonomy changes only to add the baseline mode.
+## Why
 
-## Order
+The organisers asked for one control panel where an evaluator switches off any drone, moves a bit-error slider from 0
+to 1 and changes parameters mid-run `[S25][S57]`. The finale is scored in **their** simulator, and the demo video
+(recorded by Sun 2026-11-29) shows our panel. Today the panel drives the twin only and is the 2026-11-15 console:
+**none of 11 §5 is built** (no commit to `web/` or `cdawn/server/` since `a3cb069`). The user wants U13–U16 in the
+hand-in (08 §4, 2026-11-19), so the 00 §6 freeze on console looks is lifted for those four only.
 
-1. **W6.2 fixed-role baseline** (`policy.mode: baseline_fixed`): lawnmower lanes split between
-   fixed searchers, a fixed relay chain, no reassignment, no rotation beyond flying home when the
-   battery says so. Same layer and apron rules as the conveyor, so the comparison is about the
-   idea, not about safety bugs. This is the comparison that carried Stage 1 `[S50]`.
-2. **W5.3 fleet curve:** conveyor, `R_COMM` 50, 75, 100, fleet from 6 to 24 in steps of 2, 5
-   seeds, profile `baseline` and `fail1`: finds, appearance → detection, connectivity, reports
-   inside 10 s, score per drone. Mark on it the fleet the analyser asks for. This is the argument
-   `[S34]` wants. If time is short: three fleet sizes per range (00 §8 row 14).
-3. **Console, in the order of 11 §5** (W7.1–W7.5; stop when the day is over, each step stands
-   alone): the organisers' world as the default screen with the conveyor shown as a chain; a
-   **Switch off** button on every drone row `[S25]`; a banner and "recovered in N s" from the log;
-   five compliance lights (every hop ≤ `R_COMM`, separation ≥ `R_SAFE`, flight ≤ `T_MAX_BATTERY`,
-   geofence, last report inside 10 s); a scorecard in the organisers' metric names `[S30]`; the
-   bit-error slider 0–1 with presets, packet loss, cut a link, `R_COMM` / `R_SAFE` /
-   `T_MAX_BATTERY` sliders, an emergency click. Check it in a browser from the Docker image
-   (`scripts/run.sh console`), not only from source.
-4. **Provenance clean-up** (R01): record the `params.yaml` file name and SHA-256, not its absolute
-   path, before any log leaves the machine.
-5. **Freeze, then W6.3 the final batch** on the frozen autonomy commit: 20 seeds × every profile
-   × `R_COMM` 50 and 100, conveyor and baseline, same seeds, into `eval_results/final_<yyyymmdd>/`.
-   This takes hours: start it in the background the moment the code is frozen
-   (2026-11-25 at the latest) and do step 6 while it runs.
-6. **W6.4 `tools/make_report_assets.py`:** every table and figure of the report regenerated from
-   `eval_results/` by one command, including the twin-against-`uavsim` calibration table (B02),
-   the bit-error curve (B04), the fleet curve (step 2), ours against the baseline with mean ± std
-   and N, and the hard-constraint counts.
+The report also needs a comparison the jury can check: our conveyor against a fixed-role baseline on the same seeds
+(the comparison that carried Stage 1 `[S50]`), a fleet curve `[S34]`, and every table rebuilt by one script.
 
-## Gate
+## What is already there (built)
 
-05 W5.3, W6.2–W6.4, W7.1–W7.5. And: a difference inside the run-to-run spread is written "not
-distinguishable" (02 §5); every missed target of 00 §2 is listed for Known Limitations; the final
-batch has zero hard-constraint events, or each one is traced and either fixed (new freeze, new
-batch) or stated.
+- Console: `web/app.js` (652 lines), `cdawn/server/app.py` (`Controller.command` takes `{"cmd": ...}`: `fail_uav`,
+  `fail_role`, `radio`, `battery_fault`, `restore`, `gcs_outage`, `interference`, `set_param`, `emergency`, `add_uav`,
+  …), `scripts/run.sh console` serves it from the twin image on port 8765.
+- `uavsim` side (B05, 07 D156): the runner takes the **same panel messages** on `--panel-port N` (`POST /command`,
+  bound to 127.0.0.1) or from a schedule file, through `cdawn/backends/uavsim/inject.py`. It logs `state` (per drone:
+  position, state, phase, battery, task, hops, radio) and `topology` events to its JSONL (`runner.py::_log_state`).
+- Search modes: `policy.mode` is `frontier` (default, the 2026-11-14 design) or `conveyor` (`cdawn/autonomy/gcs.py`).
+  No `baseline_fixed`, no packet-loss fraction, no link cut exist.
+- Batch harness `cdawn/eval/batch.py`, metrics `cdawn/eval/metrics.py`, `tools/compare_batches.py`.
 
-## Decisions already taken
+## Files
 
-- Not built: console steps W7.6–W7.8, policy tuning W6.5, unless everything else here is done
-  before 2026-11-26.
-- The 1 km world gets one short scalability table from the existing batches. No new 1 km work.
-- The scorecard shows logged values only; nothing on the panel is computed from simulator truth
-  that the autonomy could not know, except the judge-side rows, which are labelled as such.
+**Yours:** `web/`, `cdawn/server/`, new files in `tools/` (not `tools/uavsim_*`), `tests/test_server*.py`,
+`tests/test_web*.py`, `docs/11`, `eval_results/b06_<yyyymmdd>/`, `eval_results/w5_fleet_<yyyymmdd>/`,
+`eval_results/final_<yyyymmdd>/`.
+
+**B05's until the autonomy freezes on Wed 2026-11-25** (07 D160): `cdawn/autonomy/`, `cdawn/comms/`, `cdawn/twin/`,
+`cdawn/models/`, `cdawn/eval/`, `scenarios/eval_profiles.yaml` and the scenario's `policy` block, with their tests; and
+for good `cdawn/backends/uavsim/`, `tools/uavsim_*`, `scripts/`. You need four changes there (steps 3, 4 and 7 below).
+For each one: write the request and the exact diff you want in your Progress, the user relays it to B05, and you edit
+only after B05's Progress says yes (or B05 makes the change). **Never edit them otherwise**, and never touch the
+`cdawn_b05` worktree.
+
+**Work in your own worktree** (B05 and other sessions fly batches on this Mac, and each flight imports `cdawn` from its
+folder when it starts): `git worktree add ../cdawn_b06 -b b06 origin/main`, symlink `.venv` into it, rebase on
+`origin/main` before each push, push to `main` by fast-forward. Batch scripts activate the venv themselves and take a
+**relative** `--out`.
+
+## Task
+
+Steps 1–6 are console work in this order; each one stands alone, stop where the day ends. Steps 7–10 are the evidence.
+You may interleave them (step 8 needs a free CPU; step 9 starts on Wed 2026-11-25 whatever else is open).
+
+1. **W7.1.** The default world is the organisers' (`scenarios/uavsim_forest_500.yaml`); neutral feasibility wording
+   (11 §4.5); a **Switch off** button on every swarm row, renamed from "Fail UAV" (11 §3).
+   *Gate:* a fresh `scripts/run.sh console` opens on that world; one click on any row writes one `disturbance` event to
+   the run's log.
+2. **U13 + U14, one console for both simulators.** **No runner change is needed for this** (the user, 2026-11-19): in
+   `uavsim` mode the console server **tails the runner's live `events.jsonl`** (its `state` and `topology` records, and
+   the GCS's own events: `gcs_report`, `gcs_image_complete`, `plan_status`, `drone_lost_detected`, `role_change`,
+   `emergency_task`, `disturbance`, …) and **sends panel commands to its `--panel-port`** (`POST /command`,
+   `inject.py`), so the same 3D view and panel work on both. With no runner answering, it starts the twin; a **TWIN /
+   UAVSIM** badge is always on screen (11 §4.8). Watching from the Mac goes over an SSH tunnel; the runner's port stays
+   bound to 127.0.0.1. Compute nothing the log does not hold: a panel field with no logged source shows "not logged in
+   `uavsim`".
+   **What the log lacks** (checked on `9899f68` against `cdawn/server/app.py::state_payload` / `slow_payload` and
+   `runner.py::_log_state`). Positions, state, phase, battery, task, radio, connected, hops, `R_COMM`, BER and the
+   number found are there. Missing, and asked of B05 as **one logging-only change** to `_log_state` (no behaviour
+   change, so it may land before the frozen commit, about Wed 2026-11-25; ask by Sat 2026-11-21 so the proof flight
+   carries it):
+   - (a) `topology.links`: every edge as `[a, b, delivery ratio, on_route]` (who hears whom; the twin's `links`). Needed
+     by the map's links, the hop light (W7.3) and cut a link (W7.5);
+   - (b) `topology.network`: `net.summary()` live (per traffic class: originated, delivered, dropped, delivery ratio,
+     latency p50 / p95), today logged only at `mission_end`. Needed by the scorecard's Communication block (W7.4);
+   - (c) `topology.queued`: the store-and-forward count (`net.queued_count(...)`, as the twin's `slow_payload`);
+   - (d) `topology.params`: `live.snapshot()` (`R_SAFE`, `T_MAX_BATTERY` in force, not only `R_COMM` and BER) and
+     `gcs_up`. Needed by the lights and the parameter sliders' "value in force";
+   - (e) `state.drones[n].slot`: `slot_of(n)` (phase, slot, link or search) for the role column (11 §4.6);
+   - (f) `topology.feasibility`: `gcs.feasibility(fleet)`, for the feasibility line (11 §4.5);
+   - (g) optional, `state.drones[n].yaw` from attitude (otherwise the heading is taken from successive positions).
+   Write the request with the exact fields in your Progress; the user relays it. If it has not landed by the proof
+   flight, the flight proves what is logged and the rest is checked on the fake runner.
+   *Gate, twin:* a test with a fake runner (B05's fake fleet, `tests/test_uavsim_inject*.py`, shows the pattern) that
+   writes an `events.jsonl`: the console shows every drone the fake logs, and a Switch off from the panel arrives at the
+   fake's `/command`.
+   *Gate, `uavsim`:* **one proof flight, booked with B05 for Mon–Tue 2026-11-23/24, before its hand-in flights** (ask
+   through the user now; B05 starts it with `--panel-port`; flights are one at a time, 07 D151): the console shows every
+   airborne drone within 2 s wall-clock of the runner logging it, and one panel command that the flight's plan in B05's
+   Progress names (for example radio off for one drone) appears in the runner's log as applied. No other command is
+   sent into a B05 flight. Save a screenshot and the lag numbers to `eval_results/b06_<date>/u13/`.
+3. **W7.2 event banner and recovery timer** (11 §4.3, 08 U7). *Gate:* switch a drone off in the twin: a banner names
+   it, then "recovered in N s", where N is the number `cdawn/eval/metrics.py` gives for the same run's log (equal, not
+   recomputed differently). If the metric is missing from `metrics.py`, that is a request to B05.
+4. **W7.3 compliance lights** (11 §4.2): every hop ≤ `R_COMM`, separation ≥ `R_SAFE`, longest sortie ≤
+   `T_MAX_BATTERY`, inside the geofence, last report inside 10 s, each with its live number. *Gate:* all five stay
+   green for a whole undisturbed twin run, and each turns red in a run built to break it (a test may drive the server
+   with a crafted log; never break a hard constraint in the autonomy to show it). Each number equals the one
+   `cdawn/eval/metrics.py` gives for the same twin log (separation, geofence, longest sortie, reports inside 10 s).
+   In `uavsim` mode the lights read the runner's log only and are labelled as our telemetry; the judges' numbers come
+   from the pose log afterwards (`tools/uavsim_bag_check.py`).
+5. **U15 their trees, U16 their Iris.** In `uavsim` mode, draw the 726 trunks of their fixed
+   `worlds/fragments/roi_forest.yaml` (`generator_seed` 20251007), read from their install at start-up and sent in
+   `init`, drawn instanced; the twin keeps its own forest. Their Iris model from `../upstream/uavsim/models/` for the
+   drones in both modes, with the LGPL-3.0 notices (`NOTICE.md`, `model.config`) shipped beside it. **Display only:**
+   nothing of either reaches `cdawn/autonomy` (03 S17; add a test that `cdawn/autonomy` imports nothing from
+   `cdawn/server` or the tree file). *Gate:* the view's trunk count and positions equal the file's; works offline.
+6. **W7.4 scorecard, W7.5 + W4.7 disturbances.** Scorecard grouped by the five measurable criteria in the organisers'
+   names (11 §4.1); judge-side rows labelled as such. Bit-error number box, presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 and
+   the resulting loss read-out; a **packet-loss** slider and **cut a link** (W4.7, cut from B04 to you, 07 D158: these
+   need a per-link loss fraction and cut in `cdawn/comms/`, a request to B05, and profiles `loss_20`, `link_cut` in
+   `eval_profiles.yaml`). *Gate:* every field of 11 §4.1 shows a logged value; each disturbance control is logged as a
+   `disturbance` and changes delivery within one planning cycle; `loss_20` and `link_cut` run in the batch. If B05
+   cannot take the comms change by Tue 2026-11-24, cut W4.7 and say so for Known Limitations.
+
+   **After each console step:** check it in a browser from the Docker image (`scripts/run.sh console`), not only from
+   source, with no internet connection.
+
+7. **W6.2 fixed-role baseline** (`policy.mode: baseline_fixed`): lawnmower lanes split between fixed searchers, a fixed
+   relay chain, no reassignment, no rotation beyond flying home when the battery says so; the same layers, apron and
+   safety layer as the conveyor, so the comparison is about the idea. A new module plus one branch where `gcs.py`
+   reads `policy.mode`: a request to B05, landed by **Tue 2026-11-24**. *Gate:* the conveyor's check set gives
+   identical `runs.jsonl` metrics before and after the change (the mode switch changes nothing else); 10 baseline
+   flights with 0 hard-constraint events. **Fallback** if it does not land by then: compare against `policy.mode:
+   frontier`, the existing mode, and call it "our earlier frontier design", never a fixed-role baseline.
+8. **W5.3 fleet curve.** Conveyor, `R_COMM` 50, 75, 100, profiles `baseline` and `fail1`, 5 seeds; finds, appearance →
+   detection, connectivity, reports inside 10 s, score per drone; mark the fleet the analyser chooses. Start with three
+   sizes per range (the analyser's fleet and ±4, 00 §8 row 14) and widen to 6–24 in steps of 2 only with CPU to spare.
+   Fly it **only when no other session's batch is running on that machine** (`pgrep -f fly.py` empty), or on the
+   frozen commit beside step 9. Into `eval_results/w5_fleet_<date>/` with the commit named.
+9. **Provenance, freeze, W6.3 final batch.** Before any log leaves the machine, the run record names `params.yaml` by
+   file name and SHA-256, not its absolute path (R01; `cdawn/eval/recorder.py`, a request to B05 before the freeze,
+   yours after it). On Wed 2026-11-25, on the frozen autonomy commit: 20 seeds × every profile in
+   `eval_profiles.yaml` × `R_COMM` 50 and 100, conveyor and baseline (or fallback), the same seeds, into
+   `eval_results/final_<date>/`, started in the background the moment the commit is frozen. If it cannot finish by Fri
+   2026-11-27, 10 seeds (05 §2).
+10. **W6.4 `tools/make_report_assets.py`**, written while step 9 runs: every table and figure of the report rebuilt from
+    `eval_results/` by one command: the twin-against-`uavsim` calibration table (B02), the bit-error curve (B04), B05's
+    `uavsim` flights, the fleet curve, ours against the baseline with mean ± std and N, the hard-constraint counts.
+    *Gate:* run from a clean clone, it rebuilds them all and lists what it wrote.
+
+## Gates for the whole brief
+
+The step gates above, and: a difference inside the run-to-run spread is written "not distinguishable" (02 §5); every
+missed target of 00 §2 is listed for Known Limitations; the final batch has zero hard-constraint events, or each one is
+traced and either fixed (new freeze, new batch) or stated; the console runs from the Docker image offline.
+
+## Rules for this brief
+
+- The panel shows logged values only. Nothing on it is computed from simulator truth the autonomy could not know,
+  except judge-side rows, labelled as such (11 §1). The autonomy never imports `cdawn.server`, `cdawn.twin` or the
+  organisers' world files.
+- We command our own aircraft only and never touch the organisers' world or files (03 S17); their files are read, not
+  copied into the repository except the Iris model with its notices.
+- Not built: 11 §5 items 6–8 (W7.6–W7.8), policy tuning W6.5, the cinematic mode, anything else in 08 §4 beyond
+  U13–U16. The 1 km world gets one short scalability table from the existing batches, no new 1 km runs.
+- Shared checkout rules (CLAUDE.md, the `cdawn` memory of this project): `git fetch` and rebase before every commit;
+  take the next free `D#` in 07 at that moment; stage by path, and before staging a shared doc check every hunk is
+  yours; before every push, `git log origin/main..HEAD` holds only your commits, otherwise ask the user.
+- Record as you go: a 07 `D#` for every choice made alone, 05 marks ◐ (never ☑), 06 §D, `docs/STATUS.md`.
+
+**You decide alone:** the server's design for the `uavsim` source, the look of each panel element inside 11, the
+batch layout, the asset script's structure. **Never:** edit B05's files without its yes; weaken a gate, test or audit;
+mark ☑. **Attempts:** a gate that fails twice with different fixes → `cdawn-ideate`, then at most two more attempts,
+then write it down as a miss and go on. **If behind**, cut in 00 §8 row 14's order, then step 6's W4.7, then U16, then
+U15; never steps 1–4, 9 or 10.
 
 ## Report back
 
-`## Result`: the baseline comparison table, the fleet curve and the chosen `fleet.count` with its
-`D#`, the console checklist against 11 §5, the final-batch summary, the asset script's output list.
+`## Result`: the console checklist against 11 §5 and U13–U16, each with its gate's evidence path and whether it was
+checked from the Docker image and on `uavsim`; the requests made to B05 and their answers; the baseline comparison
+table (or the fallback, labelled); the fleet curve and the fleet the analyser chose; the final-batch summary with its
+commit; the asset script's output list; what you could not verify. Status **done, awaiting review**.
+
+## Progress
+
+(none yet)
