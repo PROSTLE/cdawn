@@ -1,0 +1,9 @@
+self-check seed 911854670: plates reproduced to 0.00 m; inside 9 of 10
+self-check seed 836204161: plates reproduced to 0.00 m; inside 9 of 10
+2000 layouts (seeds from random.Random(20261119)): sites inside the plan's reach, mean 8.71 of 10
+  10 of 10:  25.1 %
+   9 of 10:  36.8 %
+   8 of 10:  25.1 %
+   7 of 10:  10.5 %
+   6 of 10:   2.1 %
+   5 of 10:   0.4 %

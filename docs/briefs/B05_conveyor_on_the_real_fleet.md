@@ -1,6 +1,6 @@
 # B05 · B04's fixes in the organisers' simulator, failures injected from outside, then the hand-in flights
 
-Status: **open, ready for a worker** · rewritten 2026-11-19 by the reviewer of B10 (07 D150; the sketch of 2026-11-16 is
+Status: **in progress** (worker from 2026-11-19: step 0 done, step 1 next) · rewritten 2026-11-19 by the reviewer of B10 (07 D150; the sketch of 2026-11-16 is
 in git history, `affc43e:docs/briefs/B05_conveyor_on_the_real_fleet.md`) · plan steps **W2.3, W2.4, W2.5 (second half),
 W2.6, W9** in [05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only) · runs **now,
 in parallel with B04**: do not wait for it · tier decision Fri 2026-11-27, archives by Sun 2026-11-29 (05 §2).
@@ -176,3 +176,49 @@ gate (`gate_step2/`, 50 flights) flew it with 0 hard-constraint events; it has n
 Status **done, awaiting review**.
 
 ## Progress
+
+### 2026-11-19, worker (Mac driving the simulator machine), step 0
+
+Status line: **in progress** (step 0 done; step 1 next). Evidence: [`eval_results/uavsim_b05_20261119/`](../../eval_results/uavsim_b05_20261119/README.md).
+
+**B04's latest gate is now `770c7a0`** (S7, 07 D152), after `ab18ca7`. `main` is at `9907dca`, which differs from it in one
+docstring. The simulator machine was idle once the 2026-11-19 flight ended, so **the owed undisturbed flight started at
+01:22:40 UTC** on `9907dca`: **fleet 20** (B10's case plus D144's spare, the case step 2 flies) on a fresh layout,
+`--seed 1734979148`, which step 2's switch-off flight will reuse so the two compare directly (07 D153). Its schedule
+check passed (15 slots, `fleet_needed` 19, split). Estimate, not measured: about 6 wall hours.
+
+**Step 0: the 2026-11-19 flight, checked** (`affc43e`, B04's step 2 gate code; 19 drones, `R_COMM` 50, 20 min,
+`R_SAFE` 20, `--seed 911854670`). Archive `cdawn_20261118T190034Z.tar.gz`, SHA-256 `bc5f0462…3415ea6`, the same on both
+machines. B10's tools from a worktree of `affc43e`; `uavsim` throughout. Times are runner time unless marked mission time
+(runner time − `t_start` 22.108 s). Every hard gate passes.
+
+| # | Gate or figure | B10 (`uavsim`, `68cbef1`, B10's layout) | **2026-11-19 flight (`uavsim`, `affc43e`, new layout)** |
+|---|---|---|---|
+| H1 | Closest airborne pair ≥ 20 m | 25.00 m | **PASS: 25.00 m**, drones 8 / 18 at 1738.3 s and 11 / 17 at 1242.2 s, both between layers (45.2 / 20.2 m); the next six 25.02–25.06 m, all between layers |
+| H2 | Every sortie ≤ 1200 s | 1161.66 s, 37 | **PASS: 1161.47 s** (conveyor check), 37 sorties, 0 over |
+| H3 | Inside the analyser's fence | 22.92 m inside | **PASS: 23.02 m inside** (north); W 24.88, E 26.01, S 23.32 m |
+| H4 | 19 of 19 within 1.0 m of their pads | 0.01–0.08 m | **PASS: 19 of 19, 0.01–0.08 m** |
+| H5 | Descent start → disarm ≤ 34.5 s | 26.27–27.01 s | **PASS: 26.32–26.88 s**, median 26.58 s, 37 of 37 with a disarm |
+| S1 | Reports inside 10 s | 9 of 9, 0.014–0.205 s | **9 of 9**, logged `latency_s` −0.016…0.154 s (the three negatives are `t_detect` rounded to 0.1 s); images 103 of 105 inside the deadline |
+| S2 | Sites found | 9 of 10 (marker 6 outside the plan's reach) | **9 of 10.** Marker 7 missed: 56.55 m from the closest search pose; the plan puts it 75.4 m from the nearest search slot at its row (south-east corner, the sweep's end). Appearance → report median 95.5 s, max 506.1 s; position error 0.09–1.19 m |
+| S3 | Route to the mast | 93.3 % | **93.3 %** (35572.8 of 38125.0 airborne s) |
+| S4 | Same-layer closest | 26.36 m | **26.36 m**: drone 0 taking off into slot 1 beside drone 18 on station (mission time 698.1 s); then 26.73, 26.76 m, each an entrant beside slot 1's keeper. Not triggered |
+| S5 | Tracking, max on station / at the ends | 10.27 m (drone 9, mission time 520.8 s, sweep end) | **10.24 m, the same drone, slide and moment** (drone 9, q 7.62, mission time 520.8 s, sweep end); middle 9.22 m (drone 10, 526.3 s). Station median 0.16, p95 0.81 m. **On a different layout, so it is the schedule's geometry** (B04's 08 I34, velocity steps on the arm), not the layout or the traffic. Trigger: 0.24 m over 10.0 m |
+| S6 | Longest hop on station; s over 50 m | 48.18 m; 0 s | **47.77 m** (9 → 8, mission time 521.3 s, the same slide); **0 s over 50 m**; mast → waiting entrant 59.0 m |
+| S7 | Acting interventions | 49 / 40 | **54 / 48** (station 40, enter 5, home 3); 44 between chain neighbours, 32 with both on station; scheduled points 27.5–44.5 m apart, **0 under 25 m**; \|dv\| ≤ 3.10 m/s, mission time 515.7–1906.2 s. Trigger fires, as expected on code before 07 D152; the 2026-11-19 01:22 flight is the check of D152 |
+| S8 | Apron | 9.76–79.46 s, 0 overlaps | **9.7–79.8 s** (median 10.3 s, 19 take-offs near a landing), **0 overlaps** |
+| S9 | Loss alarms; chain whole; turns; rate | 6 alarms (all false); 354.3 s; 37 / 0 / 0; 0.149 | **0 loss alarms** (no `drone_lost_detected`: 07 D146 holds in `uavsim`); chain first whole 354.6 s; turns 37 / 0 missed / 0 early exits; real-time factor 0.148 (3039.2 mission s in 342.2 wall min) |
+| S10 | `formation.design` on board | 1.267 s | **1.242 s** |
+
+**Sites against the plan's reach** (S17: ground truth read after the run, on the Mac; `reach_gt.py`): 9 of 10 inside on
+this layout and 9 of 10 on B10's. Each miss sits in a far corner at the sweep's end, where the split chain's line is
+shortest (here x ≤ 120.1 m at the row of marker 7). **Is 9 of 10 typical? Yes, estimate:** over 2000 layouts drawn with
+the organisers' own placement code (`reach_layouts.py`, which first reproduces both flown layouts exactly), the plan
+reaches **8.71 of 10 on average**: all 10 in 25.1 %, 9 in 36.8 %, 8 in 25.1 %, 7 or fewer in 13.0 %. So G1 (≥ 9 of 10,
+mean over ≥ 20 seeds) is out of reach at `R_COMM` 50 for the split chain by geometry alone, before timing. That is a
+fact for B04 and the report, not for B05 to fix. It is also a twin-against-`uavsim` gap to explain: the twin's 9.80
+(B02, seeds 1–5) came from the twin's own layouts.
+
+**For B04** (no autonomy change from B05): (i) S5's 10.24 m repeats B10's to the drone and second on a new layout, so
+08 I34's diagnosis (velocity steps in the arm) is confirmed in `uavsim`. Its hop stayed at 47.77 m < 50: I34's promotion
+rule (a hop past `R_COMM`) is not met. (ii) The plan's reach estimate above.

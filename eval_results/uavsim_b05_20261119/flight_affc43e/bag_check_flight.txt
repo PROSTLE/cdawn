@@ -1,0 +1,32 @@
+30294 samples, simulation time 3.3 to 3061.9 s
+  ardupilot_iris_gimbal_0: airborne 1675.4 s in 2 sorties (longest 1159.6 s; 31.157 to 1866.763), peak 45.6 m, ends 0.01 m from its start
+  ardupilot_iris_gimbal_1: airborne 1725.3 s in 2 sorties (longest 1159.5 s; 50.666 to 1936.194), peak 46.0 m, ends 0.02 m from its start
+  ardupilot_iris_gimbal_10: airborne 2138.0 s in 2 sorties (longest 1159.7 s; 263.443 to 2561.671), peak 45.7 m, ends 0.03 m from its start
+  ardupilot_iris_gimbal_11: airborne 2183.7 s in 2 sorties (longest 1159.6 s; 286.951 to 2631.095), peak 45.8 m, ends 0.03 m from its start
+  ardupilot_iris_gimbal_12: airborne 2229.1 s in 2 sorties (longest 1159.3 s; 310.712 to 2700.595), peak 45.9 m, ends 0.05 m from its start
+  ardupilot_iris_gimbal_13: airborne 2275.1 s in 2 sorties (longest 1159.4 s; 334.222 to 2770.096), peak 45.9 m, ends 0.05 m from its start
+  ardupilot_iris_gimbal_14: airborne 2321.2 s in 2 sorties (longest 1161.3 s; 357.988 to 2839.598), peak 45.9 m, ends 0.05 m from its start
+  ardupilot_iris_gimbal_15: airborne 2321.3 s in 2 sorties (longest 1161.3 s; 427.432 to 2909.203), peak 45.8 m, ends 0.06 m from its start
+  ardupilot_iris_gimbal_16: airborne 2321.0 s in 2 sorties (longest 1161.4 s; 496.966 to 2978.624), peak 45.8 m, ends 0.08 m from its start
+  ardupilot_iris_gimbal_17: airborne 2321.2 s in 2 sorties (longest 1161.3 s; 566.483 to 3048.162), peak 45.7 m, ends 0.06 m from its start
+  ardupilot_iris_gimbal_18: airborne 1161.3 s in 1 sorties (longest 1161.2 s; 635.987 to 1797.23), peak 45.7 m, ends 0.01 m from its start
+  ardupilot_iris_gimbal_2: airborne 1770.8 s in 2 sorties (longest 1159.2 s; 74.373 to 2005.707), peak 45.7 m, ends 0.01 m from its start
+  ardupilot_iris_gimbal_3: airborne 1816.5 s in 2 sorties (longest 1159.1 s; 97.875 to 2075.07), peak 46.0 m, ends 0.02 m from its start
+  ardupilot_iris_gimbal_4: airborne 1862.6 s in 2 sorties (longest 1159.4 s; 121.675 to 2144.661), peak 45.7 m, ends 0.01 m from its start
+  ardupilot_iris_gimbal_5: airborne 1908.4 s in 2 sorties (longest 1159.4 s; 145.176 to 2214.037), peak 46.0 m, ends 0.01 m from its start
+  ardupilot_iris_gimbal_6: airborne 1954.6 s in 2 sorties (longest 1159.6 s; 168.882 to 2283.832), peak 45.5 m, ends 0.03 m from its start
+  ardupilot_iris_gimbal_7: airborne 2000.2 s in 2 sorties (longest 1159.4 s; 192.447 to 2353.177), peak 45.8 m, ends 0.02 m from its start
+  ardupilot_iris_gimbal_8: airborne 2046.7 s in 2 sorties (longest 1159.8 s; 216.137 to 2422.763), peak 45.4 m, ends 0.04 m from its start
+  ardupilot_iris_gimbal_9: airborne 2092.5 s in 2 sorties (longest 1159.8 s; 239.639 to 2492.256), peak 45.6 m, ends 0.03 m from its start
+  closest airborne pair: 25.00 m (ardupilot_iris_gimbal_8 / ardupilot_iris_gimbal_18, t = 1738.3 s)
+  route to the mast at R_COMM 50 m: 35572.8 of 38125.0 airborne s = 93.3 %
+  layer 20 m: median 20.01 m, 5-95 % 19.99-20.02 m, min 19.63 max 21.01 (337331 samples within 12.5 m)
+  layer 45 m: median 45.01 m, 5-95 % 44.99-45.11 m, min 44.83 max 45.98 (23218 samples within 12.5 m)
+  encounter 25.00 m ardupilot_iris_gimbal_11 / ardupilot_iris_gimbal_17 t = 1242.2 s at [-46.34, 136.68, 45.2] / [-46.17, 136.97, 20.2]
+  encounter 25.00 m ardupilot_iris_gimbal_18 / ardupilot_iris_gimbal_8 t = 1738.3 s at [-131.63, -99.62, 45.2] / [-131.78, -100.11, 20.21]
+  encounter 25.02 m ardupilot_iris_gimbal_1 / ardupilot_iris_gimbal_14 t = 573.9 s at [-258.53, -34.51, 45.2] / [-257.89, -35.19, 20.2]
+  encounter 25.03 m ardupilot_iris_gimbal_16 / ardupilot_iris_gimbal_3 t = 2037.8 s at [-289.31, 18.06, 20.2] / [-289.02, 16.85, 45.2]
+  encounter 25.04 m ardupilot_iris_gimbal_0 / ardupilot_iris_gimbal_15 t = 509.4 s at [-324.97, -1.37, 45.2] / [-324.99, -0.01, 20.2]
+  encounter 25.04 m ardupilot_iris_gimbal_10 / ardupilot_iris_gimbal_6 t = 1206.6 s at [-325.5, -1.28, 45.2] / [-325.0, -0.0, 20.2]
+  encounter 25.05 m ardupilot_iris_gimbal_10 / ardupilot_iris_gimbal_14 t = 2521.5 s at [-238.73, -76.35, 45.2] / [-238.11, -74.89, 20.2]
+  encounter 25.06 m ardupilot_iris_gimbal_3 / ardupilot_iris_gimbal_8 t = 1064.0 s at [-287.71, 14.45, 20.2] / [-287.88, 16.22, 45.2]

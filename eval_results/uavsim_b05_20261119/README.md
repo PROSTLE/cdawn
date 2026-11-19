@@ -40,3 +40,41 @@ How each container runs: [`docker_inspect.txt`](docker_inspect.txt) (home paths 
 - The undisturbed flight's rate was 0.205 alone, 0.171 beside it (−16.6 %), and 0.203 alone again.
 
 Files: `side_step_rate.txt` (per-minute rates and the three means) and `side_step_raw.txt` (the watcher's TSV, the chain log and the warning lines).
+
+## Step 0, checked by B05's worker (2026-11-19, Mac)
+
+Archive `../uavsim_runs/cdawn_20261118T190034Z.tar.gz`, **SHA-256 `bc5f04624c45747b423998084185a7d1106de3f82ca7a5b8056b4c3e31415ea6`**
+(the same on the machine and on the Mac). The run ended on the schedule's own end (`all_home_after_line_end`, runner
+time 3061.35 s); runner 19:03:32–00:45:43 UTC, `ALL_DONE` 01:04:13. Its `ground_truth.json` has `roi_seed` 911854670.
+
+Folder [`flight_affc43e/`](flight_affc43e/): the flight log, the run's manifest, schedule, `bag_check.json`, `pad_check.json`,
+`tracks.png` and `events.jsonl.gz` from the machine, then B10's tools run on the Mac from a worktree of `affc43e`
+(`*.err`: the schedule rebuilt with `formation.design`). With `A` the archive, `EV=flight_affc43e/events.jsonl.gz`,
+`M=flight_affc43e/b04check_flight_20261118T190034Z_manifest.json`, `P=../uavsim_conveyor2_20261118/b09_params_r50.yaml`:
+- `python tools/uavsim_bag_check.py A --r-safe 20 --t-max-s 1200 --r-comm 50 --gcs -365 0 10 --layers 20,45 --top 8 --json bag_check_flight.json`
+- `python tools/uavsim_conveyor_check.py A EV --manifest M --params P --json conveyor_check_flight.json`
+- `python tools/uavsim_split_check.py A EV --manifest M --params P --conveyor-json conveyor_check_flight.json --markers 0,1,2,3,4,5,6,7,8,9 --json split_check_flight.json`
+- `python tools/uavsim_apron_gap.py A EV --manifest M --params P --conveyor-json conveyor_check_flight.json --json apron_gap_flight.json`
+
+Sites against the plan's reach (S17: ground truth read only after the run, here on the Mac):
+- [`reach_gt.py`](reach_gt.py) (`reach.py`'s rule, markers from `ground_truth.json`): `flight_affc43e/reach_gt.txt` (this
+  layout) and `reach_gt_b10layout.txt` (B10's). **9 of 10 inside on both**; the miss is a corner on the far side at the
+  sweep's end each time (here marker 7, 75.4 m from the nearest search slot; B10's marker 6, 89.0 m).
+- [`reach_layouts.py`](reach_layouts.py), **estimate**: 2000 layouts drawn with the organisers' own `place_rois`
+  (pinned upstream clone `d42d39e`, imported read-only on the Mac; it first reproduces both flown layouts to 0.00 m):
+  **mean 8.71 of 10 inside the plan's reach; 10 of 10 in 25.1 %, 9 in 36.8 %, 8 in 25.1 %, ≤ 7 in 13.0 %**
+  (`flight_affc43e/reach_layouts.txt`). Spatial reach only; timing (a site appearing behind the line) is not modelled.
+
+Results: the brief's Progress note, step 0.
+
+## B05's undisturbed flight on B04's S7 gate (2026-11-19, container `meity_uav_challenge`)
+
+| | |
+|---|---|
+| Started | 2026-11-19 01:22:40 UTC, `docker exec -d meity_uav_challenge bash -c "bash /workspace/test/b05undist_flight.sh > /workspace/test/cdawn_runs/b05undist_flight.log 2>&1"` |
+| Script | [`b05undist_flight.sh`](b05undist_flight.sh): `b04check_flight.sh` with the code, scenario, seed and output name changed |
+| Code | `9907dca` (`main`) = B04's S7 gate `770c7a0` plus one docstring (`git diff 770c7a0 9907dca -- cdawn` is one comment line); a `git archive` in `test/cdawn_9907dca` (`COMMIT` file) |
+| Case | `b03_fleet20_headless.yaml` (**20 drones**: B10's case plus D144's spare), `b09_params_r50.yaml`, `--policy-mode conveyor --duration 3600` (07 D153) |
+| Layout | **`--seed 1734979148`**, new (drawn with `secrets.randbelow(2**31-1)` on the Mac, 2026-11-19); step 2's switch-off flight reuses it |
+| Schedule check on the machine | passed 01:25:58 UTC: 15 slots, 7 link, split, 87.04 %, `fleet_needed` 19, `design_wall_s` 1.449 |
+| Estimate | about 6 wall hours |

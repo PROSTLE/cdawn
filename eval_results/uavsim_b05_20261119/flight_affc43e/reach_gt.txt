@@ -1,0 +1,12 @@
+roi_seed 911854670; fleet 19, R_COMM 50.0: axis 0, sweep w -226.6..226.6, 15 slots, split True, footprint across 62.3 m
+marker 0 (-167.28,   63.12) appear    0.0 s: at w    63.1 11 search slots, x -187.8.. 212.2; nearest search slot  19.5 m -> inside a half footprint (31.1 m)
+marker 1 (   3.28,   54.87) appear 1760.8 s: at w    54.9 12 search slots, x -223.5.. 216.5; nearest search slot  13.2 m -> inside a half footprint (31.1 m)
+marker 2 ( -22.28,  116.79) appear  257.6 s: at w   116.8 10 search slots, x -184.4.. 175.6; nearest search slot   2.1 m -> inside a half footprint (31.1 m)
+marker 3 ( 212.87,   70.06) appear  697.4 s: at w    70.1 11 search slots, x -191.8.. 208.2; nearest search slot   4.6 m -> inside a half footprint (31.1 m)
+marker 4 ( 152.31,  126.97) appear  939.1 s: at w   127.0 10 search slots, x -192.6.. 167.4; nearest search slot  15.1 m -> inside a half footprint (31.1 m)
+marker 5 (-128.00,  -98.59) appear    0.0 s: at w   -98.6 11 search slots, x -210.7.. 189.3; nearest search slot   2.7 m -> inside a half footprint (31.1 m)
+marker 6 ( 118.35,  171.02) appear 1800.0 s: at w   171.0 9 search slots, x -190.3.. 129.7; nearest search slot  11.3 m -> inside a half footprint (31.1 m)
+marker 7 ( 195.50, -181.64) appear    0.0 s: at w  -181.6 9 search slots, x -199.9.. 120.1; nearest search slot  75.4 m -> BEYOND a half footprint (31.1 m)
+marker 8 ( 169.75,  145.51) appear   55.1 s: at w   145.5 10 search slots, x -208.0.. 152.0; nearest search slot  17.8 m -> inside a half footprint (31.1 m)
+marker 9 ( 108.19, -167.80) appear 1062.6 s: at w  -167.8 9 search slots, x -187.5.. 132.5; nearest search slot  15.7 m -> inside a half footprint (31.1 m)
+inside the plan's reach: 9 of 10
