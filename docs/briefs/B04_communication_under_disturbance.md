@@ -473,7 +473,7 @@ Worker, third session, 2026-11-19 (macOS arm64, twin and offline analysis of B10
   drone on its pad). Check set on `f88a86a` identical to S7's in every row (`check_step5/table_b04.md`; the bridge rule
   does not act there: the analyser's fleet has no spare); `verify_all` on `822c8d0` (`verify_all_step5.txt`). The old
   metric test now checks `emergency_report_s`, and a new one 02's definition.
-- **Commit and gate (for B05): `822c8d0` passed step 5's gate; on `main` it is `51128a1`, and `9fe3172` (decision numbers in comments only) is the same code.**
+- **Commit and gate (for B05): `822c8d0` passed step 5's gate; on `main` it is `51128a1`, and `2812ae0` (decision numbers in comments only) is the same code.**
 - For B05: changes how drones fly after an emergency mark (the sweep reverses early); `uavsim` column: not flown.
 
 **Next, in order:** step 6, then the final batch (7), with fleet `fleet_needed` + 1.
