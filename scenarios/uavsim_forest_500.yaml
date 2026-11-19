@@ -111,3 +111,5 @@ uavsim:
   marker_px_sigma: 1.0               # decode centre error, px (W1.4)
   pose_sigma_m: 0.2                  # autopilot position error, m (W1.2: max 0.22 m against truth)
   stall_wall_s: 30.0                 # wall s with no MAVLink message at all = simulation or link stalled
+  autopilot_silent_s: 3.0            # sim s with nothing from one drone's own autopilot while the others run =
+                                     # that aircraft has failed (07 D157; healthy links spread at most 0.25 s)

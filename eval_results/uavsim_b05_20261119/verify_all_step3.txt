@@ -1,0 +1,11 @@
+== A5
+A5 ledger citations  PASS     34 distinct S# cited, all present in 03 (66 in ledger)
+== A2
+3 passed in 1.17s
+== A3
+10 passed in 0.28s
+== A4
+no drift: every pinned organiser fact still matches upstream
+== A1 (no time limit; the Mac is shared with B04's gate batch)
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+404 passed, 1 skipped, 1 warning in 2368.46s (0:39:28)

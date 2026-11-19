@@ -79,6 +79,7 @@ class RunnerConfig:
     px_sigma: float
     pose_sigma_m: float
     stall_wall_s: float
+    autopilot_silent_s: float
 
     @classmethod
     def from_scenario(cls, sc) -> "RunnerConfig":
@@ -89,7 +90,7 @@ class RunnerConfig:
                    sc.num(u + "land_center_tol_m"), sc.num(u + "land_center_speed_mps"),
                    sc.num(u + "land_center_timeout_s"), sc.num(u + "hold_after_s"), sc.num(u + "yaw_follow_speed_mps"), sc.num(u + "ground_z_m"),
                    int(sc.get(u + "camera_queue")), sc.num(u + "marker_px_sigma"), sc.num(u + "pose_sigma_m"),
-                   sc.num(u + "stall_wall_s"))
+                   sc.num(u + "stall_wall_s"), sc.num(u + "autopilot_silent_s"))
 
 
 GROUND, ARMING, TAKEOFF_CMD, AIR, CENTRE, LAND_CMD = "GROUND", "ARMING", "TAKEOFF_CMD", "AIR", "CENTRE", "LAND_CMD"
@@ -317,6 +318,7 @@ class Runner:
         # brief B05 step 1 (inject.py): our own disturbances on our own aircraft
         self.radio_off: set[str] = set()         # no beacons in or out, no packets, not connected
         self.switched_off: set[str] = set()      # 07 D145: switched off from the panel; never launches again
+        self.autopilot_dead: set[str] = set()    # 07 D157: its own autopilot went silent; the aircraft has failed
         self.injector = None                     # an inject.Injector, ticked at the start of every step
         self.state_period = sc.num("mission.telemetry_log_period_s")
         self.dt = sc.num("mission.sim_dt_s")
@@ -396,6 +398,22 @@ class Runner:
         for L in self.links.values():
             L.pump()
 
+    def _check_autopilots(self, t: float) -> None:
+        """07 D157 (brief B05 step 3): a drone whose own autopilot has sent nothing for `autopilot_silent_s` of
+        simulation time while the other drones' clocks run has failed as an aircraft (the evaluators stop its SITL
+        process). Its companion computer and radio share its power, so the runner stops its software and its radio:
+        from then on it is silent, and the other drones and the GCS learn of it only from that silence (07 D146).
+        Only this drone's own link is read: never the act that stopped it, never ground truth. Logged for the record
+        only (`autopilot_silent`); no agent or GCS reads the runner's log."""
+        for n, L in self.links.items():
+            if n in self.autopilot_dead or L.t is None or t - L.t <= self.cfg.autopilot_silent_s:
+                continue
+            self.autopilot_dead.add(n)
+            self.radio_off.add(n)
+            self.net.drop_node_queue(n)
+            self.rec.event({"t": t, "ev": "autopilot_silent", "drone": n, "last_msg_t": round(L.t, 3),
+                            "silence_s": round(t - L.t, 3), "pilot_phase": self.pilots[n].phase, **self.slot_of(n)})
+
     def _clock(self) -> float:
         ts = [L.t for L in self.links.values() if L.t is not None]
         return max(ts) if ts else 0.0
@@ -403,12 +421,14 @@ class Runner:
     def step(self, allow_launch: bool = True) -> None:
         """One tick of `mission.sim_dt_s` simulation seconds (the twin's `Simulation.step`)."""
         t_next = self.t + self.dt
-        first = next(iter(self.links.values()))
+        # block on a drone that still answers: the evaluators may stop any drone's autopilot, the first too (07 D157)
+        first = next((L for n, L in self.links.items() if n not in self.autopilot_dead), next(iter(self.links.values())))
         while self._clock() < t_next:
             first.pump(block=True)
             self._pump_all()
         t_prev, self.t = self.t, round(self._clock(), 3)
         dt, t = self.t - t_prev, self.t
+        self._check_autopilots(t)
         self._frames(t)
         if self.injector is not None:
             self.injector.tick(t)
@@ -423,8 +443,8 @@ class Runner:
         tel_bytes = int(self.sc.get("comms.packet_bytes.telemetry"))
         for n, ag in self.agents.items():
             L, pil = self.links[n], self.pilots[n]
-            if L.tel.pos is None:
-                continue
+            if L.tel.pos is None or n in self.autopilot_dead:
+                continue                                 # a failed aircraft: its software and radio are gone
             self._battery(n, pil, t, dt)
             b = self.batt[n]
             pos = tuple(L.tel.pos)
@@ -488,7 +508,7 @@ class Runner:
         """Decode every waiting frame of a drone in AIR with the gimbal commanded to nadir."""
         for n, pil in self.pilots.items():
             frames = self.feed.take(n)
-            if pil.phase != AIR or not pil.gimbal_sent:
+            if pil.phase != AIR or not pil.gimbal_sent or n in self.autopilot_dead:
                 continue
             L = self.links[n]
             for fr in frames:
@@ -513,7 +533,7 @@ class Runner:
                          "task": ag.task.key if ag.task else None, "task_kind": ag.task.kind if ag.task else None,
                          "connected": self.net.connected(n), "hops": self.net.hops.get(n),
                          "armed": L.tel.armed, "mode": L.tel.mode, "radio": n not in self.radio_off}
-        clocks = [L.t for L in self.links.values() if L.t is not None]
+        clocks = [L.t for n, L in self.links.items() if L.t is not None and n not in self.autopilot_dead]
         self.rec.event({"t": t, "ev": "state", "drones": drones,
                         "clock_spread_s": round(max(clocks) - min(clocks), 3) if clocks else None})
         airborne = [n for n, p in self.pilots.items() if p.airborne]
@@ -537,8 +557,9 @@ class Runner:
 
     def all_home(self) -> bool:
         """Every drone on its pad and disarmed. An agent that wants to launch after `--launch-until`
-        stays in TAKEOFF on the pad (W2.1 run 1), so the pilots' phase decides, not the agents' state."""
-        return all(p.phase == GROUND for p in self.pilots.values())
+        stays in TAKEOFF on the pad (W2.1 run 1), so the pilots' phase decides, not the agents' state.
+        A drone whose autopilot has gone silent (07 D157) is a wreck, not ours to bring home: it does not count."""
+        return all(p.phase == GROUND for n, p in self.pilots.items() if n not in self.autopilot_dead)
 
     def safety_interventions(self) -> list[dict]:
         """Every record of every safety layer the agents fly with (brief B10 step 1, B09 follow-up a): the runner's
@@ -565,7 +586,8 @@ class Runner:
                    "found": self.gcs.found, "decodes": self.decodes, "camera": self.feed.stats(),
                    "camera_errors": list(getattr(self.feed, "errors", []))[:10],
                    "phases": {n: p.phase for n, p in self.pilots.items()},
-                   "switched_off": sorted(self.switched_off), "radio_off": sorted(self.radio_off)}
+                   "switched_off": sorted(self.switched_off), "radio_off": sorted(self.radio_off),
+                   "autopilot_dead": sorted(self.autopilot_dead)}
         self.rec.event(summary)
         self.rec.close()
         return summary

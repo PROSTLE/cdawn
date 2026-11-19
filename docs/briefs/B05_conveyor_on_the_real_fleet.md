@@ -1,6 +1,6 @@
 # B05 · B04's fixes in the organisers' simulator, failures injected from outside, then the hand-in flights
 
-Status: **in progress** (worker from 2026-11-19: steps 0 and 1 done, step 2 set up and waiting for the machine) · rewritten 2026-11-19 by the reviewer of B10 (07 D150; the sketch of 2026-11-16 is
+Status: **in progress** (worker from 2026-11-19: steps 0 and 1 done, step 2 queued on the machine, step 3 prepared) · rewritten 2026-11-19 by the reviewer of B10 (07 D150; the sketch of 2026-11-16 is
 in git history, `affc43e:docs/briefs/B05_conveyor_on_the_real_fleet.md`) · plan steps **W2.3, W2.4, W2.5 (second half),
 W2.6, W9** in [05](../05_PLAN.md) · machine: **the simulator machine** (campus network or VPN; Docker only) · runs **now,
 in parallel with B04**: do not wait for it · tier decision Fri 2026-11-27, archives by Sun 2026-11-29 (05 §2).
@@ -273,4 +273,29 @@ changes nothing in it. Whether it is the right trade (a bridge from 1252 s again
 file), and a waiter in the container starts `b05switch_flight.sh` 60 s after the undisturbed flight's log prints `ALL_DONE`
 (that script ends with `uavsim down`), so the flights stay one at a time (07 D151). The undisturbed flight was at
 mission time 2048 s at 05:01 UTC. Next: check its archive with B10's tools while step 2 flies.
+
+### 2026-11-19, worker, step 3 prepared (07 D157); not flown
+
+**Found before flying it:** the runner simulates each drone's companion computer and radio in-process. When the
+evaluators stop a drone's SITL process, the runner kept stepping that drone's agent on its frozen telemetry, and its
+beacons kept going out with its last position. So its neighbours would never hear silence, and step 3 could not test what
+the brief asks. **Fixed in `runner.py` (07 D157):** a drone whose own autopilot sends nothing for 3 s of simulation time
+(`uavsim.autopilot_silent_s`; the 2026-11-19 flight's link clocks spread at most 0.248 s) has failed as an aircraft. Its
+agent and radio stop, it is not waited for at the end, and the GCS learns of it only from silence. The runner's clock now
+blocks on the first drone that still answers: before, a stopped first drone would have ended the whole run with
+`LinkStalled` after 30 wall s. `tests/test_uavsim_silent.py`: 5 tests, the first 4 fail without the change. On the fake
+fleet the GCS judged the drone lost **10.8 s** after its autopilot stopped (`chain_neighbours_lost_it`, 3.2 s for the
+runner's rule plus 8 s of radio silence), with no other alarm.
+
+**Ready on the Mac, not yet on the machine** ([`silent/`](../../eval_results/uavsim_b05_20261119/silent/)):
+- `kill_sitl.py`: runs inside the container beside a flight. It reads mission time from our runner's own log, waits until
+  the drone is airborne if asked, and SIGKILLs only that drone's `arducopter` (matched by `--sysid` from the manifest and
+  checked against the process's working directory). It logs every step.
+- `b05probe_flight.sh`: the brief's first question (what Gazebo does with a drone whose autopilot has stopped). 4 drones,
+  frontier mode, `ardupilot_iris_gimbal_1` killed once airborne after runner time 150 s. It reads the dead drone's pose
+  from the archive, whether the world kept stepping, and whether the runner flew the other three.
+
+Plan: fly the probe after step 2, then step 3 on fleet 20 on the same layout (`--seed 1734979148`), same drone and moment
+as step 2 (`ardupilot_iris_gimbal_16`, link slot 3, mission time 700 s), so switch off and silent failure compare directly.
+Step 3 flies the step 3 commit: the autonomy is still B04's step 5 gate (`3ba35c5`); only the runner differs.
 

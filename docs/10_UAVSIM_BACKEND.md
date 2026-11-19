@@ -156,6 +156,17 @@ not swapped off its pad. A drone given up after a `T_MAX_BATTERY` drop (07 D142)
 (`LANDING_OUT` with the agent's `conv_out` spot). Outside conveyor mode there is no route: switch off lands the drone
 where it is. `emergency` gives the GCS a priority region and places no site (that would change the world, S17).
 
+**A silent failure: the evaluators stop a drone's SITL process (brief B05 step 3, 07 D157).** Nothing tells our code.
+`runner.py` reads each drone's own autopilot clock (`time_boot_ms`); a drone whose autopilot has sent nothing for
+`uavsim.autopilot_silent_s` (3 s of simulation time; healthy links spread at most 0.25 s in a 19-drone flight) while the
+others' clocks run has failed as an aircraft. Its companion computer and radio share its power, so the runner stops its
+agent and its radio (`radio_off`), logs `autopilot_silent` for the record, and stops waiting for it at the end
+(`all_home` leaves it out; `mission_end` lists `autopilot_dead`). The other drones and the GCS learn of it only from radio
+silence (07 D146): on the fake fleet the GCS judged it lost 10.8 s after its autopilot stopped (`chain_neighbours_lost_it`).
+The runner's clock blocks on the first drone that still answers, so the first drone can fail too. The detection must
+come before `stall_wall_s` (30 wall s): 3 simulation s is about 20 wall s at the 20-drone real-time factor of 0.148.
+Out of our hands: what Gazebo does with the airframe (B05 step 3's probe flight answers it).
+
 Plus `tools/uavsim_one_drone.py` (W1.2 gate), `requirements.txt`, `scripts/run_in_container.sh`.
 
 Console: `cdawn/server/app.py` gets a `--backend uavsim` option and drives the runner instead of
