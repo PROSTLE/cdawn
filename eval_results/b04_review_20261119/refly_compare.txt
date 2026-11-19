@@ -1,0 +1,6 @@
+S7 before 5d96b44 noise_s2: identical on every compared field
+S7 after a6e25fe noise_s2: identical on every compared field
+BER 1e-3 r50 s1 340991c: identical on every compared field
+BER 3e-2 r100 s1 340991c: identical on every compared field
+emergency r100 s1 770c7a2: identical on every compared field
+final fail2 r50 s3 50744d4: identical on every compared field

@@ -1,0 +1,20 @@
+combined_R_COMM100_n19_vary_s1: turn at 910.0 s; at the turn {'airborne': 15, 'connected': 5}; heard by 18; late 0
+combined_R_COMM100_n19_vary_s2: turn at 910.0 s; at the turn {'airborne': 15, 'connected': 4}; heard by 18; late 11, max 20.015 s; states ['RETURNING', 'WORKING']
+combined_R_COMM100_n19_vary_s3: turn at 910.0 s; at the turn {'airborne': 15, 'connected': 4}; heard by 18; late 11, max 20.015 s; states ['RETURNING', 'WORKING']
+combined_R_COMM100_n19_vary_s4: turn at 910.0 s; at the turn {'airborne': 15, 'connected': 15}; heard by 18; late 0
+combined_R_COMM100_n19_vary_s5: turn at 910.0 s; at the turn {'airborne': 15, 'connected': 15}; heard by 18; late 0
+combined_R_COMM50_n20_vary_s1: no turn (turn not sooner)
+combined_R_COMM50_n20_vary_s2: no turn (turn not sooner)
+combined_R_COMM50_n20_vary_s3: no turn (turn not sooner)
+combined_R_COMM50_n20_vary_s4: no turn (turn not sooner)
+combined_R_COMM50_n20_vary_s5: no turn (turn not sooner)
+emergency_R_COMM100_n19_vary_s1: turn at 910.0 s; at the turn {'airborne': 16, 'connected': 16}; heard by 19; late 0
+emergency_R_COMM100_n19_vary_s2: turn at 910.0 s; at the turn {'airborne': 16, 'connected': 16}; heard by 19; late 0
+emergency_R_COMM100_n19_vary_s3: turn at 910.0 s; at the turn {'airborne': 16, 'connected': 16}; heard by 19; late 0
+emergency_R_COMM100_n19_vary_s4: turn at 910.0 s; at the turn {'airborne': 16, 'connected': 16}; heard by 19; late 0
+emergency_R_COMM100_n19_vary_s5: turn at 910.0 s; at the turn {'airborne': 16, 'connected': 16}; heard by 19; late 0
+emergency_R_COMM50_n20_vary_s1: no turn (turn not sooner)
+emergency_R_COMM50_n20_vary_s2: no turn (turn not sooner)
+emergency_R_COMM50_n20_vary_s3: no turn (turn not sooner)
+emergency_R_COMM50_n20_vary_s4: no turn (turn not sooner)
+emergency_R_COMM50_n20_vary_s5: no turn (turn not sooner)

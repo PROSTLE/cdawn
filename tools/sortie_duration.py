@@ -20,7 +20,8 @@ import json
 import os
 import sys
 
-GROUND_STATES = {"PAD_READY", "CHARGING", "FAILED"}
+# LANDED_OUT: set down on open ground off the apron (07 D142 given up after a late drop, D145 switched off); B04 review.
+GROUND_STATES = {"PAD_READY", "CHARGING", "FAILED", "LANDED_OUT"}
 
 
 def scan(path: str) -> tuple[dict[str, float], float | None, list[tuple[str, float, float, float, bool]]]:

@@ -1,0 +1,45 @@
+final batch w4_20261119
+  baseline R_COMM 50: [0, 0, 0, 0, 0]
+  baseline R_COMM 100: [211, 269, 330, 534, 636]  by state (largest): {'takeoff': 55, 'station': 464, 'wait': 110, 'enter': 7}
+  ber_1e-4 R_COMM 50: [0, 0, 0, 0, 0]
+  ber_1e-4 R_COMM 100: [189, 254, 310, 513, 626]  by state (largest): {'takeoff': 55, 'station': 450, 'wait': 114, 'enter': 7}
+  combined R_COMM 50: [0, 0, 0, 0, 0]
+  combined R_COMM 100: [194, 280, 290, 539, 559]  by state (largest): {'takeoff': 52, 'station': 411, 'wait': 89, 'enter': 7}
+  drop_rot1200 R_COMM 50: [35, 36, 43, 45, 64]  by state (largest): {'land_out': 57, 'station': 7}
+  drop_rot1200 R_COMM 100: [157, 268, 271, 399, 505]  by state (largest): {'takeoff': 50, 'station': 362, 'wait': 75, 'enter': 7, 'land_out': 11}
+  drop_rot900 R_COMM 50: [0, 0, 1, 2, 40]  by state (largest): {'land_out': 26, 'station': 14}
+  drop_rot900 R_COMM 100: [179, 228, 341, 345, 508]  by state (largest): {'takeoff': 51, 'station': 365, 'wait': 73, 'enter': 19}
+  emergency R_COMM 50: [0, 0, 0, 0, 0]
+  emergency R_COMM 100: [191, 269, 330, 539, 612]  by state (largest): {'takeoff': 54, 'station': 443, 'wait': 108, 'enter': 7}
+  endurance_drop R_COMM 50: [0, 0, 0, 2, 4]  by state (largest): {'station': 4}
+  endurance_drop R_COMM 100: [168, 273, 346, 420, 588]  by state (largest): {'takeoff': 56, 'station': 417, 'wait': 80, 'enter': 31, 'home': 4}
+  fail1 R_COMM 50: [0, 0, 0, 0, 8]  by state (largest): {'home': 8}
+  fail1 R_COMM 100: [211, 269, 330, 486, 636]  by state (largest): {'takeoff': 55, 'station': 464, 'wait': 110, 'enter': 7}
+  fail2 R_COMM 50: [0, 0, 0, 0, 8]  by state (largest): {'home': 8}
+  fail2 R_COMM 100: [211, 269, 323, 447, 577]  by state (largest): {'takeoff': 51, 'station': 422, 'wait': 97, 'enter': 7}
+  fail3 R_COMM 50: [0, 0, 0, 0, 0]
+  fail3 R_COMM 100: [211, 269, 338, 447, 580]  by state (largest): {'takeoff': 51, 'station': 424, 'wait': 98, 'enter': 7}
+  gcs_outage R_COMM 50: [0, 0, 0, 0, 0]
+  gcs_outage R_COMM 100: [211, 269, 330, 534, 636]  by state (largest): {'takeoff': 55, 'station': 464, 'wait': 110, 'enter': 7}
+  interference R_COMM 50: [0, 0, 0, 0, 0]
+  interference R_COMM 100: [211, 269, 330, 534, 636]  by state (largest): {'takeoff': 55, 'station': 464, 'wait': 110, 'enter': 7}
+  relay_loss R_COMM 50: [0, 0, 0, 0, 0]
+  relay_loss R_COMM 100: [211, 269, 301, 534, 593]  by state (largest): {'takeoff': 54, 'station': 436, 'wait': 96, 'enter': 7}
+bit-error curve w4_ber_20261119/after
+  bercurve_1e-1 R_COMM 50: [0, 0, 0]
+  bercurve_1e-1 R_COMM 100: [0, 0, 0]
+  bercurve_1e-2 R_COMM 50: [0, 1, 19]  by state (largest): {'station': 16, 'enter': 3}
+  bercurve_1e-2 R_COMM 100: [154, 164, 343]  by state (largest): {'takeoff': 36, 'station': 213, 'wait': 80, 'enter': 14}
+  bercurve_1e-3 R_COMM 50: [1, 4, 34]  by state (largest): {'station': 22, 'enter': 12}
+  bercurve_1e-3 R_COMM 100: [305, 314, 780]  by state (largest): {'takeoff': 65, 'station': 529, 'wait': 123, 'enter': 63}
+  bercurve_1e-4 R_COMM 50: [1, 4, 31]  by state (largest): {'station': 20, 'enter': 11}
+  bercurve_1e-4 R_COMM 100: [305, 318, 795]  by state (largest): {'takeoff': 62, 'station': 545, 'wait': 125, 'enter': 63}
+  bercurve_1e-5 R_COMM 50: [1, 4, 34]  by state (largest): {'station': 22, 'enter': 12}
+  bercurve_1e-5 R_COMM 100: [321, 393, 819]  by state (largest): {'takeoff': 68, 'station': 568, 'wait': 129, 'enter': 54}
+  bercurve_3e-2 R_COMM 50: [0, 0, 0]
+  bercurve_3e-2 R_COMM 100: [0, 1, 2]  by state (largest): {'wait': 1, 'station': 1}
+  bercurve_3e-3 R_COMM 50: [1, 4, 32]  by state (largest): {'station': 20, 'enter': 12}
+  bercurve_3e-3 R_COMM 100: [260, 321, 752]  by state (largest): {'takeoff': 64, 'station': 517, 'enter': 41, 'wait': 130}
+step 1 w4_first_20261118 (baseline)
+  baseline R_COMM 50: [1, 4, 34]  by state (largest): {'station': 22, 'enter': 12}
+  baseline R_COMM 100: [333, 420, 819]  by state (largest): {'takeoff': 60, 'station': 567, 'enter': 67, 'wait': 125}

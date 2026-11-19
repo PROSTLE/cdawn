@@ -1,6 +1,6 @@
 # B04 · The conveyor under every disturbance the evaluators can inject
 
-Status: **done, awaiting review** (worker, 2026-11-19) · rewritten 2026-11-18 by B02's seventh reviewer against what B02 delivered (07 D138;
+Status: **reviewed 2026-11-19: accepted with follow-ups** (07 D159; follow-ups to B05, files pass to B05, D160) · worker done 2026-11-19 · rewritten 2026-11-18 by B02's seventh reviewer against what B02 delivered (07 D138;
 the sketch of 2026-11-16 is in git history, `9a769af:docs/briefs/B04_communication_under_disturbance.md`) · plan steps
 **W4.1–W4.7** in [05](../05_PLAN.md), plus follow-ups F9, F10, F12, F13, F14 of brief B02's reviews · machine: **any**
 (the twin; nothing here needs `uavsim`) · target end **Mon 2026-11-23**; the autonomy freezes **Wed 2026-11-25** (05 §2) ·
@@ -524,3 +524,92 @@ and the gate are in the Progress entries above, with their evidence paths; this 
   after an emergency mark, sent in the roster (D154); no bridge landing after the line's end (D155).
 - **Follow-ups:** 08 I34 (station points the airframe can follow); `tools/sortie_duration.py` should count `LANDED_OUT`
   as on the ground; beacon gossip of a turn; step 6.
+
+## Review
+
+Reviewer, 2026-11-19 (macOS arm64, twin; evidence `eval_results/b04_review_20261119/`, its `README.md`; a fresh session,
+not the worker's). Branch `b04review` from `origin/main` `54d4350` (autonomy, comms, eval and twin identical to `e65d962`).
+
+**Verdict: accepted with follow-ups.** Every asserted gate reproduces from the raw logs, every decision matches its code and
+keeps fair play and no hardcoding, and every missed target is written as missed. Two things the Result does not say cost
+score and go to B05 below: the sweep turn reaching most of the line 20 s late when the chain is cut, and the safety layer
+acting hundreds of times a flight at `R_COMM` 100. Nothing here has flown in `uavsim`: every behaviour change is a twin
+claim until B05 flies it (CLAUDE.md §3.1).
+
+**Gates recomputed from the raw logs, with no project code** (`recompute_final.py` → `recompute_final.txt`). The final
+batch's logs (`../b04_fly_50744d4/runs/w4_final/logs/`, 130 flights, all `code_version` `50744d4`): collisions, separation
+violations, fence exits and flat batteries counted from `judge.jsonl`; non-tolerated overtime from its `sortie_overtime`
+records and, separately, from every `sortie` record against its own `t_max_s`; home from `mission_end`; connectivity
+integrated from the `topology` records; images inside 10 s per marker; emergency response from the mark to the judge's
+`emergency_covered`. **Gate: PASS**, every per-profile figure of `table.md` the same (0 hard-constraint events in 130
+flights; the late drops 0 / 0; `baseline` and `ber_1e-4` at 100: 98.0 %, 10 of 10 in every seed; no lost drone listed as
+home; longest sortie 1174.6 s of 1200). Twin logs keep no poses, so the closest pair (23.83–25.00 m) is the twin's own
+figure, not recomputed; separation is proven only in `uavsim` anyway.
+- One small difference: emergency response is 0.2 s longer from the mark (`disturbance` at 900.0 s) than the metric's
+  (it starts at the site's spawn tick, 900.2 s): 69.8 / 83.0 / 28.8–29.8 s, not 69.6 / 82.8 / 28.6–29.6. No verdict
+  changes; the 60 s target is missed either way.
+- `tools/sortie_duration.py`: the 113 "over the limit" are all drones set down on open ground. **Fixed by the reviewer**
+  (one line: `LANDED_OUT` is a ground state; the tool has no other owner). On the batch logs: 0 over the limit, longest
+  19.59 min, 46 tolerated, the same as the worker's wrapper (`sortie_duration_fixed.txt`).
+- **Re-flown** (raw logs of S7, step 5 and the bit-error curve were not kept), each from a detached worktree of its commit
+  (`refly.sh`, `compare_refly.py` → `refly_compare.txt`): S7 noise seed 2 before (`5d96b44`) and after (`a6e25fe`), acting
+  interventions 15 → 0; bit-error 1e-3 at 50 and 3e-2 at 100 (`340991c`); `emergency` at 100 seed 1 (`770c7a2`, 69.6 s);
+  `fail2` at 50 seed 3 of the final batch (`50744d4`). **All six identical** to the worker's json on every compared field
+  (connectivity, finds, inside 10 s, closest pair, every hard-constraint count, longest sortie, acting interventions,
+  `all_home`, turns missed, loss alarms, losses with D121 recovery, emergency response).
+- Audits: `python tools/verify_all.py` on the review branch with the fix: **PASS**: 404 tests passed, 1 skipped; hardcode, fair-play and ledger audits pass; no upstream drift (`verify_all.txt`).
+
+**Decisions against the code and the rules.**
+
+| D# | Judgement |
+|---|---|
+| D139 | Accepted. `vary_t` windows and `pick: random` in `eval_profiles.yaml`; separate streams. The `emergency` steps have no window (finding 3) |
+| D140, D141 | Accepted. D141 rejected by §3.6 as it should be (8 drone–tree collisions) |
+| D142 | Accepted. Fair play holds: spots come from the manifest's fence and search area, not the twin's trees. In the organisers' world all 726 trunks lie inside ±250 m (`upstream/.../worlds/fragments/roi_forest.yaml`, `roi_forest.sdf`), so ground one separation outside the search area is open there too; B05's flight still has to show the landing |
+| D143 | Accepted. A marker's type is not in the manifest (S13) and truth is off limits (S17): oldest first is the only order the swarm can see |
+| D144 | Accepted. Fleet `fleet_needed` + 1 is the team's call (QA Q10). In the final batch a bridge was ordered for 10 of 18 link-slot losses at 50 and 9 of 18 at 100, 2–3 of 21 search-slot losses; the one traced joined 394 s after the loss. D121 recovery unchanged, as the Result says |
+| D145, D146 | Accepted. Switch off and loss judgement use only the panel's own command, the drone's own `heard` list and the GCS's telemetry |
+| D149 | Accepted. Decisions use each node's own count of acknowledged attempts (`network._count`, `ber_estimate`); the true rate draws the channel only. One overstatement: "every number is a graded scenario key" — `MEAS_KEEP` 0.995, `MEAS_PRIOR` 4.0 and `REPEAT_KINDS` are module constants in `comms/network.py`. They are the estimator's own settings, not world, fleet or evaluator values, so 04 allows them, but the sentence is wrong |
+| D152 | Accepted. Reproduced (below). The prediction keeps each drone's current offset, so two drones each up to 5 m off toward each other are still caught; beyond 5 m the full check stays |
+| D154 | Accepted with findings 1 and 3. The turn is the sweep's own reversal and a pure function of time; the metric follows 02 |
+| D155 | Accepted |
+| D158 | Accepted: the brief allows step 6 to be cut first. F14 stays reported (0.7–0.8 % of airborne time with no route); W4.7 goes to B06 |
+
+**Findings, by weight × gap.**
+
+1. **The sweep turn reaches most of the line late when the chain is cut** (communication 25 %, relay 20 %; D154). `combined`
+   at 100, seeds 2 and 3: a link-slot drone was lost at 872 / 898 s, the route from the mast reached 4 of 15 airborne drones,
+   the GCS turned the line at 910 s anyway, and **11 drones (10 on station, 1 returning) applied the turn 20.0 s late** (`conveyor_turn_heard`,
+   `late_s` 20.004–20.015, all at 930.0 s when the route came back; `late_turns.txt`). For those 20 s the line flew on two
+   schedules. Nothing broke (closest pair 24.13–24.32 m, 0 events), and each late drone saw its neighbours as off schedule
+   and kept the full safety check (D152 (3)). But D154's premise, "every roster repeats it, so every drone holds it by then",
+   does not hold with a hole in the chain, which is exactly when `combined` marks its region. "Agreement rides the roster
+   only" is now measured, not argued: 2 of the 10 flights that turned (both `combined`, with a link slot lost before the
+   mark; in seed 1 the route reached 5 of 15 and every drone still had the turn in time).
+2. **The safety layer acts hundreds of times a flight at `R_COMM` 100** (safety 10 %). Undisturbed `baseline` at 100, varied
+   seeds: 211 / 269 / 330 / 534 / 636 commands changed (128–464 on station, 30–110 waiting, 39–68 taking off); at 50: 0.
+   Every profile at 100 shows the same (157–636). Step 1 already had 333–819; S7 was measured only on B10's case at 50.
+   Neither the Result nor any B04 table reports the count at 100. In `uavsim` each of these is a dodge (B10: 40 at 50).
+   Closest pair at 100 23.83–24.34 m (above `R_SAFE` 20). The hand-in is sized for 50, but the evaluators set `R_COMM`.
+3. **The emergency response rests on one region per range** (W4.6). `emergency` (fx 0.8, fy 0.8 at 900 s) and `combined`
+   (0.7, 0.3 at 900 s) have no `vary_t` and no varied region: the five seeds give the same 82.8 s (50) and 69.6 s (100). At
+   50 the turn never fired in any flight. The 60 s target is missed and the gain is one case (100: 77.6 → 69.6 s).
+4. **Recovery** (fault recovery 15 %): D121 targets missed as the Result says (single losses 222–903 s or never; every
+   multiple loss never); the bridge shortens the cut for about half the link-slot losses, hundreds of seconds late (apron).
+5. Raw logs of S7, step 5 and the bit-error curve were deleted with the scratch folders; the re-flown sample above stands
+   in for them. Keep logs of evidence flights in a kept folder (as the final batch did).
+6. 07 change-log row "Brief B05 step 1 (07 D158)" cites the wrong decision: B05 step 1 is 07 D156 (D158 is B04's step 6
+   cut). Corrected by a new change-log row (append-only).
+
+**Follow-ups** (B04 is closed; its files — `cdawn/autonomy/`, `cdawn/comms/`, `cdawn/twin/`, `cdawn/models/`,
+`cdawn/eval/`, `scenarios/eval_profiles.yaml` and their tests — pass to **B05** with this review, 07 D160; the autonomy
+freezes Wed 2026-11-25, 05 §2).
+
+| # | To | What | Gate (on the scored quantity) |
+|---|---|---|---|
+| F1 | B05 (twin, before its emergency flight) | Finding 1: the GCS orders a turn only when it would take effect before every on-station drone can have it (e.g. the lead covers the time since the GCS last heard every on-station drone, or no turn while a link slot is lost and unbridged); not designed or flown | `combined` at 100, varied seeds 1–5: `conveyor_turn_heard` `late_s` 0 for every airborne drone, 0 hard-constraint events, emergency response not longer in any seed |
+| F2 | B05 | Finding 2: diagnose the acting interventions at 100 by pair and state (as S7 did at 50), then fix or explain; before any `uavsim` flight at 100 | Twin `baseline` at 100, varied seeds 1–5: acting interventions on station reported by pair; each one either a pair predicted within `R_SAFE` + buffer or removed. Reported, not asserted, until diagnosed |
+| F3 | B05 | Every B04 behaviour change in `uavsim`, as B05 already plans: given-up landing (D142), bridge (D144), switch off (D145), radio (D149), D152's dodges, the turn (D154). Count acting interventions by pair in each | Each flight: H1–H5 from the pose log; one late drop, one loss with a spare, one switch off, one `emergency` |
+| F4 | B05 or B06 | Finding 3: `vary_t` and a varied region for `emergency` and `combined`, then the response over ≥ 5 regions per range | Reported: response per region against 60 s |
+| F5 | B06 | W4.7 (packet-loss and link-cut commands) and F14 (waiting point at 50), cut by D158 | As in 05 W4.7 |
+| F6 | B05 | 08 I34 (station points the airframe can follow): promote only if a `uavsim` hop exceeds `R_COMM` | As in 08 I34 |
