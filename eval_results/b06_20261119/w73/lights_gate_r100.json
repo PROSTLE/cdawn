@@ -1,0 +1,2611 @@
+{
+ "seed": 3,
+ "fleet": 19,
+ "r_comm": 100.0,
+ "run_dir": "r100",
+ "samples": 101,
+ "red_samples": [],
+ "all_green": true,
+ "drones_flying_at_end": 0,
+ "final": {
+  "hop": {
+   "ok": true,
+   "value": "20.1 m of 100",
+   "num": {
+    "hop_m": 20.149441679609886
+   }
+  },
+  "sep": {
+   "ok": true,
+   "value": "25.0 m of 20",
+   "num": {
+    "min_sep_m": 25.00325119752861,
+    "events": 0
+   }
+  },
+  "sortie": {
+   "ok": true,
+   "value": "19.6 of 20 min",
+   "num": {
+    "longest_s": 1174.6,
+    "events": 0
+   }
+  },
+  "fence": {
+   "ok": true,
+   "value": "0 exits",
+   "num": {
+    "exits": 0,
+    "outside_now": 0
+   }
+  },
+  "report": {
+   "ok": true,
+   "value": "0.44 s",
+   "num": {
+    "last_s": 0.437,
+    "in_deadline": 10,
+    "reports": 10
+   }
+  }
+ },
+ "vs_metrics_py": [
+  {
+   "what": "closest airborne pair (m)",
+   "light": 25.0,
+   "metrics_py": 25.0,
+   "equal": true
+  },
+  {
+   "what": "separation violations",
+   "light": 0,
+   "metrics_py": 0,
+   "equal": true
+  },
+  {
+   "what": "geofence exits",
+   "light": 0,
+   "metrics_py": 0,
+   "equal": true
+  },
+  {
+   "what": "longest sortie (s)",
+   "light": 1174.6,
+   "metrics_py": 1174.6,
+   "equal": true
+  },
+  {
+   "what": "reports with image inside the deadline",
+   "light": 10,
+   "metrics_py": 10,
+   "equal": true
+  }
+ ],
+ "timeline": [
+  {
+   "t": 30.0,
+   "lights": {
+    "hop": [
+     true,
+     "62.5 m of 100"
+    ],
+    "sep": [
+     true,
+     "52.6 m of 20"
+    ],
+    "sortie": [
+     true,
+     "0.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 60.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "1.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 90.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "1.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 120.0,
+   "lights": {
+    "hop": [
+     true,
+     "87.8 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "2.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 150.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "2.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 180.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "3.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 210.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "3.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 240.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "4.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 270.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "4.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 300.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "5.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     null,
+     "no report yet"
+    ]
+   }
+  },
+  {
+   "t": 330.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "5.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 360.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "6.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 390.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "6.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 420.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "7.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.42 s"
+    ]
+   }
+  },
+  {
+   "t": 450.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "26.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "7.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 480.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "8.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 510.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.4 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "8.3 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 540.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "8.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 570.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "9.1 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.43 s"
+    ]
+   }
+  },
+  {
+   "t": 600.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "9.3 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 630.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "9.8 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.42 s"
+    ]
+   }
+  },
+  {
+   "t": 660.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "10.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 690.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "10.4 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 720.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "10.9 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 750.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "11.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 780.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "11.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 810.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.5 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "11.8 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 840.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "12.1 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 870.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.4 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "12.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 900.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.1 m of 20"
+    ],
+    "sortie": [
+     true,
+     "12.8 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 930.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "13.3 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 960.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "13.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 990.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "13.9 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1020.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "14.4 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1050.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "14.5 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.42 s"
+    ]
+   }
+  },
+  {
+   "t": 1080.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "15.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1110.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "15.2 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1140.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "15.7 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1170.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "16.1 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1200.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "16.3 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1230.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "16.8 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1260.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "17.0 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1290.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "17.4 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1320.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "17.8 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1350.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "18.1 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1380.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "18.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1410.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "18.7 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.42 s"
+    ]
+   }
+  },
+  {
+   "t": 1440.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.2 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1470.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1500.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1530.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1560.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.43 s"
+    ]
+   }
+  },
+  {
+   "t": 1590.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1620.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1650.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1680.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.22 s"
+    ]
+   }
+  },
+  {
+   "t": 1710.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1740.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.21 s"
+    ]
+   }
+  },
+  {
+   "t": 1770.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.7 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.21 s"
+    ]
+   }
+  },
+  {
+   "t": 1800.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.21 s"
+    ]
+   }
+  },
+  {
+   "t": 1830.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1860.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1890.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 1920.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.21 s"
+    ]
+   }
+  },
+  {
+   "t": 1950.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.65 s"
+    ]
+   }
+  },
+  {
+   "t": 1980.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.65 s"
+    ]
+   }
+  },
+  {
+   "t": 2010.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2040.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2070.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2100.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2130.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2160.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2190.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2220.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2250.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2280.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.4 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2310.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2340.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2370.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2400.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2430.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2460.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2490.0,
+   "lights": {
+    "hop": [
+     true,
+     "99.5 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2520.0,
+   "lights": {
+    "hop": [
+     true,
+     "87.1 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2550.0,
+   "lights": {
+    "hop": [
+     true,
+     "94.5 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2580.0,
+   "lights": {
+    "hop": [
+     true,
+     "87.7 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2610.0,
+   "lights": {
+    "hop": [
+     true,
+     "85.0 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2640.0,
+   "lights": {
+    "hop": [
+     true,
+     "87.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2670.0,
+   "lights": {
+    "hop": [
+     true,
+     "85.8 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2700.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2730.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2760.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2790.0,
+   "lights": {
+    "hop": [
+     true,
+     "84.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2820.0,
+   "lights": {
+    "hop": [
+     true,
+     "93.5 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2850.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2880.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2910.0,
+   "lights": {
+    "hop": [
+     true,
+     "80.6 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2940.0,
+   "lights": {
+    "hop": [
+     true,
+     "87.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 2970.0,
+   "lights": {
+    "hop": [
+     true,
+     "87.3 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 3000.0,
+   "lights": {
+    "hop": [
+     true,
+     "20.1 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  },
+  {
+   "t": 3030.0,
+   "lights": {
+    "hop": [
+     true,
+     "20.1 m of 100"
+    ],
+    "sep": [
+     true,
+     "25.0 m of 20"
+    ],
+    "sortie": [
+     true,
+     "19.6 of 20 min"
+    ],
+    "fence": [
+     true,
+     "0 exits"
+    ],
+    "report": [
+     true,
+     "0.44 s"
+    ]
+   }
+  }
+ ]
+}

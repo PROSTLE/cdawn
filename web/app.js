@@ -590,7 +590,16 @@ function onState(st) {
   $('judge').checked = st.judge_view;
   directorEvents(st); renderCaption(st); renderBanner(st);
 }
-function onSlow(sl) { S.slow = sl; updateOverlays(sl); $('sitrep').textContent = sl.sitrep.text; }
+const LIGHT_SHORT = { hop: 'hop', sep: 'separation', sortie: 'sortie', fence: 'geofence', report: 'last report' };   // narrow screens
+function renderLights(sl) {                            // W7.3: the server computes; the browser draws (11 §4.2)
+  const box = $('lights'); box.textContent = '';
+  for (const L of sl.compliance || []) {
+    const el = document.createElement('div'); el.className = `light ${L.ok == null ? '' : L.ok ? 'ok' : 'bad'}`; el.dataset.key = L.key;
+    el.title = `${L.label}: ${L.value}. ${L.detail}`; el.dataset.short = LIGHT_SHORT[L.key] ?? ''; el.innerHTML = '<i></i><span></span><b></b>';
+    el.querySelector('span').textContent = L.label; el.querySelector('b').textContent = L.value; box.appendChild(el);
+  }
+}
+function onSlow(sl) { S.slow = sl; updateOverlays(sl); $('sitrep').textContent = sl.sitrep.text; renderLights(sl); }
 
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);

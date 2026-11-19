@@ -88,7 +88,8 @@ elevation, camera shots, cinema mode.
 
 Five lights, green or red, each with its live number: every hop ≤ `R_COMM` · minimum separation ≥
 `R_SAFE` · longest sortie ≤ `T_MAX_BATTERY` · all UAVs inside the geofence · last report inside
-10 s. **Add.** This is the single most useful thing for a jury that checks rules from logs `[S27]`.
+10 s. **Have** (B06 step 4, 07 D169: metrics.py's numbers in the twin, "our telemetry" from the runner's log in
+`uavsim`). This is the single most useful thing for a jury that checks rules from logs `[S27]`.
 
 ### 4.3 Event banner and recovery timer (over the map)
 

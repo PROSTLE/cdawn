@@ -119,3 +119,52 @@ def test_a_runner_is_found_only_when_its_panel_port_answers(flight, tmp_path, mo
 def test_roles_from_the_log_equal_the_twins(status, state, kind):
     ag = SimpleNamespace(state=state, task=None if kind is None else SimpleNamespace(kind=kind))
     assert U.role_from_log(status, state, kind) == role_of(ag, SimpleNamespace(status=status))
+
+
+# ---------------------------------------------------------------- brief B06 step 4 (W7.3): compliance lights
+GCS_XY = (-365.0, 0.0)                                # uavsim_forest_500's GCS (S2); the fence spans x -493..255
+
+
+def _crafted_run(tmp_path, *, bad: bool):
+    """A runner log written by hand (no flight): three drones; `bad` breaks each of the five rules once."""
+    run = tmp_path / ("bad" if bad else "good")
+    run.mkdir()
+    ev = [{"ev": "provenance", "backend": "uavsim", "scenario": "uavsim_forest_500", "seed": 1, "fleet": 3,
+           "params": {"R_SAFE": 20.0, "R_COMM": 100.0, "T_MAX_BATTERY_s": 600.0}, "feasibility": None}]
+    pads = {"a": [-356.0, -15.0, 0.0], "b": [-356.0, -9.0, 0.0], "c": [-356.0, -3.0, 0.0]}
+    ev += [{"t": 1.0, "ev": "drone_ready", "drone": n, "pos": p, "pad": p} for n, p in pads.items()]
+    sep = 10.0 if bad else 30.0                       # a-b distance while airborne
+    far = 400.0 if bad else 100.0                     # c's x while airborne: outside the fence (x <= 255) when bad
+    hop = 150.0 if bad else 60.0                      # GCS-a link length on the route
+    t_end = 700.0 if bad else 300.0                   # a airborne from 10 s: 690 s > T_MAX 600 s when bad
+    t = 10.0
+    while t <= t_end:
+        a = [GCS_XY[0] + hop, GCS_XY[1], 0.0]         # same height as the GCS antenna base: the hop is horizontal
+        drones = {"a": {"pos": a, "phase": "AIR", "state": "WORKING", "batt": 0.8},
+                  "b": {"pos": [a[0] + sep, a[1], 0.0], "phase": "AIR", "state": "WORKING", "batt": 0.8},
+                  "c": {"pos": [far, 0.0, 20.0], "phase": "AIR", "state": "WORKING", "batt": 0.8}}
+        ev.append({"t": 1.0 + t, "ev": "state", "drones": drones})
+        ev.append({"t": 1.0 + t, "ev": "topology", "airborne": ["a", "b", "c"], "connected": ["a", "b", "c"],
+                   "links": [["a", "GCS", 0.99, True], ["b", "a", 0.99, True]], "r_comm": 100.0, "ber": 0.0})
+        t += 10.0
+    ev.append({"t": 1.0 + t_end, "ev": "gcs_image_complete", "key": "k1", "latency_s": 12.0 if bad else 2.5,
+               "within_deadline": not bad})
+    (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in ev), encoding="utf-8")
+    return run
+
+
+@pytest.mark.parametrize("bad", [False, True])
+def test_each_compliance_light_turns_red_in_a_log_built_to_break_it(tmp_path, bad):
+    uc = U.UavsimController(_crafted_run(tmp_path, bad=bad), 1, start_thread=False)   # reads the whole log
+    uc.init_payload()                                  # the static world (with the fence) after the states: buffered
+    lights = {x["key"]: x for x in uc.slow_payload()["compliance"]}
+    assert set(lights) == {"hop", "sep", "sortie", "fence", "report"}
+    for k, x in lights.items():
+        assert x["ok"] is (not bad), (k, x)
+        assert k == "hop" or "our telemetry" in x["detail"]
+    sep = lights["sep"]["num"]["min_sep_m"]
+    assert sep == pytest.approx(10.0 if bad else 30.0)
+    assert lights["fence"]["num"]["exits"] == (1 if bad else 0)
+    if bad:
+        assert lights["hop"]["num"]["hop_m"] > 100.0
+        assert lights["sortie"]["num"]["longest_s"] > 600.0 and lights["report"]["num"]["last_s"] == 12.0

@@ -314,3 +314,30 @@ period-long window since the loss has had an empty slot (for the search loss unt
 empty since the loss, so far" until the line ends; a positive figure reads "recovered in N s", provisional until the
 line ends. From the image: the same case, banner "recovered in 625.2 s" (`docker_banner_recovered.jpg`).
 
+**Step 4 (W7.3): gate passes in the twin; `uavsim` side built, not flown** (07 D169). Five lights under the map
+(`cdawn/server/compliance.py`), each with its live number: every hop ≤ `R_COMM`, separation ≥ `R_SAFE`, longest
+sortie ≤ `T_MAX_BATTERY`, inside the geofence, last report inside 10 s. Twin: `LiveMetrics`' own counters (a sortie
+still flying counts with its time so far); `uavsim`: the runner's log, labelled "our telemetry". `lights_gate.py`:
+two whole undisturbed twin runs (seed 3; fleet 20 at `R_COMM` 50, fleet 19 at 100), lights sampled every 30 s, **no red
+sample**, and at the end closest pair 25.0 m, 0 separation violations, 0 fence exits, longest sortie 1174.6 s, 10 of
+10 reports inside 10 s, **each equal to metrics.py** on the run's logs. Red: a hand-written runner log that breaks each
+rule (150 m hop at 100, 10 m pair, 690 s sortie on 600 s, a drone outside the fence, an image 12 s late) turns each
+light red, and the same log within the rules keeps all green (`tests/test_server_uavsim.py`). Found on the way: the
+first runs had one red hop sample each (50.14 m at 50, 100.11 m at 100), the light measuring radio links between
+positions sampled after the drones moved; the twin now uses the radio's own link distance, and B05 is asked for it
+(below). From the Docker image: all five green with live numbers; at an 800 px window they stacked over the camera
+bar, so they moved up and shorten their labels below 1100 px. `eval_results/b06_20261119/w73/`.
+
+**Second request to B05 (for the user to relay), logging only, one field:** in `runner.py::_console_fields`, add the
+distance the radio measured as a fifth entry of each link, as the twin's console now reads it (`Edge.d`):
+
+```diff
+-            links.append([a, b, round(1.0 - self.linkm.per(e.ber, 256), 3), on_route])
++            links.append([a, b, round(1.0 - self.linkm.per(e.ber, 256), 3), on_route, round(e.d, 2)])
+```
+
+Why: the hop light (step 4) measured between positions logged after the drones moved reads up to 0.14 m over
+`R_COMM` in the twin (50.14 m at 50, 100.11 m at 100) for links the radio joined within it; with the radio's own
+distance it cannot. Until it lands, the `uavsim` hop light measures between logged positions and says so.
+**Answer from B05:** (awaited)
+

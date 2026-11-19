@@ -39,7 +39,7 @@ from ..eval.metrics import LiveMetrics
 from ..twin.roles import role_of
 from ..twin.sim import Simulation, make_manifest
 from ..twin.world import build_world
-from . import sitrep
+from . import compliance, sitrep
 
 WEB = PROJECT_ROOT / "web"
 TERRAIN_MESH_MAX = 320          # rendering only: longest side of the terrain mesh sent to the browser
@@ -394,6 +394,22 @@ class Controller:
             net = s.net.summary()
             recent = [x for x in self.log[-12:]]
             feas = self.feasibility()
+            lp = s.live.snapshot()
+            gx, gy, gz = s.world.gcs_pose[:3]
+            pos = {n: tuple(float(c) for c in v.pos) for n, v in s.vehicles.items()}
+            pos["GCS"] = (gx, gy, gz + s.sc.num("comms.gcs_antenna_m"))
+            links = [[a, b, 0.0, s.net.parent.get(a) == b or s.net.parent.get(b) == a, e.d]
+                     for (a, b), e in s.net.edges.items()]
+            lm = self.metrics
+            flying = [s.t - v.sortie_start for v in s.vehicles.values() if v.sortie_start is not None]
+            last = max(lm.images.values(), key=lambda e: e["t"], default=None)
+            lights = compliance.lights(
+                r_comm=lp["r_comm_m"], r_safe=lp["r_safe_m"], t_max_s=lp["t_max_battery_s"], deadline_s=lm.deadline,
+                hop=compliance.longest_hop(links, pos), min_sep=None if math.isinf(s.min_sep) else s.min_sep,
+                sep_events=lm.sep_viol, longest_sortie_s=max([lm.longest_sortie, *flying]),
+                sortie_events=lm.overtime, fence_exits=lm.geofence, outside_now=sum(1 for f in s.fence_flag.values() if f),
+                last_img_s=None if last is None else last["latency_s"], in_deadline=m["in_deadline"],
+                images=m["sites_found"], source="metrics.py")
             rep = sitrep.render(s.t, s.gcs.status, m, s.live.snapshot(), feas,
                                 s.gcs.found, recent, s.manifest.roi_count)
             roles = [x for x in self.log if x["cat"] == "tasking" and ("relay" in x["text"])][-8:]
@@ -404,7 +420,8 @@ class Controller:
                     "sitrep": rep, "roles": roles,
                     "store_forward": s.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
                     "feasibility": feas,
-                    "run_dir": str(s.run_dir) if s.run_dir else None, **recovery_payload(self.metrics)}
+                    "run_dir": str(s.run_dir) if s.run_dir else None, **recovery_payload(self.metrics),
+                    "compliance": lights}
 
     # ------------------------------------------------------------------ commands
     def command(self, msg: dict) -> dict:
