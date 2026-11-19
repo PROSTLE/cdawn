@@ -1,0 +1,3 @@
+closest airborne neighbour after the switch-off (pose time 723 s on): (35.46, 726.51, 'ardupilot_iris_gimbal_15')
+first pose within 1 m of the ground: 738.375 [-296.01, -74.57, 1.11]
+spot (-296.0, -74.6): offset 0.03 m

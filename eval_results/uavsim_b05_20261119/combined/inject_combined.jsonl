@@ -1,0 +1,10 @@
+# B05 combined uavsim flight (2026-11-19 plan, B04's hard order; 07 D167): fleet 20, R_COMM 50, --seed 1734979148 (the
+# layout of the undisturbed and switch-off flights). Chosen from the schedule before the flight (pick_victim.py, turn
+# gains from the GCS's own _first_over): radio off on a link drone on station, the emergency mark while it is silent,
+# radio back, a bit-error window, the T_MAX_BATTERY drop last. Times are mission seconds.
+{"t": 460.0, "cmd": "radio", "name": "ardupilot_iris_gimbal_13", "on": false}
+{"t": 630.0, "cmd": "emergency", "x": 0.0, "y": 200.0}
+{"t": 700.0, "cmd": "radio", "name": "ardupilot_iris_gimbal_13", "on": true}
+{"t": 850.0, "cmd": "set_param", "name": "ber", "value": 0.001}
+{"t": 1000.0, "cmd": "set_param", "name": "ber", "value": 0.0}
+{"t": 1250.0, "cmd": "set_param", "name": "t_max_battery_min", "value": 15.0}

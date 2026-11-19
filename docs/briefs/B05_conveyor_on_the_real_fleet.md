@@ -409,3 +409,117 @@ start-up and checks, estimate). The user starts runs from the campus network; a 
 | Wed 25 – Fri 27 Nov | Step 5, hand-in on the frozen commit: three undisturbed at fleet 20, `R_COMM` 50, fresh layouts; one switch off (step 2's command); one bit-error flight. Twin on the same commit | the frozen commit |
 | Sat 28 Nov | Step 6, clean rehearsal: a fresh container, the runbook only | the frozen commit |
 
+### 2026-11-19, worker: HAND-OFF (session closed for context; committed with the next section)
+
+**Uncommitted in this worktree** (`cdawn_b05`, branch `b05`, on top of `7c9d580` = origin/main at hand-off):
+`cdawn/autonomy/bridge.py`, `agent.py`, `gcs.py` (the apron fix) and `eval_results/uavsim_b05_20261119/combined/`
+(the combined flight's schedule, its twin driver and dry runs). Do not commit `combined/twin_logs*` (they hold local
+paths) or `switchoff/twin_logs*`.
+
+**The combined `uavsim` flight (user chose option A, 2026-11-19).** The schedule is
+`combined/inject_combined.jsonl`. It follows B04's hard order on `--seed 1734979148`, fleet 20, `R_COMM` 50:
+
+| Mission time | Command |
+|---|---|
+| 460 s | radio off, `ardupilot_iris_gimbal_13` (link slot q 2.5) |
+| 630 s | emergency at (0, 200); straight on reaches it in 167.5 s, a turn in 31.0 s |
+| 700 s | radio on |
+| 850–1000 s | bit-error rate 1e-3 |
+| 1250 s | `T_MAX_BATTERY` 20 → 15 min |
+
+Twin dry run: `combined/fly_twin_combined.py`, with `--tmax-t`, `--tmax-min` and `--only-drop` to vary the drop.
+
+**Bug found by the dry run, fixed, not yet gated.** A `T_MAX_BATTERY` drop re-plans the apron landings (`with_tmax`),
+but a bridge (D144) in flight kept its route, checked only against the old schedule. Two landings then shared
+neighbouring pads: 19.9 m < `R_SAFE` 20 in the variant 17 min at 1150 s (spare `uav_19` against `uav_14`).
+
+The fix (07 D175, to write): `bridge.recall(s_new, r, t_c, owner)`, computed identically by the spare
+(`agent._conveyor_tmax`) and by the GCS (`gcs._conveyor_tmax`):
+- not launched: the order is dropped;
+- out to the hole or over it: it leaves now at the cruise layer;
+- descending: unchanged;
+- otherwise: it descends at the first apron gap the new schedule leaves, before its battery limit.
+
+`plan`'s clearance check is moved into `bridge._Check`, logic unchanged (`tests/test_bridge.py` 10 of 10 pass).
+Re-flown variants (base 15 min at 1250 s; at 1150, 900 and 1200 s; 17 min at 1250 and at 1150 s): 0 hard-constraint
+events, closest pair 25.0 m (1200 s: 23.38 m, a different pair, the same before the fix), no late turn.
+
+**Restated gate for battery-drop flights (user, option A):** every drone home or landed at its D142 spot, none flat,
+none overtime, 0 hard-constraint events. It holds in all six variants: the 2–4 drones not home are exactly the D142
+land-outs, 0.0 m from their spots. The drop alone (`--only-drop`) lands the same drones out, so the land-outs are the
+drop's own.
+
+**Open before committing:**
+1. With the drop at 900 s, `recall` found no clear descent (`clear: False`) and fell back to the earliest
+   descent (945 s). The flight still kept 25.0 m. Cause: 573 of about 650 candidate descents fail at their first
+   sample against a take-off or landing column on a pad within 25 m (pads 6 m apart; the unwind lands one drone about
+   every 40 s with a 36.5 s budget, so the apron is almost never clear by the column rule). Decide: a better fallback
+   (the candidate with the fewest or latest conflicts), or waiting longer at the cruise layer.
+2. Unit tests for `recall`: dropped order, leave over the hole, unchanged descent, a clear gap found, agent and GCS
+   agree.
+3. B04's twin gate on the fix: the final batch's bridge and drop profiles (`fail1`, `relay_loss`, `drop_rot900`,
+   `drop_rot1200`, `combined` at 50 and 100, varied seeds 1–5) against `7c9d580`; then the check set (should be
+   identical: no flight in it has a bridge in flight at a drop?) and verify_all.
+4. Write 07 D175 (the recall, the restated gate) and 06 rows. Commit, fetch and push (another session may push: take
+   the next free D# at commit time).
+5. Then copy the code to the machine and fly the combined flight after step 2 (07 D151).
+
+**Simulator machine at hand-off:** step 2 (switch-off, `e65d962`) was flying, ending about 14:00 UTC 2026-11-19.
+Collect its archive to `../uavsim_runs/`, check SHA-256, run B10's four tools from a worktree of `e65d962` (as for
+`flight_9907dca/`), and fill step 2's report: the drone's route and spot against plan, its closest approach while
+airborne, when it was judged lost, whether a spare bridged, connectivity in the hole, D121 recovery; beside the twin.
+**Flight plan and B06's booked proof flight (Mon–Tue 23–24 Nov):** the table above.
+
+
+### 2026-11-19, worker: the recall fix gated (07 D175), step 2 checked, the combined flight flying
+
+**The fix (07 D175, `9c1bffc`).** `bridge.recall` as the hand-off describes, and when no apron gap is clear the spare
+lands on a free D142 open-ground spot on a checked route (the option that cannot break a hard constraint); the earliest
+pad descent, logged `clear: false`, only if no spot works. With the drop at 900 s it now finds spot (-299, -150), clear.
+**Found on the way, on the code before:** `land_out.plan` sent two given-up drones to one spot (in the 900 s dry run
+`uav_14` landed at (-299, -225) at 950.2 s and `uav_9` on it at 970.2 s); the twin's checks skip drones on the ground, so
+it showed no event. A spot within `R_SAFE` + buffer of one already taken is now refused, also for switch-off routes.
+10 new tests (`tests/test_bridge_recall.py` 5, `test_land_out.py` 4, `test_switch_off.py` 1), each failing on the code
+before; the open-ground test also fails with a pad-only fallback.
+
+**Twin gate** (`eval_results/b05_recall_20261119/`, B04's final batch's five profiles × `R_COMM` 50, 100 × seeds 1–5,
+fleet `fleet_needed` + 1, 50 flights on the fix and 50 on `7c9d580`, read from the flights' logs by `analyse_gate.py`):
+
+| | fix | `7c9d580` |
+|---|---|---|
+| hard-constraint events | 0 | 0 |
+| drones not home and not within 1 m of their own D142 spot | 0 | 0 |
+| land-outs within `R_SAFE` of another land-out | **0** | **5** (4 at 0.0 m: two drones on one spot; 1 at 19.1 m) |
+| late sweep turns | 0 | 0 |
+| gate | **PASS** | FAIL |
+
+No flight of the batch has a bridge in flight at the drop (0 recalls); the recall is exercised by the combined flight's
+dry runs (below) and the unit tests.
+
+**Step 2 in `uavsim` (`e65d962`), checked** (`eval_results/uavsim_b05_20261119/README.md`, `switchoff/flight_e65d962/`;
+archive SHA-256 `a8eb51df…0fd26f94`): H1 24.38 m, H2 1162.01 s, H3 ≥ 23.54 m inside the fence, H4 19 of 19 on their pads
+within 0.07 m and `gimbal_16` 0.03 m from its spot, 10 of 10 sites, 9 of 10 reports inside 10 s. The switched-off drone
+was judged lost at once, routed 0.9 s later and on the ground 15.1 s after the switch-off (mission time 715.3 s, sortie
+240.5 s; twin 715.6 s, 245.4 s); closest airborne neighbour after the switch-off 35.46 m. No spare bridged (as the twin
+said); route to the mast 74.2 % of airborne time (93.3 % undisturbed); 07 D121 recovery never. **Correction:** the first
+read above ("mission time 738.2 s, sortie 267.8 s") was the runner's clock.
+**Found: the runner stalled 10–21 s four times after the switch-off**, each ending at or near a bridge search
+(`bridge_none`). In the twin one `bridge.plan` call for this case takes 176–218 s of wall time on the loaded Mac and returns a route the GCS refuses (`switchoff/bridge_time.txt`): the search is the likely cause. ArduPilot flew on: false loss alarms for four drones on their pads,
+`gimbal_1`'s entry 21 missed, the safety layer acting 304 times (9 undisturbed), two landings of 56.87 and 66.27 s, and one
+take-off climbing 10.96 m from a neighbour landing 12 m away (never both more than 1 m up). No hard-constraint event, but
+the margin was the stall's. The combined flight runs the same search (radio off at 460 s). **Proposed fix (not built):**
+search for a bridge once per loss and off the runner's loop, or bound its time; a `uavsim` runner must never block.
+
+**The combined flight is flying**: code `9c1bffc` (origin/main `ab3992f` plus the fix; pushed as `03cb9af` on B06's later commits, which touch only the console, with the decision renumbered D170 → D175 in 13 comment lines: the same autonomy) copied to the machine as
+`test/cdawn_b05comb` with a `COMMIT` file, `combined/b05comb_flight.sh` (copy of the switch-off script with `--inject
+inject_combined.jsonl`), started 16:23:35 UTC 2026-11-19, schedule check passed (15 slots, `fleet_needed` 19, split).
+It does not log B06's link distance (07 D169's request): that goes into the next code copied to the machine.
+
+| When (2026) | Flight | Code |
+|---|---|---|
+| Thu 19 Nov 08:07–15:00 UTC | Step 2, switch off: **done, checked** | `e65d962` |
+| Thu 19 Nov from 16:23 UTC, about 6.5 h | The combined flight: **flying** | `9c1bffc` |
+| Sat 21 – Sun 22 Nov | Step 4: `--schedule-only` at fleet 4 and 24, `R_COMM` 75 and 100, one short flight each | the latest `main` |
+| **Mon 23 – Tue 24 Nov** | **B06's proof flight, booked**: started by B05 with `--panel-port`, B06's one command (radio off for one search-slot drone) | the latest `main` |
+| Wed 25 – Fri 27 Nov | Step 5, hand-in flights on the frozen commit | the frozen commit |
+| Sat 28 Nov | Step 6, clean rehearsal | the frozen commit |

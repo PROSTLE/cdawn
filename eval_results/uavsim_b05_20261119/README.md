@@ -95,3 +95,43 @@ step 0 (`EV=flight_9907dca/events.jsonl.gz`, `M=flight_9907dca/b05undist_flight_
 **SHA-256 `ab64af458bcffec979f0a998f5906ae00a80b119e63da0cfde1a9173706f3287`**. `ardupilot_iris_gimbal_1` (airborne,
 69.6 m, relay task) killed at runner time 150.006 s: the whole world stopped (03 S67).
 
+
+## Step 2: the switch-off flight on `e65d962`, checked by B05's worker (2026-11-19, Mac)
+
+Container `meity_uav_challenge`, `switchoff/b05switch_flight.sh`, `--seed 1734979148`, 20 drones, `R_COMM` 50,
+`T_MAX_BATTERY` 20 min, `R_SAFE` 20, `--inject inject_switchoff.jsonl` (switch off `ardupilot_iris_gimbal_16` at mission
+time 700 s). Runner 08:07:41–14:40:22 UTC, ended on the schedule's own end (`all_home_after_line_end`, runner time
+3062.3 s). Archive `../uavsim_runs/cdawn_20261119T080741Z.tar.gz`, **SHA-256
+`a8eb51df871b868997a516513efcbb33f032d8648778687c2cd0d8da0fd26f94`** (the same on the machine and on the Mac). Folder
+[`switchoff/flight_e65d962/`](switchoff/flight_e65d962/): the flight log, manifest, schedule, `bag_check.json`,
+`pad_check.json`, `tracks.png`, `events.jsonl.gz`; B10's four tools run on the Mac from a worktree of `e65d962` with step 0's
+commands (`EV=switchoff/flight_e65d962/events.jsonl.gz`, `M=…/b05switch_flight_20261119T080740Z_manifest.json`,
+`P=../uavsim_conveyor2_20261118/b09_params_r50.yaml`); and pose-log scripts, each `python <x>.py <tools dir of e65d962>
+<archive>`: `d16.py` (the switched-off drone), `fence.py` (B10 review's fence box), `stall.py` (moves during runner
+stalls), `pair.py` (the apron overlap); `recovery.py <events.jsonl>` (metrics.py's 07 D121, fed as B06's console feeds it).
+
+| Check (`uavsim`) | Result | File |
+|---|---|---|
+| H1 closest airborne pair | **24.38 m** (`gimbal_17` / `gimbal_18`, both link slots, pose time 796.8 s, just after the second runner stall) | `bag_check_flight.txt` |
+| H2 longest sortie | **1162.01 s** of 1200; 36 sorties | `conveyor_check_flight.json` |
+| H3 fence | every pose **≥ 23.54 m** inside (north 23.54, south 23.56, west 24.79, east 26.36) | `fence.txt` |
+| H4 home | 19 of 19 on their pads within 0.07 m; `gimbal_16` on its spot (-296.0, -74.6), **0.03 m** off | `bag_check_flight.txt`, `d16.txt` |
+| H5 landings | descent start → disarm median 27.52 s; **two over the 34.5 s tripwire: 66.27 s (`gimbal_3`, entry 4) and 56.87 s (`gimbal_4`, entry 5), both in runner stalls**; one take-off climbing while a neighbour 12 m away descended (`gimbal_2` / `gimbal_4`, mission time ≈ 817–826 s): closest 10.96 m with `gimbal_4` 0.51 m and `gimbal_2` 2.06 m above their ground, **never both more than 1 m up** | `apron_gap_flight.txt`, `pair.txt` |
+| The switch-off | mission time 700.2 s (`disturbance`), judged lost at once (`switched_off`), route 0.9 s later (`switch_off_route`), on the ground 15.1 s after the switch-off (pose time 738.38 s), sortie 240.5 s; closest airborne neighbour after the switch-off 35.46 m (`gimbal_15`) | `d16.txt` |
+| Spare bridge | none: `bridge_none` five times for entry 17 (slots 3, 4, 4, 4.74), as the twin dry run said (08 I35) | `events.jsonl.gz` |
+| Route to the mast | **74.2 %** of airborne time (93.3 % undisturbed on `9907dca`); metrics.py connectivity 0.7311 | `bag_check_flight.txt`, `recovery.txt` |
+| 07 D121 recovery | **never** before the line's end | `recovery.txt` |
+| Sites, reports | 10 of 10 found; 9 of 10 reports inside 10 s, one in 130.6 s | `events.jsonl.gz` (`gcs_report`) |
+
+Twin dry run beside it (`switchoff/twin_switchoff_3cd4cac.json`): landed out at mission time 715.6 s (`uavsim` 715.3 s),
+sortie 245.4 s (240.5 s), connectivity 0.8086 (0.7311), 10 of 10 sites, closest pair 25.0 m (24.38 m), all home.
+The first read in B05's Progress ("landed at mission time 738.2 s, sortie 267.8 s") took the runner's clock for mission
+time: the drone was down at mission time 715.3 s.
+
+**Found: the runner stalls 10–21 s after the switch-off.** No `state` or `topology` record for 21.1, 19.6, 11.1 and 10.2 s
+of runner time (736.7–757.8, 770.2–789.9, 802.4–813.5, 825.9–836.1 s), each ending at or near a bridge search for the
+lost drones (`bridge_none`). The search is the likely cause: in the twin, on the Mac with two batches flying, one `bridge.plan` call for this case takes 176–218 s of wall time and returns a route starting at 1252 s that the GCS then refuses (`switchoff/bridge_time.py`, `bridge_time.txt`); the twin's clock waits for it, `uavsim`'s does not. ArduPilot flew on: the line moved about
+34 m in each of the last three (`stall.txt`), sweep-turn tracking worst 102 m (`gimbal_11`, mission time 809 s). Effects:
+false loss alarms for `gimbal_0`, `1`, `2`, `19` (on their pads, silence 19.6–31.5 s), `gimbal_1`'s entry 21 missed
+(`conveyor_turn_missed`), the safety layer acting 304 times (9 undisturbed), the two long landings and the apron overlap
+above. No hard-constraint event by the airborne definition (`bag_check`), but the margin was the stall's, not the plan's.

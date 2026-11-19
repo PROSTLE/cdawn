@@ -1,0 +1,5 @@
+t 712.0: br.plan(entry 17, spare 20) 179.86 s wall, t0 1252.0
+t 744.0: br.plan(entry 17, spare 20) 218.30 s wall, t0 1252.0
+t 776.0: br.plan(entry 17, spare 20) 176.32 s wall, t0 1252.0
+
+[exited with code 0]
