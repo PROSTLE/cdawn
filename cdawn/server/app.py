@@ -196,8 +196,40 @@ def static_init(s) -> dict:
     }
 
 
+_LOOK: dict | None = None
+
+
+def organiser_look(extent) -> dict | None:
+    """08 U18: their ground, boundary posts, axes and site objects, for a world whose extent is theirs (both
+    backends draw it: the twin's `uavsim_forest_500` mirrors their world). Read once; None for any other world."""
+    global _LOOK
+    from .organiser_forest import load_look
+    if _LOOK is None:
+        _LOOK = load_look()
+    if "error" in _LOOK or not _LOOK.get("posts"):
+        return None
+    xs = [p["xyz"][0] for p in _LOOK["posts"]]
+    ys = [p["xyz"][1] for p in _LOOK["posts"]]
+    if [min(xs), max(xs), min(ys), max(ys)] != [float(v) for v in extent]:
+        return None
+    return _LOOK
+
+
 def feasibility_of(s) -> dict:
-    f = dict(s.gcs.feasibility(len(s.vehicles)))
+    """The feasibility line's numbers. On the conveyor, from the line the GCS already flies (`relay.feasibility_of`,
+    as the runner logs it, 07 D166), recomputed only when that line or the fleet changes: running the analyser
+    (`formation.design`) took 3-5 s on a loaded Mac and froze the twin every second (B06, 07 D171)."""
+    line = s.gcs.turns.s if getattr(s.gcs, "turns", None) is not None else None
+    key = (id(line), len(s.vehicles)) if line is not None else (tuple(sorted(s.live.snapshot().items())), len(s.vehicles))
+    cache = getattr(s, "_console_feas", None)
+    if cache is None or cache[0] != key:
+        if line is not None:
+            from ..autonomy.relay import feasibility_of as line_feasibility
+            raw = line_feasibility(line.ch, line.tm, line.inp, len(s.vehicles))
+        else:
+            raw = s.gcs.feasibility(len(s.vehicles))
+        s._console_feas = cache = (key, raw)
+    f = dict(cache[1])
     f.setdefault("fleet", len(s.vehicles))
     f["line"] = feasibility_line(f, s.live.snapshot()["r_comm_m"])
     return f
@@ -323,7 +355,8 @@ class Controller:
         with self.lock:
             return {**static_init(self.sim), "version": self.version, "backend": "twin",
                     "feasibility": self.feasibility(), "commands": None,
-                    "fuel_trees": None, "trees_note": "the twin's own forest, drawn with the organisers' tree meshes"}
+                    "fuel_trees": None, "trees_note": "the twin's own forest, drawn with the organisers' tree meshes",
+                    "organiser_look": organiser_look(self.sim.world.extent)}
 
     def state_payload(self, since: int) -> dict:
         with self.lock:
@@ -521,6 +554,17 @@ def health():
 
 
 app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
+
+
+@app.get("/organiser/grass.png")
+def organiser_grass():
+    """08 U18: their grass texture, served from their checkout (never copied into this repository)."""
+    from fastapi import HTTPException
+    from .organiser_forest import grass_png
+    p = grass_png()
+    if p is None:
+        raise HTTPException(404, "the organisers' grass texture is not on this machine")
+    return FileResponse(p)
 
 
 @app.websocket("/ws")

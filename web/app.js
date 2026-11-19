@@ -6,6 +6,7 @@ import { createStage, w2t, shared, disposeGroup } from './scene/core.js';
 import { buildTerrain } from './scene/terrain.js';
 import { buildForest, setForestMode } from './scene/forest.js';
 import { buildFuelForest } from './scene/fuel.js';
+import { buildOrganiserWorld, updateReportedProps } from './scene/organiser.js';
 import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
 
@@ -41,12 +42,13 @@ director.onChange = () => renderFollowBar();
 new ResizeObserver(() => stage.resize()).observe(viewport);
 
 const G = {};
-for (const k of ['world', 'trees', 'gcs', 'drones', 'links', 'slots', 'fp', 'paths', 'sites', 'cands', 'zones', 'truth'])
+for (const k of ['world', 'trees', 'gcs', 'drones', 'links', 'slots', 'fp', 'paths', 'sites', 'cands', 'zones', 'truth', 'props'])
   scene.add(G[k] = new THREE.Group());
 const labelLayer = document.createElement('div');
 labelLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1';
 viewport.appendChild(labelLayer);
 
+let LOOK = null; const propsDrawn = new Map();   // 08 U18: their look; their site objects at our reports
 let T = null, F = null, padPitch = Infinity, groundAt = () => 0, beliefTex = null, knownTex = null, canopyTop = 0, gcsNode = new THREE.Vector3();
 const fleet = new Map();      // name -> aircraft glyph
 const labels = new Map();     // key -> {el, pos, alive}
@@ -557,7 +559,8 @@ function staticUI(init) {
 function onInit(init) {
   S.init = init; S.log = []; S.sel = null; S.st = null; S.slow = null; renderLog.n = -1; nFoundSeen = 0;
   if (director.active) { director.stop(); S.cam = 'auto'; controls.enabled = true; }
-  for (const k of ['world', 'trees', 'gcs', 'slots', 'fp', 'paths', 'sites', 'cands', 'truth', 'zones']) disposeGroup(G[k]);
+  for (const k of ['world', 'trees', 'gcs', 'slots', 'fp', 'paths', 'sites', 'cands', 'truth', 'zones', 'props']) disposeGroup(G[k]);
+  propsDrawn.clear();
   for (const A of fleet.values()) A.dispose(); fleet.clear();
   for (const L of labels.values()) L.el.remove(); labels.clear();
   $('swarm').textContent = ''; $('log').textContent = ''; $('sysaction').textContent = 'Waiting for launch.';
@@ -566,6 +569,7 @@ function onInit(init) {
   // follow-shot length unit: close enough that a life-size aircraft fills a few percent of the frame, with canopy in view
   director.setWorld(canopyTop * 0.45 + init.belief_grid.cell * 1.5, canopyTop, (x, y) => groundAt(x, y));
   buildGCS(init);
+  LOOK = buildOrganiserWorld(init, G.world, groundAt);
   padPitch = Infinity;                                   // closest pad-to-pad distance, from the manifest pads
   for (let i = 0; i < init.pads.length; i++) for (let j = i + 1; j < init.pads.length; j++) padPitch = Math.min(padPitch, Math.hypot(init.pads[i][0] - init.pads[j][0], init.pads[i][1] - init.pads[j][1]));
   const bg = init.belief_grid;
@@ -604,6 +608,7 @@ function onState(st) {
   renderSwarm(st); renderSel(st); renderMission(st); renderComms(st); renderKPIs(st); renderLog(st); syncControls(st);
   $('judge').checked = st.judge_view;
   directorEvents(st); renderCaption(st); renderBanner(st);
+  updateReportedProps(LOOK, st.found, G.props, groundAt, propsDrawn);
 }
 const LIGHT_SHORT = { hop: 'hop', sep: 'separation', sortie: 'sortie', fence: 'geofence', report: 'last report' };   // narrow screens
 function renderLights(sl) {                            // W7.3: the server computes; the browser draws (11 §4.2)

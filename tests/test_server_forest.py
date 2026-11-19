@@ -80,3 +80,47 @@ def test_autonomy_never_reaches_the_console_or_the_meshes():
                 assert not any(a.name.startswith("cdawn.server") for a in node.names), p
         for word in ("roi_forest", "mesh.json", "vendor/fuel", "vendor/iris", ".dae"):
             assert word not in src, (p, word)
+
+
+# ---------------------------------------------------------------- 08 U18: their whole look; the console's pace
+@pytest.mark.skipif(not (F.default_dir() / "roi_forest.sdf").exists(), reason="organisers' checkout not beside the repo")
+def test_their_look_is_read_from_their_files_and_only_for_their_world():
+    from cdawn.server import app as server
+    look = F.load_look()
+    assert len(look["grass_xy"]) == 1156 and look["grass_tile_m"] == 15.0
+    assert len(look["posts"]) == 101 and {a["name"] for a in look["axes"]} == {"r", "g", "b"}
+    assert set(look["props"]) == {"survivor", "wreckage", "tent", "crate", "signal_fire"}
+    assert all(p["shape"] in ("box", "cylinder", "capsule", "cone", "sphere") for v in look["props"].values() for p in v)
+    assert len(look["props"]["signal_fire"]) == 5               # flame, embers and the template's three logs
+    assert server.organiser_look([-250, 250, -250, 250]) is not None
+    assert server.organiser_look([-500, 500, -500, 500]) is None  # the 1 km twin world is not theirs
+
+
+def test_no_truth_reaches_the_look():
+    """Their site objects are shapes per type only; where a site is comes from our reports (web/scene/organiser.js)."""
+    look = F.load_look()
+    text = json.dumps(look.get("props", {}))
+    assert "aruco_id" not in text and "site_" not in text
+    js = (ROOT / "web" / "scene" / "organiser.js").read_text(encoding="utf-8")
+    assert "found" in js and "truth" not in js.split("// ")[0]
+
+
+def test_the_console_summary_does_not_rerun_the_analyser(tmp_path, monkeypatch):
+    """07 D171: the feasibility line comes from the line the GCS flies; the analyser is not run once a second."""
+    import threading
+    from cdawn.autonomy import formation
+    from cdawn.server import app as server
+    c = server.Controller.__new__(server.Controller)
+    c.lock = threading.RLock()
+    c.speed, c.paused, c.judge_view, c.sim, c.metrics = 4.0, True, False, None, None
+    c.log, c.seq, c._ei, c._ji, c.metric_cache, c.sitrep_cache, c.t_metrics = [], 0, 0, 0, {}, {}, -1e9
+    c.cfg = {"scenario": "uavsim_forest_500", "seed": 3, "fleet": None, "params": {}, "log_dir": str(tmp_path)}
+    c.reset(c.cfg)
+    c.slow_payload()
+    calls = []
+    real = formation.design
+    monkeypatch.setattr(formation, "design", lambda *a, **k: calls.append(1) or real(*a, **k))
+    for _ in range(3):
+        c.sim.step()
+        c.slow_payload()
+    assert calls == []

@@ -31,7 +31,7 @@ from ..config import load_scenario
 from ..eval.metrics import LiveMetrics
 from ..twin.roles import ROLE
 from . import compliance, sitrep
-from .app import recovery_payload
+from .app import organiser_look, recovery_payload
 
 RUN_ENV = "CDAWN_UAVSIM_RUN"
 PANEL_ENV = "CDAWN_UAVSIM_PANEL"
@@ -359,6 +359,7 @@ class UavsimController:
                 "commands": list(PANEL_COMMANDS),
                 # U15: their 726 trees from their own files (display only); the twin's forest if they are not found
                 "fuel_trees": None if "error" in self._forest else self._forest,
+                "organiser_look": organiser_look(out["extent"]),
                 "trees_note": self._forest.get("error") or "the organisers' forest (roi_forest.sdf / .yaml)",
             })
             return out

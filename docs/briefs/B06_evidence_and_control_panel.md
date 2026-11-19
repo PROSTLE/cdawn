@@ -351,6 +351,17 @@ origin axes, their GCS site, and their site objects drawn where our swarm report
 judge view in the twin only, labelled). After step 5, before step 6's build, about half a day. Step 6's request to B05
 (packet loss, link cut) goes out first, because it must land by Tue 2026-11-24.
 
+**U18 (the user's request): built** (07 D172), except their GCS shelter, mast and windsock. Their 1 156 grass tiles
+(their texture served from their checkout, never committed: it has no licence of its own), the 100 boundary posts,
+the origin post and axes, and their five site objects as shapes per type from their template, all read from their
+checkout at start-up for a world whose extent is theirs, in both backends. A site object appears where **our** swarm
+reported a site (3 m behind the plate, heading 0), never from the truth. Seen in the browser: a tent, a signal fire
+and two crates at a twin run's four reports (`eval_results/b06_20261119/u18/`).
+
+**The console's pace (07 D171), found from the user's report that the view moved and paused:** the summary sent each
+second ran the conveyor analyser twice (3.1 s on the loaded Mac) under the lock the twin's thread needs. It now reuses
+the line the GCS flies: 1.4 ms, same text; at ×40 the longest pause between twin updates is 0.27 s.
+
 **Second request to B05 (for the user to relay), logging only, one field:** in `runner.py::_console_fields`, add the
 distance the radio measured as a fifth entry of each link, as the twin's console now reads it (`Edge.d`):
 

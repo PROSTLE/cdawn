@@ -65,3 +65,80 @@ def load(folder: str | Path | None = None) -> dict:
             "sha256": {"roi_forest.sdf": hashlib.sha256(sdf.encode()).hexdigest(),
                        "roi_forest.yaml": hashlib.sha256(yml_p.read_bytes()).hexdigest()},
             "meshes": {"oak": "fuel/oak_tree_7", "pine": "fuel/pine_tree_6"}}
+
+
+# ---------------------------------------------------------------- 08 U18: the rest of their look (display only)
+_GRASS = re.compile(r'<visual name="grass_\d+_\d+">\s*<pose>([^<]+)</pose>.*?<size>([\d.]+) ([\d.]+) [\d.]+</size>', re.S)
+_POST = re.compile(r'<visual name="(boundary_\d+|boundary_origin)">\s*<pose>([^<]+)</pose>\s*<geometry><cylinder>'
+                   r'<radius>([\d.]+)</radius><length>([\d.]+)</length>')
+_AXIS = re.compile(r'<visual name="([rgb])">.*?<pose>([^<]+)</pose>.*?<size>([^<]+)</size>.*?<diffuse>([^<]+)</diffuse>', re.S)
+_MACRO = re.compile(r"\{% macro (\w+)\(\) %\}(.*?)\{% endmacro %\}", re.S)
+_LOOP = re.compile(r"\{% for ([\w, ]+) in (\[.*?\]) %\}(.*?)\{% endfor %\}", re.S)
+_PRIM = re.compile(r"<visual name=\"(\w+)\">\s*<pose>([^<]+)</pose>\s*<geometry><(\w+)>(.*?)</\3></geometry>.*?"
+                   r"<diffuse>([^<]+)</diffuse>(?:<emissive>([^<]+)</emissive>)?", re.S)
+
+
+def _nums(text: str) -> list[float]:
+    return [float(v) for v in text.split()]
+
+
+def _expand_loops(body: str) -> str:
+    """The template's one kind of loop: `{% for a, b, c in [(...), ...] %}` with `{{ a }}`, `{{ loop.index0 }}`."""
+    import ast
+
+    def one(m):
+        names = [n.strip() for n in m.group(1).split(",")]
+        out = []
+        for i, vals in enumerate(ast.literal_eval(m.group(2))):
+            chunk = m.group(3).replace("{{ loop.index0 }}", str(i))
+            for n, v in zip(names, vals if isinstance(vals, tuple) else (vals,)):
+                chunk = chunk.replace("{{ " + n + " }}", repr(v))
+            out.append(chunk)
+        return "".join(out)
+    return _LOOP.sub(one, re.sub(r"\{#.*?#\}", "", body, flags=re.S))
+
+
+def site_props(template: Path) -> dict:
+    """Their site objects (`worlds/templates/rois.sdf.j2`): per type, its primitives as {name, shape, dims, pose
+    (x y z roll pitch yaw, z up), diffuse, emissive}. Shapes: box (x y z), cylinder / capsule (radius, length),
+    cone (radius, length), sphere (radius)."""
+    out = {}
+    for name, body in _MACRO.findall(template.read_text(encoding="utf-8")):
+        prims = []
+        for vname, pose, shape, geo, diffuse, emissive in _PRIM.findall(_expand_loops(body)):
+            dims = ([float(v) for v in re.search(r"<size>([^<]+)</size>", geo).group(1).split()] if shape == "box"
+                    else [float(re.search(r"<radius>([^<]+)</radius>", geo).group(1))]
+                    + ([float(re.search(r"<length>([^<]+)</length>", geo).group(1))] if "<length>" in geo else []))
+            prims.append({"name": vname, "shape": shape, "dims": dims, "pose": _nums(pose),
+                          "diffuse": _nums(diffuse)[:3], "emissive": _nums(emissive)[:3] if emissive else None})
+        out[name] = prims
+    return out
+
+
+def load_look(folder: str | Path | None = None) -> dict:
+    """Their ground tiles, boundary posts, origin axes and site objects, or {"error": why}. Read from their checkout
+    at start-up and sent to the browser; nothing of it is copied into this repository (their grass texture has no
+    licence of its own: it is served from their checkout, `grass_png`, or the console uses a plain colour)."""
+    d = Path(folder or os.environ.get(FOREST_ENV) or default_dir())
+    sdf_p, tpl = d / "roi_forest.sdf", d.parent / "templates" / "rois.sdf.j2"
+    if not sdf_p.exists():
+        return {"error": f"organisers' world not found in {d}"}
+    sdf = sdf_p.read_text(encoding="utf-8")
+    grass = [(_nums(pose)[:2], float(sx)) for pose, sx, _sy in _GRASS.findall(sdf)]
+    world_py = d.parents[1] / "uavsim" / "world.py"
+    off = re.search(r"marker_offset_m: float = ([\d.]+)", world_py.read_text(encoding="utf-8")) if world_py.exists() else None
+    return {"grass_xy": [xy for xy, _ in grass], "grass_tile_m": grass[0][1] if grass else None,
+            "grass_png": grass_png(d) is not None,
+            "posts": [{"name": n, "xyz": _nums(p)[:3], "radius": float(r), "length": float(h)}
+                      for n, p, r, h in _POST.findall(sdf)],
+            "axes": [{"name": n, "xyz": _nums(p)[:3], "size": _nums(sz), "rgb": _nums(c)[:3]}
+                     for n, p, sz, c in _AXIS.findall(sdf.split("<visual name=\"grass_", 1)[0])],
+            "props": site_props(tpl) if tpl.exists() else {},
+            "marker_offset_m": float(off.group(1)) if off else None}
+
+
+def grass_png(folder: str | Path | None = None) -> Path | None:
+    d = Path(folder or os.environ.get(FOREST_ENV) or default_dir())
+    p = d.parents[1] / "models" / "grasspatch_visual" / "materials" / "textures" / "grass_dry.png"
+    return p if p.exists() else None
+
