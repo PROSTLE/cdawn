@@ -148,6 +148,11 @@ class GCSBrain:
         self._conv_lost: dict[str, float] = {}           # judged lost (silent where a route was expected), when
         self.t_eff = sc.num(p + "change_effect_s")
         self.turn_lead = sc.num(p + "sweep_turn_lead_s")
+        # B04 review F1 (07 D164): a turn is sent only while every airborne drone was heard this recently, so the next
+        # roster reaches it at least two planning cycles before the turn takes effect; else the mark waits
+        self.turn_heard_s = self.turn_lead - 2.0 * self.plan_period
+        self.turn_marks: list[dict] = []                 # emergency marks whose turn waits for every drone to be heard
+        self._last_wait: tuple | None = None
         # B04 step 2 (a), 07 D144: a spare bridges a lost drone's hole, one separation above its slot (bridge.py)
         self.bridge_on = bool(sc.opt(p + "bridge", False))
         self.bridge_wait = sc.num(p + "bridge_wait_s") if self.bridge_on else 0.0
@@ -337,26 +342,91 @@ class GCSBrain:
         self.emergencies.append({"x": x, "y": y, "t": t})
         self.events.append({"t": t, "ev": "emergency_task", "xy": [round(x, 1), round(y, 1)]})
         if self.turns is not None:
-            self._turn_toward(x, y, t)
+            self._turn_toward(x, y, t, t)
 
-    def _turn_toward(self, x: float, y: float, t: float) -> None:
+    def _unheard_airborne(self, t: float) -> list[str]:
+        """B04 review F1 (07 D164): airborne drones not judged lost whose newest telemetry the GCS holds was *sent*
+        more than `turn_heard_s` ago. Each of them may not hold the next roster before a turn sent now takes effect.
+        The send time, not the arrival: a drone cut off behind a lost, unbridged link slot still has its telemetry
+        arrive, late, carried in by a drone flying home, while nothing the GCS sends can reach it."""
+        return sorted(f.name for f in self.fleet.values()
+                      if f.tel is not None and not f.tel["on_ground"] and not f.lost
+                      and f.name not in self._conv_lost and t - f.tel["t"] > self.turn_heard_s)
+
+    def _cut_off_before(self, t: float, t_c: float) -> list[str]:
+        """B04 review F1 (07 D164): airborne drones not judged lost that the schedule leaves without a route to the
+        mast at every second from now to one second before `t_c`, once the drones judged lost are taken out of the
+        chain. A roster sent now is held by the relays and delivered once a route exists, so one second with a route
+        is enough; none means it arrives after the turn. That is the hole a lost link slot leaves (every drone
+        outboard of it) and an entrant waiting out of the mast's range (F14). Each drone is placed where its own
+        schedule puts it (`where`, its entry and pad); a drone with no entry (a bridge, a landing on open ground)
+        where it last reported. Pure prediction from the schedule and what the GCS was told."""
+        s = self.turns.s
+        r_comm = self.live.snapshot()["r_comm_m"]
+        gx, gy, gz = self.m.gcs_pose_enu[:3]
+        mast = (gx, gy, gz + self.antenna)
+        air = [f for f in self.fleet.values()
+               if f.tel is not None and not f.tel["on_ground"] and not f.lost and f.name not in self._conv_lost]
+        cut = {f.name for f in air}
+        tau = t
+        while cut and tau <= t_c - 1.0 + 1e-9:
+            pos = {}
+            for f in air:
+                e = f.tel.get("conv_entry")
+                if e and f.tel.get("conv_tag", s.tag) == s.tag:
+                    pos[f.name] = s.where(tau, int(e), tuple(f.spawn[:2])).pos
+                else:
+                    pos[f.name] = tuple(f.tel["pos"])
+            seen, frontier = set(), [mast]
+            while frontier:
+                a = frontier.pop()
+                for n, p_ in pos.items():
+                    if n not in seen and math.dist(a, p_) <= r_comm:
+                        seen.add(n)
+                        frontier.append(p_)
+            cut -= seen
+            tau += 1.0
+        return sorted(cut)
+
+    def _turn_marks(self, t: float) -> None:
+        """Each planning cycle: try again every emergency mark whose turn is waiting (07 D164)."""
+        marks, self.turn_marks = self.turn_marks, []
+        for m in marks:
+            self._turn_toward(m["x"], m["y"], m["t_mark"], t)
+
+    def _turn_toward(self, x: float, y: float, t_mark: float, t: float) -> None:
         """B04 step 5 (07 D154): turn the line toward an emergency region if that brings a search footprint over it
         sooner. The turn starts `sweep_turn_lead_s` after the mark (every roster repeats it, so every drone holds it
         by then) and is the sweep's own reversal: slow to rest at its acceleration, back from rest. Both futures are
         the schedule's own pure functions; the region is under a footprint when a slot point is within half the
-        footprint of it, along and across track. Logs the choice either way."""
+        footprint of it, along and across track. Logs the choice either way.
+        B04 review F1 (07 D164): a turn that would help is sent only while every airborne drone is heard
+        (`_unheard_airborne`); otherwise the mark waits and is tried again each planning cycle with a fresh `t_c`,
+        until the turn is sent or no longer brings the region under a footprint sooner (then it is dropped). A drone
+        that holds a turn flies it, so a turn must never go out that some drone can only hear after `t_c`."""
         s = self.turns.s
         t_c = t + self.turn_lead
         turned = s.with_turn(t_c)
         a = self._first_over(s, x, y, t)
         b = None if turned is s else self._first_over(turned, x, y, t)
-        go = b is not None and (a is None or b < a - 1.0)
+        helps = b is not None and (a is None or b < a - 1.0)
+        unheard = sorted(set(self._unheard_airborne(t)) | set(self._cut_off_before(t, t_c))) if helps else []
+        go = helps and not unheard
         if go:
             self.turns.s = turned
-        self.events.append({"t": t, "ev": "sweep_turn", "xy": [round(x, 1), round(y, 1)], "turn": go,
-                            "t_c": round(t_c, 3) if go else None,
-                            "over_s": None if a is None else round(a - t, 1),
-                            "over_turned_s": None if b is None else round(b - t, 1)})
+        elif unheard:
+            self.turn_marks.append({"x": x, "y": y, "t_mark": t_mark})
+        ev = {"t": t, "ev": "sweep_turn", "xy": [round(x, 1), round(y, 1)], "turn": go,
+              "t_c": round(t_c, 3) if go else None,
+              "over_s": None if a is None else round(a - t, 1),
+              "over_turned_s": None if b is None else round(b - t, 1)}
+        if t > t_mark or unheard:
+            ev.update(t_mark=round(t_mark, 3), waited_s=round(t - t_mark, 3))
+        if unheard:
+            ev.update(waiting_for=unheard)
+        if not (unheard and t > t_mark and self._last_wait == tuple(unheard)):   # one line per change while waiting
+            self.events.append(ev)
+        self._last_wait = tuple(unheard) if unheard else None
 
     def _first_over(self, s, x: float, y: float, t: float) -> float | None:
         """When a slot point of schedule `s` first has (x, y) within its footprint, after t (over two passes), or None
@@ -691,6 +761,8 @@ class GCSBrain:
         lp = self.live.snapshot()
         r_comm, r_safe = lp["r_comm_m"], lp["r_safe_m"]
         self.air.sep = r_safe + self.buffer
+        if self.turn_marks:
+            self._turn_marks(t)
         roster = self._conveyor_turns(t)
         if self._switch_pending:
             self._conveyor_switch_off(t)
@@ -704,8 +776,10 @@ class GCSBrain:
             if f.tel is None or f.lost:
                 continue
             order = next((r for r in self.bridges.values() if r.sysid == f.sysid and t < r.t0), None)
+            # the sweep turns are in the signature (07 D164, B04 review F1): a new turn goes to every drone this cycle,
+            # not on its next plan refresh, which came up to 20 s after the turn had taken effect
             sig = (len(known), round(r_safe, 1), round(r_comm, 1), len(self.turns.log), len(self.turns.announced),
-                   None if order is None else order.entry)
+                   None if order is None else order.entry, self.turns.s.sweep_turns)
             if sig != f.sent_sig or t - f.t_sent > self.plan_refresh or (order is not None and t - f.t_sent >= 1.0):
                 f.version += 1
                 plan = Plan(f.name, f.version, None, False, False, known, known_ids, params, roster=roster,

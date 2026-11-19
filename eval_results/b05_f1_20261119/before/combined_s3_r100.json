@@ -1,0 +1,158 @@
+{
+ "case": "combined",
+ "seed": 3,
+ "r_comm": 100.0,
+ "fleet": 19,
+ "run_dir": "<scratch>/f1_before/logs/uavsim_forest_500_combined_R_COMM100_n19_vary_s3_20261119T155716",
+ "schedule_flown": [
+  {
+   "t": 400,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 1e-05
+  },
+  {
+   "t": 897.69,
+   "cmd": "fail",
+   "role": "RLY",
+   "pick_u": 0.1649416666714285
+  },
+  {
+   "t": 900,
+   "cmd": "emergency",
+   "fx": 0.504,
+   "fy": 0.744
+  },
+  {
+   "t": 1177.08,
+   "cmd": "fail",
+   "role": "SCT",
+   "pick_u": 0.15938885651720192
+  }
+ ],
+ "sweep_turn": [
+  {
+   "t": 900.0,
+   "ev": "sweep_turn",
+   "xy": [
+    2.0,
+    122.0
+   ],
+   "turn": true,
+   "t_c": 910.0,
+   "over_s": 73.5,
+   "over_turned_s": 65.5
+  }
+ ],
+ "turn_heard": 18,
+ "turn_heard_late": [
+  {
+   "t": 930.01512,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_7",
+   "t_c": 910.0,
+   "late_s": 20.015
+  },
+  {
+   "t": 930.01512,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_8",
+   "t_c": 910.0,
+   "late_s": 20.015
+  },
+  {
+   "t": 930.01296,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_9",
+   "t_c": 910.0,
+   "late_s": 20.013
+  },
+  {
+   "t": 930.01296,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_10",
+   "t_c": 910.0,
+   "late_s": 20.013
+  },
+  {
+   "t": 930.0108,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_11",
+   "t_c": 910.0,
+   "late_s": 20.011
+  },
+  {
+   "t": 930.0108,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_12",
+   "t_c": 910.0,
+   "late_s": 20.011
+  },
+  {
+   "t": 930.00864,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_13",
+   "t_c": 910.0,
+   "late_s": 20.009
+  },
+  {
+   "t": 930.00864,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_14",
+   "t_c": 910.0,
+   "late_s": 20.009
+  },
+  {
+   "t": 930.00648,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_15",
+   "t_c": 910.0,
+   "late_s": 20.006
+  },
+  {
+   "t": 930.00648,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_16",
+   "t_c": 910.0,
+   "late_s": 20.006
+  },
+  {
+   "t": 930.00432,
+   "ev": "conveyor_turn_heard",
+   "drone": "uav_17",
+   "t_c": 910.0,
+   "late_s": 20.004
+  }
+ ],
+ "losses": [
+  {
+   "t": 897.8,
+   "drone": "uav_0",
+   "mode": "switch_off",
+   "phase": "station",
+   "slot": 3.0,
+   "slot_kind": "link"
+  },
+  {
+   "t": 1177.2,
+   "drone": "uav_11",
+   "mode": "switch_off",
+   "phase": "station",
+   "slot": 13.95,
+   "slot_kind": "search"
+  }
+ ],
+ "emergency_response_s": 65.0,
+ "min_sep_m": 24.13,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "sortie_overtime_tolerated": 0,
+ "all_home": true,
+ "connectivity": 0.9437,
+ "sites_found": 10,
+ "in_deadline": 10
+}

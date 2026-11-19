@@ -1,0 +1,80 @@
+{
+ "case": "combined",
+ "seed": 4,
+ "r_comm": 50.0,
+ "fleet": 20,
+ "run_dir": "<scratch>/f1_after/logs/uavsim_forest_500_combined_R_COMM50_n20_vary_s4_20261119T154951",
+ "schedule_flown": [
+  {
+   "t": 400,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 1e-05
+  },
+  {
+   "t": 616.41,
+   "cmd": "fail",
+   "role": "RLY",
+   "pick_u": 0.37228332448934587
+  },
+  {
+   "t": 900,
+   "cmd": "emergency",
+   "fx": 0.609,
+   "fy": 0.333
+  },
+  {
+   "t": 1086.25,
+   "cmd": "fail",
+   "role": "SCT",
+   "pick_u": 0.3128170493990895
+  }
+ ],
+ "sweep_turn": [
+  {
+   "t": 900.0,
+   "ev": "sweep_turn",
+   "xy": [
+    54.5,
+    -83.5
+   ],
+   "turn": false,
+   "t_c": null,
+   "over_s": 33.5,
+   "over_turned_s": null
+  }
+ ],
+ "turn_heard": 0,
+ "turn_heard_late": [],
+ "losses": [
+  {
+   "t": 616.6,
+   "drone": "uav_13",
+   "mode": "switch_off",
+   "phase": "station",
+   "slot": 5.0,
+   "slot_kind": "link"
+  },
+  {
+   "t": 1086.4,
+   "drone": "uav_11",
+   "mode": "switch_off",
+   "phase": "station",
+   "slot": 14.0,
+   "slot_kind": "search"
+  }
+ ],
+ "emergency_response_s": 33.8,
+ "min_sep_m": 24.93,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "sortie_overtime_tolerated": 0,
+ "all_home": true,
+ "connectivity": 0.6842,
+ "sites_found": 10,
+ "in_deadline": 6
+}

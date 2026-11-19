@@ -1,0 +1,45 @@
+{
+ "case": "emergency",
+ "seed": 1,
+ "r_comm": 50.0,
+ "fleet": 20,
+ "run_dir": "<scratch>/f1_before/logs/uavsim_forest_500_emergency_R_COMM50_n20_vary_s1_20261119T154256",
+ "schedule_flown": [
+  {
+   "t": 881.0,
+   "cmd": "emergency",
+   "fx": 0.313,
+   "fy": 0.177
+  }
+ ],
+ "sweep_turn": [
+  {
+   "t": 881.0,
+   "ev": "sweep_turn",
+   "xy": [
+    -93.5,
+    -161.5
+   ],
+   "turn": false,
+   "t_c": null,
+   "over_s": 6.0,
+   "over_turned_s": 6.0
+  }
+ ],
+ "turn_heard": 0,
+ "turn_heard_late": [],
+ "losses": [],
+ "emergency_response_s": 5.8,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "sortie_overtime_tolerated": 0,
+ "all_home": true,
+ "connectivity": 0.933,
+ "sites_found": 10,
+ "in_deadline": 10
+}

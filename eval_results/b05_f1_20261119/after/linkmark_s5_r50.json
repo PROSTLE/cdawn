@@ -1,0 +1,60 @@
+{
+ "case": "linkmark",
+ "seed": 5,
+ "r_comm": 50.0,
+ "fleet": 20,
+ "run_dir": "<scratch>/f1_after/logs/uavsim_forest_500_linkmark_R_COMM50_n20_vary_s5_20261119T160058",
+ "schedule_flown": [
+  {
+   "t": 1042.4,
+   "cmd": "fail",
+   "role": "RLY",
+   "pick_u": 0.31930491086513224
+  },
+  {
+   "t": 1059.2,
+   "cmd": "emergency",
+   "fx": 0.425,
+   "fy": 0.208
+  }
+ ],
+ "sweep_turn": [
+  {
+   "t": 1059.2,
+   "ev": "sweep_turn",
+   "xy": [
+    -37.5,
+    -146.0
+   ],
+   "turn": false,
+   "t_c": null,
+   "over_s": 20.0,
+   "over_turned_s": 155.5
+  }
+ ],
+ "turn_heard": 0,
+ "turn_heard_late": [],
+ "losses": [
+  {
+   "t": 1042.4,
+   "drone": "uav_2",
+   "mode": "switch_off",
+   "phase": "station",
+   "slot": 3.0,
+   "slot_kind": "link"
+  }
+ ],
+ "emergency_response_s": 19.2,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "sortie_overtime_tolerated": 0,
+ "all_home": true,
+ "connectivity": 0.8545,
+ "sites_found": 10,
+ "in_deadline": 9
+}

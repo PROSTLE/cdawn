@@ -347,3 +347,30 @@ team (S67). What step 3 asks, the chain noticing a drone from silence alone, is 
     ArduPilot keeps flying it, so the chain's detection is measured in the scored world without freezing it.
 (c) flies in a later `uavsim` flight. The wreck question (a drone falling through the line) does not arise in `uavsim`.
 
+### 2026-11-19, worker: B04 review F1 fixed (07 D164), before the combined flight
+
+The user (relaying B04) moved F1 to before the combined flight. **A sweep turn is no longer heard late.** The cause was
+three things, found by tracing the twin:
+1. Plans were re-sent only every 10 s, because the turns were not in the plan's signature.
+2. Telemetry arriving late made a cut-off drone look heard.
+3. The line outboard of a lost link drone has no route.
+
+The GCS now:
+- sends a new turn to every drone that same cycle;
+- sends it only if every airborne drone not judged lost has telemetry *sent* within 6 s, and a route to the mast by the
+  schedule (lost drones taken out) at some second before the turn;
+- otherwise holds the mark, retries it each cycle, and drops it once a turn would no longer bring the region under a
+  footprint sooner.
+
+**Gate PASS** ([`eval_results/b05_f1_20261119/`](../../eval_results/b05_f1_20261119/README.md)): 30 twin flights, late
+hearings 86 → 0, 0 hard-constraint events, all home; check set identical; verify_all 410 passed. Cost: emergency response
++8.0 s in two flights and +4.8 s in one.
+
+The reviewer's three cases are in 07 D164:
+- (a) a long silence: turns wait or are dropped, never later than the sweep itself;
+- (b) drones on their pads, taking off or entering are never waited for; an entrant out of the mast's range rightly is;
+- (c) a GCS-only restart: not possible in either simulator, explained, not fixed.
+
+Next: the combined `uavsim` flight in the hard order (radio off on a link drone about 450 s, emergency about 600 s, the
+bit-error window, the `T_MAX_BATTERY` drop last), dry-run in the twin first.
+
