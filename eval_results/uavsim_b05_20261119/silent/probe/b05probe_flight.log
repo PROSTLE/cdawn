@@ -1,0 +1,42 @@
+OUT=/workspace/test/cdawn_runs/b05probe_flight_20261119T080133Z
+start 08:01:33
+code 2b382ac
+run log    /workspace/uavsim/uavsim_runs/cdawn_20261119T080133Z  (closed and packed by 'uavsim down')
+up done 08:01:59
+{"t": 15.0, "mt": 0.2, "found": 0, "phases": {"ardupilot_iris_gimbal_0": "GROUND", "ardupilot_iris_gimbal_1": "GROUND", "ardupilot_iris_gimbal_2": "GROUND", "ardupilot_iris_gimbal_3": "GROUND"}, "states": {"ardupilot_iris_gimbal_0": "PAD_READY", "ardupilot_iris_gimbal_1": "PAD_READY", "ardupilot_iris_gimbal_2": "PAD_READY", "ardupilot_iris_gimbal_3": "PAD_READY"}, "rtf": 0.01}
+{"t": 75.0, "mt": 60.2, "found": 0, "phases": {"ardupilot_iris_gimbal_0": "AIR", "ardupilot_iris_gimbal_1": "AIR", "ardupilot_iris_gimbal_2": "TAKEOFF_CMD", "ardupilot_iris_gimbal_3": "GROUND"}, "states": {"ardupilot_iris_gimbal_0": "WORKING", "ardupilot_iris_gimbal_1": "WORKING", "ardupilot_iris_gimbal_2": "TAKEOFF", "ardupilot_iris_gimbal_3": "PAD_READY"}, "rtf": 0.41}
+{"t": 135.0, "mt": 120.3, "found": 0, "phases": {"ardupilot_iris_gimbal_0": "AIR", "ardupilot_iris_gimbal_1": "AIR", "ardupilot_iris_gimbal_2": "AIR", "ardupilot_iris_gimbal_3": "AIR"}, "states": {"ardupilot_iris_gimbal_0": "WORKING", "ardupilot_iris_gimbal_1": "WORKING", "ardupilot_iris_gimbal_2": "MULE", "ardupilot_iris_gimbal_3": "WORKING"}, "rtf": 0.56}
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/usr/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/workspace/test/cdawn_b05step3/cdawn/backends/uavsim/runner.py", line 688, in <module>
+    raise SystemExit(main())
+  File "/workspace/test/cdawn_b05step3/cdawn/backends/uavsim/runner.py", line 654, in main
+    r.step(allow_launch=allow)
+  File "/workspace/test/cdawn_b05step3/cdawn/backends/uavsim/runner.py", line 427, in step
+    first.pump(block=True)
+  File "/workspace/test/cdawn_b05step3/cdawn/backends/uavsim/link.py", line 189, in pump
+    n += self._recv_once()
+  File "/workspace/test/cdawn_b05step3/cdawn/backends/uavsim/link.py", line 202, in _recv_once
+    raise LinkStalled(f"{self.vehicle.name}: no MAVLink message for {self.stall_wall_s} s "
+cdawn.backends.uavsim.link.LinkStalled: ardupilot_iris_gimbal_0: no MAVLink message for 30.0 s (simulation frozen or link lost; `uavsim verify --live` names the stalled drone)
+{"why": "error: LinkStalled: ardupilot_iris_gimbal_0: no MAVLink message for 30.0 s (simulation frozen or link lost; `uavsim verify --live` names the stalled drone)", "found": [], "decodes": {"ardupilot_iris_gimbal_0": 0, "ardupilot_iris_gimbal_1": 0, "ardupilot_iris_gimbal_2": 0, "ardupilot_iris_gimbal_3": 0}, "phases": {"ardupilot_iris_gimbal_0": "AIR", "ardupilot_iris_gimbal_1": "AIR", "ardupilot_iris_gimbal_2": "AIR", "ardupilot_iris_gimbal_3": "AIR"}, "safety_interventions": 115, "safety_interventions_acting": 72}
+runner exit=1 08:06:21
+{"utc": "2026-11-19T08:02:04.125942Z", "ev": "armed", "events": "/workspace/test/cdawn_runs/b05probe_flight_20261119T080133Z/events.jsonl", "drone": "ardupilot_iris_gimbal_1", "sysid": 2, "mission_t": 150.0}
+{"utc": "2026-11-19T08:05:51.351696Z", "ev": "killed", "drone": "ardupilot_iris_gimbal_1", "sysid": 2, "pid": 870212, "cwd": "/tmp/uavsim/rescue/ardupilot_iris_gimbal_1", "cmd": "/home/meitychallenge/ardupilot/build/sitl/bin/arducopter -w --model JSON --speedup 1 --sysid 2 --slave 0 --defaults ../../../../home/meitychallenge/ardupilot/Tools/autotest/default_params/copter.parm,", "runner_t": 150.006, "mission_t": 150.006, "airborne": true, "last_state": {"t": 150.006, "pos": [-267.93, 10.2, 69.6], "state": "ENROUTE", "phase": "AIR", "batt": 0.8173, "task": "R-4+0_0", "task_kind": "relay", "connected": true, "hops": 2, "armed": true, "mode": "GUIDED", "radio": true}}
+{"utc": "2026-11-19T08:05:53.358953Z", "ev": "check", "pid_alive": false, "others": 0}
+  hand in: /workspace/uavsim/uavsim_runs/cdawn_20261119T080133Z.tar.gz
+  sha256:  ab64af458bcffec979f0a998f5906ae00a80b119e63da0cfde1a9173706f3287
+1395 samples, simulation time 3.3 to 150.4 s
+  ardupilot_iris_gimbal_0: airborne 117.8 s in 1 sorties (longest 117.7 s; 32.733 to 150.392), peak 68.9 m, ends 153.04 m from its start STILL AIRBORNE
+  ardupilot_iris_gimbal_1: airborne 95.4 s in 1 sorties (longest 95.3 s; 55.053 to 150.392), peak 69.7 m, ends 92.97 m from its start STILL AIRBORNE
+  ardupilot_iris_gimbal_2: airborne 77.2 s in 1 sorties (longest 77.1 s; 73.326 to 150.392), peak 62.5 m, ends 61.02 m from its start STILL AIRBORNE
+  ardupilot_iris_gimbal_3: airborne 60.4 s in 1 sorties (longest 60.3 s; 90.075 to 150.392), peak 39.5 m, ends 204.67 m from its start STILL AIRBORNE
+  closest airborne pair: 26.05 m (ardupilot_iris_gimbal_1 / ardupilot_iris_gimbal_2, t = 88.0 s)
+bag_check exit=0
+ab64af458bcffec979f0a998f5906ae00a80b119e63da0cfde1a9173706f3287  /workspace/uavsim/uavsim_runs/cdawn_20261119T080133Z.tar.gz
+ARCHIVE=/workspace/uavsim/uavsim_runs/cdawn_20261119T080133Z.tar.gz
+end 08:06:40
+ALL_DONE

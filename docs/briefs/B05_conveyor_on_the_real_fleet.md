@@ -305,3 +305,45 @@ after the other once the undisturbed flight prints `ALL_DONE`; 07 D151). The pro
 to `test/cdawn_b05step3`). Its runner times out at 2400 wall s, so a frozen world cannot hold up step 2 for long. The
 undisturbed flight was at mission time 2970 s with 10 of 10 sites found and one drone airborne at 07:26 UTC.
 
+### 2026-11-19, worker: the owed undisturbed flight checked; the silent-failure probe; step 3 restated (07 D161)
+
+**The undisturbed flight on `9907dca`** (B04's S7 gate; fleet 20, `R_COMM` 50, `--seed 1734979148`, the layout step 2
+reuses). Archive `cdawn_20261119T012240Z.tar.gz`, SHA-256 `31d5635d…3c966`, the same on both machines; B10's tools from a
+worktree of `9907dca` ([`flight_9907dca/`](../../eval_results/uavsim_b05_20261119/flight_9907dca/)). `uavsim` throughout;
+mission time = runner time − 23.096 s. **Every hard gate passes.**
+
+| # | Gate or figure | Step 0 (`uavsim`, `affc43e`, 19 drones) | **This flight (`uavsim`, `9907dca`, 20 drones)** |
+|---|---|---|---|
+| H1 | Closest airborne pair ≥ 20 m | 25.00 m | **PASS: 25.00 m** (11 / 17 at 1243.2 s, between layers); next 25.00–25.07 m, all between layers |
+| H2 | Every sortie ≤ 1200 s | 1161.47 s, 37 | **PASS: 1161.5 s**, 37 sorties, 0 over |
+| H3 | Inside the fence | 23.02 m | **PASS: 22.94 m** (north); W 24.86, E 26.23, S 23.31 m |
+| H4 | All on their pads within 1.0 m | 19 of 19, ≤ 0.08 m | **PASS: 20 of 20, ≤ 0.08 m** (the spare never flew) |
+| H5 | Descent start → disarm ≤ 34.5 s | 26.32–26.88 s | **PASS: 26.27–26.95 s**, 37 of 37 |
+| S1 | Reports inside 10 s | 9 of 9 | **10 of 10**, logged latency −0.032…0.172 s; images 91 of 92 inside the deadline |
+| S2 | Sites found | 9 of 10 | **10 of 10** |
+| S3 | Route to the mast | 93.3 % | **93.3 %** (35578.4 of 38127.1 airborne s) |
+| S4 | Same-layer closest | 26.36 m | 26.37 m (an entrant beside slot 1's keeper, mission time 698.3 s) |
+| S5 | Tracking max on station | 10.24 m (drone 9, 520.8 s) | **10.03 m, the same drone and moment** (drone 9, q 7.62, 520.9 s, sweep end); median 0.18, p95 0.98 m. Trigger 10.0 m: 0.03 m over |
+| S6 | Longest hop on station; s over 50 m | 47.77 m; 0 s | 47.82 m (9 → 8, 520.9 s); 0 s |
+| S7 | Acting interventions | 54 / 48 (before D152) | **12 logged / 9 acting** (station 8, home 1), 0 between scheduled points under 25 m: **07 D152 cuts them in `uavsim` too** |
+| S8 | Apron | 9.7–79.8 s, 0 overlaps | 9.95–79.75 s (19 take-offs near a landing), 0 overlaps |
+| S9 | Loss alarms; turns; rate | 0; 37 / 0 / 0; 0.148 | **2 false alarms** (`chain_neighbours_lost_it`: drone 11 at 1511.8 s after 25 s, drone 12 at 1587.8 s after 28 s, each cleared within 2 ms); 37 / 0 missed / 0 early exits; rate 0.14 |
+| S10 | `formation.design` on board | 1.242 s | 1.399 s |
+
+**The silent-failure probe** (`silent/`, code `2b382ac`, 4 drones, frontier mode; archive
+`cdawn_20261119T080133Z.tar.gz`, SHA-256 `ab64af45…f3287`). `kill_sitl.py` killed `ardupilot_iris_gimbal_1`'s
+`arducopter` (airborne, 69.6 m, relay task) at runner time 150.006 s. **The whole `uavsim` world stopped**: every drone's
+clock stopped by 150.256 s, the pose log ends at 150.4 s for all four, and 30 wall s later our runner stopped
+(`LinkStalled` on drone 0). The organisers' ArduPilot backend runs in lockstep (`sim_time: lockstep`); their own teardown
+notes the plugin's lock-step wait only breaks on a signal (03 S67). Nothing fell, and D157's rule rightly never fired,
+because simulation time stopped for every drone. Separately, the probe shows 2 frontier-mode loss alarms before the kill
+(`silent_while_route_expected`, drones 0 and 2): frontier mode only, not the conveyor.
+
+**Step 3 restated (07 D161).** Stopping a SITL cannot be flown or scored in `uavsim`: it freezes every drone, for any
+team (S67). What step 3 asks, the chain noticing a drone from silence alone, is covered three ways instead:
+(a) the D157 rule on the fake fleet (judged lost 10.8 s after the autopilot stopped);
+(b) the twin's `fail` (the same detection code, D146);
+(c) in `uavsim`, the panel's `radio` off on a link drone on station: the drone goes silent to the others while
+    ArduPilot keeps flying it, so the chain's detection is measured in the scored world without freezing it.
+(c) flies in a later `uavsim` flight. The wreck question (a drone falling through the line) does not arise in `uavsim`.
+

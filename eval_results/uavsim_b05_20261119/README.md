@@ -78,3 +78,20 @@ Results: the brief's Progress note, step 0.
 | Layout | **`--seed 1734979148`**, new (drawn with `secrets.randbelow(2**31-1)` on the Mac, 2026-11-19); step 2's switch-off flight reuses it |
 | Schedule check on the machine | passed 01:25:58 UTC: 15 slots, 7 link, split, 87.04 %, `fleet_needed` 19, `design_wall_s` 1.449 |
 | Estimate | about 6 wall hours |
+
+## The owed undisturbed flight on `9907dca` (B04's S7 gate, fleet 20), checked by B05's worker (2026-11-19, Mac)
+
+Archive `../uavsim_runs/cdawn_20261119T012240Z.tar.gz`, **SHA-256 `31d5635dd6bb9e7de6f01cc3f5dbdc8133c99171e9a88f64126a10573dc0c966`**
+(the same on the machine and on the Mac). `--seed 1734979148`, 20 drones, `R_COMM` 50, `T_MAX_BATTERY` 20 min, `R_SAFE` 20.
+Runner 01:25:58–07:40:18 UTC, ended on the schedule's own end (`all_home_after_line_end`, runner time 3062.4 s). Folder
+[`flight_9907dca/`](flight_9907dca/): the flight log, manifest, schedule, `bag_check.json`, `pad_check.json` and
+`events.jsonl.gz` from the machine, then B10's four tools run on the Mac from a worktree of `9907dca`, with the commands of
+step 0 (`EV=flight_9907dca/events.jsonl.gz`, `M=flight_9907dca/b05undist_flight_20261119T012240Z_manifest.json`).
+
+## Silent-failure probe (B05 step 3's first question), 2026-11-19
+
+`silent/`: `kill_sitl.py`, `b05probe_flight.sh`, and `probe/` (flight log, the killer's log, `events.jsonl.gz`). Code
+`2b382ac`, 4 drones, frontier mode, `b08_params`, `--seed 20261119`. Archive `../uavsim_runs/cdawn_20261119T080133Z.tar.gz`,
+**SHA-256 `ab64af458bcffec979f0a998f5906ae00a80b119e63da0cfde1a9173706f3287`**. `ardupilot_iris_gimbal_1` (airborne,
+69.6 m, relay task) killed at runner time 150.006 s: the whole world stopped (03 S67).
+
