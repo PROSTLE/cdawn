@@ -169,8 +169,8 @@ export function buildForest(init, group) {
 /** Forest display mode: "full", "ghost" (see-through crowns, so the ground and belief show) or "off". */
 export function setForestMode(group, forest, mode) {
   group.visible = mode !== 'off';
-  const material = forest?.material; if (!material) return;
+  const materials = forest?.materials ?? (forest?.material ? [forest.material] : []); if (!materials.length) return;
   const ghost = mode === 'ghost';
-  material.transparent = ghost; material.opacity = ghost ? 0.28 : 1; material.depthWrite = !ghost; material.needsUpdate = true;
+  for (const material of materials) { material.transparent = ghost; material.opacity = ghost ? 0.28 : 1; material.depthWrite = !ghost; material.needsUpdate = true; }
   group.children.forEach((m) => { m.castShadow = !ghost; });
 }

@@ -328,6 +328,29 @@ positions sampled after the drones moved; the twin now uses the radio's own link
 (below). From the Docker image: all five green with live numbers; at an 800 px window they stacked over the camera
 bar, so they moved up and shorten their labels below 1100 px. `eval_results/b06_20261119/w73/`.
 
+**Step 5 (U15 + U16): built; the frame-time gate is owed** (07 D170). Licences read before any commit: Fuel "Oak tree"
+v7 and "Pine Tree" v6, **CC0 1.0** (their Fuel pages, https://fuel.gazebosim.org/1.0/openrobotics/models/oak%20tree/7
+and .../pine%20tree/6), redistributable; their Iris, **LGPL-3.0** (their `LICENSE`, `NOTICE.md`), kept beside it.
+Downloaded once with the user's yes in chat (589 364 B and 877 470 B, SHA-256 in each `SOURCE.md`).
+`tools/console_assets.py` converts the meshes into `web/vendor/fuel/*/mesh.json` (oak 948 triangles, 6.5 m tall, 5 m
+crown; pine 676, 5.1 m, 1.6 m) and `web/vendor/iris/mesh.json` (body reduced from 261 030 to 10 759 triangles). In
+`uavsim` mode the console draws **their 726 trees from their `roi_forest.sdf`, each checked against
+`roi_forest.yaml`**: 436 oak, 290 pine, every position within the yaml's 5 mm rounding, generator seed 20251007. The
+twin keeps its own trees, drawn with the same meshes scaled to each. Near tiles draw the meshes instanced, far tiles a
+billboard rendered from the mesh at load; everything is served from the image. Their Iris flies for every drone in both
+modes (role colour on a small plate on top). Tests `tests/test_server_forest.py` (counts and positions against their
+files, licences beside every asset, no e-mail address, the autonomy reaches neither the console nor a mesh). Checked
+from source in both modes and from the Docker image (twin, fleet 24, `eval_results/b06_20261119/u15/`). **Not met
+yet:** the median frame time over 60 s of the orbit camera with 726 trees and 24 drones came out 33.3 ms with every
+frame at 33.3 ms: the app's browser pane was hidden and capped the page at 30 Hz, so this is the cap, not the scene. To
+re-measure with the pane shown. The brief's "keep `model.config` beside it" is followed with the authors' e-mail
+addresses removed (CLAUDE.md §3.9), the upstream file named.
+
+**U18, the user's request (2026-11-19): their whole look** (08 U18): their grass ground, the 100 boundary posts, the
+origin axes, their GCS site, and their site objects drawn where our swarm reports a site (never from the truth; in
+judge view in the twin only, labelled). After step 5, before step 6's build, about half a day. Step 6's request to B05
+(packet loss, link cut) goes out first, because it must land by Tue 2026-11-24.
+
 **Second request to B05 (for the user to relay), logging only, one field:** in `runner.py::_console_fields`, add the
 distance the radio measured as a fifth entry of each link, as the twin's console now reads it (`Edge.d`):
 

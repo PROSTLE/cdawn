@@ -142,6 +142,8 @@ class UavsimController:
         self.fence_wait: list = []               # airborne positions read before the fence was known
         self._build_lock = threading.Lock()
         self._auto_static = start_thread         # build the static world in the background once the log names it
+        from .organiser_forest import load as load_forest
+        self._forest = load_forest()              # read once at start-up (U15)
         self.params: dict = {}
         self.log: list[dict] = []
         self.seq = 0
@@ -355,6 +357,9 @@ class UavsimController:
                 "params": {**out["params"], **{k: v for k, v in self.params.items() if v is not None}},
                 "feasibility": self._feasibility(),
                 "commands": list(PANEL_COMMANDS),
+                # U15: their 726 trees from their own files (display only); the twin's forest if they are not found
+                "fuel_trees": None if "error" in self._forest else self._forest,
+                "trees_note": self._forest.get("error") or "the organisers' forest (roi_forest.sdf / .yaml)",
             })
             return out
 

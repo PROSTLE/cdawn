@@ -1,0 +1,4 @@
+{"what": "frame time, Docker-served console (cdawn:b06), twin, uavsim_forest_500, fleet 24 (16 airborne), 726 trees drawn with the Fuel meshes, orbit camera, 60 s",
+ "frames": 2030, "median_ms": 33.3, "p95_ms": 33.4, "max_ms": 50.1, "device_pixel_ratio": 2, "render_scale": 1.5,
+ "valid": false,
+ "why_not": "the app's browser pane was hidden: requestAnimationFrame ran capped at 30 Hz, so every frame is the cap (33.3 ms), not the scene's cost; re-measure with the pane shown"}

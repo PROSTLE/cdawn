@@ -21,11 +21,43 @@ const mat = {
   nose: new THREE.MeshBasicMaterial({ color: 0xffffff }), cam: new THREE.MeshLambertMaterial({ color: 0x05070a }),
 };
 
+// U16 (B06 step 5): the organisers' Iris (web/vendor/iris, LGPL-3.0, reduced by tools/console_assets.py). Loaded
+// once; until it loads, or if it cannot, the glyph below is drawn instead. Model frame x forward, y left, z up.
+let IRIS = null;
+const flu = (a) => { const out = new Float32Array(a.length); for (let i = 0; i < a.length; i += 3) { out[i] = a[i]; out[i + 1] = a[i + 2]; out[i + 2] = -a[i + 1]; } return out; };
+const soup = (a) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(flu(a), 3)); g.computeVertexNormals(); return g; };
+export async function loadIris() {
+  const m = await (await fetch('/static/vendor/iris/mesh.json')).json();
+  IRIS = { body: soup(m.body), props: { cw: soup(m.props.cw), ccw: soup(m.props.ccw) }, rotors: m.rotors, legs: m.legs,
+           bodyMat: new THREE.MeshLambertMaterial({ color: new THREE.Color(...m.body_rgb).offsetHSL(0, 0, 0.12) }),
+           propMat: { cw: new THREE.MeshLambertMaterial({ color: 0x1fbf4a }), ccw: new THREE.MeshLambertMaterial({ color: 0x2f6bff }) },
+           legGeo: new THREE.CylinderGeometry(m.legs[0].radius, m.legs[0].radius, m.legs[0].length, 6) };
+  for (const r of IRIS.rotors) IRIS.propMat[r.spin].color.setRGB(...r.rgb).offsetHSL(0, 0, 0.1);
+  return IRIS;
+}
+
+function irisModel(model, tag, shellMat) {
+  model.add(tag(new THREE.Mesh(IRIS.body, IRIS.bodyMat)));
+  for (const L of IRIS.legs) { const leg = new THREE.Mesh(IRIS.legGeo, IRIS.bodyMat); leg.position.set(L.xyz[0], L.xyz[2], -L.xyz[1]); model.add(leg); }
+  const plate = tag(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 16), shellMat)); plate.position.y = 0.055; model.add(plate);
+  const rotors = [];
+  for (const r of IRIS.rotors) {
+    const rotor = new THREE.Group(); rotor.position.set(r.xyz[0], r.xyz[2] + 0.005, -r.xyz[1]);
+    const disc = tag(new THREE.Mesh(geo.disc, mat.disc)); disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(0.7);
+    rotor.add(disc, new THREE.Mesh(IRIS.props[r.spin], IRIS.propMat[r.spin])); model.add(rotor); rotors.push(rotor);
+  }
+  return rotors;
+}
+
 export function makeAircraft(name, group) {
   const root = new THREE.Group(), model = new THREE.Group(); root.add(model);
   const tag = (m) => { m.userData.name = name; return m; };
+  if (IRIS) return finish(name, group, root, model, tag, (shellMat) => irisModel(model, tag, shellMat));
+  return finish(name, group, root, model, tag, (shellMat) => glyphModel(model, tag, shellMat));
+}
+
+function glyphModel(model, tag, shellMat) {
   const body = tag(new THREE.Mesh(geo.body, mat.frame)); body.scale.set(1, 0.5, 0.78); model.add(body);
-  const shellMat = new THREE.MeshLambertMaterial({ color: 0x4aa8ff, emissive: 0x4aa8ff, emissiveIntensity: 0.55 });
   const shell = tag(new THREE.Mesh(geo.shell, shellMat)); shell.scale.set(1, 0.62, 0.78); shell.position.y = 0.035; model.add(shell);
   const nose = new THREE.Mesh(geo.nose, mat.nose); nose.rotation.z = -Math.PI / 2; nose.position.set(0.2, 0.02, 0); model.add(nose);
   const cam = new THREE.Mesh(geo.cam, mat.cam); cam.position.set(0.06, -0.09, 0); model.add(cam);
@@ -41,6 +73,12 @@ export function makeAircraft(name, group) {
   for (const side of [-1, 1]) {
     const skid = new THREE.Mesh(geo.skid, mat.frame); skid.position.set(0, -0.1, side * 0.11); model.add(skid);
   }
+  return rotors;
+}
+
+function finish(name, group, root, model, tag, build) {
+  const shellMat = new THREE.MeshLambertMaterial({ color: 0x4aa8ff, emissive: 0x4aa8ff, emissiveIntensity: 0.55 });
+  const rotors = build(shellMat);
   const halo = new THREE.Mesh(geo.halo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false }));
   halo.rotation.x = Math.PI / 2; halo.visible = false; halo.renderOrder = 8; model.add(halo);
   model.traverse((o) => { if (o.isMesh && o !== halo) o.castShadow = false; });

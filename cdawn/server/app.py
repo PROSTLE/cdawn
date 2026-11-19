@@ -322,7 +322,8 @@ class Controller:
     def init_payload(self) -> dict:
         with self.lock:
             return {**static_init(self.sim), "version": self.version, "backend": "twin",
-                    "feasibility": self.feasibility(), "commands": None}
+                    "feasibility": self.feasibility(), "commands": None,
+                    "fuel_trees": None, "trees_note": "the twin's own forest, drawn with the organisers' tree meshes"}
 
     def state_payload(self, since: int) -> dict:
         with self.lock:

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { createStage, w2t, shared, disposeGroup } from './scene/core.js';
 import { buildTerrain } from './scene/terrain.js';
 import { buildForest, setForestMode } from './scene/forest.js';
-import { makeAircraft, animateAircraft, GLYPH } from './scene/aircraft.js';
+import { buildFuelForest } from './scene/fuel.js';
+import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
 
 const $ = (id) => document.getElementById(id);
@@ -330,7 +331,8 @@ function renderStat(q) {
   if (!S.init || !T) return;
   const tri = F ? Math.round((F.triangles.lo) / 1e5) / 10 : 0;
   const rate = q.throttled ? '<b class="low">paused by browser</b> (tab in background)' : q.fps ? `<b class="${q.fps < 30 ? 'low' : ''}">${q.fps.toFixed(0)} fps</b> · ${q.frameMs.toFixed(1)} ms` : 'measuring…';
-  $('scenestat').innerHTML = `${rate} · ${S.init.trees.n.toLocaleString()} trees (${tri} M tris far LOD) · relief <b>${T.relief.toFixed(0)} m</b> · render ×${q.pixelRatio.toFixed(2)}`;
+  const nTrees = F?.count ?? S.init.trees.n, src = F?.source === 'organisers' ? 'their trees' : F?.source === 'twin' ? 'twin trees, their meshes' : 'trees';
+  $('scenestat').innerHTML = `${rate} · ${nTrees.toLocaleString()} ${src} (${tri} M tris far LOD) · relief <b>${T.relief.toFixed(0)} m</b> · render ×${q.pixelRatio.toFixed(2)}`;
 }
 function renderSwarm(st) {
   const box = $('swarm');
@@ -575,7 +577,20 @@ function onInit(init) {
   stage.fit({ ...T.bounds, hmax: T.bounds.hmax + canopyTop });
   staticUI(init); setForestMode(G.trees, F, S.forest); applyLayers(); setCam('auto');
   F.update(camera); stage.refreshShadows(); stage.resize();
+  useFuelForest(init);
   toast(`${init.scenario} · seed ${init.seed} · ${init.trees.n.toLocaleString()} trees · ${T.relief.toFixed(0)} m of relief`);
+}
+// U15 (B06 step 5): swap in the organisers' tree meshes once they have loaded; on any failure the forest above stays
+async function useFuelForest(init) {
+  const tmp = new THREE.Group();
+  try {
+    const fuel = await buildFuelForest(init, tmp, renderer, groundAt);
+    if (!fuel || S.init !== init) { disposeGroup(tmp); return; }
+    F?.dispose?.(); disposeGroup(G.trees); for (const c of [...tmp.children]) G.trees.add(c);
+    F = fuel; canopyTop = Math.max(canopyTop, F.hMax);
+    setForestMode(G.trees, F, S.forest); F.update(camera); stage.refreshShadows();
+    $('scenestat').dataset.trees = `${init.trees_note ?? ''}`;
+  } catch (e) { console.warn('organisers\' tree meshes not used:', e); disposeGroup(tmp); }
 }
 function onState(st) {
   S.st = st;
@@ -738,4 +753,5 @@ window.cdawn = { S, G, stage, shared, director, get T() { return T; }, get F() {
 setMode('select');
 stage.resize();
 animate();
+await loadIris().catch((e) => console.warn('organisers\' Iris not used:', e));   // U16; the glyph if it fails
 connect();
