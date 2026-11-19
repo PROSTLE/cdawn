@@ -1,4 +1,4 @@
-"""Brief B04 step 5 (07 D153): the line turns toward an emergency region. The turn is the sweep's own reversal (rest at
+"""Brief B04 step 5 (07 D154): the line turns toward an emergency region. The turn is the sweep's own reversal (rest at
 `sweep_accel`, back from rest), a pure function of time and the shared turn times; it rides every roster, and every
 drone that hears it flies the same schedule as the GCS."""
 from __future__ import annotations

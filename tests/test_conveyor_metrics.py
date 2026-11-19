@@ -60,7 +60,7 @@ def test_emergency_response_is_report_minus_the_emergency():
 
 
 def test_emergency_response_is_the_first_footprint_over_the_region():
-    """02 section 4 (B04 step 5, 07 D153): marked -> the first drone's sensor footprint over it, from the judge."""
+    """02 section 4 (B04 step 5, 07 D154): marked -> the first drone's sensor footprint over it, from the judge."""
     m = LiveMetrics(SCORING, ["survivor"], 10.0)
     m.judge({"ev": "site_layout", "index": 0, "marker_id": -1, "type": "survivor", "xy": [10.0, 10.0],
              "appear_s": 900.0, "emergency": True})

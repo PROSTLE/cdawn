@@ -232,7 +232,7 @@ class Agent:
         for (t_a, rc, rs, tag) in getattr(msg, "changes", ()):
             if tag == self.conv.tag and (t_a, tag) not in self._conv_changes:    # R_COMM / R_SAFE (07 D111)
                 self._conv_change(t_a, rc, rs, t)
-        for (tag, t_c) in getattr(msg, "turns", ()):                      # the line's turns (B04 step 5, 07 D153)
+        for (tag, t_c) in getattr(msg, "turns", ()):                      # the line's turns (B04 step 5, 07 D154)
             if tag == self.conv.tag and t_c not in self.conv.sweep_turns:
                 new_s = self.conv.with_turn(t_c)
                 if new_s is not self.conv:

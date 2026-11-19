@@ -340,7 +340,7 @@ class GCSBrain:
             self._turn_toward(x, y, t)
 
     def _turn_toward(self, x: float, y: float, t: float) -> None:
-        """B04 step 5 (07 D153): turn the line toward an emergency region if that brings a search footprint over it
+        """B04 step 5 (07 D154): turn the line toward an emergency region if that brings a search footprint over it
         sooner. The turn starts `sweep_turn_lead_s` after the mark (every roster repeats it, so every drone holds it
         by then) and is the sweep's own reversal: slow to rest at its acceleration, back from rest. Both futures are
         the schedule's own pure functions; the region is under a footprint when a slot point is within half the
@@ -854,7 +854,7 @@ class GCSBrain:
                     continue
                 end = s.last_landing_s()
                 if end is not None and r.t_land + s.landing_budget > end:
-                    continue                             # 07 D154: it would still be landing after the line's last drone
+                    continue                             # 07 D155: it would still be landing after the line's last drone
                 nxt = next((j for j in view.turns(x, 0) if s.launches_on(j) and s.takeoff_at(j) >= t - 1e-9), None)
                 ready = r.t_land + s.landing_budget + s.swap
                 if nxt is not None and s.takeoff_at(nxt) < ready:

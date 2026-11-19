@@ -145,7 +145,7 @@ class RosterMsg:
     # announced changes of R_COMM / R_SAFE (07 D111): (t_a, r_comm_m, r_safe_m, tag of the schedule changed); every
     # roster sent after t_a carries it, so a drone that holds a newer roster than t_a knows of it (D99)
     changes: tuple[tuple[float, float, float, float], ...] = ()
-    # B04 step 5 (07 D153): the line's turns toward an emergency region, (tag, t_c); every roster repeats them
+    # B04 step 5 (07 D154): the line's turns toward an emergency region, (tag, t_c); every roster repeats them
     turns: tuple[tuple[float, float], ...] = ()
 
 
@@ -255,7 +255,7 @@ class Schedule:
         return self.w_rate(t)[0]
 
     def w_rate(self, t: float) -> tuple[float, float]:
-        """(sweep coordinate, its rate) at time t, with the turns (B04 step 5, 07 D153). A turn at t_c slows the line to
+        """(sweep coordinate, its rate) at time t, with the turns (B04 step 5, 07 D154). A turn at t_c slows the line to
         rest at the sweep's own acceleration (as at a limit, 07 D120), then starts it from rest the other way
         (`formation._sweep_from`): a pure function of time and the shared turn times."""
         ch, inp = self.ch, self.inp
@@ -301,7 +301,7 @@ class Schedule:
         return room >= 2.0 * fm.sweep_room_m(self.ch, self.inp) and self.ch.w_lo <= w_stop <= self.ch.w_hi
 
     def with_turn(self, t_c: float) -> "Schedule":
-        """This schedule with the line turning at t_c (B04 step 5, 07 D153); itself if it may not (`turn_ok`) or
+        """This schedule with the line turning at t_c (B04 step 5, 07 D154); itself if it may not (`turn_ok`) or
         already does. Steps, slots and the clock are unchanged; every point that follows the sweep follows the turn."""
         t_c = round(t_c, 3)
         if t_c in self.sweep_turns or not self.turn_ok(t_c) or (self.sweep_turns and t_c <= max(self.sweep_turns)):
