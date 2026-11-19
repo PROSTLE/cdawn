@@ -1,0 +1,564 @@
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM100_n19_vary_s1_20261119T103227/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM100_n19_vary_s2_20261119T103227/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM100_n19_vary_s3_20261119T103227/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM100_n19_vary_s4_20261119T103525/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM100_n19_vary_s5_20261119T103528/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM50_n20_vary_s1_20261119T103243/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM50_n20_vary_s2_20261119T103243/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM50_n20_vary_s3_20261119T103243/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM50_n20_vary_s4_20261119T103243/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_baseline_R_COMM50_n20_vary_s5_20261119T103243/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM100_n19_vary_s1_20261119T111408/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM100_n19_vary_s2_20261119T111515/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM100_n19_vary_s3_20261119T111518/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM100_n19_vary_s4_20261119T111600/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM100_n19_vary_s5_20261119T111723/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM50_n20_vary_s1_20261119T111109/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM50_n20_vary_s2_20261119T111113/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM50_n20_vary_s3_20261119T111156/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM50_n20_vary_s4_20261119T111327/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_ber_1e-4_R_COMM50_n20_vary_s5_20261119T111422/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM100_n19_vary_s1_20261119T115043/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=39.9, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=41.2, uav_18=9.4, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_17 586-3056 s = 41.17 min > 20.0 min
+    uav_0 660-3056 s = 39.93 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM100_n19_vary_s2_20261119T115103/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=39.9, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=42.4, uav_17=19.6, uav_18=9.4, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_16 512-3056 s = 42.40 min > 20.0 min
+    uav_0 660-3056 s = 39.93 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM100_n19_vary_s3_20261119T115104/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=39.9, uav_1=19.6, uav_10=19.6, uav_11=46.9, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=9.4, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_11 245-3056 s = 46.85 min > 20.0 min
+    uav_0 660-3056 s = 39.93 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM100_n19_vary_s4_20261119T115153/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=46.9, uav_12=19.6, uav_13=19.6, uav_14=44.9, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_11 245-3056 s = 46.85 min > 20.0 min
+    uav_14 364-3056 s = 44.87 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM100_n19_vary_s5_20261119T115210/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=46.5, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_12 267-3056 s = 46.49 min > 20.0 min
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM50_n20_vary_s1_20261119T114657/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=47.2, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=41.0, uav_19=14.3, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_10 237-3069 s = 47.20 min > 20.0 min
+    uav_18 609-3069 s = 41.00 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM50_n20_vary_s2_20261119T114657/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=39.8, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=42.1, uav_18=19.6, uav_19=14.3, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_17 540-3069 s = 42.15 min > 20.0 min
+    uav_0 679-3069 s = 39.83 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM50_n20_vary_s3_20261119T114748/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=39.8, uav_1=19.6, uav_10=19.6, uav_11=46.8, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=14.3, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_11 261-3069 s = 46.80 min > 20.0 min
+    uav_0 679-3069 s = 39.83 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM50_n20_vary_s4_20261119T115016/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=46.8, uav_12=19.6, uav_13=46.0, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_11 261-3069 s = 46.80 min > 20.0 min
+    uav_13 308-3069 s = 46.02 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_combined_R_COMM50_n20_vary_s5_20261119T115021/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=46.4, uav_13=19.6, uav_14=19.6, uav_15=44.5, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_12 284-3069 s = 46.42 min > 20.0 min
+    uav_15 401-3069 s = 44.47 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM100_n19_vary_s1_20261119T120447/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=12.9, uav_1=12.3, uav_10=17.0, uav_11=17.9, uav_12=46.5, uav_13=46.1, uav_14=44.9, uav_15=43.6, uav_16=14.0, uav_17=13.4, uav_2=11.7, uav_3=11.2, uav_4=11.8, uav_5=12.6, uav_6=13.5, uav_7=14.4, uav_8=15.2, uav_9=16.1
+  over the limit: 0 sorties · tolerated after a limit drop: 5
+    uav_11 245-1316 s = 17.85 min > 15.0 min (tolerated)
+    uav_12 267-3056 s = 46.49 min > 15.0 min (tolerated)
+    uav_13 290-3056 s = 46.10 min > 15.0 min (tolerated)
+    uav_14 364-3056 s = 44.87 min > 15.0 min (tolerated)
+    uav_15 438-3056 s = 43.64 min > 15.0 min (tolerated)
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM100_n19_vary_s2_20261119T120549/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=12.9, uav_1=12.3, uav_10=17.0, uav_11=17.9, uav_12=46.5, uav_13=46.1, uav_14=44.9, uav_15=43.6, uav_16=14.0, uav_17=13.4, uav_2=11.7, uav_3=11.2, uav_4=11.8, uav_5=12.7, uav_6=13.5, uav_7=14.4, uav_8=15.2, uav_9=16.1
+  over the limit: 0 sorties · tolerated after a limit drop: 5
+    uav_11 245-1316 s = 17.85 min > 15.0 min (tolerated)
+    uav_12 267-3056 s = 46.49 min > 15.0 min (tolerated)
+    uav_13 290-3056 s = 46.10 min > 15.0 min (tolerated)
+    uav_14 364-3056 s = 44.87 min > 15.0 min (tolerated)
+    uav_15 438-3056 s = 43.64 min > 15.0 min (tolerated)
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM100_n19_vary_s3_20261119T120558/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=13.4, uav_1=12.8, uav_10=17.0, uav_11=17.9, uav_12=18.7, uav_13=46.1, uav_14=44.9, uav_15=43.6, uav_16=42.4, uav_17=14.0, uav_2=12.2, uav_3=11.7, uav_4=11.8, uav_5=12.7, uav_6=13.5, uav_7=14.4, uav_8=15.2, uav_9=16.1
+  over the limit: 1 sorties · tolerated after a limit drop: 5
+    uav_11 245-1316 s = 17.85 min > 15.0 min (tolerated)
+    uav_12 267-1390 s = 18.72 min > 15.0 min (tolerated)
+    uav_13 290-3056 s = 46.10 min > 15.0 min (tolerated)
+    uav_14 364-3056 s = 44.87 min > 15.0 min (tolerated)
+    uav_15 438-3056 s = 43.64 min > 15.0 min (tolerated)
+    uav_16 512-3056 s = 42.40 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM100_n19_vary_s4_20261119T120726/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=12.8, uav_1=12.3, uav_10=17.0, uav_11=17.9, uav_12=46.5, uav_13=46.1, uav_14=44.9, uav_15=43.6, uav_16=14.0, uav_17=13.4, uav_2=11.7, uav_3=11.2, uav_4=11.8, uav_5=12.6, uav_6=13.5, uav_7=14.4, uav_8=15.2, uav_9=16.1
+  over the limit: 1 sorties · tolerated after a limit drop: 5
+    uav_10 223-1242 s = 16.99 min > 15.0 min (tolerated)
+    uav_11 245-1316 s = 17.85 min > 15.0 min (tolerated)
+    uav_12 267-3056 s = 46.49 min > 15.0 min (tolerated)
+    uav_13 290-3056 s = 46.10 min > 15.0 min (tolerated)
+    uav_14 364-3056 s = 44.87 min > 15.0 min (tolerated)
+    uav_15 438-3056 s = 43.64 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM100_n19_vary_s5_20261119T120726/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=12.3, uav_1=11.7, uav_10=17.0, uav_11=46.9, uav_12=46.5, uav_13=46.1, uav_14=44.9, uav_15=14.0, uav_16=13.4, uav_17=12.9, uav_2=11.1, uav_3=10.9, uav_4=11.8, uav_5=12.6, uav_6=13.5, uav_7=14.4, uav_8=15.2, uav_9=16.1
+  over the limit: 0 sorties · tolerated after a limit drop: 5
+    uav_10 223-1242 s = 16.99 min > 15.0 min (tolerated)
+    uav_11 245-3056 s = 46.85 min > 15.0 min (tolerated)
+    uav_12 267-3056 s = 46.49 min > 15.0 min (tolerated)
+    uav_13 290-3056 s = 46.10 min > 15.0 min (tolerated)
+    uav_14 364-3056 s = 44.87 min > 15.0 min (tolerated)
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM50_n20_vary_s1_20261119T120139/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=13.5, uav_1=13.0, uav_10=16.5, uav_11=17.3, uav_12=18.1, uav_13=46.0, uav_14=45.6, uav_15=44.5, uav_16=43.3, uav_17=14.5, uav_18=14.0, uav_2=12.5, uav_3=12.0, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=14.2, uav_8=15.0, uav_9=15.8
+  over the limit: 0 sorties · tolerated after a limit drop: 6
+    uav_11 261-1297 s = 17.27 min > 15.0 min (tolerated)
+    uav_12 284-1367 s = 18.05 min > 15.0 min (tolerated)
+    uav_13 308-3069 s = 46.02 min > 15.0 min (tolerated)
+    uav_14 332-3069 s = 45.62 min > 15.0 min (tolerated)
+    uav_15 401-3069 s = 44.47 min > 15.0 min (tolerated)
+    uav_16 471-3069 s = 43.30 min > 15.0 min (tolerated)
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM50_n20_vary_s2_20261119T120151/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=13.5, uav_1=13.0, uav_10=16.5, uav_11=17.3, uav_12=18.1, uav_13=46.0, uav_14=45.6, uav_15=44.5, uav_16=43.3, uav_17=14.5, uav_18=14.0, uav_2=12.5, uav_3=12.0, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=14.2, uav_8=15.0, uav_9=15.8
+  over the limit: 0 sorties · tolerated after a limit drop: 6
+    uav_11 261-1297 s = 17.27 min > 15.0 min (tolerated)
+    uav_12 284-1367 s = 18.05 min > 15.0 min (tolerated)
+    uav_13 308-3069 s = 46.02 min > 15.0 min (tolerated)
+    uav_14 332-3069 s = 45.62 min > 15.0 min (tolerated)
+    uav_15 401-3069 s = 44.47 min > 15.0 min (tolerated)
+    uav_16 471-3069 s = 43.30 min > 15.0 min (tolerated)
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM50_n20_vary_s3_20261119T120321/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=13.5, uav_1=13.0, uav_10=16.5, uav_11=17.3, uav_12=18.1, uav_13=46.0, uav_14=45.6, uav_15=44.5, uav_16=43.3, uav_17=14.5, uav_18=14.0, uav_2=12.5, uav_3=12.0, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=14.2, uav_8=15.0, uav_9=15.8
+  over the limit: 0 sorties · tolerated after a limit drop: 6
+    uav_11 261-1297 s = 17.27 min > 15.0 min (tolerated)
+    uav_12 284-1367 s = 18.05 min > 15.0 min (tolerated)
+    uav_13 308-3069 s = 46.02 min > 15.0 min (tolerated)
+    uav_14 332-3069 s = 45.62 min > 15.0 min (tolerated)
+    uav_15 401-3069 s = 44.47 min > 15.0 min (tolerated)
+    uav_16 471-3069 s = 43.30 min > 15.0 min (tolerated)
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM50_n20_vary_s4_20261119T120324/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=12.9, uav_1=12.4, uav_10=16.5, uav_11=17.3, uav_12=46.4, uav_13=46.0, uav_14=45.6, uav_15=44.5, uav_16=14.4, uav_17=13.9, uav_18=13.4, uav_2=11.9, uav_3=11.4, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=14.2, uav_8=15.0, uav_9=15.8
+  over the limit: 0 sorties · tolerated after a limit drop: 6
+    uav_10 237-1228 s = 16.52 min > 15.0 min (tolerated)
+    uav_11 261-1297 s = 17.27 min > 15.0 min (tolerated)
+    uav_12 284-3069 s = 46.42 min > 15.0 min (tolerated)
+    uav_13 308-3069 s = 46.02 min > 15.0 min (tolerated)
+    uav_14 332-3069 s = 45.62 min > 15.0 min (tolerated)
+    uav_15 401-3069 s = 44.47 min > 15.0 min (tolerated)
+runs/w4_final/logs/uavsim_forest_500_drop_rot1200_R_COMM50_n20_vary_s5_20261119T120348/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=12.9, uav_1=12.4, uav_10=16.5, uav_11=17.3, uav_12=46.4, uav_13=46.0, uav_14=45.6, uav_15=44.5, uav_16=14.4, uav_17=13.9, uav_18=13.4, uav_2=11.9, uav_3=11.4, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=14.2, uav_8=15.0, uav_9=15.8
+  over the limit: 0 sorties · tolerated after a limit drop: 6
+    uav_10 237-1228 s = 16.52 min > 15.0 min (tolerated)
+    uav_11 261-1297 s = 17.27 min > 15.0 min (tolerated)
+    uav_12 284-3069 s = 46.42 min > 15.0 min (tolerated)
+    uav_13 308-3069 s = 46.02 min > 15.0 min (tolerated)
+    uav_14 332-3069 s = 45.62 min > 15.0 min (tolerated)
+    uav_15 401-3069 s = 44.47 min > 15.0 min (tolerated)
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM100_n19_vary_s1_20261119T115706/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.3, uav_1=10.8, uav_10=47.2, uav_11=14.6, uav_12=14.6, uav_13=46.1, uav_14=13.6, uav_15=13.0, uav_16=12.4, uav_17=11.9, uav_18=6.7, uav_2=10.2, uav_3=10.9, uav_4=11.8, uav_5=12.6, uav_6=13.5, uav_7=14.4, uav_8=48.0, uav_9=14.3
+  over the limit: 2 sorties · tolerated after a limit drop: 1
+    uav_8 179-3056 s = 47.95 min > 15.0 min (tolerated)
+    uav_10 223-3056 s = 47.22 min > 15.0 min
+    uav_13 290-3056 s = 46.10 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM100_n19_vary_s2_20261119T115905/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.3, uav_1=10.8, uav_10=47.2, uav_11=14.6, uav_12=14.6, uav_13=46.1, uav_14=13.6, uav_15=13.0, uav_16=12.5, uav_17=11.9, uav_18=6.7, uav_2=10.2, uav_3=10.9, uav_4=11.8, uav_5=12.7, uav_6=13.5, uav_7=14.4, uav_8=48.0, uav_9=14.3
+  over the limit: 2 sorties · tolerated after a limit drop: 1
+    uav_8 179-3056 s = 47.95 min > 15.0 min (tolerated)
+    uav_10 223-3056 s = 47.22 min > 15.0 min
+    uav_13 290-3056 s = 46.10 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM100_n19_vary_s3_20261119T115914/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.1, uav_1=10.6, uav_10=47.2, uav_11=46.9, uav_12=14.4, uav_13=46.1, uav_14=13.4, uav_15=12.9, uav_16=12.3, uav_17=11.7, uav_18=5.6, uav_2=10.0, uav_3=10.9, uav_4=11.8, uav_5=12.7, uav_6=13.5, uav_7=14.4, uav_8=15.2, uav_9=47.6
+  over the limit: 3 sorties · tolerated after a limit drop: 2
+    uav_8 179-1093 s = 15.24 min > 15.0 min (tolerated)
+    uav_9 201-3056 s = 47.59 min > 15.0 min (tolerated)
+    uav_10 223-3056 s = 47.22 min > 15.0 min
+    uav_11 245-3056 s = 46.85 min > 15.0 min
+    uav_13 290-3056 s = 46.10 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM100_n19_vary_s4_20261119T115925/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.3, uav_1=10.8, uav_10=47.2, uav_11=14.2, uav_12=14.6, uav_13=46.1, uav_14=14.6, uav_15=13.0, uav_16=12.5, uav_17=11.9, uav_18=6.7, uav_2=10.2, uav_3=10.9, uav_4=11.8, uav_5=12.6, uav_6=13.5, uav_7=14.4, uav_8=48.0, uav_9=14.3
+  over the limit: 3 sorties
+    uav_8 179-3056 s = 47.95 min > 15.0 min
+    uav_10 223-3056 s = 47.22 min > 15.0 min
+    uav_13 290-3056 s = 46.10 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM100_n19_vary_s5_20261119T120037/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.5, uav_1=10.9, uav_10=47.2, uav_11=14.4, uav_12=46.5, uav_13=14.6, uav_14=14.6, uav_15=13.2, uav_16=12.7, uav_17=12.1, uav_18=6.8, uav_2=10.3, uav_3=10.9, uav_4=11.8, uav_5=12.6, uav_6=13.5, uav_7=13.9, uav_8=14.2, uav_9=14.5
+  over the limit: 2 sorties
+    uav_10 223-3056 s = 47.22 min > 15.0 min
+    uav_12 267-3056 s = 46.49 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM50_n20_vary_s1_20261119T115442/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.5, uav_1=11.1, uav_10=14.3, uav_11=46.8, uav_12=14.2, uav_13=14.5, uav_14=45.6, uav_15=13.6, uav_16=13.0, uav_17=12.6, uav_18=12.1, uav_19=6.7, uav_2=10.6, uav_3=11.2, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=14.2, uav_8=14.5, uav_9=47.6
+  over the limit: 3 sorties
+    uav_9 213-3069 s = 47.60 min > 15.0 min
+    uav_11 261-3069 s = 46.80 min > 15.0 min
+    uav_14 332-3069 s = 45.62 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM50_n20_vary_s2_20261119T115456/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.6, uav_1=11.1, uav_10=14.3, uav_11=46.8, uav_12=14.2, uav_13=14.5, uav_14=45.6, uav_15=13.6, uav_16=13.1, uav_17=12.6, uav_18=12.1, uav_19=6.7, uav_2=10.6, uav_3=11.2, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=14.2, uav_8=14.5, uav_9=47.6
+  over the limit: 3 sorties
+    uav_9 213-3069 s = 47.60 min > 15.0 min
+    uav_11 261-3069 s = 46.80 min > 15.0 min
+    uav_14 332-3069 s = 45.62 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM50_n20_vary_s3_20261119T115507/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.4, uav_1=11.0, uav_10=47.2, uav_11=14.5, uav_12=46.4, uav_13=14.4, uav_14=45.6, uav_15=13.5, uav_16=13.0, uav_17=12.5, uav_18=12.0, uav_19=5.2, uav_2=10.5, uav_3=11.2, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=14.2, uav_8=15.0, uav_9=47.6
+  over the limit: 3 sorties · tolerated after a limit drop: 1
+    uav_9 213-3069 s = 47.60 min > 15.0 min (tolerated)
+    uav_10 237-3069 s = 47.20 min > 15.0 min
+    uav_12 284-3069 s = 46.42 min > 15.0 min
+    uav_14 332-3069 s = 45.62 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM50_n20_vary_s4_20261119T115608/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.7, uav_1=11.2, uav_10=14.5, uav_11=46.8, uav_12=14.6, uav_13=46.0, uav_14=14.2, uav_15=13.7, uav_16=13.2, uav_17=12.7, uav_18=12.2, uav_19=7.1, uav_2=10.7, uav_3=11.2, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=13.7, uav_8=14.0, uav_9=14.2
+  over the limit: 2 sorties
+    uav_11 261-3069 s = 46.80 min > 15.0 min
+    uav_13 308-3069 s = 46.02 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_drop_rot900_R_COMM50_n20_vary_s5_20261119T115711/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=11.7, uav_1=11.2, uav_10=14.5, uav_11=46.8, uav_12=14.4, uav_13=46.0, uav_14=14.6, uav_15=13.7, uav_16=13.2, uav_17=12.7, uav_18=12.2, uav_19=7.1, uav_2=10.7, uav_3=11.2, uav_4=11.9, uav_5=12.7, uav_6=13.5, uav_7=13.7, uav_8=14.0, uav_9=14.2
+  over the limit: 2 sorties
+    uav_11 261-3069 s = 46.80 min > 15.0 min
+    uav_13 308-3069 s = 46.02 min > 15.0 min
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM100_n19_vary_s1_20261119T113504/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM100_n19_vary_s2_20261119T113554/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM100_n19_vary_s3_20261119T113611/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM100_n19_vary_s4_20261119T113656/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM100_n19_vary_s5_20261119T113801/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM50_n20_vary_s1_20261119T113149/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM50_n20_vary_s2_20261119T113212/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM50_n20_vary_s3_20261119T113254/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM50_n20_vary_s4_20261119T113359/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_emergency_R_COMM50_n20_vary_s5_20261119T113503/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM100_n19_vary_s1_20261119T114207/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=10.1, uav_11=10.4, uav_12=14.6, uav_13=14.6, uav_14=12.0, uav_15=12.8, uav_16=13.7, uav_17=14.6, uav_18=14.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=8.9, uav_7=9.2, uav_8=9.5, uav_9=9.8
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM100_n19_vary_s2_20261119T114440/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=10.1, uav_11=10.4, uav_12=14.6, uav_13=14.6, uav_14=12.0, uav_15=12.8, uav_16=13.7, uav_17=14.6, uav_18=14.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=8.9, uav_7=9.2, uav_8=9.5, uav_9=9.9
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM100_n19_vary_s3_20261119T114446/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=10.1, uav_11=10.4, uav_12=14.6, uav_13=14.6, uav_14=12.0, uav_15=12.8, uav_16=13.7, uav_17=14.6, uav_18=14.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=8.9, uav_7=9.2, uav_8=9.5, uav_9=9.9
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM100_n19_vary_s4_20261119T114527/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=10.1, uav_11=10.4, uav_12=14.6, uav_13=14.6, uav_14=12.0, uav_15=12.8, uav_16=13.7, uav_17=14.6, uav_18=14.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=8.9, uav_7=9.2, uav_8=9.5, uav_9=9.8
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM100_n19_vary_s5_20261119T114543/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=10.1, uav_11=10.4, uav_12=14.6, uav_13=14.6, uav_14=12.0, uav_15=12.8, uav_16=13.7, uav_17=14.6, uav_18=14.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=8.9, uav_7=9.2, uav_8=9.5, uav_9=9.8
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM50_n20_vary_s1_20261119T113922/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=9.6, uav_11=9.8, uav_12=12.3, uav_13=13.1, uav_14=13.8, uav_15=14.6, uav_16=14.6, uav_17=14.6, uav_18=14.6, uav_19=11.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=14.6, uav_7=8.8, uav_8=9.0, uav_9=9.3
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM50_n20_vary_s2_20261119T113928/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=9.6, uav_11=9.8, uav_12=12.3, uav_13=13.1, uav_14=13.8, uav_15=14.6, uav_16=14.6, uav_17=14.6, uav_18=14.6, uav_19=11.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=14.6, uav_7=8.8, uav_8=9.0, uav_9=9.3
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM50_n20_vary_s3_20261119T114007/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=9.6, uav_11=9.8, uav_12=12.3, uav_13=13.1, uav_14=13.8, uav_15=14.6, uav_16=14.6, uav_17=14.6, uav_18=14.6, uav_19=11.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=14.6, uav_7=8.8, uav_8=9.0, uav_9=9.3
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM50_n20_vary_s4_20261119T114026/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=9.6, uav_11=9.8, uav_12=12.3, uav_13=13.1, uav_14=13.8, uav_15=14.6, uav_16=14.6, uav_17=14.6, uav_18=14.6, uav_19=11.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=14.6, uav_7=8.8, uav_8=9.0, uav_9=9.3
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_endurance_drop_R_COMM50_n20_vary_s5_20261119T114118/events.jsonl
+  T_MAX_BATTERY 15.0 min · longest sortie per drone (min): uav_0=14.6, uav_1=14.6, uav_10=9.6, uav_11=9.8, uav_12=12.3, uav_13=13.1, uav_14=13.8, uav_15=14.6, uav_16=14.6, uav_17=14.6, uav_18=14.6, uav_19=11.6, uav_2=14.6, uav_3=14.6, uav_4=14.6, uav_5=14.6, uav_6=14.6, uav_7=8.8, uav_8=9.0, uav_9=9.3
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM100_n19_vary_s1_20261119T103602/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM100_n19_vary_s2_20261119T103911/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=13.9, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_1 734-3056 s = 38.70 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM100_n19_vary_s3_20261119T103929/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=13.9, uav_2=37.5, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_2 809-3056 s = 37.45 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM100_n19_vary_s4_20261119T104054/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=48.3, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_7 156-3056 s = 48.34 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM100_n19_vary_s5_20261119T104105/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=46.5, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_12 267-3056 s = 46.49 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM50_n20_vary_s1_20261119T103553/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=43.3, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_16 471-3069 s = 43.30 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM50_n20_vary_s2_20261119T103616/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=14.3, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_1 748-3069 s = 38.68 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM50_n20_vary_s3_20261119T103620/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=14.3, uav_2=37.5, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_2 818-3069 s = 37.52 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM50_n20_vary_s4_20261119T103621/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=48.0, uav_9=19.6
+  over the limit: 1 sorties
+    uav_8 190-3069 s = 47.99 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail1_R_COMM50_n20_vary_s5_20261119T103622/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=46.0, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_13 308-3069 s = 46.02 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM100_n19_vary_s1_20261119T104724/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=35.0, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+    uav_4 957-3056 s = 34.98 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM100_n19_vary_s2_20261119T104755/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=13.9, uav_2=19.6, uav_3=19.6, uav_4=35.0, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_1 734-3056 s = 38.70 min > 20.0 min
+    uav_4 957-3056 s = 34.98 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM100_n19_vary_s3_20261119T104847/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=37.5, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+    uav_2 809-3056 s = 37.45 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM100_n19_vary_s4_20261119T104859/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=49.1, uav_6=19.6, uav_7=48.3, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_5 112-3056 s = 49.07 min > 20.0 min
+    uav_7 156-3056 s = 48.34 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM100_n19_vary_s5_20261119T105409/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=46.5, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=10.9, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_12 267-3056 s = 46.49 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM50_n20_vary_s1_20261119T104148/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=43.3, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=35.2, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_16 471-3069 s = 43.30 min > 20.0 min
+    uav_4 957-3069 s = 35.20 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM50_n20_vary_s2_20261119T104159/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=35.2, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_1 748-3069 s = 38.68 min > 20.0 min
+    uav_4 957-3069 s = 35.20 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM50_n20_vary_s3_20261119T104356/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=43.3, uav_17=19.6, uav_18=19.6, uav_19=14.3, uav_2=37.5, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 2 sorties
+    uav_16 471-3069 s = 43.30 min > 20.0 min
+    uav_2 818-3069 s = 37.52 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM50_n20_vary_s4_20261119T104557/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=48.8, uav_7=19.6, uav_8=48.0, uav_9=19.6
+  over the limit: 2 sorties
+    uav_6 142-3069 s = 48.79 min > 20.0 min
+    uav_8 190-3069 s = 47.99 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail2_R_COMM50_n20_vary_s5_20261119T104606/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=46.0, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=11.2, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_13 308-3069 s = 46.02 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM100_n19_vary_s1_20261119T105818/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=35.0, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 3 sorties
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+    uav_1 734-3056 s = 38.70 min > 20.0 min
+    uav_4 957-3056 s = 34.98 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM100_n19_vary_s2_20261119T105859/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=35.0, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 3 sorties
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+    uav_1 734-3056 s = 38.70 min > 20.0 min
+    uav_4 957-3056 s = 34.98 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM100_n19_vary_s3_20261119T105902/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=37.5, uav_3=36.2, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 3 sorties
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+    uav_2 809-3056 s = 37.45 min > 20.0 min
+    uav_3 883-3056 s = 36.22 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM100_n19_vary_s4_20261119T110114/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=49.1, uav_6=19.6, uav_7=48.3, uav_8=48.0, uav_9=19.6
+  over the limit: 3 sorties
+    uav_5 112-3056 s = 49.07 min > 20.0 min
+    uav_7 156-3056 s = 48.34 min > 20.0 min
+    uav_8 179-3056 s = 47.95 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM100_n19_vary_s5_20261119T110148/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=46.5, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=10.9, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=48.0, uav_9=19.6
+  over the limit: 2 sorties
+    uav_8 179-3056 s = 47.95 min > 20.0 min
+    uav_12 267-3056 s = 46.49 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM50_n20_vary_s1_20261119T105459/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=43.3, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=35.2, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 3 sorties
+    uav_16 471-3069 s = 43.30 min > 20.0 min
+    uav_1 748-3069 s = 38.68 min > 20.0 min
+    uav_4 957-3069 s = 35.20 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM50_n20_vary_s2_20261119T105503/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=43.3, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=35.2, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 3 sorties
+    uav_16 471-3069 s = 43.30 min > 20.0 min
+    uav_1 748-3069 s = 38.68 min > 20.0 min
+    uav_4 957-3069 s = 35.20 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM50_n20_vary_s3_20261119T105526/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=43.3, uav_17=19.6, uav_18=19.6, uav_19=14.3, uav_2=37.5, uav_3=36.4, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 3 sorties
+    uav_16 471-3069 s = 43.30 min > 20.0 min
+    uav_2 818-3069 s = 37.52 min > 20.0 min
+    uav_3 887-3069 s = 36.37 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM50_n20_vary_s4_20261119T105625/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=48.8, uav_7=19.6, uav_8=48.0, uav_9=47.6
+  over the limit: 3 sorties
+    uav_6 142-3069 s = 48.79 min > 20.0 min
+    uav_8 190-3069 s = 47.99 min > 20.0 min
+    uav_9 213-3069 s = 47.60 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_fail3_R_COMM50_n20_vary_s5_20261119T105643/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=46.0, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=11.2, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=47.6
+  over the limit: 2 sorties
+    uav_9 213-3069 s = 47.60 min > 20.0 min
+    uav_13 308-3069 s = 46.02 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM100_n19_vary_s1_20261119T112125/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM100_n19_vary_s2_20261119T112230/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM100_n19_vary_s3_20261119T112245/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM100_n19_vary_s4_20261119T112329/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM100_n19_vary_s5_20261119T112329/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM50_n20_vary_s1_20261119T111821/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM50_n20_vary_s2_20261119T111842/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM50_n20_vary_s3_20261119T111927/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM50_n20_vary_s4_20261119T111929/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_gcs_outage_R_COMM50_n20_vary_s5_20261119T112016/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM100_n19_vary_s1_20261119T112731/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM100_n19_vary_s2_20261119T112843/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM100_n19_vary_s3_20261119T112942/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM100_n19_vary_s4_20261119T113045/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM100_n19_vary_s5_20261119T113103/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM50_n20_vary_s1_20261119T112435/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM50_n20_vary_s2_20261119T112540/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM50_n20_vary_s3_20261119T112640/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM50_n20_vary_s4_20261119T112658/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_interference_R_COMM50_n20_vary_s5_20261119T112743/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 0 sorties
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM100_n19_vary_s1_20261119T110704/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=13.9, uav_2=19.6, uav_3=36.2, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_3 883-3056 s = 36.22 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM100_n19_vary_s2_20261119T110708/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=39.9, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=9.4, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_0 660-3056 s = 39.93 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM100_n19_vary_s3_20261119T110749/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=38.7, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=13.9, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_1 734-3056 s = 38.70 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM100_n19_vary_s4_20261119T110810/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM100_n19_vary_s5_20261119T110902/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=43.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_15 438-3056 s = 43.64 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM50_n20_vary_s1_20261119T110322/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=42.1, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_17 540-3069 s = 42.15 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM50_n20_vary_s2_20261119T110356/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=39.8, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=14.3, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_0 679-3069 s = 39.83 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM50_n20_vary_s3_20261119T110413/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=19.6, uav_18=19.6, uav_19=14.3, uav_2=37.5, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_2 818-3069 s = 37.52 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM50_n20_vary_s4_20261119T110432/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=19.6, uav_17=42.1, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_17 540-3069 s = 42.15 min > 20.0 min
+runs/w4_final/logs/uavsim_forest_500_relay_loss_R_COMM50_n20_vary_s5_20261119T110559/events.jsonl
+  T_MAX_BATTERY 20.0 min · longest sortie per drone (min): uav_0=19.6, uav_1=19.6, uav_10=19.6, uav_11=19.6, uav_12=19.6, uav_13=19.6, uav_14=19.6, uav_15=19.6, uav_16=43.3, uav_17=19.6, uav_18=19.6, uav_19=19.6, uav_2=19.6, uav_3=19.6, uav_4=19.6, uav_5=19.6, uav_6=19.6, uav_7=19.6, uav_8=19.6, uav_9=19.6
+  over the limit: 1 sorties
+    uav_16 471-3069 s = 43.30 min > 20.0 min
+130 runs · longest sortie 49.07 min · over the limit 113 · tolerated 60

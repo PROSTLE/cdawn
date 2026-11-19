@@ -1,6 +1,6 @@
 # B04 · The conveyor under every disturbance the evaluators can inject
 
-Status: **in progress (worker)** · rewritten 2026-11-18 by B02's seventh reviewer against what B02 delivered (07 D138;
+Status: **done, awaiting review** (worker, 2026-11-19) · rewritten 2026-11-18 by B02's seventh reviewer against what B02 delivered (07 D138;
 the sketch of 2026-11-16 is in git history, `9a769af:docs/briefs/B04_communication_under_disturbance.md`) · plan steps
 **W4.1–W4.7** in [05](../05_PLAN.md), plus follow-ups F9, F10, F12, F13, F14 of brief B02's reviews · machine: **any**
 (the twin; nothing here needs `uavsim`) · target end **Mon 2026-11-23**; the autonomy freezes **Wed 2026-11-25** (05 §2) ·
@@ -476,4 +476,51 @@ Worker, third session, 2026-11-19 (macOS arm64, twin and offline analysis of B10
 - **Commit and gate (for B05): `822c8d0` passed step 5's gate; on `main` it is `51128a1`, and `2812ae0` (decision numbers in comments only) is the same code.**
 - For B05: changes how drones fly after an emergency mark (the sweep reverses early); `uavsim` column: not flown.
 
-**Next, in order:** step 6, then the final batch (7), with fleet `fleet_needed` + 1.
+**Step 6: cut** (07 D158; the brief: "cut first if behind"). Nothing changed: (a) the waiting entrant at 50 stays out of
+radio range 0.7-0.8 % of airborne time; (b) W4.7's packet-loss and link-cut commands are not built (B06).
+
+**Step 7, the final batch: PASS** (`eval_results/w4_20261119/`, its `README.md`; 130 flights on `50744d4`, autonomy of
+`e65d962`). Every flight: 0 collisions, separation violations, fence exits, flat batteries, non-tolerated overtime; every
+drone not lost on its pad; the late drops 0 / 0 (step 4's gate); `baseline` and `ber_1e-4` at 100 98.0 % and 10 of 10 in
+every seed; `tools/sortie_duration.py`: 0 sorties over the limit once a drone on open ground counts as down (the tool as it
+is does not know `LANDED_OUT` and reports 113 false overtimes; a follow-up for its owner). Per profile (`table.md`):
+closest pair 23.83-25.00 m; connectivity at 50 `baseline` 93.3 %, `fail1` 85.4-91.8, `fail2` 65.7-76.9, `fail3`
+52.7-78.1, `combined` 59.8-68.4; at 100 `fail3` 89.1-94.5, `combined` 87.2-94.4; D121 recovery: single losses 222-903 s
+or never (5 of the 20 `fail1` and `relay_loss` losses never), `combined` 445-903 s or never (12 of 20), every `fail2` and
+`fail3` loss never; loss alarms 0-1 undisturbed;
+emergency response (02) 82.8 s at 50 and 69.6 s at 100 in `emergency`, 28.6-29.6 s in `combined`.
+
+## Result
+
+Worker sessions 1-3, 2026-11-18 to 19, macOS arm64, twin only (no `uavsim` flight here). Per step what changed, the design
+and the gate are in the Progress entries above, with their evidence paths; this is the summary.
+
+| Step | Done | Decision | Gate | Commit B05 may fly |
+|---|---|---|---|---|
+| 0 measures | yes | D139 | PASS | `770950e` (no flight change) |
+| 1 every profile once | yes | D140 | table `w4_first_20261118/` | – |
+| 2 (a) hole bridge, (b) switch off, (c) false alarms | yes | D144-D146 | PASS, 50 flights | `c98d04e` |
+| 3 bit errors | yes | D149 | PASS, 84 flights; curve below | `ab18ca7` |
+| 4 no GCS, interference, late drops | yes | D141-D143 | PASS | `41a94e3` |
+| S7 safety layer on schedule | yes | D152 | PASS | `770c7a0` |
+| S5 sweep-end lag | diagnosed, not built | 08 I34 | – | – |
+| 5 emergency region | yes | D154, D155 | PASS | `51128a1` (= `2812ae0` code) |
+| 6 waiting point, W4.7 | cut | D158 | – | – |
+| 7 final batch | yes | – | PASS, 130 flights | `e65d962` autonomy |
+
+- **The bit-error curve** is in step 3's entry (`w4_ber_20261119/`): text reports through to 3e-2, images inside 10 s to
+  1e-3, nothing at 1e-1; per hop 0.9985 at 1e-3 for the 40 B report. W4.1 (95 % at 1e-3): met, 100 %.
+- **Recovery by slot position and range (D121):** single losses on the line 222-903 s, the rest never before the line
+  ends; every multiple loss never. Targets (30 s at 50, 15 s at 100): **missed**. The bridge (D144) shortens the cut, not
+  D121's measure.
+- **Missed targets:** recovery as above; emergency response 60 s (69.6-82.8 s in `emergency`: one pass takes 82 s at 50);
+  loss alarms 0 (0-1 undisturbed, up to 53 in a late drop at 100).
+- **Not verified:** nothing here flew in `uavsim`. The twin's beacons carry `uavsim`-sized tracking error only in S7's
+  check. Agreement on a turn rides the roster alone (no beacon gossip), argued, not proven (D154).
+- **What changes how drones fly, for B05** (each needs a `uavsim` flight; `uavsim` column: not flown): the late-drop
+  landing on open ground (D142); the bridge spare and its take-off outside the roster (D144); switch off as a landing
+  route (D145); fragments, repeated reports, lean beacons and the positive-clearance launch hold (D149, the runner's
+  beacons are B09's, 08 I33); fewer safety-layer dodges between neighbours on schedule (D152); the sweep reversing early
+  after an emergency mark, sent in the roster (D154); no bridge landing after the line's end (D155).
+- **Follow-ups:** 08 I34 (station points the airframe can follow); `tools/sortie_duration.py` should count `LANDED_OUT`
+  as on the ground; beacon gossip of a turn; step 6.
