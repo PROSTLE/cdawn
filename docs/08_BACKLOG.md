@@ -284,7 +284,7 @@ layout. Next, in order of value for the demo video and for a judge using it live
 | U16 | **Their Iris model** from `../upstream/uavsim/models/` for the drones in both modes, LGPL-3.0 notices kept (`NOTICE.md`, `model.config`) | Same aircraft as in Gazebo | hours |
 | U17 | **Not chosen: Gazebo's own scene in the browser** (`gzweb` with the websocket server plugin): a build inside their container, scene only, no panel overlays | Recorded so nobody re-opens it without a reason | – |
 
-U13-U16 are console work that 00 §6 freezes as cosmetics, except U13 and U14, which 11 §5 item 9 already plans. The user is open to lifting the freeze for the finale demo (16-18 Dec) once U13 works; B06's worker weighs it against the scored work and records the choice.
+U13-U16 are console work that 00 §6 freezes as cosmetics, except U13 and U14, which 11 §5 item 9 already plans. **The user wants U13-U16 in the hand-in (2026-11-19)**: the demo video (05 §2, recorded by Sun 29 Nov) shows this view, so the freeze is lifted for them, in this order: U13 and U14 first (the scored simulation in our panel), then U15 and U16, all before the video. B06 records it with a 07 D# and keeps U13-U14 ahead of anything cosmetic.
 
 Rule for all of it (04): nothing about the world is typed in `web/`. Sizes and distances come from
 the `init` message (extent, canopy height, cell size), as the existing camera code already does.
