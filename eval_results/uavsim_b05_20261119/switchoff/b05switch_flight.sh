@@ -1,7 +1,7 @@
 #!/bin/bash
 # B05 step 2 (2026-11-19): the switch-off flight. B10's case at fleet 20 (fleet_needed + 1, D144's spare), R_COMM 50,
-# T_MAX_BATTERY 20 min, R_SAFE 20, on the undisturbed flight's layout (--seed 1734979148, 07 D153). Code: B04's S7 gate
-# (770c7a0's autonomy) plus B05 step 1's runner and inject.py (COMMIT file). At mission time 700 s the panel's switch off
+# T_MAX_BATTERY 20 min, R_SAFE 20, on the undisturbed flight's layout (--seed 1734979148, 07 D153). Code: e65d962, B04's step 5
+# gate (3ba35c5's autonomy) plus B05 step 1's runner and inject.py (COMMIT file). At mission time 700 s the panel's switch off
 # of ardupilot_iris_gimbal_16 (inject_switchoff.jsonl, chosen before the flight, 07 D156). Copy of b05undist_flight.sh with
 # the code, the output name and --inject changed. Flies only if the drone-free schedule check gives 15 slots,
 # fleet_needed 19 and the split chain.

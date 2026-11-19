@@ -269,5 +269,8 @@ one that would start at 1252 s, 552 s after the loss, and land at 2116 s. Meanwh
 drone's next turn (turn 36, at 1789.8 s, D118), so the GCS drops the bridge. That is B04's design (D144, D155); B05
 changes nothing in it. Whether it is the right trade (a bridge from 1252 s against the next turn) is B04's call.
 
-Next: when the undisturbed flight ends, check its archive with B10's tools; then fly step 2.
+**Queued 2026-11-19 05:10 UTC** on the simulator machine: `e65d962` copied to `test/cdawn_b05step2` (with its `COMMIT`
+file), and a waiter in the container starts `b05switch_flight.sh` 60 s after the undisturbed flight's log prints `ALL_DONE`
+(that script ends with `uavsim down`), so the flights stay one at a time (07 D151). The undisturbed flight was at
+mission time 2048 s at 05:01 UTC. Next: check its archive with B10's tools while step 2 flies.
 
