@@ -1,0 +1,1 @@
+{"t": 84.7, "ev": "disturbance", "kind": "uav_failure", "drone": "d0", "mode": "switch_off", "phase": "station", "slot": 1.48, "slot_kind": "link", "mission_t": 52.9}

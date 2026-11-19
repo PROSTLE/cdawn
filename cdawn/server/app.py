@@ -152,6 +152,69 @@ def describe(e: dict) -> tuple[str, str] | None:
     return None
 
 
+def static_init(s) -> dict:
+    """The static world of a twin `Simulation` for the browser (both backends draw it: in `uavsim` mode it is the
+    organisers' world as the twin mirrors it, with the runner's logged fleet, pads and parameters laid over)."""
+    w = s.world
+    step = max(1, int(math.ceil(max(w.grid.nx, w.grid.ny) / TERRAIN_MESH_MAX)))
+    g = w.ground[::step, ::step].astype(np.float32)
+    f = w.forest
+    con = s.sc.section("console")
+    types = list(s.sc.get("sites.types"))
+    trees = np.stack([f.x, f.y, f.z0, f.height, f.crown_r, f.crown_depth, f.species.astype(float)], 1).astype(np.float32)
+    return {
+        "type": "init", "scenario": s.sc.name,
+        "description": s.sc.opt("description", ""), "seed": s.seed,
+        "scenarios": sorted(p.stem for p in SCENARIOS_DIR.glob("*.yaml") if p.stem != "params"),
+        "extent": list(w.extent), "gcs": list(w.gcs_pose), "pads": [list(p) for p in w.pads],
+        "pad_radius": w.pad_radius_m,
+        # sample (i, j) of `h` sits at (x0 + i*res, y0 + j*res): the centre of raster cell i*step
+        "terrain": {"x0": w.grid.x0 + 0.5 * w.grid.res, "y0": w.grid.y0 + 0.5 * w.grid.res,
+                    "res": w.grid.res * step, "nx": int(g.shape[0]), "ny": int(g.shape[1]), "h": b64(g),
+                    "relief_m": float(np.ptp(w.ground))},
+        "trees": {"n": len(f), "data": b64(trees), "species": f.species_names, "shapes": f.species_shapes},
+        "fleet": [{"name": v.name, "sysid": v.sysid, "pad": list(v.pad)} for v in s.vehicles.values()],
+        "belief_grid": {"x0": s.grid.x0, "y0": s.grid.y0, "cell": s.grid.cell, "nx": s.grid.nx, "ny": s.grid.ny},
+        "duration": s.duration, "sim_dt": s.dt, "params": s.live.snapshot(), "params_source": s.params_source,
+        "feasibility": feasibility_of(s), "policy_mode": s.sc.opt("policy.mode", "frontier"),
+        "fence": list(s.air.fence_box()), "hold_ring_r": s.air.hold_ring_r, "apron_r": s.air.apron_r,
+        "sector_side": s.gcs.sector_side, "timing": s.sc.section("sites.timing"),
+        "n_sites": s.manifest.roi_count, "decode_fit": {"px50": s.suite.decode.px50, "lapse": s.suite.decode.lapse},
+        "llm": sitrep.llm_enabled(), "world_meta": w.meta,
+        "camera": {"w": s.suite.rgb.width_px, "h": s.suite.rgb.height_px, "fx": s.suite.rgb.fx},
+        "types": types, "r_comm_ceiling": s.live.r_comm_ceiling_m,
+        "priority": s.sc.section("scoring.priority"),
+        "deadline_s": s.sc.num("comms.report_deadline_s"),
+        "gcs_antenna_m": s.sc.num("comms.gcs_antenna_m"),
+        "fleet_max": len(w.pads),
+        "interference_radius_m": s.sc.num("comms.interference_default_radius_m"),
+        "console": {"wind_gust_mps": [float(v) for v in con["wind_gust_mps"]],
+                    "battery_fault_multiplier": float(con["battery_fault_multiplier"]),
+                    "r_comm_slider_m": [float(con["r_comm_slider_min_m"]), s.live.r_comm_ceiling_m],
+                    "r_safe_slider_m": [float(v) for v in con["r_safe_slider_m"]],
+                    "t_max_slider_min": [float(v) for v in con["t_max_slider_min"]]},
+    }
+
+
+def feasibility_of(s) -> dict:
+    f = dict(s.gcs.feasibility(len(s.vehicles)))
+    f.setdefault("fleet", len(s.vehicles))
+    f["line"] = feasibility_line(f, s.live.snapshot()["r_comm_m"])
+    return f
+
+
+def pick_backend() -> tuple[str, str]:
+    """08 U14: the `uavsim` runner named by `$CDAWN_UAVSIM_RUN` / `$CDAWN_UAVSIM_PANEL` if its panel port answers,
+    else the twin. Returns (backend, why)."""
+    from . import uavsim_source as U
+    run, port = os.environ.get(U.RUN_ENV), os.environ.get(U.PANEL_ENV)
+    if not run or not port:
+        return "twin", "no uavsim runner named"
+    if not U.panel_answers(int(port)):
+        return "twin", f"no uavsim runner answers on 127.0.0.1:{port}"
+    return "uavsim", f"runner {run}, panel 127.0.0.1:{port}"
+
+
 class Controller:
     def __init__(self):
         self.lock = threading.RLock()
@@ -231,55 +294,15 @@ class Controller:
             self.log = self.log[-600:]
 
     # ------------------------------------------------------------------ payloads
+    backend = "twin"
+
     def feasibility(self) -> dict:
-        s = self.sim
-        f = dict(s.gcs.feasibility(len(s.vehicles)))
-        f.setdefault("fleet", len(s.vehicles))
-        f["line"] = feasibility_line(f, s.live.snapshot()["r_comm_m"])
-        return f
+        return feasibility_of(self.sim)
 
     def init_payload(self) -> dict:
         with self.lock:
-            s = self.sim
-            w = s.world
-            step = max(1, int(math.ceil(max(w.grid.nx, w.grid.ny) / TERRAIN_MESH_MAX)))
-            g = w.ground[::step, ::step].astype(np.float32)
-            f = w.forest
-            con = s.sc.section("console")
-            types = list(s.sc.get("sites.types"))
-            trees = np.stack([f.x, f.y, f.z0, f.height, f.crown_r, f.crown_depth, f.species.astype(float)], 1).astype(np.float32)
-            return {
-                "type": "init", "version": self.version, "scenario": s.sc.name,
-                "description": s.sc.opt("description", ""), "seed": s.seed,
-                "scenarios": sorted(p.stem for p in SCENARIOS_DIR.glob("*.yaml") if p.stem != "params"),
-                "extent": list(w.extent), "gcs": list(w.gcs_pose), "pads": [list(p) for p in w.pads],
-                "pad_radius": w.pad_radius_m,
-                # sample (i, j) of `h` sits at (x0 + i*res, y0 + j*res): the centre of raster cell i*step
-                "terrain": {"x0": w.grid.x0 + 0.5 * w.grid.res, "y0": w.grid.y0 + 0.5 * w.grid.res,
-                            "res": w.grid.res * step, "nx": int(g.shape[0]), "ny": int(g.shape[1]), "h": b64(g),
-                            "relief_m": float(np.ptp(w.ground))},
-                "trees": {"n": len(f), "data": b64(trees), "species": f.species_names, "shapes": f.species_shapes},
-                "fleet": [{"name": v.name, "sysid": v.sysid, "pad": list(v.pad)} for v in s.vehicles.values()],
-                "belief_grid": {"x0": s.grid.x0, "y0": s.grid.y0, "cell": s.grid.cell, "nx": s.grid.nx, "ny": s.grid.ny},
-                "duration": s.duration, "sim_dt": s.dt, "params": s.live.snapshot(), "params_source": s.params_source,
-                "feasibility": self.feasibility(), "policy_mode": s.sc.opt("policy.mode", "frontier"),
-                "fence": list(s.air.fence_box()), "hold_ring_r": s.air.hold_ring_r, "apron_r": s.air.apron_r,
-                "sector_side": s.gcs.sector_side, "timing": s.sc.section("sites.timing"),
-                "n_sites": s.manifest.roi_count, "decode_fit": {"px50": s.suite.decode.px50, "lapse": s.suite.decode.lapse},
-                "llm": sitrep.llm_enabled(), "world_meta": w.meta,
-                "camera": {"w": s.suite.rgb.width_px, "h": s.suite.rgb.height_px, "fx": s.suite.rgb.fx},
-                "types": types, "r_comm_ceiling": s.live.r_comm_ceiling_m,
-                "priority": s.sc.section("scoring.priority"),
-                "deadline_s": s.sc.num("comms.report_deadline_s"),
-                "gcs_antenna_m": s.sc.num("comms.gcs_antenna_m"),
-                "fleet_max": len(w.pads),
-                "interference_radius_m": s.sc.num("comms.interference_default_radius_m"),
-                "console": {"wind_gust_mps": [float(v) for v in con["wind_gust_mps"]],
-                            "battery_fault_multiplier": float(con["battery_fault_multiplier"]),
-                            "r_comm_slider_m": [float(con["r_comm_slider_min_m"]), s.live.r_comm_ceiling_m],
-                            "r_safe_slider_m": [float(v) for v in con["r_safe_slider_m"]],
-                            "t_max_slider_min": [float(v) for v in con["t_max_slider_min"]]},
-            }
+            return {**static_init(self.sim), "version": self.version, "backend": "twin",
+                    "feasibility": self.feasibility(), "commands": None}
 
     def state_payload(self, since: int) -> dict:
         with self.lock:
@@ -321,7 +344,7 @@ class Controller:
                 lat = imgs.get(f["key"])
                 fd["img_lat"] = round(lat, 2) if lat is not None else None
             out = {
-                "type": "state", "t": round(s.t, 2), "paused": self.paused, "speed": self.speed,
+                "type": "state", "backend": "twin", "t": round(s.t, 2), "paused": self.paused, "speed": self.speed,
                 "drones": drones, "links": links,
                 "slots": [[round(x.x, 1), round(x.y, 1), x.key] for x in gcs.slots],
                 "found": found,
@@ -432,10 +455,16 @@ app = FastAPI(title="C-DAWN Stage 2 console")
 CTRL: Controller | None = None
 
 
-def controller() -> Controller:
+def controller():
     global CTRL
     if CTRL is None:
-        CTRL = Controller()
+        backend, why = pick_backend()
+        print(f"console backend: {backend.upper()} ({why})", flush=True)
+        if backend == "uavsim":
+            from .uavsim_source import PANEL_ENV, RUN_ENV, UavsimController
+            CTRL = UavsimController(os.environ[RUN_ENV], int(os.environ[PANEL_ENV]))
+        else:
+            CTRL = Controller()
     return CTRL
 
 
@@ -447,7 +476,9 @@ def index():
 @app.get("/api/health")
 def health():
     c = controller()
-    return JSONResponse({"ok": True, "t": c.sim.t, "scenario": c.sim.sc.name, "paused": c.paused})
+    if c.backend == "uavsim":
+        return JSONResponse({"ok": True, "backend": "uavsim", "t": c.t_last, "run_dir": str(c.run_dir)})
+    return JSONResponse({"ok": True, "backend": "twin", "t": c.sim.t, "scenario": c.sim.sc.name, "paused": c.paused})
 
 
 app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
@@ -457,7 +488,11 @@ app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
 async def ws(sock: WebSocket):
     await sock.accept()
     c = controller()
-    await sock.send_text(json.dumps(c.init_payload()))
+    while not getattr(c, "ready", lambda: True)():     # uavsim: wait for the runner's provenance and fleet
+        await sock.send_text(json.dumps({"type": "waiting", "backend": c.backend,
+                                         "text": f"waiting for the runner's log in {c.run_dir}"}))
+        await asyncio.sleep(1.0)
+    await sock.send_text(json.dumps(await asyncio.to_thread(c.init_payload)))
     since = 0
     t_slow = 0.0
     version = c.version
@@ -479,10 +514,10 @@ async def ws(sock: WebSocket):
     task = asyncio.create_task(reader())
     try:
         while True:
-            if c.version != version:          # another client reset the run
+            if c.version != version:          # another client reset the run, or a new runner log
                 version = c.version
                 since = 0
-                await sock.send_text(json.dumps(c.init_payload()))
+                await sock.send_text(json.dumps(await asyncio.to_thread(c.init_payload)))
             st = await asyncio.to_thread(c.state_payload, since)
             if st["log"]:
                 since = st["log"][-1]["id"]

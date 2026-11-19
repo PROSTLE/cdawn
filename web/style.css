@@ -235,3 +235,11 @@ body.cinema .viewbar { left: 12px; bottom: calc(9% + 10px); opacity: .25; transi
   .clock { min-width: 0; } .spacer { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* B06 step 2 (08 U14): which simulator the console shows; controls the uavsim runner does not take */
+.backend { font: 700 11px/1 var(--mono, ui-monospace, monospace); letter-spacing: .08em; padding: 5px 8px; border-radius: 6px;
+           border: 1px solid currentColor; color: #9fb3c8; }
+.backend.twin { color: #ffc53d; } .backend.uavsim { color: #19e3c2; }
+.twin-only { opacity: .38; cursor: not-allowed; }
+body.uavsim .transport, body.uavsim .runwrap { display: none; }
+.notlogged { color: #7d8da1; font-style: italic; }

@@ -127,7 +127,7 @@ from the run's own log (08 U2). Log with the existing filters. **Have** the log;
 
 World, seed, fleet size, code version and parameter source (provenance) · Launch / Pause · speed ·
 clock and time left · **New run** (world, seed, fleet, `R_COMM`, `R_SAFE`, `T_MAX_BATTERY`,
-disturbance script) · backend badge (**TWIN** or **UAVSIM**) · the evaluator-truth toggle, labelled
+disturbance script) · backend badge (**TWIN** or **UAVSIM**, built: 07 D167) · the evaluator-truth toggle, labelled
 "Evaluator view: shows sites the swarm has not found (never sent to the autonomy)". **Have** most;
 **add** provenance, backend badge, script field.
 
@@ -143,7 +143,7 @@ Stop wherever time runs out; each line is useful alone.
 6. Reports panel with image and latency (§4.4).
 7. Load disturbance script; download logs; End mission; Recall (§3).
 8. 2D network graph (§4.5); timeline with replay (§4.7).
-9. Works on the `uavsim` backend (10 §4) — needed for the finale, done in W2.3.
+9. Works on the `uavsim` backend (10 §4) — needed for the finale. **Built, twin gate passed** (B06 step 2, 07 D167: the server tails the runner's log and posts to its panel port; twin-only controls say so); proof flight in `uavsim` booked with B05.
 
 ## 6. What not to build
 

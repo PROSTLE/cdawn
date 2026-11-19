@@ -224,7 +224,7 @@ function updateDrones(st) {
 
 // ------------------------------------------------------------------ overlays (slow)
 function updateOverlays(slow) {
-  if (!beliefTex) return;
+  if (!beliefTex || !slow.belief) return;              // uavsim: the GCS's belief map is not logged
   const bg = S.init.belief_grid, b = dec(slow.belief, Uint8Array), k = dec(slow.known, Uint8Array);
   const B = beliefTex.image.data, K = knownTex.image.data;
   // rho = belief relative to what a never-searched cell holds now (slow.belief_ref). rho < 1: site mass
@@ -287,7 +287,7 @@ function renderCaption(st) {
   cap.hidden = !(d && document.body.classList.contains('cinema')); if (cap.hidden) return;
   $('l3-name').textContent = uavName(d.name); $('l3-role').textContent = ROLE_NAME[d.role] ?? d.role;
   $('l3-role').style.color = hex(ROLE_COLOR[d.role] ?? ROLE_COLOR.IDL);
-  $('l3-meta').textContent = `${d.agl.toFixed(0)} m above ground · ${Math.round(d.batt * 100)}% battery · ${d.speed} m/s${d.task ? ' · ' + d.task : ''} · ${SHOTS[director.shot].label.toLowerCase()} shot`;
+  $('l3-meta').textContent = `${(d.agl ?? 0).toFixed(0)} m above ground · ${Math.round((d.batt ?? 0) * 100)}% battery · ${d.speed ?? '–'} m/s${d.task ? ' · ' + d.task : ''} · ${SHOTS[director.shot].label.toLowerCase()} shot`;
 }
 function followStep(step) { const A = director.nextSubject(fleet, step); if (A) { select(A.name); director.follow(A); director.cut = true; } }
 function setCinema(on) { document.body.classList.toggle('cinema', on); stage.resize(); applyLayers(); renderFollowBar(); if (S.st) renderCaption(S.st); }
@@ -353,9 +353,9 @@ function renderSwarm(st) {
     row.querySelector('b').textContent = uavName(d.name);
     const hops = d.hops != null ? `${d.hops} hop${d.hops === 1 ? '' : 's'}` : (d.radio ? 'no route · store & forward' : 'radio off');
     row.querySelector('small').textContent = `${ROLE_NAME[d.role] ?? d.role}${d.task && !d.task.startsWith('hold') ? ' · ' + d.task : ''} · ${hops}`;
-    row.querySelector('.agl').textContent = d.state === 'PAD_READY' || d.state === 'CHARGING' ? d.state.replace('_', ' ').toLowerCase() : `${d.agl.toFixed(0)} m AGL`;
-    const bi = row.querySelector('.batt i'); bi.style.width = `${Math.round(d.batt * 100)}%`; bi.className = d.batt < 0.15 ? 'crit' : d.batt < 0.3 ? 'low' : '';
-    row.querySelector('.bp').textContent = `${Math.round(d.batt * 100)}%${d.fault ? ' ⚠' : ''}`;
+    row.querySelector('.agl').textContent = d.state === 'PAD_READY' || d.state === 'CHARGING' ? d.state.replace('_', ' ').toLowerCase() : d.agl == null ? '–' : `${d.agl.toFixed(0)} m AGL`;
+    const b = d.batt ?? 0, bi = row.querySelector('.batt i'); bi.style.width = `${Math.round(b * 100)}%`; bi.className = b < 0.15 ? 'crit' : b < 0.3 ? 'low' : '';
+    row.querySelector('.bp').textContent = d.batt == null ? '–' : `${Math.round(b * 100)}%${d.fault ? ' ⚠' : ''}`;
   }
 }
 function renderSel(st) {
@@ -363,7 +363,7 @@ function renderSel(st) {
   $('selcard').hidden = !d; if (!d) return;
   $('sel-name').textContent = uavName(d.name);
   const sp = $('sel-status'); sp.textContent = d.status !== 'ok' ? d.status.toUpperCase() : d.state; sp.className = `pill ${d.status !== 'ok' ? 'bad' : 'ok'}`;
-  $('sel-meta').textContent = `${ROLE_NAME[d.role] ?? d.role} · ${Math.round(d.batt * 100)}% batt · ${d.agl.toFixed(0)} m AGL · ${d.pos[2].toFixed(0)} m alt · ${d.speed} m/s · ${d.connected ? (d.hops ?? '?') + ' hops' : 'no route'}${d.tethered === false ? ' · beyond tether' : ''}`;
+  $('sel-meta').textContent = `${ROLE_NAME[d.role] ?? d.role} · ${d.batt == null ? '–' : Math.round(d.batt * 100)}% batt · ${d.agl == null ? '–' : d.agl.toFixed(0)} m AGL · ${d.pos[2].toFixed(0)} m alt · ${d.speed ?? '–'} m/s · ${d.connected ? (d.hops ?? '?') + ' hops' : 'no route'}${d.tethered === false ? ' · beyond tether' : ''}`;
   $('sel-radio').textContent = d.radio ? 'Radio out' : 'Radio on';
 }
 function renderMission(st) {
@@ -384,7 +384,8 @@ function kv(label, sub, val) { return `<dt>${label}${sub ? `<small>${sub}</small
 function renderComms(st) {
   const sl = S.slow; if (!sl) return;
   const m = sl.metrics, n = sl.net, cls = (k) => n[k] ?? {};
-  const pdr = (k) => (cls(k).pdr == null ? '–' : `${(cls(k).pdr * 100).toFixed(1)}%`);
+  const nl = isUavsim() && sl.net_logged === false;        // uavsim log without topology.network (B05 request (b))
+  const pdr = (k) => (nl ? NOT_LOGGED : cls(k).pdr == null ? '–' : `${(cls(k).pdr * 100).toFixed(1)}%`);
   const rep = cls('report');
   $('linked').textContent = `${pct(m.connectivity)} LINKED`;
   $('linked').className = `pill ${m.connectivity == null ? '' : m.connectivity > 0.9 ? 'ok' : m.connectivity > 0.6 ? 'warn' : 'bad'}`;
@@ -396,7 +397,7 @@ function renderComms(st) {
     kv('Downtime', `${m.outages} outages · longest ${m.longest_outage_s} s`, `${m.downtime_s} s`) +
     kv('Relay reallocations', `${m.planned_reallocations} planned hot-swaps`, m.relay_reallocations) +
     kv('Recovery time', `mean over ${m.recoveries} disruptions`, m.recovery_mean_s != null ? `${m.recovery_mean_s} s` : '–') +
-    kv('Data waiting in the air', 'store-and-forward packets', sl.store_forward) +
+    kv('Data waiting in the air', 'store-and-forward packets', sl.store_forward ?? (isUavsim() ? NOT_LOGGED : '–')) +
     kv('Tether band', `R_COMM ${st.params.r_comm_m} m + deadline reach`, `${st.status.tether_band_m ?? '–'} m`) +
     kv('Canopy measured', 'LiDAR cells known to the GCS', pct(st.status.canopy_known, 0));
   $('roles').innerHTML = (sl.roles || []).slice().reverse().map((r) => `<li>T+${fmtT(r.t)} ${r.text}</li>`).join('') || '<li>none yet</li>';
@@ -412,7 +413,8 @@ function renderKPIs(st) {
     $('k-conn').textContent = pct(m.connectivity); $('k-down').textContent = `downtime ${m.downtime_s} s`;
     $('k-rec').textContent = m.recovery_mean_s != null ? `${m.recovery_mean_s} s` : '–';
     $('k-realloc').textContent = `${m.relay_reallocations} relay reallocations`;
-    $('k-safety').textContent = `${m.collisions} collisions · ${m.geofence_exits} geofence · ${m.out_of_charge} flat battery`;
+    $('k-safety').textContent = isUavsim() ? 'our telemetry · judged from the pose log afterwards'
+      : `${m.collisions} collisions · ${m.geofence_exits} geofence · ${m.out_of_charge} flat battery`;
     $('k-sep').parentElement.classList.toggle('bad', m.collisions + m.out_of_charge + m.geofence_exits > 0 || (st.min_sep != null && st.min_sep < st.params.r_safe_m));
   }
   $('k-sep').textContent = st.min_sep != null ? `${st.min_sep.toFixed(1)} m` : '–';
@@ -446,7 +448,7 @@ function syncControls(st) {
   const gust = S.init.console.wind_gust_mps, windy = st.wind[0] !== 0 || st.wind[1] !== 0;
   $('btn-wind').textContent = windy ? `Calm wind (${Math.hypot(st.wind[0], st.wind[1]).toFixed(1)} m/s)` : `Wind gust ${Math.hypot(gust[0], gust[1]).toFixed(1)} m/s`;
   $('btn-wind').classList.toggle('active', windy);
-  $('btn-gcs').textContent = st.gcs_up ? 'GCS outage' : 'Restore GCS'; $('btn-gcs').classList.toggle('active', !st.gcs_up);
+  $('btn-gcs').textContent = st.gcs_up === false ? 'Restore GCS' : 'GCS outage'; $('btn-gcs').classList.toggle('active', st.gcs_up === false);
   shared.uWind.value.set(st.wind[0], st.wind[1]);
 }
 
@@ -455,8 +457,33 @@ let ws = null;
 function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
 function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 3200); }
 
+// Every control and the panel command it sends (B06 step 2): in uavsim mode the server lists what the runner takes
+// (init.commands); the rest is drawn disabled and says it is twin-only. In the twin init.commands is null: all work.
+const CONTROL_CMD = { 'sel-fail': 'fail_uav', 'sel-radio': 'radio', 'sel-batt': 'battery_fault', 'sel-restore': 'restore',
+  's-ber': 'set_param', 's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', judge: 'judge_view' };
+const ACT_CMD = { fail_role: 'fail_role', radio_sel: 'radio', gcs_outage: 'gcs_outage', batt_sel: 'battery_fault', wind: 'wind',
+  clear_interference: 'clear_interference', add_uav: 'add_uav' };
+const MODE_CMD = { emergency: 'emergency', interference: 'interference', uav: 'add_uav' };
+const NOT_LOGGED = 'not logged in uavsim';
+const isUavsim = () => S.init?.backend === 'uavsim';
+function gateControls(init) {
+  const ok = (cmd) => !init.commands || init.commands.includes(cmd);
+  const gate = (el, cmd) => {
+    if (!el) return;
+    if (el.dataset.title0 === undefined) el.dataset.title0 = el.title || '';
+    const on = ok(cmd); el.disabled = !on; el.classList.toggle('twin-only', !on);
+    el.title = on ? el.dataset.title0 : `Twin only: the uavsim runner does not take "${cmd}"`;
+  };
+  for (const [id, cmd] of Object.entries(CONTROL_CMD)) gate($(id), cmd);
+  document.querySelectorAll('[data-act]').forEach((b) => gate(b, ACT_CMD[b.dataset.act]));
+  document.querySelectorAll('#modes button').forEach((b) => { if (MODE_CMD[b.dataset.mode]) gate(b, MODE_CMD[b.dataset.mode]); });
+}
 function staticUI(init) {
-  const c = init.console, p = init.params, src = init.params_source.split(/[\\/]/).pop();
+  const c = init.console, p = init.params, src = String(init.params_source).split(/[\\/]/).pop();
+  const be = init.backend || 'twin', badge = $('backend-badge');
+  badge.textContent = be.toUpperCase(); badge.className = `backend ${be}`;
+  badge.title = be === 'uavsim' ? `The organisers' simulator: reading the runner's log ${init.run_dir}` : 'Our twin, simulated in this server';
+  document.body.classList.toggle('uavsim', be === 'uavsim'); gateControls(init);
   $('world-chip').textContent = `${init.scenario} · seed ${init.seed} · ${src}`;
   $('mission-name').textContent = `MISSION ${init.scenario.toUpperCase()}`; $('mission-desc').textContent = init.description;
   $('m-deadline-label').textContent = `in ${num(init.deadline_s)} s`; $('k-deadline-label').textContent = `IN ${num(init.deadline_s)} s WITH IMAGE`;
@@ -502,7 +529,7 @@ function onInit(init) {
 function onState(st) {
   S.st = st;
   $('clock').textContent = `T+${fmtT(st.t)}`;
-  const live = $('live'); live.className = `live ${st.paused ? 'paused' : 'on'}`; $('live-text').textContent = st.paused ? 'PAUSED' : `LIVE ×${st.speed}`;
+  const live = $('live'); live.className = `live ${st.paused ? 'paused' : 'on'}`; $('live-text').textContent = st.backend === 'uavsim' ? 'UAVSIM LIVE' : st.paused ? 'PAUSED' : `LIVE ×${st.speed}`;
   $('btn-play').textContent = st.paused ? (st.t > 0 ? '▶ Resume' : '▶ Launch') : '❚❚ Pause';
   document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', Number(b.dataset.s) === st.speed));
   const ph = phaseOf(st), order = ['launch', 'search', 'rotate', 'final', 'done'];
@@ -519,6 +546,7 @@ function connect() {
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.type === 'init') onInit(m);
+    else if (m.type === 'waiting') { $('live-text').textContent = 'WAITING FOR RUNNER'; toast(m.text); }
     else if (m.type === 'state' && S.init) onState(m);
     else if (m.type === 'slow' && S.init) onSlow(m);
     else if (m.type === 'ack' && m.error) toast(m.error);

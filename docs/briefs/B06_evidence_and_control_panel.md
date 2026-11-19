@@ -259,10 +259,46 @@ asked: the runner has no GCS outage, so the panel marks that control twin-only. 
 are written every `mission.telemetry_log_period_s` = 1 **simulation** s, which is about 7 wall s at `uavsim`'s
 real-time factor 0.138 with 18 airborne (`eval_results/uavsim_scale_20261116/`); a `uavsim:` value such as
 `state_log_period_s: 0.25` would make the view move smoothly (log about 4× larger). Without it the console interpolates
-between records. **Answer from B05:** (awaited)
+between records. **Answer from B05:** landed in `7c9d580` (07 D166), (a)–(g) with `feasibility` and `gcs_up` inside
+every `topology` record (recomputed only when the line changes); (h) not taken. The console reads them as landed.
 
 **Proof flight (step 2's `uavsim` gate), to book with B05 for Mon–Tue 2026-11-23/24, before its hand-in flights:** B05
-starts its flight with `--panel-port 8780` (any free port); the console server runs **in the same container** (`docker
-exec`, so 127.0.0.1 is shared) with `CDAWN_UAVSIM_RUN=<the flight's --out>` and `CDAWN_UAVSIM_PANEL=8780`, and the Mac
-watches it through `ssh -L 8765:127.0.0.1:8765`. One panel command, the one B05's flight plan names (for example radio
-off for one drone at a mission time B05 picks), sent from the console; nothing else. **Answer from B05:** (awaited)
+starts its flight as usual with `--panel-port 8780` (any free port). Nothing is installed in the organisers' container
+(it has Python 3.10 and no FastAPI or uvicorn): the console runs from **our image** beside it, on the host network as
+their container is (`start_container.sh`: `--network host`, docs/10 §2), with the flight's `--out` folder mounted
+read-only:
+
+```bash
+docker run -d --rm --name cdawn_console --network host -e CDAWN_HOST=127.0.0.1 -e CDAWN_PORT=8765 \
+  -v <host path of the flight's --out>:/uavsim_run:ro -e CDAWN_UAVSIM_RUN=/uavsim_run -e CDAWN_UAVSIM_PANEL=8780 \
+  -e CDAWN_LAG_LOG=/tmp/lag.jsonl cdawn console
+```
+
+The Mac watches through `ssh -L 8765:127.0.0.1:8765`; the console stays bound to 127.0.0.1. One panel command, the one
+B05's flight plan names (for example radio off for one drone at a mission time B05 picks), sent from the console;
+nothing else. Afterwards `docker cp cdawn_console:/tmp/lag.jsonl` and `lag_probe.py` give the lag numbers. The image
+must be built for linux/amd64 on that machine from the commit B05 flies. **Answer from B05:** booked for Mon–Tue
+2026-11-23/24 on the latest `main` (B05 Progress, flight plan). **The one command B06 names:** `radio` off (`{"cmd":
+"radio", "name": <drone>, "on": false}`) for one drone in a **search** slot (not a link slot, so the chain is not cut),
+on station after mission time 900 s, picked from the console's swarm list; it stays off for the rest of the flight. No
+other command is sent.
+
+**Step 2 (U13 + U14): twin gate passes, from source and from the Docker image; the `uavsim` gate waits for the proof
+flight** (07 D167). `cdawn/server/uavsim_source.py`: with `CDAWN_UAVSIM_RUN` (the runner's `--out`) and
+`CDAWN_UAVSIM_PANEL` (its `--panel-port`) set and that port answering, the console reads the runner's `events.jsonl`
+every 0.1 s and rebuilds the twin's payload from logged fields only; otherwise it starts the twin (U14). A TWIN /
+UAVSIM badge is always on screen. Panel commands the runner takes (`fail_uav`, `radio`, `set_param`, `emergency`, and
+`fail_role`, which the console resolves from the logged roles to a `fail_uav`) are posted to its `/command`; every
+other control is drawn disabled with "Twin only: the uavsim runner does not take ...". Fields with no logged source
+show "not logged in uavsim" (since B05's logging landed, 07 D166, that is only what the runner still does not log:
+the GCS's belief map, planned paths, candidates); the closest
+pair is labelled "our telemetry · judged from the pose log afterwards"; belief map, slots, paths, candidates and the
+judge view are absent in `uavsim` mode. The static world (terrain, trees, camera) is the twin's mirror of the
+organisers' world with the runner's logged fleet, pads and parameters laid over, built once outside the reader's lock
+(a browser connecting had stalled the reader 2–4 s; found by the lag probe, fixed). Evidence
+`eval_results/b06_20261119/u13/` (B05's fake fleet, real runner and `inject.py`): 24 tests; from source a row Switch
+off of `d0` applied by the runner; runner write → delivered ≤ 0.56 s over 90 s (median 0.16 s) with a second client
+joining; from the image (fake runner and console in one container) "Switch off a link relay" applied to `d0`, lag ≤
+0.51 s (median 0.15 s). Not checkable on this Mac: the host-network arrangement of the proof flight (Docker Desktop
+cannot reach the Mac's loopback); it runs on Linux.
+

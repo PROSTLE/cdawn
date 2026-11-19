@@ -1,0 +1,3 @@
+states received: 128, joined with the console's read log: 128
+runner write -> delivered to this client, upper bound (s): median 0.153, p95 0.208, max 0.506
+airborne drones shown = airborne in the log for every joined record: True

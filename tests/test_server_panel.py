@@ -27,6 +27,7 @@ def test_default_world_is_the_organisers_flying_the_conveyor(tmp_path, monkeypat
     init = c.init_payload()
     assert init["scenario"] == "uavsim_forest_500" and init["trees"]["n"] == 726
     assert init["policy_mode"] == "conveyor"
+    assert init["backend"] == "twin" and init["commands"] is None and c.state_payload(0)["backend"] == "twin"
     f = init["feasibility"]
     assert len(init["fleet"]) == f["fleet_needed"] + c.sim.sc.num("console.spares")
     line = f["line"]
