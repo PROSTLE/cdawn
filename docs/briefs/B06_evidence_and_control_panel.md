@@ -381,6 +381,12 @@ and what is selected, green / amber / red only for a status, two role hues, heal
 graded darker. Display only. Checked from source at 1600 × 960 (`eval_results/b06_20261119/ui/colour_fix_*`); the
 `uavsim` mode and the image are owed with the rest of the layout's checks.
 
+**Text and buttons pass (07 D176), the user's audit request:** duplicate buttons and the bit-error slider removed,
+names as the swarm list's roles, no internal names on screen, the "Search slots held" count fixed (it counted drones
+flying to or from a slot), the two latencies named apart, and the selected aircraft's sortie against `T_MAX_BATTERY`
+and its slot (the server now sends `slot` and `sortie_s` in both modes). Checked from source at 1440 × 900
+(`eval_results/b06_20261119/ui/text_pass_*`).
+
 **Second request to B05 (for the user to relay), logging only, one field:** in `runner.py::_console_fields`, add the
 distance the radio measured as a fifth entry of each link, as the twin's console now reads it (`Edge.d`):
 

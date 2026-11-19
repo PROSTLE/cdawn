@@ -372,7 +372,7 @@ class UavsimController:
             f["line"] = feasibility_line(f, float(self.params["r_comm_m"]))
         return f
 
-    def _drone(self, n: str, d: dict, z_ground: float) -> dict:
+    def _drone(self, n: str, d: dict, z_ground: float, t: float | None = None) -> dict:
         pos = d.get("pos")
         tr = self.track.get(n)
         yaw = d.get("yaw")
@@ -390,13 +390,16 @@ class UavsimController:
                 "task": d.get("task"), "tethered": None, "batt": d.get("batt"), "status": st,
                 "radio": d.get("radio", True), "connected": d.get("connected"), "hops": d.get("hops"),
                 "agl": None if pos is None else round(float(pos[2]) - z_ground, 1), "fault": False,
-                "confirm": None, "waypoints": None, "phase": d.get("phase"), "slot": d.get("slot")}
+                "confirm": None, "waypoints": None, "phase": d.get("phase"), "slot": d.get("slot"),
+                "sortie_s": (round(t - self.air_since[n], 1)                 # this sortie so far, from the pilot's AIR phase
+                             if t is not None and n in self.air_since else None)}
 
     def state_payload(self, since: int) -> dict:
         with self.lock:
             z0 = self.sc.num("uavsim.ground_z_m") if self.sc is not None else 0.0
             st = self.state or {"t": None, "drones": {}}
-            drones = [self._drone(n, d, z0) for n, d in (st.get("drones") or {}).items()]
+            tm = self.mission_t(st["t"]) if st.get("t") is not None else None
+            drones = [self._drone(n, d, z0, tm) for n, d in (st.get("drones") or {}).items()]
             air = [d for d in drones if d["phase"] == "AIR" and d["pos"] is not None]
             min_sep = None
             for i in range(len(air)):

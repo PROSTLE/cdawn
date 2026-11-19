@@ -22,9 +22,9 @@
     <b>C-DAWN</b>
   </div>
   <div class="backend" id="backend-badge" title="Which simulator this panel is showing">–</div>
-  <div class="world" id="world-chip" title="World, seed and parameter source of this run">–</div>
+  <div class="world" id="world-chip" title="World and seed of this run">–</div>
   <ol class="phases" id="phases">
-    <li data-p="launch">Launch</li><li data-p="search">Search</li><li data-p="rotate">Rotate</li><li data-p="final">Last site out</li><li data-p="done">Debrief</li>
+    <li data-p="launch" title="Aircraft taking off; no searcher on the line yet">Launch</li><li data-p="search" title="The line is flying and searching">Search</li><li data-p="rotate" title="Aircraft are coming home in turn for a fresh battery while others hold their slots">Battery swaps</li><li data-p="final" title="Every site has appeared; the line keeps searching until the mission ends">Final sweep</li><li data-p="done">Debrief</li>
   </ol>
   <div class="spacer"></div>
   <div class="transport">
@@ -53,55 +53,53 @@
   <aside class="col col-left">
     <section class="card" id="selbox">
       <div class="card-head"><h2>Selected aircraft</h2><span class="pill" id="sel-status" hidden></span></div>
-      <p class="empty" id="sel-empty">Click an aircraft in the view or a row in the swarm list.</p>
+      <div id="sel-empty"><div class="stats4" id="fleet-meta"></div><p class="empty">Click an aircraft in the view or in the swarm list for its details.</p></div>
       <div id="selcard" hidden>
         <div class="sel-name"><span class="role-chip" id="sel-role">–</span><b id="sel-name">UAV</b></div>
         <div class="stats4" id="sel-meta"></div>
         <div class="grid2">
           <button class="btn danger" id="sel-fail" title="The aircraft is switched off now; logged as a disturbance">Switch off</button>
-          <button class="btn" id="sel-radio">Radio off</button>
-          <button class="btn" id="sel-batt">Battery fault</button>
-          <button class="btn" id="sel-restore">Return to service</button>
-          <button class="btn" id="sel-frame">Frame in view</button>
+          <button class="btn" id="sel-radio" title="Its radio stops; it keeps flying; logged as a disturbance">Radio off</button>
+          <button class="btn" id="sel-batt">Battery drain</button>
+          <button class="btn" id="sel-restore" title="A switched-off aircraft flies again">Return to service</button>
+          <button class="btn sel-wide" id="sel-frame" title="Move the camera to this aircraft (double-click a row does the same)">Centre in view</button>
         </div>
       </div>
     </section>
 
     <section class="card">
       <div class="card-head"><h2>Disturb</h2></div>
+      <small class="lbl">A click on the map will</small>
       <div class="seg" id="modes">
         <button data-mode="select" class="on">Select</button>
-        <button data-mode="emergency">+ Emergency</button>
-        <button data-mode="interference">+ Interference</button>
+        <button data-mode="emergency" title="Report a new emergency where you click">Add emergency</button>
+        <button data-mode="interference" title="Open a radio interference zone where you click">Add interference</button>
       </div>
       <p class="hint" id="mode-hint"></p>
       <div class="grid2">
-        <button class="btn" data-act="fail_role" data-role="RLY" title="Switches off the first airborne link relay">Switch off link relay</button>
-        <button class="btn" data-act="fail_role" data-role="SCT" title="Switches off the first airborne search UAV on the line">Switch off line UAV</button>
-        <button class="btn" data-act="radio_sel" title="The selected aircraft's radio stops; it keeps flying">Radio off (selected)</button>
-        <button class="btn" data-act="gcs_outage" id="btn-gcs">GCS outage</button>
-        <button class="btn" data-act="batt_sel" id="btn-batt">Battery fault</button>
-        <button class="btn" data-act="clear_interference">Clear interference</button>
+        <button class="btn" data-act="fail_role" data-role="RLY" title="Switches off the first airborne link relay">Switch off a link relay</button>
+        <button class="btn" data-act="fail_role" data-role="SCT" title="Switches off the first airborne searcher on the line">Switch off a line searcher</button>
+        <button class="btn" data-act="gcs_outage" id="btn-gcs" title="The ground station stops receiving and sending">GCS outage</button>
+        <button class="btn" data-act="clear_interference" id="btn-clear-int" hidden>Clear interference</button>
       </div>
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>Parameters</h2><small>live</small></div>
+      <div class="card-head"><h2>Parameters</h2><small>apply at once</small></div>
       <div class="slider">
         <label><span>Bit error rate</span> <input class="numbox" id="n-ber" type="text" inputmode="decimal" title="Any value from 0 to 1, e.g. 3e-4; Enter applies it"> <b id="v-ber" hidden>0</b></label>
         <div class="presets" id="ber-presets"></div>
-        <input id="s-ber" type="range" min="-7" max="0" step="0.25" value="-7">
         <small id="ber-loss">–</small>
       </div>
       <div class="slider"><label><span>R<sub>COMM</sub> radio range</span> <b id="v-rcomm">–</b></label><input id="s-rcomm" type="range" step="5"><small id="rcomm-note"></small></div>
       <div class="slider"><label><span>R<sub>SAFE</sub> separation</span> <b id="v-rsafe">–</b></label><input id="s-rsafe" type="range" step="1"></div>
-      <div class="slider"><label><span>T<sub>MAX</sub> endurance</span> <b id="v-tmax">–</b></label><input id="s-tmax" type="range" step="1"></div>
+      <div class="slider"><label><span>T<sub>MAX</sub> battery</span> <b id="v-tmax">–</b></label><input id="s-tmax" type="range" step="1"></div>
       <details class="more">
         <summary>More</summary>
-        <label class="check"><input type="checkbox" id="judge"> Evaluator view <small>shows sites the swarm has not found (never sent to the autonomy)</small></label>
+        <label class="check"><input type="checkbox" id="judge"> Judge view <small>shows the sites the swarm has not found yet; the swarm never sees this</small></label>
         <div class="grid2">
           <button class="btn" data-act="wind" id="btn-wind">Wind gust</button>
-          <button class="btn" data-act="add_uav" title="Launches the next parked aircraft">Add UAV</button>
+          <button class="btn" data-act="add_uav" title="Launches the next parked aircraft by hand; the line does not give it a turn">Launch a spare</button>
         </div>
       </details>
     </section>

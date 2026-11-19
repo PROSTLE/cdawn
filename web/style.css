@@ -285,3 +285,9 @@ body.uavsim .transport, body.uavsim .runwrap { display: none; }
 .presets button { flex: 1; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); border-radius: 6px; padding: 3px 0; font: 600 10.5px var(--mono); }
 .presets button:hover:not(:disabled) { color: var(--ink); border-color: #444c59; } .presets button.on { background: var(--ink); color: #0e1014; border-color: var(--ink); }
 #ber-loss { margin-top: 2px; }
+
+/* 07 D175: text pass */
+.lbl { font-size: 11px; color: var(--mute); margin-bottom: -4px; }
+.grid2 .sel-wide { grid-column: 1 / -1; min-height: 32px; }
+#sel-empty { display: flex; flex-direction: column; gap: 8px; }
+.light span sub { font-size: .8em; }

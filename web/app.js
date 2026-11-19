@@ -30,6 +30,8 @@ const fmtT = (t) => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math
 const pct = (v, d = 1) => (v == null ? '–' : `${(v * 100).toFixed(d)}%`);
 const dec = (b64, Type) => { const bin = atob(b64); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return new Type(buf.buffer); };
 const uavName = (n) => n.replace('uav_', 'UAV-');
+// a world's file name in words for the header; the file name stays in the tooltip
+const worldName = (sc) => { const m = /^uavsim_forest_(\d+)$/.exec(sc); return m ? `Organisers' forest, ${m[1]} m` : sc.replace(/_/g, ' '); };
 const num = (v, d = 0) => Number(v).toFixed(d);
 
 // ------------------------------------------------------------------ stage
@@ -364,15 +366,29 @@ function renderSwarm(st) {
     row.title = `${uavName(d.name)} · ${ROLE_NAME[d.role] ?? d.role} · battery ${d.batt == null ? '–' : Math.round(b * 100) + ' %'}${d.task ? ' · ' + d.task : ''}`;
   }
 }
+const onStation = (d, kind) => d.slot?.slot != null && d.slot.slot_kind === kind;      // holding a slot of the line now
+const cell = (k, v, title = '') => `<div${title ? ` title="${title}"` : ''}><small>${k}</small><b>${v}</b></div>`;
 function renderSel(st) {
   const d = st.drones.find((x) => x.name === S.sel);
-  $('selcard').hidden = !d; $('sel-empty').hidden = !!d; $('sel-status').hidden = !d; if (!d) return;
+  $('selcard').hidden = !d; $('sel-empty').hidden = !!d; $('sel-status').hidden = !d;
+  if (!d) {                                      // nothing selected: the fleet at a glance (07 D176)
+    const ok = st.drones.filter((x) => x.status === 'ok'), air = ok.filter((x) => !['PAD_READY', 'CHARGING'].includes(x.state));
+    const hasSlots = st.drones.some((x) => x.slot);
+    $('fleet-meta').innerHTML = cell('Airborne', `${air.length} / ${st.drones.length}`)
+      + cell('On the ground', `${st.drones.length - air.length}`, 'on a pad, charging, or switched off')
+      + cell('Link relays', hasSlots ? air.filter((x) => onStation(x, 'link')).length : air.filter((x) => x.role === 'RLY').length, 'on station in a link slot')
+      + cell('Searchers', hasSlots ? air.filter((x) => onStation(x, 'search')).length : air.filter((x) => x.role === 'SCT').length, 'on station in a search slot');
+    return;
+  }
   $('sel-name').textContent = uavName(d.name);
   const rc = $('sel-role'); rc.textContent = d.role; rc.style.background = hex(ROLE_COLOR[d.role] ?? ROLE_COLOR.IDL);
   const sp = $('sel-status'); sp.textContent = d.status !== 'ok' ? d.status.replace('_', ' ').toUpperCase() : (d.state || '').replace('_', ' '); sp.className = `pill ${d.status !== 'ok' ? 'bad' : 'ok'}`;
-  const cell = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
+  const tmax = st.params.t_max_battery_s, sl = d.slot;
+  const where = sl?.slot != null ? `${sl.slot_kind} slot` : sl?.phase ? String(sl.phase).replace(/_/g, ' ').toLowerCase() : '–';
   $('sel-meta').innerHTML = cell('Battery', d.batt == null ? '–' : `${Math.round(d.batt * 100)}%`) + cell('Height', d.agl == null ? '–' : `${d.agl.toFixed(0)} m`)
-    + cell('Hops', d.hops ?? (d.radio === false ? 'off' : '–')) + cell('Speed', d.speed == null ? '–' : `${d.speed}`);
+    + cell('Speed', d.speed == null ? '–' : `${d.speed} m/s`) + cell('Radio', d.radio === false ? 'off' : d.hops != null ? `${d.hops} hop${d.hops === 1 ? '' : 's'}` : 'no route', 'hops to the GCS')
+    + cell('Sortie', d.sortie_s == null ? '–' : `${fmtT(d.sortie_s)} / ${fmtT(tmax)}`, 'this flight so far, against T_MAX_BATTERY')
+    + cell('On the line', where, sl?.slot != null ? `slot at ${sl.slot} m along the line` : '');
   $('sel-radio').textContent = d.radio === false ? 'Radio on' : 'Radio off';
 }
 function kv(label, sub, val) { return `<dt>${label}${sub ? `<small>${sub}</small>` : ''}</dt><dd>${val}</dd>`; }
@@ -383,15 +399,17 @@ function renderComms(st) {                       // Network tab: the line, the r
   const f = sl.feasibility || {}, fe = $('feas');
   fe.textContent = f.line ?? f.note ?? ''; fe.className = `feas ${f.full_area_reachable_simultaneously ? 'ok' : ''}`;
   const air = st.drones.filter((d) => d.status === 'ok' && !['PAD_READY', 'CHARGING'].includes(d.state));
-  const held = (r) => air.filter((d) => d.role === r).length;
+  // on station = holding a slot now (the logged slot); a drone flying to or from its slot is not counted (07 D176)
+  const hasSlots = st.drones.some((d) => d.slot);
+  const held = (r) => (hasSlots ? air.filter((d) => onStation(d, r === 'RLY' ? 'link' : 'search')) : air.filter((d) => d.role === r)).length;
   const rep = cls('report');
   $('comms').innerHTML =
-    (f.mode === 'conveyor' ? kv('Link slots held', 'link relays on station / slots in the line', `${held('RLY')} / ${f.link_slots ?? '–'}`)
-      + kv('Search slots held', 'line drones on station / slots', `${held('SCT')} / ${f.search_slots ?? '–'}`) : '') +
+    (f.mode === 'conveyor' ? kv('Link slots held', 'relays on station / link slots', `${held('RLY')} / ${f.link_slots ?? '–'}`)
+      + kv('Search slots held', 'searchers on station / search slots', `${held('SCT')} / ${f.search_slots ?? '–'}`) : '') +
     kv('Route to the GCS', 'share of airborne time', pct(m.connectivity)) +
     kv('Downtime', `${m.outages ?? 0} outages · longest ${m.longest_outage_s ?? 0} s`, `${m.downtime_s ?? 0} s`) +
     kv('Report delivery', `telemetry ${pdr('telemetry')} · image ${pdr('image')}`, pdr('report')) +
-    kv('Latency, detection to GCS', rep.lat_p95_ms != null ? `p95 ${(rep.lat_p95_ms / 1000).toFixed(2)} s` : 'reports end to end', rep.lat_p50_ms != null ? `${(rep.lat_p50_ms / 1000).toFixed(2)} s` : (nl ? NOT_LOGGED : '–')) +
+    kv('Report latency', rep.lat_p95_ms != null ? `report packet, detection to GCS · p95 ${(rep.lat_p95_ms / 1000).toFixed(2)} s` : 'report packet, detection to GCS', rep.lat_p50_ms != null ? `${(rep.lat_p50_ms / 1000).toFixed(2)} s` : (nl ? NOT_LOGGED : '–')) +
     kv('Data waiting in the air', 'store-and-forward packets', sl.store_forward ?? (isUavsim() ? NOT_LOGGED : '–'));
   $('roles').innerHTML = (sl.roles || []).slice().reverse().slice(0, 6).map((r) => `<li>T+${fmtT(r.t)} ${r.text}</li>`).join('') || '<li class="empty">none yet</li>';
 }
@@ -407,23 +425,23 @@ function renderReports(st) {                     // Reports tab (11 §4.4): what
   }).join('') : '<li class="empty">No site reported yet.</li>';
 }
 function renderKPIs(st) {                        // scorecard, the organisers' five measurable criteria (11 §4.1)
-  const m = S.slow?.metrics, nS = S.init.n_sites, judge = isUavsim() ? 'our telemetry' : 'judge-side (twin truth)';
-  const set = (id, v) => { $(id).textContent = v; };
+  const m = S.slow?.metrics, nS = S.init.n_sites, judge = isUavsim() ? 'our telemetry' : 'judge view';
+  const set = (id, v) => { $(id).textContent = v; $(id).title = v; };     // full text on hover if a card is narrow
   set('k-found', `${st.found.length} / ${nS}`);
   set('k-found-sub', m?.priority_score != null ? `priority-weighted score ${Math.round(m.priority_score * 100)} %` : 'sites reported to the GCS');
-  set('k-mission', m?.spawn_to_detect_mean_s != null ? `appearance → detection ${m.spawn_to_detect_mean_s} s · ${judge}` : `appearance → detection: ${isUavsim() ? 'from the pose log afterwards' : '–'}`);
+  set('k-mission', m?.spawn_to_detect_mean_s != null ? `found ${m.spawn_to_detect_mean_s} s after appearing · ${judge}` : `time to find: ${isUavsim() ? 'from the pose log afterwards' : '–'}`);
   if (!m) return;
   const rep = S.slow.net?.report;
   set('k-deadline', `${m.in_deadline} / ${st.found.length}`);
   set('k-deadline-label', `reports with image inside ${num(S.init.deadline_s)} s`);
-  set('k-lat', `latency p50 ${m.detect_to_gcs_p50_s ?? '–'} s · p95 ${m.detect_to_gcs_p95_s ?? '–'} s`);
+  set('k-lat', `report + image p50 ${m.detect_to_gcs_p50_s ?? '–'} s · p95 ${m.detect_to_gcs_p95_s ?? '–'} s`);
   set('k-conn', pct(m.connectivity));
   set('k-down', `route to the GCS · downtime ${m.downtime_s} s`);
   set('k-realloc', `${m.relay_reallocations} line steps flown · ${m.planned_reallocations} planned`);
-  const loss = (S.slow.losses || []).slice(-1)[0];
-  set('k-rec', loss ? (loss.recovery_s != null && loss.recovery_s > 0 ? `${loss.recovery_s} s` : loss.never ? 'recovering' : '—') : '—');
-  set('k-rec-sub', loss ? `last loss ${uavName(loss.drone)} at T+${fmtT(loss.t)} (07 D121)` : 'no aircraft lost');
-  set('k-pdr', `report delivery ${rep?.pdr != null ? (rep.pdr * 100).toFixed(1) + ' %' : '–'} · ${(S.slow.losses || []).length} losses`);
+  const losses = S.slow.losses || [], loss = losses.slice(-1)[0];
+  set('k-rec', loss ? (loss.recovery_s != null && loss.recovery_s > 0 ? `${loss.recovery_s} s` : loss.never ? 'recovering' : '—') : 'no loss');
+  set('k-rec-sub', loss ? `last loss ${uavName(loss.drone)} at T+${fmtT(loss.t)}` : 'no aircraft lost');
+  set('k-pdr', losses.length ? `${losses.length} lost · recovered = every slot held again` : 'recovered = every slot held again');
   const bad = m.collisions + m.out_of_charge + m.geofence_exits > 0 || (st.min_sep != null && st.min_sep < st.params.r_safe_m);
   set('k-sep', st.min_sep != null ? `${st.min_sep.toFixed(1)} m` : '–');
   set('k-safety', isUavsim() ? `closest pair · our telemetry · R_SAFE ${num(st.params.r_safe_m)} m` : `closest pair · ${m.collisions} collisions · ${m.geofence_exits} fence · ${m.out_of_charge} flat`);
@@ -453,8 +471,6 @@ function renderLog(st) {
 function syncControls(st) {
   const p = st.params;
   const set = (id, val, labelId, text) => { const el = $(id); if (document.activeElement !== el && S.dragging !== id) el.value = val; $(labelId).textContent = text; };
-  const berMin = Number($('s-ber').min);
-  set('s-ber', p.ber > 0 ? Math.max(Math.log10(p.ber), berMin) : berMin, 'v-ber', p.ber > 0 ? p.ber.toExponential(1) : '0');
   const nb = $('n-ber'); if (document.activeElement !== nb) nb.value = p.ber > 0 ? p.ber.toExponential(1) : '0';
   document.querySelectorAll('#ber-presets button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === p.ber));
   set('s-rcomm', p.r_comm_m, 'v-rcomm', `${p.r_comm_m.toFixed(0)} m`);
@@ -463,6 +479,7 @@ function syncControls(st) {
   const gust = S.init.console.wind_gust_mps, windy = st.wind[0] !== 0 || st.wind[1] !== 0;
   $('btn-wind').textContent = windy ? `Calm wind (${Math.hypot(st.wind[0], st.wind[1]).toFixed(1)} m/s)` : `Wind gust ${Math.hypot(gust[0], gust[1]).toFixed(1)} m/s`;
   $('btn-wind').classList.toggle('active', windy);
+  $('btn-clear-int').hidden = !(st.interference || []).length;
   $('btn-gcs').textContent = st.gcs_up === false ? 'Restore GCS' : 'GCS outage'; $('btn-gcs').classList.toggle('active', st.gcs_up === false);
   shared.uWind.value.set(st.wind[0], st.wind[1]);
 }
@@ -471,7 +488,7 @@ function syncControls(st) {
 // The banner names the latest logged disturbance and runs a timer from it. The recovery figure is the one
 // cdawn/eval/metrics.py gives (the server sends LiveMetrics' own records): on the conveyor 07 D121's, seconds until
 // every slot is held again, provisional until the line ends; nothing is recomputed here.
-const KIND_TEXT = { uav_failure: 'switched off', radio_out: 'radio off', radio_on: 'radio back on', battery_fault: 'battery fault',
+const KIND_TEXT = { uav_failure: 'switched off', radio_out: 'radio off', radio_on: 'radio back on', battery_fault: 'battery drain',
   gcs_outage: 'GCS outage', gcs_restored: 'GCS restored', interference: 'RF interference zone', param: 'parameter changed',
   emergency: 'new emergency', wind: 'wind changed', restore: 'returned to service' };
 const banner = { key: null, hidden: null };
@@ -487,21 +504,21 @@ function bannerRecovery(d, st) {
   const sl = S.slow, el = st.t - d.t;
   if (d.kind === 'uav_failure' && sl?.losses) {
     const x = sl.losses.find((l) => l.drone === d.drone && Math.abs(l.t - d.t) < 0.6);
-    if (!x) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'waiting for the metric' };
+    if (!x) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'measuring recovery' };
     const end = sl.line_end_s != null ? ` until the line ends at T+${fmtT(sl.line_end_s)}` : '';
-    if (x.after_line_end) return { cls: 'info', timer: '', sub: 'after the line\'s end: nothing to recover (07 D121)' };
+    if (x.after_line_end) return { cls: 'info', timer: '', sub: 'after the search line ended: nothing to recover' };
     const ended = sl.line_end_s != null && st.t >= sl.line_end_s;
     // metrics.py returns 0 while no period-long window since the loss has had an empty slot: live that is "so far",
     // not "recovered" (the hole opens when the lost drone's turn comes round); final once the line has ended
-    if (x.recovery_s === 0 && !ended) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'no slot empty since the loss, so far (07 D121)' };
+    if (x.recovery_s === 0 && !ended) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'every slot still held since the loss, so far' };
     if (x.recovery_s != null) return { cls: 'ok', timer: `recovered in ${x.recovery_s} s`,
-      sub: x.recovery_s === 0 ? 'the line was never short after the loss (07 D121)' : `every slot held again for a full period (07 D121${ended ? '' : `; provisional${end}`})` };
+      sub: x.recovery_s === 0 ? 'the line was never short of a drone after the loss' : `every slot held again for a full rotation period${ended ? '' : ` (provisional${end})`}` };
     return { cls: '', timer: ended ? 'not recovered' : `+${el.toFixed(0)} s`,
-             sub: ended ? 'the line stayed short until its end (07 D121)' : `recovering: a slot not held in the last ${num(sl.period_s)} s period (07 D121)` };
+             sub: ended ? 'the line stayed short of a drone until it ended' : `recovering: a slot was empty in the last ${num(sl.period_s)} s` };
   }
   const r = (sl?.recoveries || []).find((x) => x.kind === d.kind && Math.abs(x.t0 - d.t) < 0.6 && (!d.drone || x.drone === d.drone));
-  if (r) return { cls: 'ok', timer: `recovered in ${r.recovery_s} s`, sub: 'next planning cycle after detection (metrics.py)' };
-  return { cls: 'info', timer: `+${el.toFixed(0)} s`, sub: 'logged; metrics.py has no recovery measure for this disturbance' };
+  if (r) return { cls: 'ok', timer: `recovered in ${r.recovery_s} s`, sub: 'the first new plan after the loss was detected' };
+  return { cls: 'info', timer: `+${el.toFixed(0)} s`, sub: 'logged as a disturbance; no recovery time applies to it' };
 }
 function renderBanner(st) {
   const ds = st.disturbances || [], d = ds[ds.length - 1], b = $('banner');
@@ -527,8 +544,8 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 // Every control and the panel command it sends (B06 step 2): in uavsim mode the server lists what the runner takes
 // (init.commands); the rest is drawn disabled and says it is twin-only. In the twin init.commands is null: all work.
 const CONTROL_CMD = { 'sel-fail': 'fail_uav', 'sel-radio': 'radio', 'sel-batt': 'battery_fault', 'sel-restore': 'restore',
-  's-ber': 'set_param', 's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', judge: 'judge_view' };
-const ACT_CMD = { fail_role: 'fail_role', radio_sel: 'radio', gcs_outage: 'gcs_outage', batt_sel: 'battery_fault', wind: 'wind',
+  's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', judge: 'judge_view' };
+const ACT_CMD = { fail_role: 'fail_role', gcs_outage: 'gcs_outage', wind: 'wind',
   clear_interference: 'clear_interference', add_uav: 'add_uav' };
 const MODE_CMD = { emergency: 'emergency', interference: 'interference', uav: 'add_uav' };
 const NOT_LOGGED = 'not logged in uavsim';
@@ -551,7 +568,8 @@ function staticUI(init) {
   badge.textContent = be.toUpperCase(); badge.className = `backend ${be}`;
   badge.title = be === 'uavsim' ? `The organisers' simulator: reading the runner's log ${init.run_dir}` : 'Our twin, simulated in this server';
   document.body.classList.toggle('uavsim', be === 'uavsim'); gateControls(init);
-  $('world-chip').textContent = `${init.scenario} · seed ${init.seed} · ${src}`;
+  $('world-chip').textContent = `${worldName(init.scenario)} · seed ${init.seed}`;
+  $('world-chip').title = `World ${init.scenario}, seed ${init.seed}, parameters from ${src}`;
   $('k-deadline-label').textContent = `reports with image inside ${num(init.deadline_s)} s`;
   $('f-scenario').innerHTML = init.scenarios.map((s) => `<option ${s === init.scenario ? 'selected' : ''}>${s}</option>`).join('');
   $('f-seed').placeholder = `${init.seed}`; $('f-seed').value = '';
@@ -564,8 +582,9 @@ function staticUI(init) {
   $('ber-presets').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => send({ cmd: 'set_param', name: 'ber', value: Number(b.dataset.v) })));
   const gp = !init.commands || init.commands.includes('set_param');
   $('ber-presets').querySelectorAll('button').forEach((b) => (b.disabled = !gp)); $('n-ber').disabled = !gp;
-  $('rcomm-note').textContent = `ceiling ${c.r_comm_slider_m[1]} m (organisers' maximum, S21)`;
-  $('btn-batt').textContent = `Battery fault ×${c.battery_fault_multiplier}`; $('sel-batt').textContent = `Battery fault ×${c.battery_fault_multiplier}`;
+  $('rcomm-note').textContent = `the organisers allow up to ${c.r_comm_slider_m[1]} m`;
+  $('sel-batt').textContent = `Battery drain ×${c.battery_fault_multiplier}`;
+  $('sel-batt').title = `The battery drains ${c.battery_fault_multiplier} times faster from now; logged as a disturbance`;
   $('contour-note').textContent = T.contour ? `every ${T.contour} m` : ''; document.querySelector('.contours').hidden = !T.contour;   // a flat world has none
   $('sun-elev').value = stage.sunElev; $('sun-elev-v').textContent = `${stage.sunElev}°`;
   $('legend').innerHTML = LEGEND.map(([k, n]) => `<span><i style="background:${hex(ROLE_COLOR[k])}"></i>${n}</span>`).join('') +
@@ -626,13 +645,14 @@ function onState(st) {
   directorEvents(st); renderCaption(st); renderBanner(st);
   updateReportedProps(LOOK, st.found, G.props, groundAt, propsDrawn);
 }
-const LIGHT_SHORT = { hop: 'Hops ≤ R_COMM', sep: 'Separation ≥ R_SAFE', sortie: 'Sortie ≤ T_MAX', fence: 'Inside geofence', report: 'Last report ≤ 10 s' };
+const LIGHT_SHORT = { hop: 'Every hop ≤ R<sub>COMM</sub>', sep: 'Separation ≥ R<sub>SAFE</sub>', sortie: 'Sortie ≤ T<sub>MAX</sub>', fence: 'Inside the geofence', report: 'Last report ≤ 10 s' };
 function renderLights(sl) {                            // W7.3: the server computes; the browser draws (11 §4.2)
   const box = $('lights'); box.textContent = '';
   for (const L of sl.compliance || []) {
     const el = document.createElement('div'); el.className = `light ${L.ok == null ? '' : L.ok ? 'ok' : 'bad'}`; el.dataset.key = L.key;
     el.title = `${L.label}: ${L.value}. ${L.detail}`; el.dataset.short = LIGHT_SHORT[L.key] ?? ''; el.innerHTML = '<i></i><span></span><b></b>';
-    el.querySelector('span').textContent = L.key === 'report' ? L.label.replace('Last report inside', 'Last report ≤') : (LIGHT_SHORT[L.key] ?? L.label);
+    if (L.key === 'report' || !LIGHT_SHORT[L.key]) el.querySelector('span').textContent = L.label.replace('Last report inside', 'Last report ≤');
+    else el.querySelector('span').innerHTML = LIGHT_SHORT[L.key];                       // static text with subscripts
     el.querySelector('b').textContent = L.value; box.appendChild(el);
   }
 }
@@ -725,8 +745,6 @@ document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click
   const a = b.dataset.act, st = S.st;
   const need = () => { if (!S.sel) { toast('Select an aircraft first'); return false; } return true; };
   if (a === 'fail_role') send({ cmd: 'fail_role', role: b.dataset.role });
-  else if (a === 'radio_sel') { if (need()) send({ cmd: 'radio', name: S.sel, on: false }); }
-  else if (a === 'batt_sel') { if (need()) send({ cmd: 'battery_fault', name: S.sel }); }
   else if (a === 'gcs_outage') send({ cmd: 'gcs_outage', on: !!st?.gcs_up });
   else if (a === 'wind') { const windy = st && (st.wind[0] !== 0 || st.wind[1] !== 0); send(windy ? { cmd: 'wind', vx: 0, vy: 0 } : { cmd: 'wind', gust: true }); }
   else if (a === 'clear_interference') send({ cmd: 'clear_interference' });
@@ -737,7 +755,6 @@ const slider = (id, name, conv) => {
   el.addEventListener('pointerdown', () => (S.dragging = id));
   el.addEventListener('change', () => { S.dragging = null; send({ cmd: 'set_param', name, value: conv(Number(el.value)) }); });
 };
-slider('s-ber', 'ber', (v) => (v <= Number($('s-ber').min) ? 0 : Math.pow(10, v)));
 $('n-ber').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   const v = Number($('n-ber').value);

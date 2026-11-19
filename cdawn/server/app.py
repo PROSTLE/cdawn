@@ -385,6 +385,9 @@ class Controller:
                     "fault": v.battery.drain_multiplier > 1.0,
                     "confirm": list(a.confirm["xy"]) if a.confirm else None,
                     "waypoints": (a.task.waypoints[a.wp_idx:a.wp_idx + 12] if a.task and a.task.kind == "sweep" else None),
+                    # the selected-aircraft card (07 D176): where it is on the line, and how long this sortie has flown
+                    "slot": s._slot_of(n) or None,
+                    "sortie_s": round(s.t - v.sortie_start, 1) if v.sortie_start is not None else None,
                 })
             links = []
             seen = set()

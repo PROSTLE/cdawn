@@ -80,7 +80,7 @@ def test_one_switch_off_click_writes_one_disturbance(tmp_path):
     server.CTRL = None
 
 
-@pytest.mark.parametrize("text", ["Switch off link relay", "Switch off line UAV", ">Switch off<"])
+@pytest.mark.parametrize("text", ["Switch off a link relay", "Switch off a line searcher", ">Switch off<"])
 def test_panel_says_switch_off(text):
     html = (server.WEB / "index.html").read_text(encoding="utf-8") + (server.WEB / "app.js").read_text(encoding="utf-8")
     assert text in html and "Fail UAV" not in html
