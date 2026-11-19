@@ -104,12 +104,31 @@ You may interleave them (step 8 needs a free CPU; step 9 starts on Wed 2026-11-2
    `cdawn/eval/metrics.py` gives for the same twin log (separation, geofence, longest sortie, reports inside 10 s).
    In `uavsim` mode the lights read the runner's log only and are labelled as our telemetry; the judges' numbers come
    from the pose log afterwards (`tools/uavsim_bag_check.py`).
-5. **U15 their trees, U16 their Iris.** In `uavsim` mode, draw the 726 trunks of their fixed
-   `worlds/fragments/roi_forest.yaml` (`generator_seed` 20251007), read from their install at start-up and sent in
-   `init`, drawn instanced; the twin keeps its own forest. Their Iris model from `../upstream/uavsim/models/` for the
-   drones in both modes, with the LGPL-3.0 notices (`NOTICE.md`, `model.config`) shipped beside it. **Display only:**
-   nothing of either reaches `cdawn/autonomy` (03 S17; add a test that `cdawn/autonomy` imports nothing from
-   `cdawn/server` or the tree file). *Gate:* the view's trunk count and positions equal the file's; works offline.
+5. **U15 their trees with their look, U16 their Iris.** The user wants their look, not only their positions (07 D163).
+   - **Positions:** in `uavsim` mode, the 726 trees of their fixed `worlds/fragments/roi_forest.yaml` (`generator_seed`
+     20251007), read from their install at start-up and sent in `init`. The twin keeps its own forest and positions,
+     but may draw them with the same meshes.
+   - **Meshes:** their world loads two Open Robotics models from Gazebo Fuel (URIs in
+     `../upstream/uavsim/worlds/fragments/roi_forest.sdf`): `oak tree` version 7 (`meshes/oak_tree.dae`, submeshes
+     `Bark` and `Branch`) and `pine tree` version 6 (`meshes/pine_tree.dae`), with their bark and branch textures.
+     Fetch each model **once**, from Fuel or from the Fuel cache inside the organisers' container on the simulator
+     machine, at exactly those versions. Read each model's licence on its Fuel page or in its `model.config`, and
+     write it in your Progress **before** you commit any file of it. Commit them only if the licence allows
+     redistribution in a public repository. Keep the licence and attribution beside the files (`web/vendor/<model>/`),
+     and list them in the report's notices. If a licence does not allow it, fall back to our own tree mesh at their
+     positions, and say so.
+   - **Converted for the browser:** turn the meshes into glTF (or keep `.dae` if the loader is fast enough). Draw each
+     species as an instanced mesh, with a lighter version beyond a distance you choose: either a decimated mesh or a
+     billboard. Everything is served from the image, offline. Nothing is fetched at run time.
+   - **Iris (U16):** their Iris model from `../upstream/uavsim/models/` for the drones in both modes. Keep its
+     LGPL-3.0 notices (`NOTICE.md`, `model.config`) beside it, in the same instanced, offline way.
+   - **Display only:** nothing of this reaches `cdawn/autonomy` (03 S17). Add a test that `cdawn/autonomy` imports
+     nothing from `cdawn/server` and reads no tree or mesh file.
+   *Gate:* the view's tree count, species and positions equal the organisers' file. The licence of every committed
+   asset is recorded with its source URL and version. With 726 trees and 24 drones, the median frame time is at most
+   33 ms (30 fps) on the Mac in the Docker-served console, measured over 60 s of the default camera orbit and saved to
+   `eval_results/b06_<date>/u15/`. If the full meshes miss that, keep the lighter version for more of the distance,
+   not fewer trees.
 6. **W7.4 scorecard, W7.5 + W4.7 disturbances.** Scorecard grouped by the five measurable criteria in the organisers'
    names (11 §4.1); judge-side rows labelled as such. Bit-error number box, presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 and
    the resulting loss read-out; a **packet-loss** slider and **cut a link** (W4.7, cut from B04 to you, 07 D158: these
@@ -167,7 +186,7 @@ traced and either fixed (new freeze, new batch) or stated; the console runs from
 **You decide alone:** the server's design for the `uavsim` source, the look of each panel element inside 11, the
 batch layout, the asset script's structure. **Never:** edit B05's files without its yes; weaken a gate, test or audit;
 mark ☑. **Attempts:** a gate that fails twice with different fixes → `cdawn-ideate`, then at most two more attempts,
-then write it down as a miss and go on. **If behind**, cut in 00 §8 row 14's order, then step 6's W4.7, then U16, then
+then write it down as a miss and go on. **If behind**, cut in 00 §8 row 14's order, then step 6's W4.7, then U15's meshes (keep their positions on our own tree), then U16, then
 U15; never steps 1–4, 9 or 10.
 
 ## Report back
