@@ -81,3 +81,16 @@ def test_with_no_open_ground_in_the_fence_nothing_is_planned():
     s2.__dict__.update(s.__dict__)
     s2.inp = tight                                   # the fence is now the search area itself
     assert lo.candidate_spots(s2) == []
+
+
+@pytest.mark.parametrize("r_comm", [50.0, 100.0])
+@pytest.mark.parametrize("t_drop", [900.2, 1000.2])
+def test_no_two_given_up_drones_land_on_one_spot(r_comm, t_drop):
+    # 07 D175: a landed drone is below the check's 1 m, so a later route could descend onto it; these drops sent two
+    # given-up drones to one spot before (20 s apart in the combined flight's twin dry run with the drop at 900 s)
+    s, J = _drop(r_comm, t_drop)
+    routes = lo.plan(s, J, _owner(s), t_drop)
+    assert len(routes) >= 3
+    spots = [r.spot for r in routes.values()]
+    m = s.inp.min_sep_m
+    assert all(math.dist(a, b) >= m - 1e-6 for i, a in enumerate(spots) for b in spots[i + 1:]), spots

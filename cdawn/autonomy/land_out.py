@@ -159,7 +159,11 @@ def plan(s: "cv.Schedule", J: int, owner, t_c: float, airborne_lo: int | None = 
                 cands.append(Route(g, t0, pad, climb_s, start, spot, tt, s.zr, fm.leg_time(s.zr, s.descent, a)))
             # in the limit if it can be; a drone already past it (a tolerated sortie) takes the earliest landing
             cands.sort(key=lambda r: (r.t_land > deadline, r.t_land))
-            found = next((r for r in cands if clear(r, g)), None)
+            # 07 D175: a drone landed on a spot stays there, below the check's 1 m: no second route lands within
+            # one separation of it (two given-up drones were sent to one spot, 20 s apart, in a twin dry run)
+            taken = [q.spot for q in planned.values()]
+            found = next((r for r in cands if all(math.dist(r.spot, w) >= m - 1e-6 for w in taken)
+                          and clear(r, g)), None)
             if found is not None:
                 break
         if found is not None:
@@ -197,6 +201,7 @@ def plan_switch_off(s: "cv.Schedule", e: int, pad, t_off: float, owner, others=(
     spots = candidate_spots(s)
     limit = inp.t_max_s - inp.landing_reserve_s
     deadline = s.takeoff_at(e) + limit
+    taken = br.taken_spots(others)                      # 07 D175: spots other routes land on stay taken
 
     def other_at(r2, t):
         if isinstance(r2, br.Route):
@@ -238,7 +243,7 @@ def plan_switch_off(s: "cv.Schedule", e: int, pad, t_off: float, owner, others=(
             cands.append(Route(e, t0, pad, climb_s, start, spot, tt, s.zr, fm.leg_time(s.zr, s.descent, a)))
         cands.sort(key=lambda r: (r.t_land > deadline, r.t_land))
         for r in cands:
-            if clear(r):
+            if all(math.dist(r.spot, w) >= m - 1e-6 for w in taken) and clear(r):
                 return r
         t0 += 1.0
     return None

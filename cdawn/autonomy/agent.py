@@ -1012,6 +1012,24 @@ class Agent:
         e = self.conv_entry
         overrun = bool(e is not None and e < J and new.overruns(e))
         self.conv = new
+        if self.conv_bridge is not None:
+            # 07 D175: its bridge was checked against the old schedule: home at the cruise layer, landing in a gap the
+            # new one leaves (`bridge.recall`, the same inputs as the GCS's, so both hold the same route)
+            from .bridge import recall
+            r2, clear = recall(new, self.conv_bridge, t_c, self._roster_view().owner)
+            self.events.append({"t": t, "ev": "bridge_recalled", "drone": self.name, "entry": self.conv_bridge.entry,
+                                "dropped": r2 is None, "clear": clear,
+                                **({} if r2 is None else {"t_leave": round(r2.t_leave, 2), "t_desc": round(r2.t_desc, 2),
+                                                          "t_land": round(r2.t_land, 2),
+                                                          "spot": None if r2.spot is None else
+                                                          [round(c, 1) for c in r2.spot]})})
+            self.conv_bridge = r2
+            if r2 is not None and r2.spot is not None:
+                # no gap on the apron: from its leave it flies 07 D142's landing on open ground (the same route,
+                # as a `land_out.Route`), so the autopilot lands it on the spot and it never launches again
+                from .land_out import Route as OutRoute
+                self.conv_out = OutRoute(r2.entry, r2.t_leave, r2.pad, 0.0, r2.leave_xy, r2.spot, r2.home_s, r2.z,
+                                         r2.descent_s)
         if overrun and not own.on_ground and self.conv_out is None:
             # 07 D142: given up by the unwind; every given-up drone's route comes from the shared schedule alone
             from .land_out import plan

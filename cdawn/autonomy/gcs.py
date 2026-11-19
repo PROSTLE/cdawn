@@ -748,6 +748,18 @@ class GCSBrain:
             new = s.with_tmax(t, tm)
             if new is not s:
                 self.turns.set_schedule(new)
+                if self.bridges:                         # 07 D175: as each spare recalls its own (`bridge.recall`)
+                    from .bridge import recall
+                    view = self.turns.view(new)
+                    for e, r in list(self.bridges.items()):
+                        r2, clear = recall(new, r, t, view.owner)
+                        if r2 is None:
+                            del self.bridges[e]
+                        else:
+                            self.bridges[e] = r2
+                        self.events.append({"t": t, "ev": "bridge_recalled_gcs", "entry": e, "dropped": r2 is None,
+                                            "clear": clear, "spot": None if r2 is None or r2.spot is None else
+                                            [round(c, 1) for c in r2.spot]})
                 self.events.append({"t": t, "ev": "conveyor_tmax_gcs", "t_max_s": round(tm, 1),
                                     "effect_step": new.changes[-1][3], "kind": new.changes[-1][0]})
 
