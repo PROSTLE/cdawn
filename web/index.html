@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>C-DAWN Console</title>
+<title>C-DAWN Control Panel</title>
 <link rel="stylesheet" href="/static/style.css">
 <script type="importmap">
 { "imports": {
@@ -13,27 +13,30 @@
 </script>
 </head>
 <body>
+<!-- Layout: docs/11_CONTROL_PANEL.md §2. Left: control (selected aircraft, disturbances, evaluator parameters).
+     Centre: the 3D view and the compliance lights under it. Right: the swarm, then network / reports / log.
+     Bottom: the scorecard, one block per scored criterion in the organisers' names (11 §4.1). -->
 <header class="topbar">
   <div class="brand">
-    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 4.6v4.2M12 15.2v4.2M5.4 8.4l3.7 2.1M14.9 13.5l3.7 2.1M18.6 8.4l-3.7 2.1M9.1 13.5l-3.7 2.1" stroke="currentColor" stroke-width="1.2"/></svg>
-    <div><b>C-DAWN</b><span class="brand-sub">Resilient BVLOS SAR swarm · Stage 2</span></div>
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>
+    <b>C-DAWN</b>
   </div>
-  <div class="backend" id="backend-badge" title="Which simulator this console is showing">–</div>
-  <div class="chip" id="world-chip" title="World, seed and parameter source of this run">–</div>
+  <div class="backend" id="backend-badge" title="Which simulator this panel is showing">–</div>
+  <div class="world" id="world-chip" title="World, seed and parameter source of this run">–</div>
   <ol class="phases" id="phases">
-    <li data-p="launch">Launch</li><li data-p="search">Search</li><li data-p="rotate">Rotate</li><li data-p="final">Last site</li><li data-p="done">Debrief</li>
+    <li data-p="launch">Launch</li><li data-p="search">Search</li><li data-p="rotate">Rotate</li><li data-p="final">Last site out</li><li data-p="done">Debrief</li>
   </ol>
   <div class="spacer"></div>
   <div class="transport">
     <button id="btn-play" class="btn primary" title="Space">▶ Launch</button>
     <div class="speeds" id="speeds" title="Simulation speed"></div>
   </div>
-  <div class="clock"><span id="clock">T+00:00</span><small id="clock-left">–</small></div>
+  <div class="clock"><small>MISSION TIME</small><span id="clock">T+00:00</span><small id="clock-left">–</small></div>
   <div class="live" id="live"><span class="dot"></span><span id="live-text">CONNECTING</span></div>
   <div class="runwrap">
-    <button class="btn ghost" id="run-toggle" type="button" aria-expanded="false">New run ▾</button>
+    <button class="btn" id="run-toggle" type="button" aria-expanded="false">New run ▾</button>
     <form class="runform" id="runform" hidden>
-      <div class="runform-title">Start a new run <small>resets the mission; blank = value from the scenario / params.yaml</small></div>
+      <div class="runform-title">Start a new run <small>resets the mission; blank = the scenario's or params.yaml's value</small></div>
       <label>World <select id="f-scenario"></select></label>
       <label>Seed <input id="f-seed" type="number" placeholder="random"></label>
       <label>Fleet size <input id="f-fleet" type="number" min="1"></label>
@@ -45,137 +48,142 @@
   </div>
 </header>
 
-<main class="layout">
-  <section class="viewport" id="viewport">
-    <canvas id="scene"></canvas>
-
-    <aside class="ops glass" id="ops">
-      <div class="ops-head"><b>OPERATOR CONTROL</b><button class="icon" id="ops-min" title="Collapse panel">‹</button></div>
-      <div class="ops-body">
-        <div class="seg" id="modes">
-          <button data-mode="select" class="on">Select</button>
-          <button data-mode="emergency">+ Emergency</button>
-          <button data-mode="interference">+ Interference</button>
-          <button data-mode="uav">+ UAV</button>
-        </div>
-        <div class="hint" id="mode-hint">Click an aircraft to select it. Drag to orbit, scroll to zoom.</div>
-
-        <div class="selcard" id="selcard" hidden>
-          <div class="selrow"><b id="sel-name">UAV</b><span class="pill" id="sel-status">OK</span></div>
-          <div class="selmeta" id="sel-meta"></div>
-          <div class="btnrow">
-            <button class="btn sm" id="sel-frame">Frame</button>
-            <button class="btn sm danger" id="sel-fail" title="The aircraft is switched off now; logged as a disturbance">Switch off</button>
-            <button class="btn sm" id="sel-radio">Radio out</button>
-            <button class="btn sm" id="sel-batt">Battery fault</button>
-            <button class="btn sm solid" id="sel-restore">Return to service</button>
-          </div>
-        </div>
-
-        <div class="mission" id="mission">
-          <div class="selrow"><b id="mission-name">MISSION</b><span class="pill" id="mission-left">--:--</span></div>
-          <div class="mission-sub" id="mission-desc"></div>
-          <div class="mission-pills"><span class="pill danger" id="last-site-pill">--:-- TO LAST SITE</span></div>
-          <div class="mission-grid">
-            <div><span id="m-found">–</span><small>reported</small></div>
-            <div><span id="m-deadline">–</span><small id="m-deadline-label">in deadline</small></div>
-            <div><span id="m-score">–</span><small>priority score</small></div>
-            <div><span id="m-relays">–</span><small>relays</small></div>
-          </div>
-          <div class="feas" id="feas"></div>
-        </div>
-
-        <div class="section-title">Inject a disturbance</div>
+<main class="shell">
+  <!-- ======================= left: control ======================= -->
+  <aside class="col col-left">
+    <section class="card" id="selbox">
+      <div class="card-head"><h2>Selected aircraft</h2><span class="pill" id="sel-status" hidden></span></div>
+      <p class="empty" id="sel-empty">Click an aircraft in the view or a row in the swarm list.</p>
+      <div id="selcard" hidden>
+        <div class="sel-name"><span class="role-chip" id="sel-role">–</span><b id="sel-name">UAV</b></div>
+        <div class="stats4" id="sel-meta"></div>
         <div class="grid2">
-          <button class="btn outline" data-act="fail_role" data-role="RLY" title="Switches off the first airborne link relay">Switch off a link relay</button>
-          <button class="btn outline" data-act="fail_role" data-role="SCT" title="Switches off the first airborne search UAV on the line">Switch off a line UAV</button>
-          <button class="btn outline" data-act="radio_sel">Radio out</button>
-          <button class="btn outline" data-act="gcs_outage" id="btn-gcs">GCS outage</button>
-          <button class="btn outline" data-act="batt_sel" id="btn-batt">Battery fault</button>
-          <button class="btn outline" data-act="wind" id="btn-wind">Wind gust</button>
-          <button class="btn outline" data-act="clear_interference">Clear interference</button>
-          <button class="btn outline" data-act="add_uav">Add UAV</button>
+          <button class="btn danger" id="sel-fail" title="The aircraft is switched off now; logged as a disturbance">Switch off</button>
+          <button class="btn" id="sel-radio">Radio off</button>
+          <button class="btn" id="sel-batt">Battery fault</button>
+          <button class="btn" id="sel-restore">Return to service</button>
+          <button class="btn" id="sel-frame">Frame in view</button>
         </div>
-
-        <div class="section-title">Live parameters</div>
-        <div class="slider"><label><span>Bit error rate</span> <b id="v-ber">0</b></label><input id="s-ber" type="range" min="-7" max="0" step="0.25" value="-7"><small>log scale, 0 → 1 (S25)</small></div>
-        <div class="slider"><label><span>R<sub>COMM</sub> comms range</span> <b id="v-rcomm">–</b></label><input id="s-rcomm" type="range" step="5"><small id="rcomm-note"></small></div>
-        <div class="slider"><label><span>R<sub>SAFE</sub> min separation</span> <b id="v-rsafe">–</b></label><input id="s-rsafe" type="range" step="1"></div>
-        <div class="slider"><label><span>Endurance T<sub>MAX</sub></span> <b id="v-tmax">–</b></label><input id="s-tmax" type="range" step="1"></div>
-        <label class="check"><input type="checkbox" id="judge"> Judge view <small>shows ground truth, labelled</small></label>
       </div>
-    </aside>
+    </section>
 
-    <div class="banner glass" id="banner" hidden><div class="banner-head"><b id="banner-title"></b><span class="banner-timer" id="banner-timer"></span><button class="icon" id="banner-x" title="Hide until the next disturbance">×</button></div><div class="banner-sub" id="banner-sub"></div></div>
-    <div class="action glass" id="action"><span class="action-tag">SYSTEM</span><span id="sysaction">Waiting for launch.</span></div>
-    <div class="compass glass" id="compass" title="North"><div class="needle"></div><span>N</span></div>
+    <section class="card">
+      <div class="card-head"><h2>Disturb</h2></div>
+      <div class="seg" id="modes">
+        <button data-mode="select" class="on">Select</button>
+        <button data-mode="emergency">+ Emergency</button>
+        <button data-mode="interference">+ Interference</button>
+      </div>
+      <p class="hint" id="mode-hint"></p>
+      <div class="grid2">
+        <button class="btn" data-act="fail_role" data-role="RLY" title="Switches off the first airborne link relay">Switch off link relay</button>
+        <button class="btn" data-act="fail_role" data-role="SCT" title="Switches off the first airborne search UAV on the line">Switch off line UAV</button>
+        <button class="btn" data-act="radio_sel" title="The selected aircraft's radio stops; it keeps flying">Radio off (selected)</button>
+        <button class="btn" data-act="gcs_outage" id="btn-gcs">GCS outage</button>
+        <button class="btn" data-act="batt_sel" id="btn-batt">Battery fault</button>
+        <button class="btn" data-act="clear_interference">Clear interference</button>
+      </div>
+    </section>
 
-    <div class="viewbar">
-      <div class="layers glass" id="layers">
-        <div class="layers-body" hidden>
-          <div class="layers-title">Forest</div>
-          <div class="seg sm" id="forest-mode"><button data-forest="full" class="on">Full</button><button data-forest="ghost">See-through</button><button data-forest="off">Off</button></div>
-          <div class="layers-title">Terrain &amp; light</div>
-          <label><input type="checkbox" data-layer="contours" checked> Contour lines <small id="contour-note"></small></label>
-          <label><input type="checkbox" data-layer="shadows" checked> Shadows</label>
-          <label class="range"><span>Sun height</span><input type="range" id="sun-elev" min="8" max="80" step="1"><b id="sun-elev-v"></b></label>
-          <div class="layers-title">Mission data</div>
-          <label title="Blue tint: site probability ruled out by sensing (fades as new sites may appear). Red: raised, e.g. a reported emergency."><input type="checkbox" data-layer="belief" checked> Belief map <small>blue = searched · red = raised</small></label>
-          <label><input type="checkbox" data-layer="canopy"> Measured canopy</label>
-          <label><input type="checkbox" data-layer="links" checked> Radio links</label>
-          <label><input type="checkbox" data-layer="slots" checked> Relay slots</label>
-          <label><input type="checkbox" data-layer="footprints" checked> Sensor footprints</label>
-          <label><input type="checkbox" data-layer="paths" checked> Planned paths</label>
-          <label><input type="checkbox" data-layer="trails" checked> Flight trails</label>
-          <label><input type="checkbox" data-layer="track" checked> Ground track</label>
-          <label><input type="checkbox" data-layer="labels" checked> Labels</label>
-          <div class="legend" id="legend"></div>
+    <section class="card">
+      <div class="card-head"><h2>Parameters</h2><small>live</small></div>
+      <div class="slider">
+        <label><span>Bit error rate</span> <input class="numbox" id="n-ber" type="text" inputmode="decimal" title="Any value from 0 to 1, e.g. 3e-4; Enter applies it"> <b id="v-ber" hidden>0</b></label>
+        <div class="presets" id="ber-presets"></div>
+        <input id="s-ber" type="range" min="-7" max="0" step="0.25" value="-7">
+        <small id="ber-loss">–</small>
+      </div>
+      <div class="slider"><label><span>R<sub>COMM</sub> radio range</span> <b id="v-rcomm">–</b></label><input id="s-rcomm" type="range" step="5"><small id="rcomm-note"></small></div>
+      <div class="slider"><label><span>R<sub>SAFE</sub> separation</span> <b id="v-rsafe">–</b></label><input id="s-rsafe" type="range" step="1"></div>
+      <div class="slider"><label><span>T<sub>MAX</sub> endurance</span> <b id="v-tmax">–</b></label><input id="s-tmax" type="range" step="1"></div>
+      <details class="more">
+        <summary>More</summary>
+        <label class="check"><input type="checkbox" id="judge"> Evaluator view <small>shows sites the swarm has not found (never sent to the autonomy)</small></label>
+        <div class="grid2">
+          <button class="btn" data-act="wind" id="btn-wind">Wind gust</button>
+          <button class="btn" data-act="add_uav" title="Launches the next parked aircraft">Add UAV</button>
         </div>
-        <button class="layers-toggle" id="layers-toggle">▸ Layers</button>
+      </details>
+    </section>
+  </aside>
+
+  <!-- ======================= centre: 3D view ======================= -->
+  <section class="col col-centre">
+    <div class="viewport" id="viewport">
+      <canvas id="scene"></canvas>
+      <div class="banner" id="banner" hidden><div class="banner-head"><b id="banner-title"></b><span class="banner-timer" id="banner-timer"></span><button class="icon" id="banner-x" title="Hide until the next disturbance">×</button></div><div class="banner-sub" id="banner-sub"></div></div>
+      <div class="compass" id="compass" title="North"><div class="needle"></div><span>N</span></div>
+      <div class="viewbar">
+        <div class="cambar" id="cambar">
+          <button data-cam="auto" class="on">Auto</button><button data-cam="overview">Overview</button><button data-cam="top">Top-down</button><button data-cam="orbit">Orbit</button><button data-cam="follow" title="Follow one aircraft (F)">Follow</button>
+        </div>
+        <div class="followbar" id="followbar" hidden></div>
+        <div class="spacer"></div>
+        <div class="layers" id="layers">
+          <div class="layers-body" hidden>
+            <div class="layers-title">Mission data</div>
+            <label><input type="checkbox" data-layer="links" checked> Radio links</label>
+            <label><input type="checkbox" data-layer="footprints" checked> Camera footprints</label>
+            <label><input type="checkbox" data-layer="paths" checked> Planned paths</label>
+            <label><input type="checkbox" data-layer="trails" checked> Flight trails</label>
+            <label><input type="checkbox" data-layer="track" checked> Ground track</label>
+            <label><input type="checkbox" data-layer="labels" checked> Labels</label>
+            <label title="Blue: searched recently (site probability ruled out). Red: raised, for example a reported emergency."><input type="checkbox" data-layer="belief"> Search coverage <small>blue = searched</small></label>
+            <div class="layers-title">Scene</div>
+            <div class="seg sm" id="forest-mode"><button data-forest="full" class="on">Trees</button><button data-forest="ghost">See-through</button><button data-forest="off">Off</button></div>
+            <label><input type="checkbox" data-layer="shadows" checked> Shadows</label>
+            <label class="range"><span>Sun</span><input type="range" id="sun-elev" min="8" max="80" step="1"><b id="sun-elev-v"></b></label>
+            <label class="contours"><input type="checkbox" data-layer="contours" checked> Contour lines <small id="contour-note"></small></label>
+            <div class="legend" id="legend"></div>
+            <div class="scenestat" id="scenestat" title="Measured in this browser">–</div>
+          </div>
+          <button class="layers-toggle" id="layers-toggle">Layers</button>
+        </div>
       </div>
-      <div class="cambar glass" id="cambar">
-        <button data-cam="auto" class="on">Auto</button><button data-cam="overview">Overview</button><button data-cam="top">Top-down</button><button data-cam="orbit">Orbit</button><button data-cam="follow" title="Follow one aircraft (F)">Follow</button>
-      </div>
-      <div class="followbar glass" id="followbar" hidden></div>
-      <div class="scenestat glass" id="scenestat" title="Measured in this browser">–</div>
+      <div class="lower3" id="lower3" hidden><b id="l3-name"></b><span id="l3-role"></span><small id="l3-meta"></small></div>
+      <div class="toast" id="toast" hidden></div>
     </div>
     <div class="lights" id="lights" title="Compliance with the fixed rules (11 §4.2)"></div>
-    <div class="lower3" id="lower3" hidden><b id="l3-name"></b><span id="l3-role"></span><small id="l3-meta"></small></div>
-    <div class="toast" id="toast" hidden></div>
   </section>
 
-  <aside class="sidebar" id="sidebar">
-    <section class="panel">
-      <div class="panel-head"><b>SWARM</b><span class="pill ok" id="swarm-count">–</span></div>
+  <!-- ======================= right: swarm and data ======================= -->
+  <aside class="col col-right">
+    <section class="card card-swarm">
+      <div class="card-head"><h2>Swarm</h2><span class="pill" id="swarm-count">–</span></div>
       <div class="swarm" id="swarm"></div>
     </section>
-    <section class="panel">
-      <div class="panel-head"><b>COMMUNICATION &amp; ROLES</b><span class="pill" id="linked">–</span></div>
-      <dl class="kv" id="comms"></dl>
-      <div class="sub-title">Recent role changes</div>
-      <ul class="roles" id="roles"></ul>
-    </section>
-    <section class="panel">
-      <div class="panel-head"><b>SITUATION REPORT</b><button class="btn ghost sm" id="sitrep-dl">Download</button></div>
-      <pre class="sitrep" id="sitrep">Waiting for data…</pre>
-    </section>
-    <section class="panel grow">
-      <div class="panel-head"><b>MISSION LOG</b><span class="pill" id="log-count">0</span></div>
-      <div class="chips" id="logfilter">
-        <button data-cat="all" class="on">All</button><button data-cat="detection">Detections</button><button data-cat="disturbance">Disturbances</button><button data-cat="tasking">Tasking</button><button data-cat="comms">Comms</button><button data-cat="safety">Safety</button><button data-cat="energy">Energy</button>
+    <section class="card card-tabs">
+      <div class="tabs" id="tabs">
+        <button data-tab="network" class="on">Network</button><button data-tab="reports">Reports <span id="rep-count"></span></button><button data-tab="log">Log <span id="log-count"></span></button><button data-tab="sitrep">Sitrep</button>
       </div>
-      <ol class="log" id="log"></ol>
+      <div class="tabpane" data-pane="network">
+        <p class="feas" id="feas"></p>
+        <dl class="kv" id="comms"></dl>
+        <h3 class="sub">Recent hand-overs</h3>
+        <ul class="roles" id="roles"></ul>
+      </div>
+      <div class="tabpane" data-pane="reports" hidden><ol class="reports" id="reports"><li class="empty">No site reported yet.</li></ol></div>
+      <div class="tabpane" data-pane="log" hidden>
+        <div class="chips" id="logfilter">
+          <button data-cat="all" class="on">All</button><button data-cat="detection">Detections</button><button data-cat="disturbance">Disturbances</button><button data-cat="tasking">Tasking</button><button data-cat="comms">Comms</button><button data-cat="safety">Safety</button><button data-cat="energy">Energy</button>
+        </div>
+        <ol class="log" id="log"></ol>
+      </div>
+      <div class="tabpane" data-pane="sitrep" hidden>
+        <pre class="sitrep" id="sitrep">Waiting for data…</pre>
+        <button class="btn" id="sitrep-dl">Download</button>
+      </div>
     </section>
   </aside>
 </main>
 
-<footer class="kpis" id="kpis">
-  <div class="kpi"><small>SITES REPORTED</small><b id="k-found">–</b><span id="k-found-sub">–</span></div>
-  <div class="kpi"><small id="k-deadline-label">IN DEADLINE WITH IMAGE</small><b id="k-deadline">–</b><span id="k-lat">latency –</span></div>
-  <div class="kpi"><small>PACKET DELIVERY</small><b id="k-pdr">–</b><span id="k-pdr-sub">reports + images</span></div>
-  <div class="kpi"><small>CONNECTIVITY</small><b id="k-conn">–</b><span id="k-down">downtime –</span></div>
-  <div class="kpi"><small>RECOVERY</small><b id="k-rec">–</b><span id="k-realloc">–</span></div>
-  <div class="kpi"><small>CLOSEST APPROACH</small><b id="k-sep">–</b><span id="k-safety">–</span></div>
+<!-- ======================= scorecard: the organisers' criteria (11 §4.1) ======================= -->
+<footer class="scorecard" id="kpis">
+  <div class="sc"><h3>Mission completion <em>25 %</em></h3><b id="k-found">–</b><span id="k-found-sub">–</span><span id="k-mission">–</span></div>
+  <div class="sc"><h3>Communication resilience <em>25 %</em></h3><b id="k-deadline">–</b><span id="k-deadline-label">reports with image inside the deadline</span><span id="k-lat">–</span></div>
+  <div class="sc"><h3>Relay and role management <em>20 %</em></h3><b id="k-conn">–</b><span id="k-down">–</span><span id="k-realloc">–</span></div>
+  <div class="sc"><h3>Fault recovery <em>15 %</em></h3><b id="k-rec">–</b><span id="k-rec-sub">–</span><span id="k-pdr">–</span></div>
+  <div class="sc"><h3>Safety <em>10 %</em></h3><b id="k-sep">–</b><span id="k-safety">–</span><span id="k-sortie">–</span></div>
 </footer>
 
 <script type="module" src="/static/app.js"></script>

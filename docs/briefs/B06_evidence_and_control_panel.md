@@ -362,6 +362,20 @@ and two crates at a twin run's four reports (`eval_results/b06_20261119/u18/`).
 second ran the conveyor analyser twice (3.1 s on the loaded Mac) under the lock the twin's thread needs. It now reuses
 the line the GCS flies: 1.4 ms, same text; at ×40 the longest pause between twin updates is 0.27 s.
 
+**Panel redesign and the console audit (the user's two requests, 07 D173).** Rebuilt to 11 §2's layout with one design
+system: control on the left, the 3D view with the lights strip in the centre, swarm and tabs (Network, Reports, Log,
+Sitrep) on the right, and the **scorecard by the organisers' five criteria** along the bottom (W7.4). The audit, item by
+item: removed the floating operator panel and "SYSTEM" bar; removed the old planner's rows "relays flying / needed,
+elastic spine", "tether band", "canopy measured" and the measured-canopy and relay-slot layers (nothing in the
+conveyor fills them) and the data-mule legend entry; the mission card's numbers moved to the scorecard and its
+feasibility line to Network; "+ UAV", "Add UAV" and "Wind gust" moved under "More" (a spare launched by hand gets no
+conveyor turn; the wind is a twin effect); roles named as the conveyor's (link relay, line search); search coverage off
+by default; every control the `uavsim` runner does not take stays disabled with "Twin only". Built with it: the
+bit-error **number box, presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 (`console.ber_presets`) and the loss per attempt** for a
+report packet and an image chunk from `LinkModel.per` (W7.5 part); a Reports tab (11 §4.4 without the image). Checked
+in the browser at 1440 × 900 (`eval_results/b06_20261119/ui/`). Still owed in step 6: packet loss and cut a link (B05's
+answer), the frame-time gate with the pane shown, and this layout in `uavsim` mode and from the image.
+
 **Second request to B05 (for the user to relay), logging only, one field:** in `runner.py::_console_fields`, add the
 distance the radio measured as a fifth entry of each link, as the twin's console now reads it (`Edge.d`):
 

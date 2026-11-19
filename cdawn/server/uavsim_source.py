@@ -31,7 +31,7 @@ from ..config import load_scenario
 from ..eval.metrics import LiveMetrics
 from ..twin.roles import ROLE
 from . import compliance, sitrep
-from .app import organiser_look, recovery_payload
+from .app import ber_loss, organiser_look, recovery_payload
 
 RUN_ENV = "CDAWN_UAVSIM_RUN"
 PANEL_ENV = "CDAWN_UAVSIM_PANEL"
@@ -454,7 +454,8 @@ class UavsimController:
                     "net_logged": "network" in topo, "belief": None, "known": None, "belief_max": 0, "belief_ref": 0,
                     "sitrep": rep, "roles": [x for x in self.log if x["cat"] == "tasking"][-8:],
                     "store_forward": topo.get("queued"), "feasibility": feas, "run_dir": str(self.run_dir),
-                    **recovery_payload(self.metrics), "compliance": lights}
+                    **recovery_payload(self.metrics), "compliance": lights,
+                    "ber_loss": ber_loss(self.sc, float(p.get("ber") or 0.0)) if self.sc is not None else None}
 
     # ------------------------------------------------------------------ commands
     def command(self, msg: dict) -> dict:

@@ -186,7 +186,7 @@ def static_init(s) -> dict:
         "priority": s.sc.section("scoring.priority"),
         "deadline_s": s.sc.num("comms.report_deadline_s"),
         "gcs_antenna_m": s.sc.num("comms.gcs_antenna_m"),
-        "fleet_max": len(w.pads),
+        "fleet_max": len(w.pads), "ber_presets": [float(v) for v in con["ber_presets"]],
         "interference_radius_m": s.sc.num("comms.interference_default_radius_m"),
         "console": {"wind_gust_mps": [float(v) for v in con["wind_gust_mps"]],
                     "battery_fault_multiplier": float(con["battery_fault_multiplier"]),
@@ -239,6 +239,15 @@ def disturbance_record(e: dict, t: float) -> dict:
     """One logged `disturbance` for the event banner (11 §4.3), at mission time `t`."""
     return {"t": round(t, 1), "kind": e.get("kind"),
             **{k: v for k, v in e.items() if k not in ("t", "ev", "kind", "mission_t")}}
+
+
+def ber_loss(sc, ber: float) -> dict:
+    """W7.5 (11 §3): what one attempt loses at this bit-error rate, by the radio model's own formula
+    (`LinkModel.per`), for a report packet and an image chunk (sizes from the scenario's `comms.packet_bytes`)."""
+    from ..comms.link import LinkModel
+    pb = sc.get("comms.packet_bytes")
+    return {"ber": ber, "report": LinkModel.per(ber, int(pb["report"])), "report_bytes": int(pb["report"]),
+            "image_chunk": LinkModel.per(ber, int(pb["image_chunk"])), "image_chunk_bytes": int(pb["image_chunk"])}
 
 
 def recovery_payload(lm) -> dict:
@@ -455,7 +464,7 @@ class Controller:
                     "store_forward": s.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
                     "feasibility": feas,
                     "run_dir": str(s.run_dir) if s.run_dir else None, **recovery_payload(self.metrics),
-                    "compliance": lights}
+                    "compliance": lights, "ber_loss": ber_loss(s.sc, lp["ber"])}
 
     # ------------------------------------------------------------------ commands
     def command(self, msg: dict) -> dict:

@@ -54,7 +54,7 @@ with units; nothing about the world is typed in `web/` (04).
 | **Failures** | **Switch off a line UAV / a link relay** | fails the first airborne UAV in that role | `[S51]` | Have ("Switch off a link relay / a line UAV", the conveyor's roles) |
 | | **Switch off N at once** (2, 3) | simultaneous failures | `[S30]` performance after failures | Add |
 | | **Switch off in every row** | a small button on each swarm-list row, so no selection step is needed | `[S25]` | Have (07 D165) |
-| **Communication** | **Bit error rate** slider, 0 to 1, logarithmic, with a number box and presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 | changes the link model live; beside it, the resulting loss rate for a report packet and an image chunk | `[S25]` | Have (slider); add number box, presets, loss read-out |
+| **Communication** | **Bit error rate** slider, 0 to 1, logarithmic, with a number box and presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 | changes the link model live; beside it, the resulting loss rate for a report packet and an image chunk | `[S25]` | Have: slider, number box, presets and the loss read-out per attempt from `LinkModel.per` (B06, 07 D173) |
 | | **Packet loss** slider, 0–100 % | drops that share of packets on every link, independent of bit errors | `[S51]` packet loss | Add |
 | | **Cut a link** | click a link on the map to cut it; click again to restore | `[S51]`, QA Q28 | Add |
 | | **GCS outage** on / off | the GCS radio is silent | `[S51]` | Have |
@@ -75,6 +75,10 @@ elevation, camera shots, cinema mode.
 ## 4. Read-outs
 
 ### 4.1 Scorecard (bottom strip), one block per scored criterion `[S48]`, the organisers' metric names `[S30]`
+
+**Built 2026-11-19 (B06, 07 D173)**: five blocks titled with the organisers' criteria and their weights, each a
+headline number and two lines; judge-side numbers labelled ("judge-side (twin truth)" in the twin, "our telemetry"
+in `uavsim`). Rows below marked "add" that are not in it are listed in B06's Progress.
 
 | Block | Shows | Status |
 |---|---|---|
