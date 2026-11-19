@@ -364,3 +364,67 @@ Why: the hop light (step 4) measured between positions logged after the drones m
 distance it cannot. Until it lands, the `uavsim` hop light measures between logged positions and says so.
 **Answer from B05:** (awaited)
 
+**Third request to B05 (for the user to relay), wanted by Tue 2026-11-24: steps 6, 7 and 9 need B05's files.** Three
+parts; each leaves every existing flight identical (no random number is drawn unless the new input is used).
+
+*(a) Packet loss and cut a link (step 6, W4.7, 07 D158).* In `cdawn/comms/network.py`:
+
+```diff
+     def __init__(self, link, gcs_id, ttl_s, ref_packet_bytes, rng):
+         ...
++        self.loss = 0.0                          # the panel's packet loss: share of attempts lost on every link,
++                                                 # independent of bit errors (11 §3)
++        self.cut: set[frozenset] = set()         # links the panel has cut: no edge, no beacon, no route
+     def rebuild(...):
+         ...
+             for off in np.nonzero(d <= r_comm)[0]:
+                 b_i = a_i + 1 + int(off)
+                 a, b = names[a_i], names[b_i]
++                if self.cut and frozenset((a, b)) in self.cut:
++                    continue
+                 ...
+                 per = self.link.per(ber, self.ref_bytes)
++                if self.loss > 0.0:
++                    per = 1.0 - (1.0 - per) * (1.0 - self.loss)
+     def _hop(...):
+         ...
+-                ok = self.rng.random() >= per
++                ok = self.rng.random() >= per and (self.loss <= 0.0 or self.rng.random() >= self.loss)
+```
+
+In `cdawn/twin/sim.py::set_param`: `name == "loss"` sets `self.net.loss` (clamped to 0..1) and logs
+`disturbance` `param` `loss`; a new `Simulation.cut_link(a, b, on)` adds or removes `frozenset((a, b))` in
+`self.net.cut` and logs `disturbance` `link_cut` `{a, b, on}`. The same two in `cdawn/backends/uavsim/inject.py`
+(`set_param loss`, `link_cut {a, b, on}`). In `cdawn/eval/batch.py::_apply`, `link_cut` with `b: route` cuts the GCS's
+route link that carries the most drones at that moment. In `scenarios/eval_profiles.yaml`:
+
+```yaml
+loss_20:
+  - {t: 300, cmd: set_param, name: loss, value: 0.2}
+link_cut:
+  - {t: 600, cmd: link_cut, a: GCS, b: route, on: true, vary_t: [-150, 450]}
+```
+
+Gate (B06 step 6): the conveyor's check set gives identical `runs.jsonl` metrics before and after; `loss_20` and
+`link_cut` fly in the batch. If B05 cannot take it by Tue 2026-11-24, B06 cuts W4.7 and writes it for Known
+Limitations (the brief's fallback).
+
+*(b) Fixed-role baseline (step 7, W6.2).* May B06 add a new file `cdawn/autonomy/baseline_fixed.py` (lawnmower lanes
+split between fixed searchers, a fixed relay chain, no reassignment, home only on the battery, the same layers, apron
+and safety layer as the conveyor) and one branch where `cdawn/autonomy/gcs.py` reads `policy.mode`
+(`baseline_fixed`)? B06 writes it in its worktree and B05 lands it, or B05 says yes in its Progress and B06 lands it.
+Gate: the conveyor's check set identical before and after; 10 baseline flights with 0 hard-constraint events. Without
+a yes by Tue 2026-11-24 the comparison is against `policy.mode: frontier`, called "our earlier frontier design".
+
+*(c) Provenance (step 9, R01).* In `cdawn/twin/sim.py` and `cdawn/backends/uavsim/runner.py` the run record writes
+`params_path=ep.source`, an absolute path that can carry an account name. Wanted before the freeze:
+
+```diff
+-                            params_path=ep.source,
++                            params_file=Path(ep.source).name, params_sha256=_sha256_file(ep.source),
+```
+
+(the twin's console overrides append " + overrides {...}" to `ep.source`: split that off into `params_overrides`).
+
+**Answers from B05:** (a) (awaited) · (b) (awaited) · (c) (awaited)
+
