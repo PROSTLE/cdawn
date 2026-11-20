@@ -523,9 +523,6 @@ function syncControls(st) {
   set('s-rsafe', p.r_safe_m, 'v-rsafe', `${p.r_safe_m.toFixed(0)} m`);
   set('s-tmax', p.t_max_battery_s / 60, 'v-tmax', `${(p.t_max_battery_s / 60).toFixed(0)} min`);
   if (p.loss == null) set('s-loss', 0, 'v-loss', '–'); else set('s-loss', Math.round(p.loss * 100), 'v-loss', `${Math.round(p.loss * 100)} %`);
-  const gust = S.init.console.wind_gust_mps, windy = st.wind[0] !== 0 || st.wind[1] !== 0;
-  $('btn-wind').textContent = windy ? `Calm wind (${Math.hypot(st.wind[0], st.wind[1]).toFixed(1)} m/s)` : `Wind gust ${Math.hypot(gust[0], gust[1]).toFixed(1)} m/s`;
-  $('btn-wind').classList.toggle('active', windy);
   $('btn-clear-int').hidden = !(st.interference || []).length;
   $('btn-gcs').textContent = st.gcs_up === false ? 'Restore GCS' : 'GCS outage'; $('btn-gcs').classList.toggle('active', st.gcs_up === false);
   shared.uWind.value.set(st.wind[0], st.wind[1]);
@@ -601,9 +598,10 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 const CONTROL_CMD = { 'sel-fail': 'fail_uav', 'sel-radio': 'radio',
   's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', 's-loss': 'set_param', 's-ber': 'set_param',
   judge: 'judge_view' };
-const ACT_CMD = { fail_role: 'fail_role', gcs_outage: 'gcs_outage', wind: 'wind',
-  clear_interference: 'clear_interference', add_uav: 'add_uav' };
-const MODE_CMD = { emergency: 'emergency', interference: 'interference', uav: 'add_uav' };
+// Wind gust and Launch a spare are not on the panel (as 07 D189): not asked by the organisers, twin only; the twin's
+// commands stay for scripts, and a scripted wind change still shows in the banner.
+const ACT_CMD = { fail_role: 'fail_role', gcs_outage: 'gcs_outage', clear_interference: 'clear_interference' };
+const MODE_CMD = { emergency: 'emergency', interference: 'interference' };
 const NOT_LOGGED = 'not logged in uavsim';
 const isUavsim = () => S.init?.backend === 'uavsim';
 function gateControls(init) {
@@ -731,7 +729,6 @@ function connect() {
     else if (m.type === 'slow' && S.init) onSlow(m);
     else if (m.type === 'ack' && m.error) toast(m.error);
     else if (m.type === 'ack' && m.added) toast(`${uavName(m.added)} added on the next free pad`);
-    else if (m.type === 'ack' && m.cmd === 'add_uav' && !m.added) toast('No free pad: the apron is full');
   };
   ws.onclose = () => { $('live-text').textContent = 'RECONNECTING'; $('live').className = 'live'; setTimeout(connect, 1500); };
 }
@@ -767,7 +764,6 @@ function setView(v) {
 }
 document.querySelectorAll('#viewmode button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 function setMode(m) {
-  if (m === 'uav') { send({ cmd: 'add_uav' }); m = 'select'; }
   S.mode = m; viewport.classList.toggle('aim', m !== 'select');
   document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   $('mode-hint').textContent = { select: '',
@@ -811,9 +807,7 @@ document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click
   const need = () => { if (!S.sel) { toast('Select an aircraft first'); return false; } return true; };
   if (a === 'fail_role') send({ cmd: 'fail_role', role: b.dataset.role });
   else if (a === 'gcs_outage') send({ cmd: 'gcs_outage', on: !!st?.gcs_up });
-  else if (a === 'wind') { const windy = st && (st.wind[0] !== 0 || st.wind[1] !== 0); send(windy ? { cmd: 'wind', vx: 0, vy: 0 } : { cmd: 'wind', gust: true }); }
   else if (a === 'clear_interference') send({ cmd: 'clear_interference' });
-  else if (a === 'add_uav') send({ cmd: 'add_uav' });
 }));
 const slider = (id, name, conv) => {
   const el = $(id);

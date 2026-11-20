@@ -60,7 +60,7 @@ with units; nothing about the world is typed in `web/` (04).
 | | **GCS outage** on / off | the GCS radio is silent | `[S51]` | Have, both simulators (`uavsim` since 07 D186: the runner's GCS node off the radio, its step waits) |
 | | **Interference zone** | click the map to place a zone; radius and strength from the scenario; clear all | `[S51]` | Have |
 | **Tasks** | **New emergency** | click the map to mark a high-priority region; the swarm must reprioritise | `[S58]` | Have ("+ Emergency") |
-| | **Add UAV** | launches the next parked UAV | — | Have |
+| | **Add UAV** ("Launch a spare") | launches the next parked UAV | — | Removed from the panel 2026-11-20 (as 07 D189): not asked, twin only, and the swarm launches its own spares (D144); the twin's command stays for scripts |
 | | **End mission** | every UAV returns to its own pad and lands | `[S58]` finish safely in time | Add |
 | **Evaluator parameters** | **`R_COMM`** slider, never above the 100 m ceiling | live | `[S21][S22]` | Have |
 | | **`R_SAFE`** slider | live | `[S22]` | Have |
@@ -69,7 +69,8 @@ with units; nothing about the world is typed in `web/` (04).
 | **Scripted run** | **Load disturbance script** (a YAML list of timed actions, the format of `scenarios/eval_profiles.yaml`) | replays the same disturbances on any seed | `[S25]` config files for multiple runs | Add (the batch runner already reads this format) |
 | | **Download logs** | the run's event log, and in `uavsim` the path of the run archive | `[S26][S27]` they extract logs | Add (SITREP download exists) |
 
-Remove from the first screen (keep under a "More" fold): wind gust, forest see-through, sun
+Wind gust: removed from the panel 2026-11-20 (as 07 D189: not asked, twin only; a scripted wind change still shows in the banner).
+Remove from the first screen (keep under a "More" fold): forest see-through, sun
 elevation, camera shots, cinema mode.
 
 ## 4. Read-outs
