@@ -1,0 +1,22 @@
+== eval_results/uavsim_b05_20261120/switchoff_8815fa2/flight_8815fa2/events.jsonl.gz
+disturbances (runner t, kind, mission t): [(722.286, 'uav_failure', 700.204)]
+periodic snapshots 2917 first 22.285 last 3060.704
+largest snapshot gaps (s, starting at runner t): [(1.37, 752.6), (1.21, 743.1), (1.19, 857.4), (1.17, 763.4), (1.15, 773.9), (1.09, 794.9), (1.08, 866.9), (1.06, 806.4)]
+largest after the loss (722.286): [(1.37, 752.6), (1.21, 743.1), (1.19, 857.4), (1.17, 763.4)]
+largest gaps between any two events: [(18.2, 0.0), (1.21, 743.1), (1.19, 857.4), (1.12, 18.2), (1.06, 806.4)]
+runner_slow_step 26 max wall 3.412 max sim 0.0
+closest airborne pair in the 1 Hz snapshots: 25.04 m at runner t 2037.8, ardupilot_iris_gimbal_3 / ardupilot_iris_gimbal_19 ([-289.74, 16.72, 45.19], [-289.42, 18.23, 20.2])
+== eval_results/uavsim_b05_20261119/switchoff/flight_e65d962/events.jsonl.gz
+disturbances (runner t, kind, mission t): [(723.292, 'uav_failure', 700.204)]
+periodic snapshots 2841 first 23.288 last 3062.114
+largest snapshot gaps (s, starting at runner t): [(21.08, 736.7), (19.63, 770.2), (11.1, 802.4), (10.17, 825.9), (2.87, 767.4), (2.0, 823.9), (2.0, 800.4), (2.0, 734.7)]
+largest after the loss (723.292): [(21.08, 736.7), (19.63, 770.2), (11.1, 802.4), (10.17, 825.9)]
+largest gaps between any two events: [(21.08, 736.7), (19.63, 770.2), (19.21, 0.0), (11.1, 802.4), (10.17, 825.9)]
+closest airborne pair in the 1 Hz snapshots: 24.82 m at runner t 797.2, ardupilot_iris_gimbal_17 / ardupilot_iris_gimbal_18 ([-262.75, 19.91, 20.25], [-287.52, 21.53, 20.17])
+== eval_results/uavsim_b05_20261119/combined/flight_9c1bffc/events.jsonl.gz
+disturbances (runner t, kind, mission t): [(482.287, 'radio_out', 460.213), (652.287, 'emergency', 630.213), (722.287, 'radio_on', 700.213), (872.287, 'param', 850.213), (1022.287, 'param', 1000.213), (1272.175, 'param', 1250.101)]
+periodic snapshots 2867 first 22.274 last 3060.787
+largest snapshot gaps (s, starting at runner t): [(2.64, 1274.2), (2.0, 1272.2), (1.25, 66.0), (1.19, 153.1), (1.18, 2936.4), (1.18, 2934.1), (1.18, 2699.9), (1.18, 2697.6)]
+largest after the drop (1272.175): [(2.64, 1274.2), (2.0, 1272.2), (1.18, 2936.4), (1.18, 2934.1)]
+largest gaps between any two events: [(18.2, 0.0), (2.63, 1274.2), (1.98, 1272.2), (1.18, 2699.9), (1.18, 2697.6)]
+closest airborne pair in the 1 Hz snapshots: 24.97 m at runner t 902.5, ardupilot_iris_gimbal_13 / ardupilot_iris_gimbal_19 ([-57.28, -107.53, 20.19], [-57.25, -106.55, 45.14])

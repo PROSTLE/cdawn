@@ -1,0 +1,14 @@
+Reviewer, 2026-11-20, Windows 11 x86-64, .venv Python 3.13.5, main at ceff3b1 (+ two CLAUDE.md-only commits)
+## python tools/verify_all.py
+A5 ledger citations  PASS     34 distinct S# cited, all present in 03 (67 in ledger)
+A2 hardcode audit    PASS     3 passed in 1.39s
+A3 fair-play audit   PASS     10 passed in 0.51s
+A1 unit tests (all)  FAIL     1 warning, 1 error in 264.47s (0:04:24)
+A4 upstream drift    PASS     no drift: every pinned organiser fact still matches upstream
+exit 1
+A1's one error: pytest collects tools/uavsim_scale_test.py, which calls os.sysconf (Unix only) at import; not a B05 change.
+## python -m pytest -q --ignore=tools/uavsim_scale_test.py
+469 passed, 3 skipped, 1 warning in 1883.87s (0:31:23)
+## tests/test_bridge_search_cost.py with c5acba9's cdawn/autonomy/bridge.py swapped in (restored after)
+4 failed: assert 717854 <= 20000; assert 488605 <= 20000; assert 242164 <= 20000; test_traffic_shortcut_is_where AttributeError (no _down on the old code). Route assertions, which run first, passed.
+## on ceff3b1: tests/test_bridge_search_cost.py tests/test_bridge_recall.py: 9 passed

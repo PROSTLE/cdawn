@@ -1,0 +1,35 @@
+spare ardupilot_iris_gimbal_19: scheduled descent 1275.0 (runner s), reserved window ends 1324.0 (hold 49.0 s), disarm 1316.862
+  scheduled descent -> disarm 41.86 s; disarm 7.14 s before the window ends; restated tripwire (hold - 2 s) 47.0 s; the 45 m conveyor's: 36.5 - 2 = 34.5 s
+   1266.81  x  -274.70  y  48.65  z 45.20  west of its pad by -87.30 m
+   1267.89  x  -284.03  y  45.05  z 45.20  west of its pad by -77.97 m
+   1268.95  x  -293.35  y  41.46  z 45.19  west of its pad by -68.65 m
+   1270.04  x  -305.02  y  36.97  z 45.19  west of its pad by -56.98 m
+   1271.10  x  -314.35  y  33.37  z 45.20  west of its pad by -47.65 m
+   1272.17  x  -323.69  y  29.77  z 45.20  west of its pad by -38.31 m
+   1274.17  x  -342.34  y  22.58  z 45.20  west of its pad by -19.66 m
+   1276.81  x  -368.01  y  12.68  z 45.19  west of its pad by   6.01 m
+   1277.89  x  -376.96  y   9.22  z 45.24  west of its pad by  14.96 m
+   1278.95  x  -383.46  y   6.70  z 45.18  west of its pad by  21.46 m
+   1280.04  x  -388.28  y   4.89  z 45.17  west of its pad by  26.28 m
+   1281.10  x  -389.70  y   4.34  z 45.18  west of its pad by  27.70 m
+   1282.17  x  -388.84  y   4.63  z 44.77  west of its pad by  26.84 m
+   1283.24  x  -384.84  y   6.71  z 43.40  west of its pad by  22.84 m
+   1284.31  x  -380.83  y  10.86  z 43.10  west of its pad by  18.83 m
+   1285.39  x  -377.55  y  15.99  z 42.71  west of its pad by  15.55 m
+   1286.45  x  -372.75  y  19.38  z 42.81  west of its pad by  10.75 m
+   1287.54  x  -365.57  y  20.46  z 44.12  west of its pad by   3.57 m
+   1288.60  x  -361.73  y  20.14  z 44.73  west of its pad by  -0.27 m
+   1289.67  x  -360.50  y  20.05  z 44.20  west of its pad by  -1.50 m
+   1290.74  x  -361.36  y  18.03  z 42.18  west of its pad by  -0.64 m
+   1291.81  x  -361.54  y  15.57  z 40.18  west of its pad by  -0.46 m
+   1292.89  x  -361.67  y  15.54  z 38.17  west of its pad by  -0.33 m
+   1293.95  x  -361.97  y  15.16  z 36.17  west of its pad by  -0.03 m
+   1295.04  x  -361.97  y  14.98  z 33.67  west of its pad by  -0.03 m
+   1296.10  x  -361.99  y  15.01  z 31.67  west of its pad by  -0.01 m
+   1297.17  x  -362.00  y  15.01  z 29.67  west of its pad by   0.00 m
+   1298.24  x  -362.00  y  15.01  z 27.17  west of its pad by   0.00 m
+   1299.31  x  -362.00  y  14.99  z 25.17  west of its pad by   0.00 m
+   1300.39  x  -362.00  y  14.99  z 23.17  west of its pad by   0.00 m
+   1301.45  x  -362.00  y  15.01  z 21.17  west of its pad by   0.00 m
+ardupilot_iris_gimbal_11: pad x -362.0; furthest west x -389.7 at 1281.101 (27.7 m west of its pad, 9.30 m inside the fence at x = -399.0)
+estimate, not measured: the same 27.7 m from the westmost pad column (x -374.0) ends at x -401.7, +2.7 m against the fence (negative = inside)
