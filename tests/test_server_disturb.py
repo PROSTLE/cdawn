@@ -117,3 +117,27 @@ def test_bit_error_slider_bounds_come_from_the_scenario_and_sit_with_the_number_
     assert params.index('id="n-ber"') < params.index('id="s-ber"') < params.index('id="ber-presets"')
     js = (server.WEB / "app.js").read_text(encoding="utf-8")
     assert "'s-ber': 'set_param'" in js and "1e-6" not in js            # bounds are read, not typed in web/
+
+
+# ---------------------------------------------------------------- the banner after a T_MAX drop (07 D188)
+
+def test_recovery_payload_carries_the_line_called_home_by_a_t_max_drop(tmp_path):
+    """The user's run of 2026-11-20: T_MAX_BATTERY to 8 min and a switch-off in the same second. metrics.py gives the
+    loss 0 s because the line in force had no slot left; the payload carries that line so the banner can say so."""
+    c = _controller(tmp_path)
+    s = c.sim
+    while s.t < 190.0:
+        s.step()
+    c.command({"cmd": "set_param", "name": "t_max_battery_min", "value": 8})
+    pad = next(n for n, v in s.vehicles.items() if v.on_ground and v.status == "ok")
+    c.command({"cmd": "fail_uav", "name": pad})
+    for _ in range(20):
+        s.step()
+    c._ingest()
+    sl = c.slow_payload()
+    loss = next(x for x in sl["losses"] if x["drone"] == pad)
+    assert sl["line_slots"][0][1] > 0 and sl["line_slots"][0][0] == 0.0
+    called_home = [t for t, n in sl["line_slots"] if n == 0]
+    assert called_home and abs(called_home[0] - loss["t"]) < 2.0
+    js = (server.WEB / "app.js").read_text(encoding="utf-8")
+    assert "line called home" in js and "sl.line_slots" in js

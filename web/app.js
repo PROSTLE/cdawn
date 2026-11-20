@@ -555,6 +555,14 @@ function bannerRecovery(d, st) {
     const end = sl.line_end_s != null ? ` until the line ends at T+${fmtT(sl.line_end_s)}` : '';
     if (x.after_line_end) return { cls: 'info', timer: '', sub: 'after the search line ended: nothing to recover' };
     const ended = sl.line_end_s != null && st.t >= sl.line_end_s;
+    // the line in force after the loss (metrics.py's conv_n): a T_MAX drop that called it home or shortened it makes
+    // "never short" true for want of slots, which is not a recovery (the user's run of 2026-11-20, 07 D188)
+    const ls = sl.line_slots || [], nAt = (t) => ls.reduce((n, [t0, k]) => (t0 <= t ? k : n), ls.length ? ls[0][1] : null);
+    const cut = ls.find(([t0, k]) => t0 >= x.t - 0.6 && t0 <= st.t && k < nAt(x.t - 0.7));
+    if (cut && cut[1] === 0) return { cls: 'info', timer: 'line called home',
+      sub: `at T+${fmtT(cut[0])} no search line fitted the new limits, so there was no slot left to recover` };
+    if (x.recovery_s === 0 && cut && ended) return { cls: 'ok', timer: `recovered in 0 s`,
+      sub: `the line shrank to ${cut[1]} slots at T+${fmtT(cut[0])} and was never short of a drone for them` };
     // metrics.py returns 0 while no period-long window since the loss has had an empty slot: live that is "so far",
     // not "recovered" (the hole opens when the lost drone's turn comes round); final once the line has ended
     if (x.recovery_s === 0 && !ended) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'every slot still held since the loss, so far' };

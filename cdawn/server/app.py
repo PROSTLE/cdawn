@@ -254,12 +254,15 @@ def ber_loss(sc, ber: float) -> dict:
 def recovery_payload(lm) -> dict:
     """What the banner's recovery timer shows, straight from `cdawn/eval/metrics.py` (W7.2 gate: equal, not
     recomputed): on the conveyor, 07 D121's `conveyor_losses()` (seconds until every slot is held again; live it is
-    provisional until the line ends); otherwise the old planner's `recoveries`."""
+    provisional until the line ends); otherwise the old planner's `recoveries`. `line_slots` is the same record's
+    slots in force over time (`conv_n`: a live T_MAX_BATTERY drop shortens the line or calls it home), so the banner
+    can say when "never short" only means the line had no slot left to hold."""
     if lm is None:
-        return {"losses": None, "recoveries": [], "line_end_s": None, "period_s": None}
+        return {"losses": None, "recoveries": [], "line_end_s": None, "period_s": None, "line_slots": []}
     conv = lm.conv or {}
     return {"losses": lm.conveyor_losses(), "recoveries": list(lm.recoveries),
-            "line_end_s": conv.get("line_end_s"), "period_s": conv.get("period_s")}
+            "line_end_s": conv.get("line_end_s"), "period_s": conv.get("period_s"),
+            "line_slots": [[round(t, 2), int(n)] for t, n in getattr(lm, "conv_n", [])]}
 
 
 def pick_backend() -> tuple[str, str]:
