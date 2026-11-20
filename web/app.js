@@ -628,9 +628,12 @@ function staticUI(init) {
   range('s-rcomm', c.r_comm_slider_m); range('s-rsafe', c.r_safe_slider_m); range('s-tmax', c.t_max_slider_min);
   $('ber-presets').innerHTML = (init.ber_presets || []).map((v) => `<button data-v="${v}" title="Set the bit error rate to ${v}">${v === 0 ? '0' : v === 1 ? '1' : v.toExponential(0)}</button>`).join('');
   $('ber-presets').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => send({ cmd: 'set_param', name: 'ber', value: Number(b.dataset.v) })));
-  S.berSlider = init.ber_slider; $('s-ber').min = 0; $('s-ber').max = berToPos(init.ber_slider[1]); $('s-ber').step = 1;
+  // a server older than 07 D187 sends no bounds: the slider stays disabled instead of breaking the rest of the set-up
+  S.berSlider = Array.isArray(init.ber_slider) ? init.ber_slider : null;
+  $('s-ber').min = 0; $('s-ber').max = S.berSlider ? berToPos(S.berSlider[1]) : 0; $('s-ber').step = 1;
   const gp = !init.commands || init.commands.includes('set_param');
   $('ber-presets').querySelectorAll('button').forEach((b) => (b.disabled = !gp)); $('n-ber').disabled = !gp;
+  if (!S.berSlider) { $('s-ber').disabled = true; $('s-ber').title = 'This console server is older than the slider: restart it to use it'; }
   $('rcomm-note').textContent = `the organisers allow up to ${c.r_comm_slider_m[1]} m`;
   $('sel-batt').textContent = `Battery drain ×${c.battery_fault_multiplier}`;
   $('sel-batt').title = `The battery drains ${c.battery_fault_multiplier} times faster from now; logged as a disturbance`;
