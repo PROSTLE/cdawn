@@ -137,6 +137,23 @@
       </div>
       <div class="lower3" id="lower3" hidden><b id="l3-name"></b><span id="l3-role"></span><small id="l3-meta"></small></div>
       <div class="toast" id="toast" hidden></div>
+      <!-- while a run starts (page load or Start run): the server builds the world, then this browser builds the scene -->
+      <div class="loader" id="loader" hidden>
+        <div class="loader-card" role="status" aria-live="polite">
+          <div class="loader-bar" aria-hidden="true"></div>
+          <div class="loader-title" id="loader-title"></div>
+          <div class="loader-sub" id="loader-sub"></div>
+          <ol class="loader-steps">
+            <li data-step="server" id="loader-s1"></li>
+            <li data-step="scene">Building the 3D scene</li>
+          </ol>
+          <div class="loader-foot"><span id="loader-note"></span><span id="loader-time"></span></div>
+          <div class="loader-actions">
+            <button class="btn" id="loader-dismiss" type="button">Dismiss</button>
+            <button class="btn primary" id="loader-edit" type="button">Change settings</button>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="lights" id="lights" title="Compliance with the fixed rules (11 §4.2)"></div>
   </section>

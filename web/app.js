@@ -592,6 +592,51 @@ $('banner-x').addEventListener('click', () => { banner.hidden = banner.key; $('b
 let ws = null;
 function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
 function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 3200); }
+// Run loading card over the view (page load or Start run): step 1 the server builds the world, step 2 this browser
+// builds the scene. Shown after 150 ms so a fast start does not flash it, then kept at least 400 ms so it never flickers.
+const load = {
+  on: false,
+  start(title, sub, step1) {
+    clearTimeout(this.hideT); clearTimeout(this.showT); clearInterval(this.tick);
+    const el = $('loader'); el.classList.remove('err', 'out');
+    $('loader-title').textContent = title; $('loader-sub').textContent = sub; $('loader-s1').textContent = step1;
+    $('loader-note').textContent = ''; $('loader-time').textContent = '';
+    this.on = true; this.t0 = performance.now(); this.shownAt = 0; this.step('server');
+    document.body.classList.add('loading'); $('run-toggle').textContent = 'Starting…';
+    this.showT = setTimeout(() => this.show(), 150);
+    this.tick = setInterval(() => this.elapsed(), 500);
+  },
+  show() { clearTimeout(this.showT); if (!this.shownAt) { $('loader').hidden = false; this.shownAt = performance.now(); } },
+  step(name) {
+    this.cur = name; const order = ['server', 'scene'], i = name === 'done' ? order.length : order.indexOf(name);
+    document.querySelectorAll('.loader-steps li').forEach((li) => { const j = order.indexOf(li.dataset.step); li.className = j < i ? 'done' : j === i ? 'on' : ''; });
+  },
+  elapsed() {
+    const s = (performance.now() - this.t0) / 1000;
+    $('loader-time').textContent = s >= 2 ? `${Math.floor(s)} s` : '';
+    if (this.cur === 'server' && !this.lost) $('loader-note').textContent = s > 45 ? 'Longer than usual: check the server\'s terminal' : s > 8 ? 'Larger worlds take longer to build' : '';
+  },
+  note(text) { $('loader-note').textContent = text; },
+  stop() { this.on = false; this.lost = false; clearTimeout(this.showT); clearInterval(this.tick); document.body.classList.remove('loading'); $('run-toggle').textContent = 'New run ▾'; },
+  done() {
+    if (!this.on) return;
+    this.step('done'); this.stop();
+    if (!this.shownAt) return;                                   // never shown: nothing to take away
+    const el = $('loader'), wait = Math.max(0, 400 - (performance.now() - this.shownAt));
+    this.hideT = setTimeout(() => { el.classList.add('out'); this.hideT = setTimeout(() => { el.hidden = true; el.classList.remove('out'); this.shownAt = 0; }, 200); }, wait);
+  },
+  fail(text) {                                                   // the server refused: the old run carries on
+    this.stop(); this.show();
+    const msg = String(text).replace(/^run not started:\s*/i, '');
+    $('loader').classList.add('err'); $('loader-title').textContent = 'The run did not start';
+    $('loader-sub').textContent = msg.charAt(0).toUpperCase() + msg.slice(1);
+    $('loader-edit').focus();
+  },
+  dismiss() { $('loader').hidden = true; $('loader').classList.remove('err'); this.shownAt = 0; },
+};
+$('loader-dismiss').addEventListener('click', () => load.dismiss());
+$('loader-edit').addEventListener('click', (e) => { e.stopPropagation(); load.dismiss(); runOpen(true); $('f-scenario').focus(); });
+const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));   // let the card paint before a long build
 
 // Every control and the panel command it sends (B06 step 2): in uavsim mode the server lists what the runner takes
 // (init.commands); the rest is drawn disabled and says it is twin-only. In the twin init.commands is null: all work.
@@ -721,16 +766,26 @@ function onSlow(sl) { S.slow = sl; updateOverlays(sl); $('sitrep').textContent =
 
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  ws.onmessage = (ev) => {
+  ws.onmessage = async (ev) => {
     const m = JSON.parse(ev.data);
-    if (m.type === 'init') onInit(m);
-    else if (m.type === 'waiting') { $('live-text').textContent = 'WAITING FOR RUNNER'; toast(m.text); }
+    if (m.type === 'init') {
+      S.building = true;                                         // state for the new run waits for its scene
+      if (load.on) { load.step('scene'); load.note(''); $('loader-sub').textContent = `${worldName(m.scenario)} · seed ${m.seed}`; load.show(); await nextPaint(); }
+      try { onInit(m); } finally { S.building = false; load.done(); }
+    }
+    else if (m.type === 'waiting') { $('live-text').textContent = 'WAITING FOR RUNNER'; if (load.on) load.note(m.text); else toast(m.text); }
+    else if (S.building) return;
     else if (m.type === 'state' && S.init) onState(m);
     else if (m.type === 'slow' && S.init) onSlow(m);
-    else if (m.type === 'ack' && m.error) toast(m.error);
+    else if (m.type === 'ack' && m.error) { if (m.cmd === 'reset' && load.on) load.fail(m.error); else toast(m.error); }
     else if (m.type === 'ack' && m.added) toast(`${uavName(m.added)} added on the next free pad`);
   };
-  ws.onclose = () => { $('live-text').textContent = 'RECONNECTING'; $('live').className = 'live'; setTimeout(connect, 1500); };
+  ws.onclose = () => {
+    $('live-text').textContent = 'RECONNECTING'; $('live').className = 'live';
+    if (load.on) { load.lost = true; load.note('Connection lost, reconnecting…'); }
+    setTimeout(connect, 1500);
+  };
+  ws.onopen = () => { if (load.on && load.lost) { load.lost = false; load.note(''); } };
 }
 
 // ------------------------------------------------------------------ interaction
@@ -790,10 +845,15 @@ $('run-toggle').addEventListener('click', (e) => { e.stopPropagation(); runOpen(
 document.addEventListener('click', (e) => { if (!$('runform').hidden && !e.target.closest('.runwrap')) runOpen(false); });
 $('runform').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (load.on) return;                                           // one start at a time
+  if (ws?.readyState !== 1) { toast('Not connected to the console server yet'); return; }
   const val = (id) => ($(id).value === '' ? null : Number($(id).value));
-  send({ cmd: 'reset', scenario: $('f-scenario').value, seed: val('f-seed'), fleet: val('f-fleet'),
+  const sc = $('f-scenario').value, seed = val('f-seed'), fleet = val('f-fleet');
+  send({ cmd: 'reset', scenario: sc, seed, fleet,
          params: { R_COMM: val('f-rcomm'), R_SAFE: val('f-rsafe'), T_MAX_BATTERY: val('f-tmax') } });
   runOpen(false);
+  load.start('Starting a new run', [worldName(sc), `seed ${seed ?? 'random'}`, fleet ? `${fleet} aircraft` : null].filter(Boolean).join(' · '),
+             'Building the world on the server');
 });
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
@@ -866,7 +926,7 @@ $('sitrep-dl').addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); $('btn-play').click(); }
-  if (e.code === 'Escape') { if (document.body.classList.contains('cinema')) { setCinema(false); return; } if (S.cam === 'follow') { setCam('free'); return; } select(null); setMode('select'); runOpen(false); }
+  if (e.code === 'Escape') { if ($('loader').classList.contains('err')) { load.dismiss(); return; } if (document.body.classList.contains('cinema')) { setCinema(false); return; } if (S.cam === 'follow') { setCam('free'); return; } select(null); setMode('select'); runOpen(false); }
   if (e.code === 'KeyF' && !map.active) setCam(S.cam === 'follow' ? 'free' : 'follow');
   if (e.code === 'KeyC' && !map.active) setCinema(!document.body.classList.contains('cinema'));
   if (e.code === 'KeyM') setView(map.active ? '3d' : 'map');
@@ -883,5 +943,6 @@ window.cdawn = { S, G, stage, shared, director, map, get T() { return T; }, get 
 setMode('select');
 stage.resize();
 animate();
+load.start('Loading the mission', location.host, 'Connecting to the console server');
 await loadIris().catch((e) => console.warn('organisers\' Iris not used:', e));   // U16; the glyph if it fails
 connect();

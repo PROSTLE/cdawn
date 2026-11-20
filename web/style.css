@@ -300,3 +300,45 @@ body.uavsim .transport, body.uavsim .runwrap { display: none; }
 .map2d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; touch-action: none; }
 body.mapview .compass, body.mapview .cambar, body.mapview .followbar, body.mapview .layers, body.mapview .labels3d, body.mapview .lower3 { display: none !important; }
 body.cinema .viewmode { display: none; }
+
+/* ---------------------------------------------------------------- run loading
+   While a run starts (page load or Start run) a card over the view shows each step; the side panels are held
+   (their numbers are the old run's and a click would act on a run that is being replaced). */
+.loader { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px;
+  background: rgba(14, 16, 20, .62); backdrop-filter: blur(6px) saturate(.7); -webkit-backdrop-filter: blur(6px) saturate(.7);
+  animation: loader-in .18s ease-out; }
+.loader.out { opacity: 0; transition: opacity .2s ease-in; }
+.loader-card { position: relative; overflow: hidden; width: min(340px, 100%); padding: 20px 20px 16px; background: var(--panel-2);
+  border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: 0 20px 50px rgba(0, 0, 0, .55); }
+.loader-bar { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--line); overflow: hidden; }
+.loader-bar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--accent); border-radius: 2px;
+  animation: loader-slide 1.15s cubic-bezier(.45, 0, .25, 1) infinite; }
+.loader-title { font-size: 14px; font-weight: 600; }
+.loader-sub { margin-top: 3px; font: 500 11.5px var(--mono); color: var(--ink-2); overflow-wrap: anywhere; text-wrap: balance; }
+.loader-steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 9px; }
+.loader-steps li { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--faint); transition: color .2s; }
+.loader-steps li::before { content: ""; flex: none; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line-2); }
+.loader-steps li.on { color: var(--ink); }
+.loader-steps li.on::before { border-color: var(--line-2); border-top-color: var(--accent); animation: loader-spin .7s linear infinite; }
+.loader-steps li.done { color: var(--ink-2); }
+.loader-steps li.done::before { border: 0; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.6 7.2 6 9.5l4.4-4.6' fill='none' stroke='%230e1014' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.loader-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; min-height: 16px; font-size: 11px; color: var(--mute); }
+.loader-foot #loader-time { font: 500 11px var(--mono); font-variant-numeric: tabular-nums; flex: none; }
+.loader-actions { display: none; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* failed: the server refused the settings; the old run carries on underneath */
+.loader.err .loader-bar, .loader.err .loader-steps, .loader.err .loader-foot { display: none; }
+.loader.err .loader-actions { display: flex; }
+.loader.err .loader-card { border-color: rgba(255, 90, 82, .45); }
+.loader.err .loader-title { color: var(--bad); }
+.loader.err .loader-sub { font-family: var(--sans); font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+body.loading .col-left, body.loading .col-right, body.loading .scorecard, body.loading .lights, body.loading .transport {
+  opacity: .45; pointer-events: none; transition: opacity .2s; }
+body.loading #run-toggle { pointer-events: none; color: var(--mute); }
+@keyframes loader-in { from { opacity: 0; } }
+@keyframes loader-slide { from { left: -40%; } to { left: 100%; } }
+@keyframes loader-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .loader, .loader.out { animation: none; transition: none; }
+  .loader-bar::after { animation-duration: 2.4s; }
+  .loader-steps li.on::before { animation-duration: 1.6s; }
+}
