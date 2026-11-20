@@ -48,6 +48,7 @@ PAD, TAKEOFF, WAIT, ENTER, STATION, CLIMB, HOME, DESCEND = range(8)
 PHASE_NAME = ("pad", "takeoff", "wait", "enter", "station", "climb", "home", "descend")
 AT_M = 0.05                                     # "is there" for a point mass tracking a setpoint (harness)
 ENTER_W_DT_S = 1.0                              # `enter_start` samples the sweep through phase 2 this often
+BRAKE_DT_S = 0.25                               # 07 D183: half-step of the sweep velocity's central difference
 UNWIND_SETTLE_S = 0.05                          # `_space_unwind` settles a moving exit point to this late
 
 
@@ -302,8 +303,12 @@ class Schedule:
 
     def with_turn(self, t_c: float) -> "Schedule":
         """This schedule with the line turning at t_c (B04 step 5, 07 D154); itself if it may not (`turn_ok`) or
-        already does. Steps, slots and the clock are unchanged; every point that follows the sweep follows the turn."""
+        already does. Steps, slots and the clock are unchanged; every point that follows the sweep follows the turn.
+        Once per schedule and turn time (07 D181, `derived`): the drones that hear the same turn keep one object."""
         t_c = round(t_c, 3)
+        return self.derived(("with_turn", repr(t_c)), lambda: self._with_turn(t_c))
+
+    def _with_turn(self, t_c: float) -> "Schedule":
         if t_c in self.sweep_turns or not self.turn_ok(t_c) or (self.sweep_turns and t_c <= max(self.sweep_turns)):
             return self
         w, r = self.w_rate(t_c)
@@ -385,7 +390,8 @@ class Schedule:
         j = self.exit_step(e)
         tl = self.clock.step_time(j)
         if j in self.fast:
-            return tl + self.tm.climb_s + self._legs(self._exit_xy(tl, self.exit_q(e)))[1]
+            go, xy, _ = self._fast_home(tl, self.exit_q(e))
+            return go + self._legs(xy)[1]
         return tl + self.ch.landing_start_s
 
     def _legs(self, xy) -> tuple[float, float]:
@@ -446,7 +452,25 @@ class Schedule:
         step, which goes on as planned."""
         return self.clock.last_step(t + self.tm.takeoff_s - 1e-9) + 1
 
+    def derived(self, key: tuple, make):
+        """07 D181 (B05 review F2): the schedule derived from this one by `key` (a pure function of this schedule and
+        the key's arguments, each as its `repr`), computed once. Every drone holds the same schedule object and sees a
+        T_MAX_BATTERY drop (or a turn) at the same tick with the same arguments: one computation serves all, and they
+        go on holding one object, as before the change. Before, each of 20 drones designed the same successor line,
+        14 s wall in one runner step. The memo is this object's own: a copy made by `__dict__.update` (`_replan`,
+        `with_turn`, `shifted`, `with_change`) finds another object's memo and starts its own."""
+        memo = self.__dict__.get("_derived_memo")
+        if memo is None or memo[0] != id(self):
+            memo = self._derived_memo = (id(self), {})
+        if key not in memo[1]:
+            memo[1][key] = make()
+        return memo[1][key]
+
     def with_tmax(self, t_c: float, t_max_s: float) -> "Schedule":
+        """`_with_tmax`, once per schedule and arguments (07 D181, `derived`)."""
+        return self.derived(("with_tmax", repr(t_c), repr(t_max_s)), lambda: self._with_tmax(t_c, t_max_s))
+
+    def _with_tmax(self, t_c: float, t_max_s: float) -> "Schedule":
         """T_MAX_BATTERY fell to `t_max_s` at `t_c` (every drone sees it at once in its own battery
         capacity, 07 D111). Same clock period, same geometry; from the effect step J the line is the
         longest n' whose planned sortie fits `t_max_s - landing_reserve_s`. Drones then beyond slot n'
@@ -509,7 +533,15 @@ class Schedule:
                                   self.descent, self.landing_budget, self.swap)
             succ.t_eff = self.t_eff
             succ.pads = self.pads
-            unwind.successor = succ.with_line_end(self.line_end_t) if self.line_end_t is not None else succ
+            # B05 review F3 (07 D182): the end rule (07 D114) wants the line whole when the last site may appear and
+            # for one pass over the area after it. Cut at the old line end, a successor that is whole only after it
+            # never flew (combined uavsim flight: successor 2061.4 s, line end 1919.74 s), so the sites that appeared
+            # after the drop were never passed over. It now ends no earlier than one pass after it is whole
+            # (`sweep_t0`, its fill over) and never earlier than the old line end
+            if self.line_end_t is not None:
+                unwind.successor = succ.with_line_end(max(self.line_end_t, succ.sweep_t0 + succ.ch.pass_s))
+            else:
+                unwind.successor = succ
         except ValueError:
             unwind.successor = None                     # no line for the new limit: nobody relaunches
         return unwind
@@ -637,8 +669,8 @@ class Schedule:
             dt = base - self.clock.step_time(prev)
             for _ in range(20):                         # its exit point moves with the sweep: settle the time,
                 tl = self.clock.step_time(prev) + dt    # erring late (UNWIND_SETTLE_S)
-                lo = self._legs(self._exit_xy(tl, self.exit_q(self.pause_exit[j])))[0]
-                need = free - (tl + c + lo)
+                go, xy, _ = self._fast_home(tl, self.exit_q(self.pause_exit[j]))
+                need = free - (go + self._legs(xy)[0])
                 if need <= 0.0:
                     break
                 dt += need + UNWIND_SETTLE_S
@@ -646,7 +678,8 @@ class Schedule:
             self.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, ck.n_fill, ck.runs + ((prev, j, dt),))
             self._exit, self._enter = {}, {}
             tl = self.clock.step_time(j)
-            free = tl + c + self._legs(self._exit_xy(tl, self.exit_q(self.pause_exit[j])))[1] + L
+            go, xy, _ = self._fast_home(tl, self.exit_q(self.pause_exit[j]))
+            free = go + self._legs(xy)[1] + L
             prev = j
 
     def overruns(self, e: int) -> bool:
@@ -716,8 +749,13 @@ class Schedule:
             cx, cy = (lx, ly) if lq >= ch.n_slots - 1e-9 else self.point(t, lq)
             return Setpoint(CLIMB, (cx, cy, self.zs + fm.leg_pos(up, inp.climb_max_mps, acc, t - tl)))
         if self.exit_step(e) in self.fast:              # an unwind at the apron's rate: home at once, down on arrival
-            go = tl + tm.climb_s
+            go, (lx, ly), brake = self._fast_home(tl, lq)
             ds = go + fm.leg_time(math.dist((lx, ly), pad), vm, acc)
+            if brake is not None and t < go:            # 07 D183: it first stops from the sweep's speed
+                t1, (bx, by), (ux, uy), v = brake
+                tau = t - t1
+                d = v * tau - 0.5 * acc * tau * tau
+                return Setpoint(HOME, (bx + ux * d, by + uy * d, self.zr))
         else:
             go = None
             ds = self.descent_start(e)
@@ -780,6 +818,29 @@ class Schedule:
             return self.point(tl, lq)
         return self.point(tl + self.tm.climb_s, lq)
 
+    def _fast_home(self, tl: float, lq: float):
+        """07 D183 (B05 review F2): a fast exit's home leg (an unwind at the apron's rate, 07 D117): (when it starts,
+        where from, the brake before it or None). From the last slot it climbs straight up and leaves at once, at rest.
+        From an inner slot it climbs on its slot point as the line sweeps, so at the top it is moving at the sweep's
+        speed: it first stops along that direction at `a_max` (v / a_max s, v^2 / 2 a_max m) and leaves from where it
+        stopped. Before, the home leg started at once as if from rest: in the combined uavsim flight a drone reversing
+        out of a 6 m/s sweep lost 2 s and flew its 320 m leg 20.4 m behind its schedule, then 7.5 m past its pad."""
+        c = self.tm.climb_s
+        lx, ly = self._exit_xy(tl, lq)
+        if lq >= self.ch.n_slots - 1e-9:
+            return tl + c, (lx, ly), None
+        t1, h = tl + c, BRAKE_DT_S
+        x0, y0 = self.point(t1 - h, lq)
+        x1, y1 = self.point(t1 + h, lq)
+        vx, vy = (x1 - x0) / (2 * h), (y1 - y0) / (2 * h)
+        v = math.hypot(vx, vy)
+        acc = self.inp.a_max_mps2
+        if v <= 1e-9 or not math.isfinite(acc):
+            return t1, (lx, ly), None
+        ux, uy = vx / v, vy / v
+        d = v * v / (2.0 * acc)
+        return t1 + v / acc, (lx + ux * d, ly + uy * d), (t1, (lx, ly), (ux, uy), v)
+
     def _home_departs(self, tl: float, lq: float, xy, pad) -> float:
         """When a leaver starts home on the return layer. From the last slot: as soon as it is up (the
         schedule as flown before 07 D111). From an inner slot (a shortened line, a pause step): it waits
@@ -795,6 +856,9 @@ class Schedule:
         """Arrival over its pad on the return layer, for the drone that entered at step e."""
         tl = self.clock.step_time(self.exit_step(e))
         lq = self.exit_q(e)
+        if self.exit_step(e) in self.fast:              # 07 D183
+            go, xy, _ = self._fast_home(tl, lq)
+            return go + fm.leg_time(math.dist(xy, pad), self.inp.v_max_mps, self.inp.a_max_mps2)
         lx, ly = self._exit_xy(tl, lq)
         return (self._home_departs(tl, lq, (lx, ly), pad)
                 + fm.leg_time(math.dist((lx, ly), pad), self.inp.v_max_mps, self.inp.a_max_mps2))

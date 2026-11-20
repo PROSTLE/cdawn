@@ -284,8 +284,10 @@ def test_a_drop_just_after_a_fast_fill_unwinds_at_the_apron_rate_and_honours_eve
     assert [new.exit_q(e) for e in order] == sorted((new.exit_q(e) for e in air), reverse=True)   # far end first
     for a, b in zip(order, order[1:]):
         ta, tb = new.clock.step_time(new.exit_step(a)), new.clock.step_time(new.exit_step(b))
-        late_a = ta + new.tm.climb_s + new._legs(new._exit_xy(ta, new.exit_q(a)))[1]
-        early_b = tb + new.tm.climb_s + new._legs(new._exit_xy(tb, new.exit_q(b)))[0]
+        go_a, xy_a, _ = new._fast_home(ta, new.exit_q(a))              # 07 D183: home from where it stopped
+        go_b, xy_b, _ = new._fast_home(tb, new.exit_q(b))
+        late_a = go_a + new._legs(xy_a)[1]
+        early_b = go_b + new._legs(xy_b)[0]
         assert early_b >= late_a + new.landing_budget - 1e-6
     assert new.successor is not None and new.successor.clock.t0 - new.successor.tm.takeoff_s >= new.last_landing_s() - 1e-6
     assert new.successor.line_end_t == s.line_end_t

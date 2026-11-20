@@ -318,6 +318,7 @@ class Runner:
         self.decodes = {v.name: 0 for v in self.m.vehicles}
         self.t = 0.0
         self.t_last_state = -math.inf
+        self._slow: list[dict] = []          # this tick's `runner_slow_step` records, logged with the next tick's overrun
         # brief B05 step 1 (inject.py): our own disturbances on our own aircraft
         self.radio_off: set[str] = set()         # no beacons in or out, no packets, not connected
         self.switched_off: set[str] = set()      # 07 D145: switched off from the panel; never launches again
@@ -397,6 +398,27 @@ class Runner:
                 "roster": [names.get(i) for i in s.roster.sysids], "search_agl_m": s.zs, "return_agl_m": s.zr,
                 "landing_budget_s": s.landing_budget, "swap_s": s.swap, "turns": turns}
 
+    def last_landing_s(self) -> float | None:
+        """The last landing of the schedule the GCS holds now and of every successor it hands over to (after a
+        T_MAX_BATTERY drop the line unwinds and a successor refills it, 07 D117, D182). Ends the run only."""
+        s = self.gcs.turns.s if getattr(self.gcs, "turns", None) is not None else self.conveyor
+        out = None
+        while s is not None:
+            ll = s.last_landing_s()
+            if ll is not None:
+                out = ll if out is None else max(out, ll)
+            s = s.successor
+        return out
+
+    def _log_slow(self, overrun_s: float | None) -> None:
+        """B05 review F2: the `runner_slow_step` records of the tick before, with `sim_s` = that tick's overrun: how far
+        the simulation clock ran past one tick while the runner was busy (nothing reads the links during a step, so
+        the clock right after it, used before, was always the step's own time). One overrun for the whole tick: every
+        slow step in it shares it. None at the end of the run (no next tick). Logging only."""
+        for r in self._slow:
+            self.rec.event({**r, "sim_s": overrun_s})
+        self._slow = []
+
     def _pump_all(self) -> None:
         for L in self.links.values():
             L.pump()
@@ -431,6 +453,7 @@ class Runner:
             self._pump_all()
         t_prev, self.t = self.t, round(self._clock(), 3)
         dt, t = self.t - t_prev, self.t
+        self._log_slow(round(max(0.0, dt - self.dt), 3))
         self._check_autopilots(t)
         self._frames(t)
         if self.injector is not None:
@@ -467,8 +490,7 @@ class Runner:
             sp = ag.step(t, dt, own, beacons, (not silent) and self.net.connected(n))
             wall = time.perf_counter() - w0
             if wall > SLOW_STEP_S:                       # 07 D178, as the GCS's below
-                self.rec.event({"t": t, "ev": "runner_slow_step", "part": n, "wall_s": round(wall, 3),
-                                "sim_s": round(self._clock() - t, 3)})
+                self._slow.append({"t": t, "ev": "runner_slow_step", "part": n, "wall_s": round(wall, 3)})
             for p in ag.take_outbox():
                 if not silent:                           # radio off: nothing leaves the airframe (the twin's rule)
                     self.net.send(p)
@@ -498,8 +520,7 @@ class Runner:
         if wall > SLOW_STEP_S:
             # 07 D178: ArduPilot flies on while the runner computes; a step this slow is logged with what it cost in
             # simulation time (B05 step 2 found 10-21 s of it after a loss). Logging only
-            self.rec.event({"t": t, "ev": "runner_slow_step", "part": "gcs", "wall_s": round(wall, 3),
-                            "sim_s": round(self._clock() - t, 3)})
+            self._slow.append({"t": t, "ev": "runner_slow_step", "part": "gcs", "wall_s": round(wall, 3)})
         self.net.step(t, dt)
         if t - self.t_last_state >= self.state_period:
             self.t_last_state = t
@@ -616,6 +637,7 @@ class Runner:
         return sorted(out, key=lambda r: r["t"])
 
     def finish(self, why: str) -> dict:
+        self._log_slow(None)
         iv = self.safety_interventions()
         summary = {"t": self.t, "ev": "mission_end", "why": why, "network": self.net.summary(),
                    "safety_interventions": len(iv),
@@ -694,6 +716,8 @@ def main() -> int:
             if not allow and r.all_home():
                 why = "all_home_after_launch_cutoff"
                 break
+            if last_down is not None:                  # B05 review F3 (07 D182): a successor after a drop flies too
+                last_down = r.last_landing_s()
             if last_down is not None and r.t > last_down and r.all_home():
                 why = "all_home_after_line_end"
                 break

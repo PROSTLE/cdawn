@@ -953,6 +953,7 @@ class Agent:
         return out
 
     SCHED_DT = 0.25          # s: the step of `_sched_path`'s samples (as the land-out and bridge checks, half of theirs)
+    TMAX_DIGITS = 6          # a limit read from the battery is rounded to the microsecond (07 D181: float noise only)
 
     def _sched_path(self, t: float, s, e: int, pad, z0: float, off, vel) -> np.ndarray:
         """This drone's predicted path over the safety layer's horizon (`_conv_traffic` (2)): its scheduled point at
@@ -1005,7 +1006,10 @@ class Agent:
             return
         t_c = t if self._conv_drop_t is None else self._conv_drop_t
         self._conv_drop_t = None
-        new = self.conv.with_tmax(t_c, cap / max(self.power.hover, 1e-6))
+        # 07 D181: capacity / hover power carries a bit or two of float noise that differs from drone to drone
+        # (900.0000000000001 and ...02 where the GCS reads 900.0); rounded off, every drone and the GCS build the
+        # schedule from the same value, as D111 says they do, and a design computed once serves them all
+        new = self.conv.with_tmax(t_c, round(cap / max(self.power.hover, 1e-6), self.TMAX_DIGITS))
         if new is self.conv:
             return
         J = new.changes[-1][3]

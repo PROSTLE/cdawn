@@ -99,13 +99,22 @@ def plan(s: "cv.Schedule", J: int, owner, t_c: float, airborne_lo: int | None = 
     given_up = sorted(e for e in airborne if s.overruns(e))
     if not given_up:
         return {}
+    others = [e for e in range(lo, J + 2 * n + 2) if e not in given_up and s.launches_on(e)]   # every drone that flies
+    pads = {e: owner(e) for e in set(others) | set(given_up)}
+    # 07 D181 (B05 review F2): every given-up drone plans the same routes from the same schedule object; computed once
+    # per schedule, effect step, drop time and pads (each drone's own roster gives the pads, so they are in the key)
+    key = ("land_out.plan", J, repr(t_c), lo, repr(sorted(pads.items())))
+    return dict(s.derived(key, lambda: _plan(s, J, t_c, given_up, others, pads)))
+
+
+def _plan(s: "cv.Schedule", J: int, t_c: float, given_up: list[int], others: list[int], pads: dict) -> dict[int, Route]:
+    inp = s.inp
+    n = s.ch.n_slots
     t_first = math.ceil((t_c + CHECK_DT_S) / CHECK_DT_S) * CHECK_DT_S
     starts = [t_first] + [s.clock.step_time(k) for k in range(J, J + 4 * n + 4) if s.is_pause(k)][:START_STEPS]
     spots = candidate_spots(s)
     m = inp.min_sep_m
     a = inp.a_max_mps2
-    others = [e for e in range(lo, J + 2 * n + 2) if e not in given_up and s.launches_on(e)]   # every drone that flies
-    pads = {e: owner(e) for e in set(others) | set(given_up)}
     limit = inp.t_max_s - inp.landing_reserve_s
     climb_s = fm.leg_time(s.zr - s.zs, inp.climb_max_mps, a)
     planned: dict[int, Route] = {}

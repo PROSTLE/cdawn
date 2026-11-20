@@ -59,11 +59,11 @@ def test_the_unwind_gives_no_window_to_a_drone_that_is_late_anyway(r_comm, t_dro
     prev = None
     for j in sorted(p for p in u.pause_exit if p >= J):
         tl = u.clock.step_time(j)
-        xy = u._exit_xy(tl, u.exit_q(u.pause_exit[j]))
+        go, xy, _ = u._fast_home(tl, u.exit_q(u.pause_exit[j]))      # 07 D183: home from where it stopped
         lo, hi = u._legs(xy)
         if prev is not None:
-            assert tl + u.tm.climb_s + lo >= prev - 1e-6
-        prev = tl + u.tm.climb_s + hi + u.landing_budget
+            assert go + lo >= prev - 1e-6
+        prev = go + hi + u.landing_budget
 
 
 def _own(name, t, frac, energy, on_ground=True):

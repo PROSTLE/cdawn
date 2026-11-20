@@ -825,6 +825,114 @@ def _entry_point(ch: Chain, inp: ChainInputs) -> tuple[float, float] | None:
     rest and every drone during a step over a whole sweep, and whose straight paths to it from every
     pad and on from it to the gate stay that clear of every slot the entrant can meet on them (all
     slots on the way in, slots 2 .. n on the way to the gate) and, on the way to the gate, of every pad
+    (a landing may be under way). None if there is no such point inside the fence.
+
+    07 D181 (B05 review F2): the same answer as `_entry_point_reference`, faster. Each comparison is the same norm
+    against the same threshold; only points that cannot decide it are left out (more than `ENTRY_PRUNE_M` beyond the
+    clearance in x or y: `_Cells`, `_box`). The search for a set of slot points is remembered by their exact bytes:
+    lines of different lengths often put the same points near the gate."""
+    if not ch.feasible or ch.n_link < 1:
+        return None
+    sep = inp.min_sep_m + ENTRY_MARGIN_M
+    ws = np.array(_sweep_samples(ch))
+    grid = _grid(ch, ws, np.arange(STEP_SAMPLES) / STEP_SAMPLES)
+    every_all = np.concatenate([grid[:, 0].reshape(-1, 2), grid[:, 1:, :ch.n_slots - 1].reshape(-1, 2)])
+    beyond_all = grid[:, 0, 1:].reshape(-1, 2)                             # slots 2 .. n at rest
+    pads = np.array(inp.pads_xy) if inp.pads_xy else np.zeros((0, 2))
+    gate = np.array(ch.gate_xy)
+    key = []
+    for reach in (inp.hop_m, 2.0 * inp.hop_m):                            # look near the gate first
+        near = reach + sep + (max(float(np.linalg.norm(pads - gate, axis=-1).max()), 0.0) if len(pads) else 0.0)
+        every = every_all[np.linalg.norm(every_all - gate, axis=-1) <= near]   # nothing farther can meet a path here
+        beyond = beyond_all[np.linalg.norm(beyond_all - gate, axis=-1) <= near]
+        key.append((reach, every.tobytes(), beyond.tobytes()))
+    return _entry_search(tuple(key), pads.tobytes(), gate.tobytes(), sep, tuple(inp.fence))
+
+
+ENTRY_PRUNE_M = 1.0        # points this far beyond the clearance are left out of a comparison (speed only)
+
+
+@functools.lru_cache(maxsize=64)
+def _entry_search(key, pads_b: bytes, gate_b: bytes, sep: float, fence) -> tuple[float, float] | None:
+    pads = np.frombuffer(pads_b).reshape(-1, 2)
+    gate = np.frombuffer(gate_b)
+    x0, x1, y0, y1 = fence
+    r = sep + ENTRY_PRUNE_M
+    for reach, every_b, beyond_b in key:
+        every = np.frombuffer(every_b).reshape(-1, 2)
+        beyond = np.frombuffer(beyond_b).reshape(-1, 2)
+        xs = np.arange(max(x0, gate[0] - reach), min(x1, gate[0] + reach) + 1e-9, ENTRY_GRID_M)
+        ys = np.arange(max(y0, gate[1] - reach), min(y1, gate[1] + reach) + 1e-9, ENTRY_GRID_M)
+        cand = np.stack(np.meshgrid(xs, ys), axis=-1).reshape(-1, 2)
+        cand = cand[np.argsort(np.linalg.norm(cand - gate, axis=-1))]
+        cells = _Cells(every, np.array([x0, y0]), r) if len(every) else None
+        for c0 in range(0, len(cand), ENTRY_CHUNK):          # nearest first: the first that passes is the answer
+            ch_c = cand[c0:c0 + ENTRY_CHUNK]
+            ok = np.ones(len(ch_c), bool)
+            if len(pads):
+                ok &= np.linalg.norm(ch_c[:, None, :] - pads[None, :, :], axis=-1).min(-1) >= sep
+            if cells is not None:
+                ok &= cells.clear(ch_c, sep)
+            for i in np.flatnonzero(ok):
+                p = ch_c[i]
+                if len(pads) and _clear_of(pads, p[None, :], gate).min() < sep:
+                    continue
+                b = _box(beyond, np.minimum(p, gate), np.maximum(p, gate), r)
+                if len(b) and _clear_of(b, p[None, :], gate).min() < sep:
+                    continue
+                if len(pads):
+                    e = _box(every, np.minimum(pads.min(0), p), np.maximum(pads.max(0), p), r)
+                    if len(e) and _clear_of(e, pads, p).min() < sep:
+                        continue
+                return float(p[0]), float(p[1])
+    return None
+
+
+def _box(pts: np.ndarray, lo, hi, r: float) -> np.ndarray:
+    """The points of `pts` inside the box [lo - r, hi + r]: any point outside it is more than r away, in x or y, from
+    everything inside [lo, hi] (a segment from lo to hi lies inside it)."""
+    m = (pts[:, 0] >= lo[0] - r) & (pts[:, 0] <= hi[0] + r) & (pts[:, 1] >= lo[1] - r) & (pts[:, 1] <= hi[1] + r)
+    return pts[m]
+
+
+class _Cells:
+    """Points by square cells of side r: every point nearer than r to a candidate is in the candidate's own cell or
+    one of the 8 around it."""
+
+    def __init__(self, pts: np.ndarray, o: np.ndarray, r: float):
+        self.o, self.r = o, r
+        k = np.floor((pts - o) / r).astype(np.int64)
+        order = np.lexsort((k[:, 1], k[:, 0]))
+        self.sorted = pts[order]
+        keys, start, count = np.unique(k[order], axis=0, return_index=True, return_counts=True)
+        self.span = {(int(a), int(b)): (int(s0), int(s0 + c)) for (a, b), s0, c in zip(keys, start, count)}
+
+    def clear(self, cand: np.ndarray, sep: float) -> np.ndarray:
+        """For each candidate: the same `norm(...).min() >= sep` as against every point, over the points that can
+        be nearer than r (True where none can)."""
+        ok = np.ones(len(cand), bool)
+        kc = np.floor((cand - self.o) / self.r).astype(np.int64)
+        keys, inv = np.unique(kc, axis=0, return_inverse=True)
+        inv = inv.reshape(-1)
+        for g, (cx, cy) in enumerate(keys):
+            parts = [self.sorted[a:b] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                     for a, b in [self.span.get((int(cx) + dx, int(cy) + dy), (0, 0))] if b > a]
+            if not parts:
+                continue
+            ii = np.flatnonzero(inv == g)
+            p = np.concatenate(parts)
+            ok[ii] = np.linalg.norm(cand[ii][:, None, :] - p[None, :, :], axis=-1).min(-1) >= sep
+        return ok
+
+
+def _entry_point_reference(ch: Chain, inp: ChainInputs) -> tuple[float, float] | None:
+    """`_entry_point` as it was before 07 D181, kept to check the fast search against (tests/test_formation_memo.py).
+    Where the entrant waits on the search layer while the gate drone slides away (brief B02, "What
+    the module does not cover": entry). The point nearest the gate, on a grid of ENTRY_GRID_M, that
+    is at least R_SAFE + buffer + ENTRY_MARGIN_M (horizontally) from every pad, from every slot at
+    rest and every drone during a step over a whole sweep, and whose straight paths to it from every
+    pad and on from it to the gate stay that clear of every slot the entrant can meet on them (all
+    slots on the way in, slots 2 .. n on the way to the gate) and, on the way to the gate, of every pad
     (a landing may be under way). None if there is no such point inside the fence."""
     if not ch.feasible or ch.n_link < 1:
         return None
@@ -915,7 +1023,17 @@ def takeoff_time(ch: Chain, inp: ChainInputs, w: tuple[float, float] | None = No
 def step_timing(ch: Chain, inp: ChainInputs) -> StepTiming:
     """The durations of a step flown on the clock, and the fill period (see `StepTiming`). The slide
     is slow enough that slot motion plus slide never exceeds the vehicle's top speed, with
-    SLIDE_MARGIN to spare; nothing here changes `design`'s geometry."""
+    SLIDE_MARGIN to spare; nothing here changes `design`'s geometry. Memoised as `design` is (07 D181):
+    a pure function of its two arguments, keyed on their `repr`."""
+    return _step_timing_memo(repr(ch), repr(inp), ch, inp)
+
+
+@functools.lru_cache(maxsize=256)
+def _step_timing_memo(kc: str, ki: str, ch: Chain, inp: ChainInputs) -> StepTiming:
+    return _step_timing(ch, inp)
+
+
+def _step_timing(ch: Chain, inp: ChainInputs) -> StepTiming:
     if not ch.feasible:
         return StepTiming(False, ch.reason)
     w = entry_point(ch, inp)
@@ -1223,11 +1341,21 @@ def design(inp: ChainInputs) -> Chain:
     """The longest conveyor line these inputs can sustain, or `feasible=False` with the reason. A line said to be
     limited by the fleet is so only if more drones would make it longer: otherwise the reason is the one the same
     question gives with no limit on the fleet (07 D130; at R_COMM 50 a fleet of 19 said `fleet` for the same line that
-    fleets 20-24 said was limited by the apron)."""
-    ch = _design(inp)
+    fleets 20-24 said was limited by the apron).
+
+    Memoised (07 D181, B05 review F2): a pure function of `inp`, so a repeated question gets the answer already
+    computed. At a live T_MAX_BATTERY drop every drone and the GCS design the same successor line in the same step
+    (`Schedule.with_tmax`), 0.5-0.8 s each. The key is `repr(inp)` (every field with its type: 50 and 50.0 are
+    different keys) and the `_design` in use (`tools/uavsim_conveyor_check.flown_schedule` swaps it)."""
+    return _design_memo(_design, repr(inp), inp)
+
+
+@functools.lru_cache(maxsize=64)
+def _design_memo(impl, key: str, inp: ChainInputs) -> Chain:
+    ch = impl(inp)
     if ch.reason != "fleet":
         return ch
-    free = _design(replace(inp, fleet=FLEET_UNBOUNDED))
+    free = impl(replace(inp, fleet=FLEET_UNBOUNDED))
     if free.feasible == ch.feasible and (not ch.feasible or free.n_slots == ch.n_slots):
         return replace(ch, reason=free.reason)
     return ch
