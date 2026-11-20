@@ -1,0 +1,7 @@
+conveyor_losses []
+sites_found 0
+connectivity 0.8264
+recovery_mean_s null
+recoveries 0
+conveyor_recovery_s []
+conveyor_losses []

@@ -1,0 +1,29 @@
+code 9c1bffc (the combined flight)
+t 460.0: radio ardupilot_iris_gimbal_13 False
+t 630.0: emergency  
+t 700.0: radio ardupilot_iris_gimbal_13 True
+t 850.0: set_param ber 0.001
+t 1000.0: set_param ber 0.0
+t 1250.0: set_param t_max_battery_min 15.0
+t 1250.2: uav_0.step 3.4 s wall
+t 1250.2: uav_1.step 0.5 s wall
+t 1250.2: uav_2.step 0.5 s wall
+t 1250.2: uav_3.step 0.5 s wall
+t 1250.2: uav_4.step 0.5 s wall
+t 1250.2: uav_5.step 0.5 s wall
+t 1250.2: uav_6.step 0.5 s wall
+t 1250.2: uav_7.step 0.5 s wall
+t 1250.2: uav_8.step 0.5 s wall
+t 1250.2: uav_9.step 0.5 s wall
+t 1250.2: uav_11.step 0.6 s wall
+t 1250.2: uav_12.step 0.6 s wall
+t 1250.2: uav_13.step 0.6 s wall
+t 1250.2: uav_14.step 0.6 s wall
+t 1250.2: uav_15.step 0.6 s wall
+t 1250.2: uav_16.step 0.6 s wall
+t 1250.2: uav_17.step 0.5 s wall
+t 1250.2: uav_18.step 0.5 s wall
+t 1250.2: uav_19.step 0.7 s wall
+t 1250.2: gcs.step 0.7 s wall
+t 1317.6: uav_10.step 0.5 s wall
+done

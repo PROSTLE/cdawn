@@ -135,3 +135,61 @@ lost drones (`bridge_none`). The search is the likely cause: in the twin, on the
 false loss alarms for `gimbal_0`, `1`, `2`, `19` (on their pads, silence 19.6–31.5 s), `gimbal_1`'s entry 21 missed
 (`conveyor_turn_missed`), the safety layer acting 304 times (9 undisturbed), the two long landings and the apron overlap
 above. No hard-constraint event by the airborne definition (`bag_check`), but the margin was the stall's, not the plan's.
+
+## The combined flight on `9c1bffc`, checked by B05's worker (2026-11-20, Mac)
+
+Container `meity_uav_challenge`, [`combined/b05comb_flight.sh`](combined/b05comb_flight.sh), `--seed 1734979148`, 20
+drones, `R_COMM` 50, `T_MAX_BATTERY` 20 min, `R_SAFE` 20, `--inject` [`combined/inject_combined.jsonl`](combined/inject_combined.jsonl)
+(mission time 460 s radio off for `gimbal_13`, a link drone on station; 630 s emergency at (0, 200); 700 s radio on;
+850–1000 s bit-error rate 1e-3; 1250 s `T_MAX_BATTERY` 15 min). Started 16:23:35 UTC 2026-11-19, runner exit 00:32:10,
+`ALL_DONE` 00:52:00 UTC 2026-11-20; ended on the schedule's own end (`all_home_after_line_end`, runner time 3061.4 s).
+Archive `../uavsim_runs/cdawn_20261119T162335Z.tar.gz`, **SHA-256
+`aa27dbc81ed88ae4903ab2cf258da067e43e3962903d5f026c0cd7bbe9224de2`** (the same on the machine and on the Mac).
+Folder [`combined/flight_9c1bffc/`](combined/flight_9c1bffc/): the flight log, manifest, schedule, `bag_check.json`,
+`pad_check.json`, `tracks.png`, `events.jsonl.gz`; B10's four tools run on the Mac from a worktree of `9c1bffc` with step
+0's commands (`EV=combined/flight_9c1bffc/events.jsonl.gz`, `M=…/b05comb_flight_20261119T162335Z_manifest.json`,
+`P=../uavsim_conveyor2_20261118/b09_params_r50.yaml`); [`combined/combined_checks.py`](combined/combined_checks.py)
+`<tools dir of 9c1bffc> <archive> <events.jsonl.gz>` → `combined_checks.txt` (fence, the drop, land-outs, bridge, every
+landing from pose, the radio-off drone, runner gaps); `recovery.txt` (step 2's `recovery.py`). Mission time = runner time
+− 22.07 s; pose time = runner time − 0.11 s.
+
+| Check (`uavsim`) | Result | File |
+|---|---|---|
+| H1 closest airborne pair | **24.94 m** (`gimbal_11` returning at 43 m / the spare `gimbal_19` descending at 59 m, pose time 1283.6 s, 11 s after the drop); next 24.96 m | `bag_check_flight.txt` |
+| H2 sorties | longest **1070.5 s**; none over the 1200 s in force at take-off. Over the dropped 900 s: **5** (`gimbal_11`–`15`, 923–1070 s), each airborne 845–985 s at the drop: the same five drones the twin dry run judged tolerated (left < need at the drop, 05 W3.2, 07 D50) | `combined_checks.txt`, `conveyor_check_flight.json` |
+| H3 fence | every pose inside; **west 9.29 m** (`gimbal_11` at x = −389.7, pose time 1281.2 s; 22.9–26.4 m on the other sides; west 24.79–24.88 m in the earlier flights) | `combined_checks.txt`, `split_check_flight.txt` |
+| H4 home | 16 of 16 on their pads within 0.04 m; the 4 land-outs on their own spots within 0.019 m | `combined_checks.txt` |
+| H5 landings | the 28 conveyor landings: by the tools, scheduled descent start → disarm 27.06–28.42 s for the 13 before the drop, none over 34.5 s (after the drop they compare with the schedule without it and give negative values); from pose, every one ≤ 24.4 s from leaving cruise height to the ground. **The spare's recalled landing, which the tools skip: from its scheduled descent (runner 1275.0 s) to disarm (1316.9 s) 41.9 s**, inside its own planned 49 s (`land_hold_s`, from 70 m), over the 34.5 s tripwire, which was set for the 45 m conveyor | `apron_gap_flight.txt`, `combined_checks.txt`, `events.jsonl.gz` |
+| Radio off (`gimbal_13`) | judged lost 7.1 s after (mission 467.3 s, `chain_neighbours_lost_it`, silence 7.9 s), its turn handed to the spare; back at 700.2 s, recovered 0.3 s later. It kept flying while silent (moved 197.4 m at 20.2–20.3 m) | `events.jsonl.gz`, `combined_checks.txt` |
+| Bridge (07 D144) | ordered and taken at mission 469.4 s (entry 14, spare `gimbal_19`), launched 766.0 s at 70 m, as planned (`t0` 788.0 runner) | `combined_checks.txt` |
+| `T_MAX_BATTERY` drop (07 D175) | at mission 1250.1 s. **Recall: the spare and the GCS agree** (entry 14, kept, clear, pad descent, no spot); the spare on its pad 0.01 m off. **Land-outs: 4** (`gimbal_13`–`16`) on their own spots (−299, −100 / −125 / −150 / −175), **25.0 m apart**, final poses 24.99 m apart | `combined_checks.txt` |
+| Runner gaps | no `state` record for **2.0 s and 2.64 s** at runner time 1272.2–1276.8 s (the drop); none over 3 s; nothing else over 1.25 s. `9c1bffc` predates 07 D178's `runner_slow_step` | `combined_checks.txt` |
+| Route to the mast | 94.4 % of airborne time (bag_check); metrics.py connectivity 0.8264 | `bag_check_flight.txt`, `recovery.txt` |
+| Sites, reports | **5 of 10 markers reported** (0, 1, 4, 8, 9); 0, 4 and 8 reported 100–187 s after detection, all three at radio-on (722.3 s): likely held behind the silent link drone. The other five (2, 3, 5, 6, 7) appear at 1383–1800 s, **after the drop**; the unwind leaves no line (`conveyor_tmax`: `n_line` 0), and no search pose came within 36 m of any of them | `events.jsonl.gz` (`gcs_report`), `split_check_flight.json` (`markers`) |
+
+**Found: the drop stalls the runner, and a drone flying home overshoots its pad.** At the drop every drone replans the
+unwind, its land-outs and the recall in one runner step. In the twin on the same case
+(`../b05_stall_20261120/time_drop.py`) those agent steps sum to **13.9 s wall on `9c1bffc` and 14.0 s on `8815fa2`**
+(07 D178 does not touch them; `time_drop_old.txt`, `time_drop_new.txt`). In `uavsim` that is the 2.0 + 2.64 s gap.
+`gimbal_11` was flying home at about 10 m/s on a velocity setpoint. With no new command for the gap it passed its pad
+(−362, 15) and kept going to x = −389.7, **29.6 m off its schedule** (the conveyor check's worst `home` tracking; 5.04 m in
+step 0's undisturbed flight). The safety layer then held it off the descending spare from mission 1258.8 s (`split_check_flight.json`, acting list), at
+24.79–28.81 m predicted closest approach. That one pass gives both H1's 24.94 m and H3's 9.29 m. **No hard
+constraint was broken, but the margin came from the stall, not the plan.**
+
+Also logged, not acted on: `battery_fault_detected` for 12 drones within 9 s of the drop (CUSUM 6.1–29.9). No battery
+fault was injected; the CUSUM likely sees the limit change as a drain step. It changed no command.
+
+Twin dry run beside it ([`combined/variants_9c1bffc.md`](combined/variants_9c1bffc.md), row `_r9c`; regenerated with
+longest sortie, connectivity and sites in [`combined/variants_twin_20261120.md`](combined/variants_twin_20261120.md) by
+[`combined/variants.py`](combined/variants.py)), twin seed 1, the twin's own site layout:
+
+| | twin (`r9c`) | `uavsim` |
+|---|---|---|
+| Hard-constraint events | 0 | 0 (H1–H4 by the pose log; H5 by its tripwire: the spare's landing, above) |
+| Closest pair | 25.0 m | 24.94 m |
+| Longest sortie; over the dropped limit | 1082.4 s; 5 tolerated | 1070.5 s; 5 (the same drones) |
+| Recall | pad descent, clear; spare = GCS | pad descent, clear; spare = GCS |
+| Land-outs | 4: `uav_13`–`16` at (−299, −100 … −175), 25.0 m apart | 4: `gimbal_13`–`16` at the same spots, 25.0 m apart |
+| Connectivity | 0.8284 | 0.8264 |
+| Sites | 9 of 10 (its sites appear before the drop) | 5 of 10 (five appear after the drop) |

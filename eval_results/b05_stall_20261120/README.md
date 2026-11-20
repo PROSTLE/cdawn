@@ -37,3 +37,11 @@ B05 step 2's `uavsim` switch-off flight (`../uavsim_b05_20261119/switchoff/fligh
 | `diff_runs.py <old out> <new out>` → `gate_diff.txt` | B04's gate flights (`../b05_recall_20261119/fly_b05gate.sh`, 50 flights) on `c5acba9` and on `c5acba9` + the fix: **100 of 100 logs event-identical** apart from provenance and wall-time fields (19 bridges flown, 2,011 searches with none); result files and sortie table identical |
 | `checkset_diff.txt`, `checkset_table.md` | B02's check set (17 flights) on both: **tables identical**, 34 of 34 logs event-identical |
 | `verify_all.txt` | `python tools/verify_all.py` on the fix: PASS, 470 passed, 1 skipped |
+
+## After D178: the `T_MAX_BATTERY` drop (2026-11-20)
+
+The combined `uavsim` flight (`../uavsim_b05_20261119/combined/flight_9c1bffc/`) logged no `state` for 2.0 s and 2.64 s
+just after its drop. `time_drop.py <code root>` flies that case in the twin (fleet 20, `R_COMM` 50, seed 1, the flight's
+`inject_combined.jsonl`) and prints every step over 0.5 s wall from 1200 s. At the drop every agent's step takes 0.5–3.5 s
+(the unwind, the land-outs and the recall, each drone on its own). They sum to **13.9 s on `9c1bffc` (`time_drop_old.txt`)
+and 14.0 s on `8815fa2` (`time_drop_new.txt`)**; the GCS step takes 0.7 s. D178 does not change this cost. Not fixed here.

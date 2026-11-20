@@ -518,7 +518,8 @@ It does not log B06's link distance (07 D169's request): that goes into the next
 | When (2026) | Flight | Code |
 |---|---|---|
 | Thu 19 Nov 08:07–15:00 UTC | Step 2, switch off: **done, checked** | `e65d962` |
-| Thu 19 Nov from 16:23 UTC, about 6.5 h | The combined flight: **flying** | `9c1bffc` |
+| Thu 19 Nov 16:23 – Fri 20 Nov 00:52 UTC | The combined flight: **done, checked** (2026-11-20 below) | `9c1bffc` |
+| Fri 20 Nov from 00:53 UTC, about 6.5 h | The switch-off re-flight with 07 D178: **flying** | `8815fa2` |
 | Sat 21 – Sun 22 Nov | Step 4: `--schedule-only` at fleet 4 and 24, `R_COMM` 75 and 100, one short flight each | the latest `main` |
 | **Mon 23 – Tue 24 Nov** | **B06's proof flight, booked**: started by B05 with `--panel-port`, B06's one command (radio off for one search-slot drone) | the latest `main` |
 | Wed 25 – Fri 27 Nov | Step 5, hand-in flights on the frozen commit | the frozen commit |
@@ -554,3 +555,51 @@ no state gap over 3 s after the loss.
 fly the switch-off again with the fix; then, before the freeze (Wed 25 Nov), B06's request in `460ba36` (packet loss and
 cutting a link as commands, the fixed-role baseline, file-name provenance) and 07 D169's link-distance logging; step 4
 on Sat 21 – Sun 22 Nov. B06's proof flight on Mon 23 – Tue 24 Nov stays booked.
+
+### 2026-11-20, worker: the combined flight checked; the switch-off re-flight flying
+
+**The combined flight** (`9c1bffc`, `eval_results/uavsim_b05_20261119/combined/flight_9c1bffc/`, archive SHA-256
+`aa27dbc8…9224de2`, the same on the machine and the Mac; the README section "The combined flight on `9c1bffc`" has every
+file and command). Fleet 20, `R_COMM` 50, `--seed 1734979148`; radio off for link drone `gimbal_13` 460–700 s, emergency
+630 s, bit-error rate 1e-3 850–1000 s, `T_MAX_BATTERY` 15 min at 1250 s (mission times).
+
+| Check | Twin dry run (`_r9c`, seed 1) | `uavsim` |
+|---|---|---|
+| H1 closest airborne pair | 25.0 m | **24.94 m** (`gimbal_11` returning / the spare descending, 11 s after the drop) |
+| H2 sorties | longest 1082.4 s; 5 tolerated over the dropped limit | longest 1070.5 s; none over 1200 s; **5 over the dropped 900 s, the same five drones** (airborne 845–985 s at the drop) |
+| H3 fence | — | **9.29 m inside** (west; `gimbal_11`); ≥ 22.9 m elsewhere |
+| H4 home | all home or on their spots | 16 of 16 within 0.04 m; 4 land-outs on their own spots within 0.019 m |
+| H5 landings | — | 28 conveyor landings pass; **the spare's recalled landing 41.9 s** from scheduled descent to disarm, over the 34.5 s tripwire, inside its own 49 s (from 70 m) |
+| Bridge (D144) | ordered, launched | ordered and taken at mission 469.4 s, launched at 766.0 s |
+| Recall at the drop (D175) | pad descent, clear; spare = GCS | **pad descent, clear; spare = GCS**; on its pad 0.01 m off |
+| Land-outs | 4 at (−299, −100 … −175), 25.0 m apart | **the same 4 spots, 25.0 m apart** |
+| Runner gaps | — | 2.0 s and 2.64 s at the drop; none over 3 s |
+| Connectivity; sites | 0.8284; 9 of 10 | 0.8264; **5 of 10** |
+
+**H5, for review.** The gate as written ("no landing over 34.5 s from its scheduled descent start to ArduPilot's disarm")
+is broken by the spare's landing. The 34.5 s tripwire was set for the conveyor's descents from 45 m. The spare descends from
+its bridge layer, 70 m, on a route with 35.9 s of descent and a 49 s landing budget that `bridge.recall` checked clear.
+B10's tools skip the spare (it is not in the schedule). I have not restated the gate. A height-scaled tripwire, or a lower
+bridge layer, is the reviewer's or B04's call. No archive with this landing is a hand-in candidate, and this flight's code is not the
+hand-in code.
+
+**Found, not fixed:**
+1. **The drop stalls the runner.** Every drone replans the unwind, its land-outs and the recall in one runner step: 14 s
+   wall in the twin on the same case, the same on `8815fa2` (`eval_results/b05_stall_20261120/time_drop*.txt`). In
+   `uavsim` that was 2.0 + 2.64 s with no command. `gimbal_11`, flying home at about 10 m/s on a velocity setpoint,
+   passed its pad by 29.6 m. That one pass set both H1 (24.94 m) and H3 (9.29 m). D178's `runner_slow_step` will log it from now on.
+2. **After the drop no line flies** (`conveyor_tmax`: `n_line` 0, in the twin too). Five of this layout's ten markers
+   appear 133–550 s after the drop and were never searched; the twin's sites all appear earlier.
+3. Markers 0, 4 and 8 were reported 100–187 s after detection, all at radio-on: likely held behind the silent link
+   drone.
+4. `battery_fault_detected` for 12 drones within 9 s of the drop, with no fault injected; no command changed.
+
+**The switch-off re-flight is flying**: `main` at `8815fa2` copied to the machine as `test/cdawn_b05stall` with a
+`COMMIT` file, `eval_results/uavsim_b05_20261120/switchoff_8815fa2/b05switchfix_flight.sh` (step 2's script with that
+code and output name; the same `--seed 1734979148`, `inject_switchoff.jsonl`), started 00:53:20 UTC 2026-11-20. Done
+means no `runner_slow_step` over a few seconds and no state gap over 3 s after the loss.
+
+**Next:** check the re-flight; then, before the freeze (Wed 25 Nov), B06's request in `460ba36` (packet loss and cutting a
+link as commands, the fixed-role baseline, file-name provenance) and 07 D169's link-distance logging, not started; the
+three findings above go to review with this note; step 4 on Sat 21 – Sun 22 Nov; B06's proof flight Mon 23 – Tue 24 Nov
+stays booked.
