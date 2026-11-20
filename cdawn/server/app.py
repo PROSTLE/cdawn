@@ -7,7 +7,7 @@ The twin runs in its own thread at a selectable speed. Browsers connect over one
   -> "state"  ~10 Hz: drones, links, relay slots, detections, candidates, new log lines
   -> "slow"   ~1 Hz: metrics, belief heatmap, measured canopy, situation report
   <- commands {"cmd": ...}: pause/resume/speed/reset, fail_uav, radio, battery_fault, restore,
-     gcs_outage, interference, clear_interference, set_param (ber/r_comm/r_safe/t_max_battery_min),
+     gcs_outage, interference, clear_interference, set_param (ber/r_comm/r_safe/t_max_battery_min/loss),
      emergency, add_uav, wind, judge_view
 Ground truth (sites before detection) is sent only while judge view is ON, and is labelled.
 
@@ -415,7 +415,7 @@ class Controller:
                 "slots": [[round(x.x, 1), round(x.y, 1), x.key] for x in gcs.slots],
                 "found": found,
                 "candidates": [[round(c["xy"][0], 1), round(c["xy"][1], 1), c["kind"]] for c in gcs.candidates],
-                "status": gcs.status, "params": s.live.snapshot(), "gcs_up": s.gcs_up,
+                "status": gcs.status, "params": {**s.live.snapshot(), "loss": s.net.loss}, "gcs_up": s.gcs_up,
                 "interference": s.interference, "wind": s.wind[:2].tolist(),
                 "emergencies": gcs.emergencies, "apron": gcs.apron,
                 "log": [x for x in self.log if x["id"] > since][-80:],

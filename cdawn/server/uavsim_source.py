@@ -195,7 +195,7 @@ class UavsimController:
                                        self.sc.num("comms.report_deadline_s"))
             p = e.get("params") or {}
             self.params = {"r_safe_m": p.get("R_SAFE"), "r_comm_m": p.get("R_COMM"),
-                           "t_max_battery_s": p.get("T_MAX_BATTERY_s"), "ber": 0.0,
+                           "t_max_battery_s": p.get("T_MAX_BATTERY_s"), "ber": 0.0, "loss": 0.0,
                            "r_comm_ceiling_m": self.sc.num("comms.r_comm_ceiling_m")}
             self.feas = e.get("feasibility")
             self.version = time.time()
@@ -254,6 +254,8 @@ class UavsimController:
             self.disturbances.append(disturbance_record(e, self.mission_t(e.get("t"))))
             if e.get("kind") == "uav_failure" and e.get("drone") in self.status:
                 self.status[e["drone"]] = "switched_off" if str(e.get("mode", "")).startswith("switch_off") else "failed"
+            if e.get("kind") == "param" and e.get("name") == "loss":   # a runner whose topology lacks it
+                self.params = {**self.params, "loss": e.get("value")}
             if e.get("kind") == "emergency":
                 self.emergencies.append({"xy": [e.get("x"), e.get("y")], "t": round(self.mission_t(e["t"]), 1)})
         elif ev == "autopilot_silent" and e.get("drone") in self.status:

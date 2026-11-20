@@ -521,6 +521,7 @@ function syncControls(st) {
   set('s-rcomm', p.r_comm_m, 'v-rcomm', `${p.r_comm_m.toFixed(0)} m`);
   set('s-rsafe', p.r_safe_m, 'v-rsafe', `${p.r_safe_m.toFixed(0)} m`);
   set('s-tmax', p.t_max_battery_s / 60, 'v-tmax', `${(p.t_max_battery_s / 60).toFixed(0)} min`);
+  if (p.loss == null) set('s-loss', 0, 'v-loss', '–'); else set('s-loss', Math.round(p.loss * 100), 'v-loss', `${Math.round(p.loss * 100)} %`);
   const gust = S.init.console.wind_gust_mps, windy = st.wind[0] !== 0 || st.wind[1] !== 0;
   $('btn-wind').textContent = windy ? `Calm wind (${Math.hypot(st.wind[0], st.wind[1]).toFixed(1)} m/s)` : `Wind gust ${Math.hypot(gust[0], gust[1]).toFixed(1)} m/s`;
   $('btn-wind').classList.toggle('active', windy);
@@ -589,7 +590,7 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 // Every control and the panel command it sends (B06 step 2): in uavsim mode the server lists what the runner takes
 // (init.commands); the rest is drawn disabled and says it is twin-only. In the twin init.commands is null: all work.
 const CONTROL_CMD = { 'sel-fail': 'fail_uav', 'sel-radio': 'radio', 'sel-batt': 'battery_fault', 'sel-restore': 'restore',
-  's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', judge: 'judge_view' };
+  's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', 's-loss': 'set_param', judge: 'judge_view' };
 const ACT_CMD = { fail_role: 'fail_role', gcs_outage: 'gcs_outage', wind: 'wind',
   clear_interference: 'clear_interference', add_uav: 'add_uav' };
 const MODE_CMD = { emergency: 'emergency', interference: 'interference', uav: 'add_uav' };
@@ -818,6 +819,8 @@ $('n-ber').addEventListener('keydown', (e) => {
 slider('s-rcomm', 'r_comm', (v) => v);
 slider('s-rsafe', 'r_safe', (v) => v);
 slider('s-tmax', 't_max_battery_min', (v) => v);
+slider('s-loss', 'loss', (v) => v / 100);
+$('s-loss').addEventListener('input', (e) => ($('v-loss').textContent = `${e.target.value} %`));
 $('judge').addEventListener('change', (e) => send({ cmd: 'judge_view', on: e.target.checked }));
 $('layers-toggle').addEventListener('click', () => { const b = document.querySelector('.layers-body'); b.hidden = !b.hidden; $('layers-toggle').textContent = `${b.hidden ? '▸' : '▾'} Layers`; });
 document.querySelectorAll('[data-layer]').forEach((c) => c.addEventListener('change', () => { S.layers[c.dataset.layer] = c.checked; applyLayers(c.dataset.layer); }));

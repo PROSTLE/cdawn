@@ -480,7 +480,8 @@ class Runner:
             silent = n in self.radio_off
             for mname in ([] if silent else self.net.neighbours(n)):
                 e = self.net.edges.get((n, mname))
-                if mname == GCS_ID or e is None or self.rng.random() < self.linkm.per(e.ber, tel_bytes):
+                if (mname == GCS_ID or e is None
+                        or self.rng.random() < self.net.lossy(self.linkm.per(e.ber, tel_bytes))):
                     continue
                 u = self.links[mname]
                 beacons.append(Beacon(mname, u.sysid, tuple(u.tel.pos), tuple(u.tel.vel or (0.0, 0.0, 0.0)), t,
@@ -601,7 +602,7 @@ class Runner:
             self._feas = self.gcs.feasibility(len(self.agents))           # frontier mode: the relay analysis
         return {"links": links, "network": self.net.summary(),
                 "queued": self.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
-                "params": self.live.snapshot(), "gcs_up": True, "feasibility": self._feas}
+                "params": {**self.live.snapshot(), "loss": self.net.loss}, "gcs_up": True, "feasibility": self._feas}
 
     def slot_of(self, name: str) -> dict:
         """Where a conveyor drone is on the line now (the twin's `_slot_of`, brief B04 step 0 (a)): its schedule phase,

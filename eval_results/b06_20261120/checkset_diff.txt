@@ -1,0 +1,7 @@
+B02's check set (eval_results/b02_worker7_20261118/check_set.sh <out> 5: 17 flights, seed 1), twin, macOS arm64, 2026-11-20.
+before: detached worktree of c0190e4 (origin/main); after: c0190e4 plus item 1's diff (packet loss), copied into a second detached worktree before the flights started.
+
+table.md (check_table.py, all three tables): identical (diff empty)
+per-run metric records (fly.py's json, run_dir and wall_s dropped): 17 of 17 identical
+34 logs in old, 34 in new; only in one: []
+34 of 34 logs identical (141583 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']

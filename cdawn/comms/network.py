@@ -78,6 +78,9 @@ class Network:
         self.meas: dict[tuple[str, str], list[float]] = {}   # link -> [weighted ok, weighted tries, weighted bits]
         self._frag_cache: dict[tuple[int, int], int] = {}
         self.delivered_cb: Callable[[Packet, float], None] | None = None
+        # the panel's packet loss (11 §3, brief B06 step 6): the share of attempts lost on every link, independent
+        # of bit errors. 0 draws no random number, so every flight without it is unchanged
+        self.loss = 0.0
 
     # ------------------------------------------------------------------ topology
     def rebuild(self, positions: dict[str, tuple], up: dict[str, bool], r_comm: float,
@@ -102,6 +105,7 @@ class Network:
                 extra = extra_ber_fn(self.pos[a], self.pos[b]) if extra_ber_fn else 0.0
                 ber = self.link.combine_ber(self.link.ber_link(dist, r_comm), operator_ber, extra)
                 per = self.link.per(ber, self.ref_bytes)
+                per = self.lossy(per)
                 etx = 1.0 / max(1.0 - per, 1e-6)
                 e = Edge(dist, ber, etx)
                 self.edges[(a, b)] = e
@@ -210,6 +214,11 @@ class Network:
                 _ = moved
             q.extend(keep)
 
+    def lossy(self, per: float) -> float:
+        """A frame's loss probability with the panel's packet loss on top (one draw, as before); `per` itself, not
+        recomputed, while the panel's loss is 0."""
+        return per if self.loss <= 0.0 else 1.0 - (1.0 - per) * (1.0 - self.loss)
+
     def ber_estimate(self, a: str, b: str) -> float:
         """The link's bit-error rate as node `a` measures it from its own attempts to `b` (0 before any)."""
         m = self.meas.get((a, b))
@@ -266,7 +275,7 @@ class Network:
                 self.stats[pkt.kind].attempts += 1
                 dt += self.link.tx_time_s(nb)
                 sent += nb
-                ok = self.rng.random() >= per
+                ok = self.rng.random() >= per and (self.loss <= 0.0 or self.rng.random() >= self.loss)
                 self._count(a, b, ok, nb)
                 if ok:
                     break

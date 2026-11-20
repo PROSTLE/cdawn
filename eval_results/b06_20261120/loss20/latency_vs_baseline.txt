@@ -1,0 +1,4 @@
+report baseline p50/p95 ms 208.6 217.3 | loss_20 213.0 221.6
+image baseline p50/p95 ms 236.6 442.7 | loss_20 286.7 678.5
+plan baseline p50/p95 ms 2.2 13.0 | loss_20 2.2 17.3
+telemetry baseline p50/p95 ms 2.3 2.3 | loss_20 2.3 4.5

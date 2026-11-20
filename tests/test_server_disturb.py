@@ -1,0 +1,84 @@
+"""Brief B06 step 6 (11 §3): the console's disturbance controls added on 2026-11-20, in both modes. Packet loss: the
+panel's `set_param loss` reaches the twin or the `uavsim` runner, is logged as one `disturbance`, and the value in force
+comes back in the state's `params.loss`. The `uavsim` half runs on B05's fake fleet and is skipped without pymavlink."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from cdawn.server import app as server
+from tests.test_server_panel import _controller
+
+
+def _log(run_dir):
+    return [json.loads(x) for x in (run_dir / "events.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+# ---------------------------------------------------------------- twin
+
+def test_twin_packet_loss_from_the_panel_is_logged_and_shown_in_force(tmp_path):
+    c = _controller(tmp_path)
+    assert c.state_payload(0)["params"]["loss"] == 0.0
+    assert c.command({"cmd": "set_param", "name": "loss", "value": 0.3}) == {"value": 0.3}
+    assert c.sim.net.loss == 0.3 and c.state_payload(0)["params"]["loss"] == 0.3
+    c.sim.finish()
+    dist = [e for e in _log(c.sim.run_dir) if e.get("ev") == "disturbance"]
+    assert len(dist) == 1 and dist[0]["kind"] == "param" and dist[0]["name"] == "loss" and dist[0]["value"] == 0.3
+
+
+def test_packet_loss_slider_sits_with_the_bit_error_controls():
+    html = (server.WEB / "index.html").read_text(encoding="utf-8")
+    params = html[html.index("<h2>Parameters</h2>"):html.index("</section>", html.index("<h2>Parameters</h2>"))]
+    assert 'id="n-ber"' in params and 'id="s-loss"' in params
+    assert params.index('id="n-ber"') < params.index('id="s-loss"')
+    assert 'min="0" max="100"' in params[params.index('id="s-loss"') - 40:params.index('id="s-loss"') + 80]
+
+
+# ---------------------------------------------------------------- uavsim, B05's fake fleet
+
+@pytest.fixture(scope="module")
+def flight(tmp_path_factory):
+    pytest.importorskip("pymavlink")
+    from cdawn.backends.uavsim.inject import Injector
+    from cdawn.server import uavsim_source as U
+    from tests.test_uavsim_conveyor_hook import _runner
+    d = tmp_path_factory.mktemp("disturb")
+    p = d / "params.yaml"
+    p.write_text("R_SAFE: 20\nR_COMM: 100\nT_MAX_BATTERY: 10\n", encoding="utf-8")
+    r, m, _ = _runner(str(p), d)
+    r.connect()
+    r.injector = Injector(r, [], t0=r.t_start)
+    port = r.injector.serve(0)
+    while r.t < r.t_start + 120.0:
+        r.step()
+    uc = U.UavsimController(d / "run", port, start_thread=False)
+    yield SimpleNamespace(r=r, m=m, port=port, uc=uc, run=d / "run")
+    r.injector.close()
+
+
+def _step_for(r, s):
+    t0 = r.t
+    while r.t < t0 + s:
+        r.step()
+
+
+def test_uavsim_packet_loss_from_the_panel_reaches_the_runner(flight):
+    r, uc = flight.r, flight.uc
+    uc.poll()
+    assert uc.state_payload(0)["params"]["loss"] == 0.0
+    res = uc.command({"cmd": "set_param", "name": "loss", "value": 0.2})
+    assert res.get("ok") and res.get("queued")
+    _step_for(r, 3.0)
+    uc.poll()
+    assert r.net.loss == pytest.approx(0.2)
+    dist = [e for e in _log(flight.run) if e.get("ev") == "disturbance" and e.get("kind") == "param"]
+    assert len(dist) == 1 and dist[0]["name"] == "loss" and dist[0]["value"] == pytest.approx(0.2)
+    assert uc.state_payload(0)["params"]["loss"] == pytest.approx(0.2)
+    assert any("Packet loss" in x["text"] or "loss" in x["text"] for x in uc.state_payload(0)["log"])
+    uc.command({"cmd": "set_param", "name": "loss", "value": 0.0})
+    _step_for(r, 3.0)
+    uc.poll()
+    assert r.net.loss == 0.0 and uc.state_payload(0)["params"]["loss"] == 0.0

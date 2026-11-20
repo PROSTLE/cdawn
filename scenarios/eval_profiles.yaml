@@ -50,6 +50,10 @@ gcs_outage:
 interference:
   - {t: 500, cmd: interference, fx: 0.3, fy: 0.5}
 
+# brief B06 step 6 (W4.7, 11 §3): the panel's packet loss, 20 % of attempts lost on every link from 300 s
+loss_20:
+  - {t: 300, cmd: set_param, name: loss, value: 0.2}
+
 emergency:
   - {t: 900, cmd: emergency, fx: 0.8, fy: 0.8}
 

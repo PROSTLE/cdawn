@@ -14,8 +14,9 @@ Commands (the panel's names and fields):
   agent flies it (`LANDING_OUT`) and the pilot lands it with ArduPilot at the route's spot. Outside conveyor mode
   there is no route: the drone lands where it is (NAV_LAND) and stays silent.
 - `radio {name, on}`: the drone's radio off or on (no beacons in or out, no packets, not connected).
-- `set_param {name: ber | r_comm | r_safe | t_max_battery_min, value}`: the live parameters, as the twin's
-  `set_param` (for `T_MAX_BATTERY` each battery is rescaled with the twin's floor rule).
+- `set_param {name: ber | r_comm | r_safe | t_max_battery_min | loss, value}`: the live parameters, as the twin's
+  `set_param` (for `T_MAX_BATTERY` each battery is rescaled with the twin's floor rule; `loss` is the panel's packet
+  loss on every link, a share 0..1, `Network.loss`, brief B06 step 6).
 - `emergency {x, y}`: the GCS gets a priority region. No site is placed: that would change the world (S17).
 
 Sources, applied in order of arrival at the next tick:
@@ -189,6 +190,10 @@ class Injector:
                 r.batt[n].rescale_capacity(r.power, got, ag.cfg.k_safety * need)
             self._disturb(t, "param", name="T_MAX_BATTERY", value=got / 60.0)
             return {"value": got / 60.0}
+        if name == "loss":                       # the panel's packet loss on every link (11 §3), share 0..1
+            r.net.loss = got = min(max(value, 0.0), 1.0)
+            self._disturb(t, "param", name="loss", value=got)
+            return {"value": got}
         if name not in PARAMS:
             return {"error": f"unknown parameter {name}"}
         got = r.live.set(PARAMS[name], value)

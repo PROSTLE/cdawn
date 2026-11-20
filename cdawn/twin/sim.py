@@ -361,6 +361,10 @@ class Simulation:
                                     "t_max_s": got, "tolerated": bool(v.sortie_tolerated)})
             self._disturb("param", name="T_MAX_BATTERY", value=got / 60.0)
             return got / 60.0
+        if name == "loss":                       # the panel's packet loss on every link (11 §3), share 0..1
+            self.net.loss = got = min(max(float(value), 0.0), 1.0)
+            self._disturb("param", name="loss", value=got)
+            return got
         key = {"ber": "ber", "r_comm": "r_comm_m", "r_safe": "r_safe_m"}[name]
         got = self.live.set(key, value)
         self._disturb("param", name=name, value=got)
@@ -459,7 +463,7 @@ class Simulation:
                     # B04 step 3 (07 D149): the sender's beacon follows its own measured links (lean and repeated
                     # when they are poor); heard if any copy gets through, one draw as before
                     nb, k = plans.get(m) or plans.setdefault(m, self.net.beacon_plan(m, *self._beacon_cfg))
-                    if e and self.rng.random() >= self.link.per(e.ber, nb) ** k:
+                    if e and self.rng.random() >= self.net.lossy(self.link.per(e.ber, nb)) ** k:
                         u = self.vehicles[m]
                         bp, bv = tuple(u.pos), tuple(u.vel)
                         if m in self.track_err and not u.on_ground:

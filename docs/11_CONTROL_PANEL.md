@@ -55,7 +55,7 @@ with units; nothing about the world is typed in `web/` (04).
 | | **Switch off N at once** (2, 3) | simultaneous failures | `[S30]` performance after failures | Add |
 | | **Switch off in every row** | a small button on each swarm-list row, so no selection step is needed | `[S25]` | Have (07 D165) |
 | **Communication** | **Bit error rate** slider, 0 to 1, logarithmic, with a number box and presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 | changes the link model live; beside it, the resulting loss rate for a report packet and an image chunk | `[S25]` | Have: slider, number box, presets and the loss read-out per attempt from `LinkModel.per` (B06, 07 D173) |
-| | **Packet loss** slider, 0–100 % | drops that share of packets on every link, independent of bit errors | `[S51]` packet loss | Add |
+| | **Packet loss** slider, 0–100 % | drops that share of packets on every link, independent of bit errors | `[S51]` packet loss | Have, both simulators (B06, 07 D185): logged as `param` `loss`, value in force beside it |
 | | **Cut a link** | click a link on the map to cut it; click again to restore | `[S51]`, QA Q28 | Add |
 | | **GCS outage** on / off | the GCS radio is silent | `[S51]` | Have |
 | | **Interference zone** | click the map to place a zone; radius and strength from the scenario; clear all | `[S51]` | Have |
