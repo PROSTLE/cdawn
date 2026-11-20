@@ -1,0 +1,7 @@
+B04's gate flights (eval_results/b05_recall_20261119/fly_b05gate.sh: fail1, relay_loss, drop_rot900, drop_rot1200, combined x R_COMM 50, 100 x seeds 1-5, fleet fleet_needed + 1), twin, macOS arm64, 2026-11-20.
+old: a worktree of d97c648; new: d97c648 + 07 D181's formation.py, conveyor.py (the memo only, before D182 and D183), land_out.py, agent.py (TMAX_DIGITS) and runner.py (slow-step log).
+
+100 logs in old, 100 in new; only in one: []
+100 of 100 logs identical (414806 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+
+result files (<profile>_s<seed>_r<rcomm>.json, run_dir and wall_s dropped): 50 of 50 identical; sortie_duration.txt: identical apart from the logs' folder names (start time)

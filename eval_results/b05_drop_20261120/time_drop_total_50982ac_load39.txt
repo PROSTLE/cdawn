@@ -1,0 +1,11 @@
+code (tree as named in the file name)
+t 460.0: radio ardupilot_iris_gimbal_13 False
+t 630.0: emergency  
+t 700.0: radio ardupilot_iris_gimbal_13 True
+t 850.0: set_param ber 0.001
+t 1000.0: set_param ber 0.0
+t 1250.0: set_param t_max_battery_min 15.0
+ticks from 1245 s: 76, median agents + GCS per tick 0.015 s wall
+ticks over 0.25 s wall (t, agents, gcs, total, worst step):
+  t  1250.2  agents   7.50  gcs  0.92  total   8.42 s  worst uav_0 3.95 s
+at the drop (ticks 1250-1252 s): 8.55 s wall in all; largest tick 8.42 s

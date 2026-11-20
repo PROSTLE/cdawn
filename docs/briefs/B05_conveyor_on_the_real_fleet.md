@@ -196,6 +196,26 @@ B06's request in `460ba36` and 07 D169's link-distance logging. New sessions app
   flight's log). **Combined flight re-judged** (`combined/apron_gap_bridge_f1.txt`): `gimbal_19` 41.86 s ≤ 47.0 s, 7.14 s
   before its window ends; H5 PASS. Not changed: conveyor landings after a drop are still timed against the schedule
   before the drop (negative values), as `conveyor_check` rebuilds it; F2's flight is checked from pose for those.
+- **F2 built, `uavsim` flight under way** (`50982ac`, 07 D181, D183; `eval_results/b05_drop_20261120/README.md`).
+  - Cost at the drop: `formation.design` of the successor line, 21 times (each drone, the GCS), 0.5 s per
+    `_entry_point` geometry. Now memoised on exact inputs, the entry search pruned exactly, `with_tmax` / `with_turn` /
+    `land_out.plan` once per schedule object; the battery-read limit rounded to 1e-6 s. **Exact:** B04's 50 gate
+    flights and B02's check set event-identical (100 of 100, 34 of 34 logs). Twin filter: at load 39 `d97c648` 57.96 s,
+    `50982ac` 8.55 s; the idle figure is owed (the batches hold the Mac tonight).
+  - **Found a second cause of the overshoot** with `tools/uavsim_drop_track.py` (new: replays the logged turns and the
+    drop, distance from the held schedule after it by phase, H5 for landings after the drop): in the combined flight
+    `gimbal_0` flew its home leg 20.4 m behind its schedule and 7.5 m past its pad with no stall involved. An inner-slot
+    leaver of the unwind left for home as from rest while moving at the sweep's 6 m/s. **07 D183:** it brakes first;
+    twin home lag 8.61 → 2.65 m.
+  - `runner_slow_step`'s `sim_s` is now the next tick's overrun (`tests/test_uavsim_runner_slow_step.py`); the runner's
+    end rule follows a successor. `stall_check.py` for F2's flight reads periodic records only (with the flight).
+  - **`uavsim` flight**: the combined flight's case and commands on `50982ac`, `drop_f2/b05drop_flight.sh`, started
+    2026-11-20 15:22:41 UTC (seed 1734979148, schedule check passed).
+- **F3 built (07 D182)**: after an unwind the successor ends no earlier than one pass after it is whole. Twin combined case
+  10 of 10 sites (the old code's `uavsim` flight: 5). **The gate as written is not reachable**: at `T_MAX_BATTERY` 15 min the
+  analyser's line covers 55.2 % of the area at `R_COMM` 50 and 67.1 % at 100 (11 and 10 slots, limited by the apron and
+  the step), so "mean ≥ 9 of 10 with every site after the drop" cannot be met by any line; one case on F3 alone found 6.
+  The 20-case twin gate is running on the code before and after; the restated gate goes in with its result.
 
 ## Review
 
