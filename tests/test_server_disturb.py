@@ -141,3 +141,14 @@ def test_recovery_payload_carries_the_line_called_home_by_a_t_max_drop(tmp_path)
     assert called_home and abs(called_home[0] - loss["t"]) < 2.0
     js = (server.WEB / "app.js").read_text(encoding="utf-8")
     assert "line called home" in js and "sl.line_slots" in js
+
+
+def test_selected_aircraft_card_offers_only_what_works_in_both_simulators():
+    """07 D189: Battery drain and Return to service are off the panel (the runner takes neither, and a drain early in a
+    sortie ran the drone flat in the twin, `eval_results/b06_20261120/battery_drain_fresh/`); the twin's commands stay
+    for scripts."""
+    html = (server.WEB / "index.html").read_text(encoding="utf-8")
+    assert 'id="sel-fail"' in html and 'id="sel-radio"' in html
+    assert 'id="sel-batt"' not in html and 'id="sel-restore"' not in html
+    js = (server.WEB / "app.js").read_text(encoding="utf-8")
+    assert "sel-batt" not in js and "sel-restore" not in js

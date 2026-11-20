@@ -48,8 +48,8 @@ with units; nothing about the world is typed in `web/` (04).
 | **Selected UAV** | click a UAV on the map or its row | selects it; card shows name, role, hops to GCS, height, battery time left, current task | `[S25]` | Have |
 | | **Switch off** | the UAV fails now (falls or lands dead); logged | `[S25]` "select and switch off" | Have (renamed "Switch off", 07 D165) |
 | | **Radio off / on** | its radio stops; the aircraft keeps flying | `[S51]` communication outage | Have |
-| | **Battery fault** | drain multiplied by the scenario's factor | `[S20]` adapt to battery | Have |
-| | **Return to service** | a failed or parked UAV becomes available again | — | Have |
+| | **Battery fault** | drain multiplied by the scenario's factor | not asked: S20 is a changed limit, covered by `T_MAX_BATTERY` below | Removed from the panel (07 D189): the runner does not take it, and a drain early in a sortie ran the drone flat in the twin; the twin's command stays for scripts |
+| | **Return to service** | a failed or parked UAV becomes available again | — | Removed from the panel (07 D189): twin only, not asked; the twin's command stays for scripts |
 | | **Recall** | this UAV returns to its pad and lands | `[S58]` return for recharging | Add |
 | **Failures** | **Switch off a line UAV / a link relay** | fails the first airborne UAV in that role | `[S51]` | Have ("Switch off a link relay / a line UAV", the conveyor's roles) |
 | | **Switch off N at once** (2, 3) | simultaneous failures | `[S30]` performance after failures | Add |

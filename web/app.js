@@ -598,7 +598,7 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 
 // Every control and the panel command it sends (B06 step 2): in uavsim mode the server lists what the runner takes
 // (init.commands); the rest is drawn disabled and says it is twin-only. In the twin init.commands is null: all work.
-const CONTROL_CMD = { 'sel-fail': 'fail_uav', 'sel-radio': 'radio', 'sel-batt': 'battery_fault', 'sel-restore': 'restore',
+const CONTROL_CMD = { 'sel-fail': 'fail_uav', 'sel-radio': 'radio',
   's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', 's-loss': 'set_param', 's-ber': 'set_param',
   judge: 'judge_view' };
 const ACT_CMD = { fail_role: 'fail_role', gcs_outage: 'gcs_outage', wind: 'wind',
@@ -643,8 +643,6 @@ function staticUI(init) {
   $('ber-presets').querySelectorAll('button').forEach((b) => (b.disabled = !gp)); $('n-ber').disabled = !gp;
   if (!S.berSlider) { $('s-ber').disabled = true; $('s-ber').title = 'This console server is older than the slider: restart it to use it'; }
   $('rcomm-note').textContent = `the organisers allow up to ${c.r_comm_slider_m[1]} m`;
-  $('sel-batt').textContent = `Battery drain ×${c.battery_fault_multiplier}`;
-  $('sel-batt').title = `The battery drains ${c.battery_fault_multiplier} times faster from now; logged as a disturbance`;
   $('contour-note').textContent = T.contour ? `every ${T.contour} m` : ''; document.querySelector('.contours').hidden = !T.contour;   // a flat world has none
   $('sun-elev').value = stage.sunElev; $('sun-elev-v').textContent = `${stage.sunElev}°`;
   $('legend').innerHTML = LEGEND.map(([k, n]) => `<span><i style="background:${hex(ROLE_COLOR[k])}"></i>${n}</span>`).join('') +
@@ -808,8 +806,6 @@ document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('cli
 $('sel-frame').addEventListener('click', () => frameDrone(S.sel));
 $('sel-fail').addEventListener('click', () => send({ cmd: 'fail_uav', name: S.sel }));
 $('sel-radio').addEventListener('click', () => { const d = S.st?.drones.find((x) => x.name === S.sel); send({ cmd: 'radio', name: S.sel, on: !(d?.radio) }); });
-$('sel-batt').addEventListener('click', () => send({ cmd: 'battery_fault', name: S.sel }));
-$('sel-restore').addEventListener('click', () => send({ cmd: 'restore', name: S.sel }));
 document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
   const a = b.dataset.act, st = S.st;
   const need = () => { if (!S.sel) { toast('Select an aircraft first'); return false; } return true; };

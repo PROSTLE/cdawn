@@ -1,0 +1,9 @@
+R_COMM 50, fleet 20, drain x3.0 on uav_3 at 600.0 s (on station)
+  {"t": 606.03384, "drone": "uav_3", "cusum": 1.01, "ev": "battery_fault_detected"}
+  uav_3: alive True, on ground True, home on its pad, battery 1.000
+  {"sites_found": 10, "sites_spawned": 10, "in_deadline": 10, "connectivity": 0.9341, "separation_violations": 0, "collisions": 0, "geofence_exits": 0, "out_of_charge": 0, "longest_sortie_s": 1174.6, "sortie_overtime": 0, "recovery_mean_s": null}
+R_COMM 100, fleet 19, drain x3.0 on uav_3 at 600.0 s (on station)
+  {"t": 611.018048, "drone": "uav_3", "cusum": 1.86, "ev": "battery_fault_detected"}
+  {"t": 908.002256, "drone": "uav_3", "cusum": 1.65, "ev": "battery_fault_detected"}
+  uav_3: alive True, on ground True, home on its pad, battery 1.000
+  {"sites_found": 10, "sites_spawned": 10, "in_deadline": 10, "connectivity": 0.9798, "separation_violations": 0, "collisions": 0, "geofence_exits": 0, "out_of_charge": 0, "longest_sortie_s": 1174.6, "sortie_overtime": 0, "recovery_mean_s": null}

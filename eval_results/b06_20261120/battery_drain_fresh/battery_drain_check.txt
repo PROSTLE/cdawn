@@ -1,0 +1,12 @@
+R_COMM 50, fleet 20, drain x3.0 on uav_17 at 600.0 s (on station, sortie started 539.6 s)
+  {"t": 598.8, "drone": "uav_17", "from": "ENROUTE", "to": "WORKING", "why": "clock", "ev": "state"}
+  {"t": 593.0, "drone": "uav_17", "why": "chain_neighbours_lost_it", "silence_s": 6.0, "last_task": null, "ev": "drone_lost_detected"}
+  {"t": 604.002256, "drone": "uav_17", "cusum": 0.61, "ev": "battery_fault_detected"}
+  {"t": 605.0, "drone": "uav_17", "entry": 18, "battery_s": 1121.1, "schedule_s": 1101.2, "ev": "conveyor_battery_short"}
+  uav_17: alive False, on ground True, not on its pad, battery 0.000
+  {"sites_found": 10, "sites_spawned": 10, "in_deadline": 10, "connectivity": 0.8663, "separation_violations": 0, "collisions": 0, "geofence_exits": 0, "out_of_charge": 1, "longest_sortie_s": 1174.6, "sortie_overtime": 0, "recovery_mean_s": null}
+R_COMM 100, fleet 19, drain x3.0 on uav_16 at 600.0 s (on station, sortie started 511.8 s)
+  {"t": 605.0, "drone": "uav_16", "entry": 17, "battery_s": 1093.3, "schedule_s": 1073.4, "ev": "conveyor_battery_short"}
+  {"t": 607.002256, "drone": "uav_16", "cusum": 1.21, "ev": "battery_fault_detected"}
+  uav_16: alive False, on ground True, not on its pad, battery 0.000
+  {"sites_found": 10, "sites_spawned": 10, "in_deadline": 10, "connectivity": 0.98, "separation_violations": 0, "collisions": 0, "geofence_exits": 0, "out_of_charge": 1, "longest_sortie_s": 1174.6, "sortie_overtime": 0, "recovery_mean_s": null}
