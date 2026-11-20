@@ -55,13 +55,15 @@ p { margin: 0; }
 .live.paused .dot { background: var(--warn); }
 @keyframes pulse { 50% { opacity: .4; } }
 .runwrap { position: relative; }
-.runform { position: absolute; right: 0; top: calc(100% + 10px); width: 320px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+.runform { position: absolute; right: 0; top: calc(100% + 10px); width: 340px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: 0 16px 40px rgba(0, 0, 0, .5); z-index: 30; }
 .runform-title { grid-column: 1 / -1; font-weight: 600; } .runform-title small { display: block; font-weight: 400; font-size: 11px; }
 .runform label { display: flex; flex-direction: column; gap: 4px; color: var(--mute); font-size: 11px; }
 .runform label:first-of-type { grid-column: 1 / -1; }
 .runform input, .runform select { background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 8px; width: 100%; color: var(--ink); }
 .runform .btn { grid-column: 1 / -1; }
+.runform-hint { font-size: 10.5px; color: var(--faint); }
+.runform-fixed { padding: 6px 0 2px; color: var(--ink); font-size: 12.5px; }
 
 /* ---------------------------------------------------------------- controls */
 .btn { border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); border-radius: var(--r-sm); padding: 7px 11px; font-size: 12.5px; line-height: 1.2;

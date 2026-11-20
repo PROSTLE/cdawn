@@ -37,12 +37,12 @@
     <button class="btn" id="run-toggle" type="button" aria-expanded="false">New run ▾</button>
     <form class="runform" id="runform" hidden>
       <div class="runform-title">Start a new run <small>resets the mission; blank = the scenario's or params.yaml's value</small></div>
-      <label>World <select id="f-scenario"></select></label>
-      <label>Seed <input id="f-seed" type="number" placeholder="random"></label>
-      <label>Fleet size <input id="f-fleet" type="number" min="1"></label>
-      <label title="Evaluator R_COMM (m), params.yaml"><span>R<sub>COMM</sub> (m)</span> <input id="f-rcomm" type="number" min="1"></label>
-      <label title="Evaluator R_SAFE (m), params.yaml"><span>R<sub>SAFE</sub> (m)</span> <input id="f-rsafe" type="number" min="1"></label>
-      <label title="Evaluator T_MAX_BATTERY (min), params.yaml"><span>T<sub>MAX</sub> (min)</span> <input id="f-tmax" type="number" min="1"></label>
+      <label>World <select id="f-scenario"></select><span class="runform-fixed" id="f-world" hidden></span></label>
+      <label title="The site layout: blank draws a new one; a number replays that layout">Seed <input id="f-seed" type="number" placeholder="random"><small class="runform-hint">blank = new layout</small></label>
+      <label title="Blank: the swarm picks its own fleet, the fewest the search line needs at this R_COMM, plus the scenario's spares">Fleet size <input id="f-fleet" type="number" min="1" placeholder="Auto"><small class="runform-hint" id="h-fleet"></small></label>
+      <label title="Evaluator R_COMM (m), params.yaml"><span>R<sub>COMM</sub> (m)</span> <input id="f-rcomm" type="number" min="1"><small class="runform-hint" id="h-rcomm"></small></label>
+      <label title="Evaluator R_SAFE (m), params.yaml"><span>R<sub>SAFE</sub> (m)</span> <input id="f-rsafe" type="number" min="1"><small class="runform-hint" id="h-rsafe"></small></label>
+      <label title="Evaluator T_MAX_BATTERY (min), params.yaml"><span>T<sub>MAX</sub> (min)</span> <input id="f-tmax" type="number" min="1"><small class="runform-hint" id="h-tmax"></small></label>
       <button type="submit" class="btn primary">Start run</button>
     </form>
   </div>

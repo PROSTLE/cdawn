@@ -88,6 +88,7 @@ policy:
 
 console:                                      # read by cdawn/server only; batches and the uavsim runner never read it
   policy_mode: conveyor                       # the console flies the hand-in design (07 D63); policy.mode stays the batch default
+  in_panel: true                              # the panel's New run lists this world (the scored one, S1)
   spares: 1                                   # blank fleet = analyser fleet_needed + this many spares, as B04's gate batch (07 D144)
 
 fleet:

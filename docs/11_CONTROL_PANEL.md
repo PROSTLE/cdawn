@@ -134,7 +134,7 @@ from the run's own log (08 U2). Log with the existing filters. **Have** the log;
 
 World, seed, fleet size, code version and parameter source (provenance) · Launch / Pause · speed ·
 clock and time left · **New run** (world, seed, fleet, `R_COMM`, `R_SAFE`, `T_MAX_BATTERY`,
-disturbance script) · backend badge (**TWIN** or **UAVSIM**, built: 07 D167) · the evaluator-truth toggle, labelled
+disturbance script; fleet blank = Auto, the scored world only, disabled in `uavsim`, where the runner starts a run: 07 D190) · backend badge (**TWIN** or **UAVSIM**, built: 07 D167) · the evaluator-truth toggle, labelled
 "Evaluator view: shows sites the swarm has not found (never sent to the autonomy)". **Have** most;
 **add** provenance, backend badge, script field.
 

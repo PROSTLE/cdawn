@@ -100,6 +100,21 @@ def console_run(cfg: dict) -> dict:
             "overrides": {"policy": {"mode": mode}} if mode else None}
 
 
+def panel_scenarios(current: str) -> list[str]:
+    """The worlds New run offers: every scenario whose `console.in_panel` is true (default true), and the one running."""
+    out = []
+    for p in sorted(SCENARIOS_DIR.glob("*.yaml")):
+        if p.stem == "params":
+            continue
+        try:
+            keep = p.stem == current or bool(load_scenario(p.stem).opt("console.in_panel", True))
+        except Exception:                        # a scenario that does not load is not offered
+            keep = False
+        if keep:
+            out.append(p.stem)
+    return out
+
+
 def b64(arr: np.ndarray) -> str:
     return base64.b64encode(np.ascontiguousarray(arr).tobytes()).decode()
 
@@ -165,7 +180,7 @@ def static_init(s) -> dict:
     return {
         "type": "init", "scenario": s.sc.name,
         "description": s.sc.opt("description", ""), "seed": s.seed,
-        "scenarios": sorted(p.stem for p in SCENARIOS_DIR.glob("*.yaml") if p.stem != "params"),
+        "scenarios": panel_scenarios(s.sc.name),
         "extent": list(w.extent), "gcs": list(w.gcs_pose), "pads": [list(p) for p in w.pads],
         "pad_radius": w.pad_radius_m,
         # sample (i, j) of `h` sits at (x0 + i*res, y0 + j*res): the centre of raster cell i*step
@@ -193,7 +208,8 @@ def static_init(s) -> dict:
                     "battery_fault_multiplier": float(con["battery_fault_multiplier"]),
                     "r_comm_slider_m": [float(con["r_comm_slider_min_m"]), s.live.r_comm_ceiling_m],
                     "r_safe_slider_m": [float(v) for v in con["r_safe_slider_m"]],
-                    "t_max_slider_min": [float(v) for v in con["t_max_slider_min"]]},
+                    "t_max_slider_min": [float(v) for v in con["t_max_slider_min"]],
+                    "spares": int(s.sc.opt("console.spares", 0))},
     }
 
 

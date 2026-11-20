@@ -32,7 +32,7 @@ const pct = (v, d = 1) => (v == null ? '–' : `${(v * 100).toFixed(d)}%`);
 const dec = (b64, Type) => { const bin = atob(b64); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return new Type(buf.buffer); };
 const uavName = (n) => n.replace('uav_', 'UAV-');
 // a world's file name in words for the header; the file name stays in the tooltip
-const worldName = (sc) => { const m = /^uavsim_forest_(\d+)$/.exec(sc); return m ? `Organisers' forest, ${m[1]} m` : sc.replace(/_/g, ' '); };
+const worldName = (sc) => { const m = /^uavsim_forest_(\d+)$/.exec(sc); return m ? `Forest rescue · ${m[1]} × ${m[1]} m` : sc.replace(/_/g, ' '); };
 const num = (v, d = 0) => Number(v).toFixed(d);
 
 // ------------------------------------------------------------------ stage
@@ -635,8 +635,9 @@ const load = {
   dismiss() { $('loader').hidden = true; $('loader').classList.remove('err'); this.shownAt = 0; },
 };
 $('loader-dismiss').addEventListener('click', () => load.dismiss());
-$('loader-edit').addEventListener('click', (e) => { e.stopPropagation(); load.dismiss(); runOpen(true); $('f-scenario').focus(); });
-const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));   // let the card paint before a long build
+$('loader-edit').addEventListener('click', (e) => { e.stopPropagation(); load.dismiss(); runOpen(true); $('f-fleet').focus(); });
+// let the card paint before a long build; a background tab draws no frames, so give up waiting after 60 ms
+const nextPaint = () => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 60); });
 
 // Every control and the panel command it sends (B06 step 2): in uavsim mode the server lists what the runner takes
 // (init.commands); the rest is drawn disabled and says it is twin-only. In the twin init.commands is null: all work.
@@ -670,11 +671,22 @@ function staticUI(init) {
   $('world-chip').textContent = `${worldName(init.scenario)} · seed ${init.seed}`;
   $('world-chip').title = `World ${init.scenario}, seed ${init.seed}, parameters from ${src}`;
   $('k-deadline-label').textContent = `reports with image inside ${num(init.deadline_s)} s`;
-  $('f-scenario').innerHTML = init.scenarios.map((s) => `<option ${s === init.scenario ? 'selected' : ''}>${s}</option>`).join('');
-  $('f-seed').placeholder = `${init.seed}`; $('f-seed').value = '';
-  $('f-fleet').max = init.fleet_max; $('f-fleet').placeholder = `${init.fleet.length} (max ${init.fleet_max})`;
-  $('f-rcomm').max = c.r_comm_slider_m[1]; $('f-rcomm').placeholder = `${p.r_comm_m}`;
-  $('f-rsafe').placeholder = `${p.r_safe_m}`; $('f-tmax').max = c.t_max_slider_min[1]; $('f-tmax').placeholder = `${p.t_max_battery_s / 60}`;
+  // New run (the scenario's console.in_panel picks the worlds; one world is shown as text, not a one-item list)
+  $('f-scenario').innerHTML = init.scenarios.map((s) => `<option value="${s}" ${s === init.scenario ? 'selected' : ''}>${worldName(s)}</option>`).join('');
+  const oneWorld = init.scenarios.length < 2;
+  $('f-scenario').hidden = oneWorld; $('f-world').hidden = !oneWorld; $('f-world').textContent = worldName(init.scenario);
+  $('f-seed').value = '';
+  const sp = c.spares ?? 0;                                     // blank fleet: the analyser's fleet_needed + spares (07 D144)
+  $('f-fleet').max = init.fleet_max;
+  $('h-fleet').textContent = `fewest${sp ? ` + ${sp} spare${sp > 1 ? "s" : ""}` : ""} · max ${init.fleet_max}`;
+  $('f-rcomm').max = c.r_comm_slider_m[1]; $('f-rcomm').placeholder = `${p.r_comm_m}`; $('h-rcomm').textContent = `${c.r_comm_slider_m[0]}–${c.r_comm_slider_m[1]} m`;
+  $('f-rsafe').min = c.r_safe_slider_m[0]; $('f-rsafe').max = c.r_safe_slider_m[1]; $('f-rsafe').placeholder = `${p.r_safe_m}`; $('h-rsafe').textContent = `${c.r_safe_slider_m[0]}–${c.r_safe_slider_m[1]} m`;
+  $('f-tmax').min = c.t_max_slider_min[0]; $('f-tmax').max = c.t_max_slider_min[1]; $('f-tmax').placeholder = `${p.t_max_battery_s / 60}`; $('h-tmax').textContent = `${c.t_max_slider_min[0]}–${c.t_max_slider_min[1]} min`;
+  $('f-rcomm').min = c.r_comm_slider_m[0];
+  // in uavsim the organisers' tools start a run (`uavsim up --seed N` and our runner); this panel follows it and cannot restart it
+  const canRun = !init.commands || init.commands.includes('reset');
+  $('run-toggle').disabled = !canRun; if (!canRun) runOpen(false);
+  $('run-toggle').title = canRun ? 'Start a new run with other settings' : 'In uavsim a run is started on the simulator machine (uavsim up and our runner); this panel follows that run';
   const range = (id, [lo, hi]) => { $(id).min = lo; $(id).max = hi; };
   range('s-rcomm', c.r_comm_slider_m); range('s-rsafe', c.r_safe_slider_m); range('s-tmax', c.t_max_slider_min);
   $('ber-presets').innerHTML = (init.ber_presets || []).map((v) => `<button data-v="${v}" title="Set the bit error rate to ${v}">${v === 0 ? '0' : v === 1 ? '1' : v.toExponential(0)}</button>`).join('');
