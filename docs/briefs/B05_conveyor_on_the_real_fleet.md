@@ -187,6 +187,16 @@ steps 4–6 not started. Machine plan (unchanged): step 4 Sat 21 – Sun 22 Nov,
 from the freeze Wed 25 Nov, step 6 Sat 28 Nov. **Before the freeze, in this order:** review follow-ups F1–F3 below, then
 B06's request in `460ba36` and 07 D169's link-distance logging. New sessions append here.
 
+**2026-11-20, worker (follow-ups F1–F3).**
+- **F1 done** (07 D180). `tools/uavsim_apron_gap.py` gains `bridge_landings`: each launched bridge is timed from the
+  route it flew home on (the last `bridge_recalled` before its disarm, else `bridge_ordered`, whose `t_desc` is
+  `t_land` − the hold `bridge.plan` reserves, `landing_budget + (z − z_return) / descent`, so no event changes), to the
+  drone's `Disarming` status text, against `land_hold_s` − 2 s. A recall that drops the route, or no disarm, is left
+  untimed and fails H5. Test: `tests/test_uavsim_apron_gap_bridge.py` (9; a fake fleet's events and the combined
+  flight's log). **Combined flight re-judged** (`combined/apron_gap_bridge_f1.txt`): `gimbal_19` 41.86 s ≤ 47.0 s, 7.14 s
+  before its window ends; H5 PASS. Not changed: conveyor landings after a drop are still timed against the schedule
+  before the drop (negative values), as `conveyor_check` rebuilds it; F2's flight is checked from pose for those.
+
 ## Review
 
 **2026-11-20, reviewer (fresh session; CLAUDE.md §8, `cdawn-review`).** Commits `8815fa2` (07 D178), `120d982` (the
