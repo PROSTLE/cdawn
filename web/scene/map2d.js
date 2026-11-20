@@ -136,17 +136,14 @@ export function createMap(host, ctx) {
     finish(labels);
   }
 
-  // labels: most important first; a label that would overlap one already drawn is left out (selected, hovered and
-  // faults always win), so the view never piles names on top of each other
+  // labels: every one is drawn; the most important last, so where they overlap it is on top (selected, hovered
+  // and faults); hiding overlapped ones made labels blink in and out
   function finish(labels) {
     g.font = '600 11px Inter, "SF Pro Text", system-ui, sans-serif'; g.textBaseline = 'middle';
-    const placed = [];
-    labels.sort((a, b) => a.prio - b.prio);
+    labels.sort((a, b) => b.prio - a.prio);
     for (const L of labels) {
       const w = g.measureText(L.text).width + 10, h = 16, x0 = L.x - (L.align === 'left' ? 0 : w / 2), y0 = L.y - h / 2;
       const r = { x0, y0, x1: x0 + w, y1: y0 + h };
-      if (L.prio > 1 && placed.some((p) => r.x0 < p.x1 + 2 && r.x1 > p.x0 - 2 && r.y0 < p.y1 + 1 && r.y1 > p.y0 - 1)) continue;
-      placed.push(r);
       g.fillStyle = 'rgba(12,15,19,.78)'; g.beginPath(); g.roundRect(r.x0, r.y0, w, h, 4); g.fill();
       g.fillStyle = L.color; g.fillText(L.text, r.x0 + 5, L.y + 0.5);
     }

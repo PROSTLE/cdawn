@@ -10,7 +10,7 @@ const TEX_MAX = 2048;                                    // texture budget (pixe
 
 // ground palette, sRGB 0..255
 const PAL = { meadowLow: [96, 132, 62], meadowHigh: [154, 158, 88], litter: [58, 66, 40], rock: [132, 124, 108],
-              soil: [118, 98, 70], apron: [146, 144, 136], outside: [128, 140, 92] };
+              soil: [118, 98, 70], apron: [146, 144, 136], outside: [70, 76, 66] };   // outside the area: dim and grey, so the scored square stands out
 
 /** "Nice" contour interval giving roughly 8-14 lines over the relief (1-2-5 series). */
 export function contourStep(relief) {
@@ -76,7 +76,7 @@ export function buildTerrain(init, group) {
     const n1 = vnoise(x / 23, y / 23), n2 = vnoise(x / 5.1 + 17, y / 5.1 + 5), n3 = vnoise(x / 90 + 3, y / 90 + 41);
     const inside = x >= ex0 && x <= ex1 && y >= ey0 && y <= ey1;
     let c = mix(PAL.meadowLow, PAL.meadowHigh, Math.min(1, Math.max(0, e * 0.85 + (n3 - 0.5) * 0.5)));
-    if (!inside) c = mix(c, PAL.outside, 0.55);
+    if (!inside) c = mix(c, PAL.outside, 0.8);
     c = mix(c, PAL.soil, smooth(0.62, 0.85, n1) * 0.35);                  // bare patches
     c = mix(c, PAL.rock, smooth(0.24, 0.42, sl + (n2 - 0.5) * 0.08));     // steep ground loses its cover
     c = mix(c, PAL.litter, Math.min(1, cover[j * W + i]) * 0.82);         // leaf litter and shade under crowns
@@ -99,7 +99,7 @@ export function buildTerrain(init, group) {
   let hb = 0; for (const [i, j] of border) hb += hAt(i, j); hb /= border.length;
   const cxm = (x0 + X1) / 2, cym = (y0 + Y1) / 2, far = Math.max(sx, sy) * 14, ease = Math.max(sx, sy) * 0.22;
   const sp = [], sc = [], si = [], nb = border.length, colIn = new THREE.Color().setRGB(...PAL.outside.map((v) => v / 255), THREE.SRGBColorSpace);
-  const colFar = colIn.clone().lerp(new THREE.Color(0x9fb39a), 0.6);
+  const colFar = colIn.clone().lerp(new THREE.Color(0x4a5560), 0.6);
   border.forEach(([i, j], k) => {
     const bx = x0 + i * res, by = y0 + j * res, h = hAt(i, j), dx = bx - cxm, dy = by - cym, L = Math.hypot(dx, dy) || 1;
     const p0 = w2t(bx, by, h - 0.05), p1 = w2t(bx + dx / L * ease, by + dy / L * ease, hb + (h - hb) * 0.15), p2 = w2t(bx + dx / L * far, by + dy / L * far, hb);

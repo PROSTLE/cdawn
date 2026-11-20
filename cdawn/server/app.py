@@ -539,6 +539,16 @@ app = FastAPI(title="C-DAWN Stage 2 console")
 CTRL: Controller | None = None
 
 
+@app.middleware("http")
+async def revalidate_static(request, call_next):
+    """Browsers re-check the page and its scripts on every load (a cheap 304 when unchanged), so a console
+    opened after an update never runs yesterday's cached code."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 def controller():
     global CTRL
     if CTRL is None:

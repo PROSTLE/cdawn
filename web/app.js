@@ -90,15 +90,15 @@ function buildGCS(init) {
 function addLabel(key, text, pos, cls = '', color = null) {
   let L = labels.get(key);
   if (!L) { const el = document.createElement('div'); labelLayer.appendChild(el); L = { el, pos: new THREE.Vector3() }; labels.set(key, L); }
-  if (L.text !== text || L.cls !== cls) { L.el.className = `label3d ${cls}`; L.el.textContent = text; L.text = text; L.cls = cls; L.w = null; }
+  if (L.text !== text || L.cls !== cls) { L.el.className = `label3d ${cls}`; L.el.textContent = text; L.text = text; L.cls = cls; }
   if (color) L.el.style.setProperty('--c', color);
   L.key = key; L.pos.copy(pos); L.alive = true; return L;
 }
 function sweepLabels(prefix) { for (const [k, L] of labels) if (k.startsWith(prefix) && !L.alive) { L.el.remove(); labels.delete(k); } }
 function markLabels(prefix) { for (const [k, L] of labels) if (k.startsWith(prefix)) L.alive = false; }
 const _v = new THREE.Vector3();
-// Labels are placed most important first (the selected aircraft, faults, sites, relays, searchers); one that would
-// overlap a label already placed is hidden until there is room (07 D177), so names never pile up along the line.
+// Every label in view is shown; where labels overlap the most important is drawn on top (the selected aircraft,
+// faults, sites, relays, searchers). Hiding the overlapped ones (07 D177) made labels blink in and out.
 function labelPrio(L) {
   if (L.key === `d:${S.sel}`) return 0;
   if (L.cls?.includes('bad')) return 1;
@@ -107,20 +107,16 @@ function labelPrio(L) {
   return 5;
 }
 function drawLabels() {
-  const w = viewport.clientWidth, h = viewport.clientHeight, items = [], placed = [];
+  const w = viewport.clientWidth, h = viewport.clientHeight, items = [];
   for (const L of labels.values()) {
     _v.copy(L.pos).project(camera);
     const vis = S.layers.labels && _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05;
     if (!vis) { L.el.style.display = 'none'; continue; }
     items.push({ L, x: (_v.x * 0.5 + 0.5) * w, y: (-_v.y * 0.5 + 0.5) * h, p: labelPrio(L) });
   }
-  items.sort((a, b) => a.p - b.p);
   for (const { L, x, y, p } of items) {
-    if (L.w == null) { L.el.style.display = ''; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }   // once per new text
-    const r = { x0: x - L.w / 2, x1: x + L.w / 2, y0: y - 1.5 * L.h, y1: y - 0.5 * L.h };             // as translate(-50%, -150%)
-    const hit = p > 1 && placed.some((q) => r.x0 < q.x1 + 2 && r.x1 > q.x0 - 2 && r.y0 < q.y1 + 1 && r.y1 > q.y0 - 1);
-    L.el.style.display = hit ? 'none' : '';
-    if (!hit) { placed.push(r); L.el.style.left = `${x}px`; L.el.style.top = `${y}px`; }
+    L.el.style.display = ''; L.el.style.zIndex = String(10 - p);
+    L.el.style.left = `${x}px`; L.el.style.top = `${y}px`;
   }
 }
 
@@ -273,6 +269,20 @@ function worldFrame() {
   const cx = (xa + x1) / 2, cy = (y0 + y1) / 2;
   return { cx, cy, size: Math.max(x1 - xa, y1 - y0), cz: groundAt(cx, cy) };
 }
+/** Smallest camera distance along `dir` from `target` at which every point is inside the view, with a margin. */
+function fitDistance(target, dir, pts) {
+  const v = new THREE.Vector3(); let lo = 5, hi = 50000;
+  for (let k = 0; k < 40; k++) {
+    const d = (lo + hi) / 2;
+    camera.position.copy(target).addScaledVector(dir, d); camera.lookAt(target); camera.updateMatrixWorld();
+    const fits = pts.every((p) => {
+      if (v.copy(p).applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;            // behind the camera
+      v.copy(p).project(camera); return Math.abs(v.x) <= 0.92 && Math.abs(v.y) <= 0.88;
+    });
+    if (fits) hi = d; else lo = d;
+  }
+  return hi;
+}
 function setCam(mode) {
   if (mode === 'follow') {
     const A = fleet.get(S.sel) ?? director.nextSubject(fleet);
@@ -289,7 +299,18 @@ function setCam(mode) {
   if (!S.init) return;
   const { cx, cy, cz, size } = worldFrame();
   if (mode === 'overview' || mode === 'auto' || mode === 'orbit') {
-    controls.target.copy(w2t(cx, cy, cz)); camera.position.copy(w2t(cx - size * 0.5, cy - size * 0.66, cz + size * 0.42));
+    // look down at about 38 degrees from the south-south-west, as close as keeps the whole area and the GCS in
+    // view; a turning camera (auto, orbit) is fitted to the circle they sweep, so nothing leaves the frame
+    const target = w2t(cx, cy, cz), dir = w2t(-0.5, -0.66, 0.65).normalize();
+    const [x0, x1, y0, y1] = S.init.extent, [gx, gy] = S.init.gcs;
+    let pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [gx, gy]];
+    if (mode !== 'overview') {
+      const r = Math.max(...pts.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+      pts = Array.from({ length: 24 }, (_, k) => [cx + r * Math.cos(k * Math.PI / 12), cy + r * Math.sin(k * Math.PI / 12)]);
+    }
+    controls.target.copy(target);
+    const d = fitDistance(target, dir, pts.map(([x, y]) => w2t(x, y, groundAt(x, y))));   // moves the camera itself: run it first
+    camera.position.copy(target).addScaledVector(dir, d);
   } else if (mode === 'top') {
     controls.target.copy(w2t(cx, cy, cz)); camera.position.copy(w2t(cx, cy - size * 0.002, cz + size * 1.12));
   }
@@ -372,7 +393,8 @@ function renderSwarm(st) {
     let row = box.querySelector(`[data-n="${d.name}"]`);
     if (!row) {
       row = document.createElement('div'); row.className = 'uav'; row.dataset.n = d.name;
-      row.innerHTML = '<div class="role"></div><div class="uav-main"><b></b><small></small></div><div class="uav-side"><span class="agl"></span><div class="batt"><i></i></div></div><button class="off" title="Switch this aircraft off now (logged as a disturbance)">⏻</button>';
+      // one compact tile per aircraft, so the whole fleet is in view at once (a lost one stands out)
+      row.innerHTML = '<div class="t1"><span class="role"></span><b></b></div><div class="t2"><span class="agl"></span><div class="batt"><i></i></div><button class="off" title="Switch this aircraft off now (logged as a disturbance)">⏻</button></div>';
       row.addEventListener('click', (e) => { if (e.target.closest('.off')) { send({ cmd: 'fail_uav', name: d.name }); e.stopPropagation(); return; } select(d.name); });
       row.addEventListener('dblclick', () => { select(d.name); frameDrone(d.name); });
       box.appendChild(row);
@@ -382,11 +404,11 @@ function renderSwarm(st) {
     const role = row.querySelector('.role'); role.className = `role ${d.role}`; role.textContent = d.role;
     row.querySelector('b').textContent = uavName(d.name);
     const hops = d.hops != null ? `${d.hops} hop${d.hops === 1 ? '' : 's'}` : (d.radio === false ? 'radio off' : 'no route');
-    row.querySelector('small').textContent = `${ROLE_NAME[d.role] ?? d.role} · ${hops}`;
     const onPad = d.state === 'PAD_READY' || d.state === 'CHARGING';
-    row.querySelector('.agl').textContent = onPad ? (d.state === 'CHARGING' ? 'swap' : 'on pad') : d.agl == null ? '–' : `${d.agl.toFixed(0)} m`;
+    row.querySelector('.agl').textContent = d.status !== 'ok' ? 'off' : onPad ? (d.state === 'CHARGING' ? 'swap' : 'on pad')
+      : d.radio === false ? 'radio off' : d.agl == null ? '–' : `${d.agl.toFixed(0)} m${d.hops != null ? ` · ${d.hops}h` : ''}`;
     const b = d.batt ?? 0, bi = row.querySelector('.batt i'); bi.style.width = `${Math.round(b * 100)}%`; bi.className = b < 0.15 ? 'crit' : b < 0.3 ? 'low' : '';
-    row.title = `${uavName(d.name)} · ${ROLE_NAME[d.role] ?? d.role} · battery ${d.batt == null ? '–' : Math.round(b * 100) + ' %'}${d.task ? ' · ' + d.task : ''}`;
+    row.title = `${uavName(d.name)} · ${ROLE_NAME[d.role] ?? d.role} · ${hops} · battery ${d.batt == null ? '–' : Math.round(b * 100) + ' %'}${d.task ? ' · ' + d.task : ''}`;
   }
 }
 const onStation = (d, kind) => d.slot?.slot != null && d.slot.slot_kind === kind;      // holding a slot of the line now
@@ -636,8 +658,8 @@ function onInit(init) {
   shared.uBelief.value = beliefTex; shared.uKnown.value = knownTex;
   shared.uOvRect.value.set(bg.x0, bg.y0, 1 / (bg.nx * bg.cell), 1 / (bg.ny * bg.cell));
   stage.fit({ ...T.bounds, hmax: T.bounds.hmax + canopyTop });
-  staticUI(init); setForestMode(G.trees, F, S.forest); applyLayers(); setCam('auto');
-  F.update(camera); stage.refreshShadows(); stage.resize();
+  staticUI(init); setForestMode(G.trees, F, S.forest); applyLayers(); stage.resize(); setCam('auto');   // fit with the view's real shape
+  F.update(camera); stage.refreshShadows();
   useFuelForest(init);
   toast(`${init.scenario} · seed ${init.seed} · ${init.trees.n.toLocaleString()} trees · ${T.relief.toFixed(0)} m of relief`);
 }

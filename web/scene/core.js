@@ -6,7 +6,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // ENU (x east, y north, z up) -> three.js (x, y up, -north)
 export const w2t = (x, y, z) => new THREE.Vector3(x, z, -y);
 
-const SKY_ZENITH = new THREE.Color(0x3f78b8), SKY_HORIZON = new THREE.Color(0xc4d6df), SKY_HAZE = new THREE.Color(0xe9ded0);
+// a muted slate sky that sits with the dark panels; the fog takes the horizon colour, so distance fades to it
+const SKY_ZENITH = new THREE.Color(0x1e2c3d), SKY_HORIZON = new THREE.Color(0x5d6b76), SKY_HAZE = new THREE.Color(0x7c7a74);
 
 // Uniforms shared by every patched material (terrain + trees): draped data overlays, wind, time.
 export const shared = {
