@@ -82,3 +82,25 @@ def test_uavsim_packet_loss_from_the_panel_reaches_the_runner(flight):
     _step_for(r, 3.0)
     uc.poll()
     assert r.net.loss == 0.0 and uc.state_payload(0)["params"]["loss"] == 0.0
+
+
+def test_uavsim_gcs_outage_from_the_panel_reaches_the_runner(flight):
+    r, uc = flight.r, flight.uc
+    uc.poll()
+    assert "gcs_outage" in uc.init_payload()["commands"]                  # the button is no longer twin-only
+    assert uc.state_payload(0)["gcs_up"] is True
+    res = uc.command({"cmd": "gcs_outage", "on": True})
+    assert res.get("ok") and res.get("queued")
+    _step_for(r, 3.0)
+    uc.poll()
+    assert r.gcs_up is False and uc.state_payload(0)["gcs_up"] is False
+    kinds = [e["kind"] for e in _log(flight.run) if e.get("ev") == "disturbance"]
+    assert kinds.count("gcs_outage") == 1
+    uc.command({"cmd": "gcs_outage", "on": False})
+    _step_for(r, 3.0)
+    uc.poll()
+    assert r.gcs_up is True and uc.state_payload(0)["gcs_up"] is True
+    kinds = [e["kind"] for e in _log(flight.run) if e.get("ev") == "disturbance"]
+    assert kinds.count("gcs_restored") == 1
+    texts = [x["text"] for x in uc.state_payload(0)["log"]]
+    assert any("gcs outage" in x for x in texts) and any("gcs restored" in x for x in texts)

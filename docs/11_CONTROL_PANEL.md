@@ -57,7 +57,7 @@ with units; nothing about the world is typed in `web/` (04).
 | **Communication** | **Bit error rate** slider, 0 to 1, logarithmic, with a number box and presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 | changes the link model live; beside it, the resulting loss rate for a report packet and an image chunk | `[S25]` | Have: slider, number box, presets and the loss read-out per attempt from `LinkModel.per` (B06, 07 D173) |
 | | **Packet loss** slider, 0–100 % | drops that share of packets on every link, independent of bit errors | `[S51]` packet loss | Have, both simulators (B06, 07 D185): logged as `param` `loss`, value in force beside it |
 | | **Cut a link** | click a link on the map to cut it; click again to restore | `[S51]`, QA Q28 | Add |
-| | **GCS outage** on / off | the GCS radio is silent | `[S51]` | Have |
+| | **GCS outage** on / off | the GCS radio is silent | `[S51]` | Have, both simulators (`uavsim` since 07 D186: the runner's GCS node off the radio, its step waits) |
 | | **Interference zone** | click the map to place a zone; radius and strength from the scenario; clear all | `[S51]` | Have |
 | **Tasks** | **New emergency** | click the map to mark a high-priority region; the swarm must reprioritise | `[S58]` | Have ("+ Emergency") |
 | | **Add UAV** | launches the next parked UAV | — | Have |

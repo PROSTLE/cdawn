@@ -323,6 +323,7 @@ class Runner:
         self.radio_off: set[str] = set()         # no beacons in or out, no packets, not connected
         self.switched_off: set[str] = set()      # 07 D145: switched off from the panel; never launches again
         self.autopilot_dead: set[str] = set()    # 07 D157: its own autopilot went silent; the aircraft has failed
+        self.gcs_up = True                       # False during the panel's GCS outage (the twin's `gcs_up`, B06)
         self.injector = None                     # an inject.Injector, ticked at the start of every step
         self.state_period = sc.num("mission.telemetry_log_period_s")
         self.dt = sc.num("mission.sim_dt_s")
@@ -335,7 +336,8 @@ class Runner:
 
     def _delivered(self, pkt, t_rx: float) -> None:
         if pkt.dst == GCS_ID:
-            self.gcs.on_packet(pkt, t_rx)
+            if self.gcs_up:                      # the twin's rule: nothing reaches a silent GCS
+                self.gcs.on_packet(pkt, t_rx)
         elif pkt.dst in self.agents and pkt.kind == "plan":
             self.agents[pkt.dst].on_plan(pkt.payload, t_rx)
 
@@ -460,7 +462,7 @@ class Runner:
             self.injector.tick(t)
         gx, gy, gz = self.m.gcs_pose_enu
         positions = {GCS_ID: (gx, gy, gz + self.sc.num("comms.gcs_antenna_m"))}
-        up = {GCS_ID: True}
+        up = {GCS_ID: self.gcs_up}               # GCS outage: the GCS node has no link, so no packet in or out
         for n, L in self.links.items():
             if L.tel.pos is not None:
                 positions[n], up[n] = tuple(L.tel.pos), n not in self.radio_off
@@ -508,6 +510,14 @@ class Runner:
             for e in pil.events:
                 self.rec.event(e)
             pil.events.clear()
+        if self.gcs_up:                                  # GCS outage: the GCS waits, as the twin's (`Simulation.step`)
+            self._gcs_step(t)
+        self.net.step(t, dt)
+        if t - self.t_last_state >= self.state_period:
+            self.t_last_state = t
+            self._log_state(t)
+
+    def _gcs_step(self, t: float) -> None:
         for n, r in self.gcs.take_switch_routes():       # 07 D145: the panel's channel, not the radio (as the twin)
             self.agents[n].switch_route(r, t)
             self.rec.event({"t": t, "ev": "switch_route_handed", "drone": n, "t0": round(r.t0, 2),
@@ -522,10 +532,6 @@ class Runner:
             # 07 D178: ArduPilot flies on while the runner computes; a step this slow is logged with what it cost in
             # simulation time (B05 step 2 found 10-21 s of it after a loss). Logging only
             self._slow.append({"t": t, "ev": "runner_slow_step", "part": "gcs", "wall_s": round(wall, 3)})
-        self.net.step(t, dt)
-        if t - self.t_last_state >= self.state_period:
-            self.t_last_state = t
-            self._log_state(t)
 
     def _battery(self, n: str, pil: Pilot, t: float, dt: float) -> None:
         """Our battery model on real velocity (10 §5); swap after `vehicle.battery_swap_s` on the pad."""
@@ -602,7 +608,8 @@ class Runner:
             self._feas = self.gcs.feasibility(len(self.agents))           # frontier mode: the relay analysis
         return {"links": links, "network": self.net.summary(),
                 "queued": self.net.queued_count(("report", "image", "coverage", "candidate", "canopy")),
-                "params": {**self.live.snapshot(), "loss": self.net.loss}, "gcs_up": True, "feasibility": self._feas}
+                "params": {**self.live.snapshot(), "loss": self.net.loss}, "gcs_up": self.gcs_up,
+                "feasibility": self._feas}
 
     def slot_of(self, name: str) -> dict:
         """Where a conveyor drone is on the line now (the twin's `_slot_of`, brief B04 step 0 (a)): its schedule phase,

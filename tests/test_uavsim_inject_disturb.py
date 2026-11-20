@@ -71,3 +71,46 @@ def test_packet_loss_is_clamped_to_a_share(short):
     r.injector.submit({"cmd": "set_param", "name": "loss", "value": 3.0})
     r.step()
     assert r.net.loss == 1.0 and _disturbances(r, "param")[0]["value"] == 1.0
+
+
+# ---------------------------------------------------------------- GCS outage (the twin's `gcs_outage {on}`)
+
+def test_gcs_outage_silences_the_gcs_node_and_is_logged(short):
+    r, _, _ = short
+    while r.t < r.t_start + 30.0:
+        r.step()
+    into, gcs_steps = [], []
+    orig_on, orig_step = r.gcs.on_packet, r.gcs.step
+    r.gcs.on_packet = lambda pkt, t: (into.append(t), orig_on(pkt, t))[1]
+    r.gcs.step = lambda t: (gcs_steps.append(t), orig_step(t))[1]
+    hops_from_gcs = []
+    orig_hop = r.net._hop
+    def hop(pkt, a, b):
+        if "GCS" in (a, b):
+            hops_from_gcs.append((a, b))
+        return orig_hop(pkt, a, b)
+    r.net._hop = hop
+    r.injector.submit({"cmd": "gcs_outage", "on": True})
+    r.step()
+    assert r.gcs_up is False
+    d = _disturbances(r, "gcs_outage")
+    assert len(d) == 1 and d[0]["mission_t"] == pytest.approx(d[0]["t"] - r.t_start, abs=1e-3)
+    t_on = d[0]["t"]
+    into.clear(); gcs_steps.clear(); hops_from_gcs.clear()
+    while r.t < t_on + 20.0:
+        r.step()
+    assert into == [] and gcs_steps == [] and hops_from_gcs == []      # no packet in or out, the GCS waits
+    assert not any(e for e in r.net.edges if "GCS" in e)                 # the GCS node has no link
+    assert all(not r.net.connected(n) for n in r.agents)
+    topo = [e for e in r.rec.events if e.get("ev") == "topology" and e["t"] > t_on]
+    assert topo and all(e["gcs_up"] is False and e["connected"] == [] for e in topo)
+    r.injector.submit({"cmd": "gcs_outage", "on": False})
+    r.step()
+    assert r.gcs_up is True and [e["kind"] for e in _disturbances(r) if e["kind"].startswith("gcs")] == [
+        "gcs_outage", "gcs_restored"]
+    t_off = _disturbances(r, "gcs_restored")[0]["t"]
+    while r.t < t_off + 10.0:
+        r.step()
+    assert gcs_steps and into                                             # it plans and hears again
+    topo = [e for e in r.rec.events if e.get("ev") == "topology" and e["t"] > t_off]
+    assert topo and topo[-1]["gcs_up"] is True

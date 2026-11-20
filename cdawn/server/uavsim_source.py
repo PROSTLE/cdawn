@@ -36,7 +36,7 @@ from .app import ber_loss, organiser_look, recovery_payload
 RUN_ENV = "CDAWN_UAVSIM_RUN"
 PANEL_ENV = "CDAWN_UAVSIM_PANEL"
 LAG_ENV = "CDAWN_LAG_LOG"            # optional: a JSONL file that gets one line per state record (step 2's lag numbers)
-FORWARDED = ("fail_uav", "radio", "set_param", "emergency")      # what inject.py applies (B05 step 1, 07 D156)
+FORWARDED = ("fail_uav", "radio", "set_param", "emergency", "gcs_outage")   # what inject.py applies (07 D156, B06)
 PANEL_COMMANDS = FORWARDED + ("fail_role",)   # fail_role: the console picks the drone from the log, sends fail_uav
 POLL_S = 0.1                         # wall s between reads of the runner's log
 PROBE_TIMEOUT_S = 0.5

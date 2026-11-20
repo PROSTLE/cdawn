@@ -17,6 +17,8 @@ Commands (the panel's names and fields):
 - `set_param {name: ber | r_comm | r_safe | t_max_battery_min | loss, value}`: the live parameters, as the twin's
   `set_param` (for `T_MAX_BATTERY` each battery is rescaled with the twin's floor rule; `loss` is the panel's packet
   loss on every link, a share 0..1, `Network.loss`, brief B06 step 6).
+- `gcs_outage {on}`: the GCS radio goes silent (no packet in or out of the GCS node) and the GCS waits, as the
+  twin's `gcs_outage`; `on: false` restores it (brief B06). Logged `gcs_outage` / `gcs_restored`.
 - `emergency {x, y}`: the GCS gets a priority region. No site is placed: that would change the world (S17).
 
 Sources, applied in order of arrival at the next tick:
@@ -128,6 +130,8 @@ class Injector:
                 res = self.set_param(t, msg["name"], float(msg["value"]))
             elif c == "emergency":
                 res = self.emergency(t, float(msg["x"]), float(msg["y"]))
+            elif c == "gcs_outage":
+                res = self.gcs_outage(t, bool(msg.get("on", True)))
             else:
                 res = {"error": f"unknown command {c}"}
         except (KeyError, ValueError) as e:
@@ -199,6 +203,11 @@ class Injector:
         got = r.live.set(PARAMS[name], value)
         self._disturb(t, "param", name=name, value=got)
         return {"value": got}
+
+    def gcs_outage(self, t: float, on: bool) -> dict:
+        """The twin's `Simulation.gcs_outage`: the GCS node drops off the radio and its brain waits until restored."""
+        self.r.gcs_up = not on
+        return self._disturb(t, "gcs_outage" if on else "gcs_restored")
 
     def emergency(self, t: float, x: float, y: float) -> dict:
         self.r.gcs.emergency(x, y, t)
