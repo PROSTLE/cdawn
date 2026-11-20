@@ -55,7 +55,8 @@ def test_plan_returns_the_old_route_with_few_checks(counted):
 
 @pytest.mark.parametrize("t_c,t_max_s,t_desc,spot", [
     (900.0, 900.0, 930.0406944716008, (-299.0, -150.0)),   # no pad gap: open ground (07 D175)
-    (1000.0, 900.0, 1492.0, None),                         # waits over its pad for a gap
+    # waits over its pad for a gap; 1492.0 before 07 D183's brake moved the unwind's landings, and the gap, by 1 s
+    (1000.0, 900.0, 1491.0, None),
 ])
 def test_recall_returns_the_old_landing_with_few_checks(counted, t_c, t_max_s, t_desc, spot):
     u = S.with_tmax(t_c, t_max_s)
