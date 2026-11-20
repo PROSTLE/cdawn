@@ -1,0 +1,62 @@
+40 logs in old, 40 in new; only in one: []
+DIFFERS logs/uavsim_forest_500_f3drop1250_R_COMM50_n20_vary_s1/events.jsonl 8563 8525 first at line 3454
+  old {"t": 1289.0, "ev": "drone_lost_detected", "drone": "uav_16", "why": "chain_neighbours_lost_it", "silence_s": 7.0, "last_task": null}
+  new {"t": 1289.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 0, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+DIFFERS logs/uavsim_forest_500_f3drop1250_R_COMM50_n20_vary_s2/events.jsonl 8535 8497 first at line 3454
+  old {"t": 1289.0, "ev": "drone_lost_detected", "drone": "uav_16", "why": "chain_neighbours_lost_it", "silence_s": 7.0, "last_task": null}
+  new {"t": 1289.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 0, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+DIFFERS logs/uavsim_forest_500_f3drop1250_R_COMM50_n20_vary_s3/events.jsonl 8565 8527 first at line 3460
+  old {"t": 1289.0, "ev": "drone_lost_detected", "drone": "uav_16", "why": "chain_neighbours_lost_it", "silence_s": 7.0, "last_task": null}
+  new {"t": 1289.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 1, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+DIFFERS logs/uavsim_forest_500_f3drop1250_R_COMM50_n20_vary_s4/events.jsonl 8559 8521 first at line 3455
+  old {"t": 1289.0, "ev": "drone_lost_detected", "drone": "uav_16", "why": "chain_neighbours_lost_it", "silence_s": 7.0, "last_task": null}
+  new {"t": 1289.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 0, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+DIFFERS logs/uavsim_forest_500_f3drop1250_R_COMM50_n20_vary_s5/events.jsonl 8555 8517 first at line 3458
+  old {"t": 1289.0, "ev": "drone_lost_detected", "drone": "uav_16", "why": "chain_neighbours_lost_it", "silence_s": 7.0, "last_task": null}
+  new {"t": 1289.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 1, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM100_n19_vary_s1/events.jsonl 8068 8025 first at line 2427
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 16, "found": 0, "lost": [], "handovers": 0, "line": 26.742, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1660.768, "step": 9, "from": "uav_8", "to": "uav_18"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM100_n19_vary_s2/events.jsonl 8043 8000 first at line 2426
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 16, "found": 0, "lost": [], "handovers": 0, "line": 26.742, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1660.768, "step": 9, "from": "uav_8", "to": "uav_18"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM100_n19_vary_s3/events.jsonl 8063 8020 first at line 2427
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 16, "found": 0, "lost": [], "handovers": 0, "line": 26.742, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1660.768, "step": 9, "from": "uav_8", "to": "uav_18"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM100_n19_vary_s4/events.jsonl 8072 8029 first at line 2426
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 16, "found": 0, "lost": [], "handovers": 0, "line": 26.742, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1660.768, "step": 9, "from": "uav_8", "to": "uav_18"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM100_n19_vary_s5/events.jsonl 8061 8018 first at line 2426
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 16, "found": 0, "lost": [], "handovers": 0, "line": 26.742, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1660.768, "step": 9, "from": "uav_8", "to": "uav_18"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s1/events.jsonl 8058 8082 first at line 2435
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 0, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1686.833, "step": 10, "from": "uav_9", "to": "uav_19"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s1/judge.jsonl 54 56 first at line 54
+  old {"ev": "sortie", "t": 2769.8, "drone": "uav_10", "start": 1896.2, "duration_s": 873.6, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+  new {"ev": "sortie", "t": 2702.0, "drone": "uav_19", "start": 1872.4, "duration_s": 829.6, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s2/events.jsonl 8030 8049 first at line 2435
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 0, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1686.833, "step": 10, "from": "uav_9", "to": "uav_19"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s2/judge.jsonl 54 56 first at line 54
+  old {"ev": "sortie", "t": 2770.4, "drone": "uav_10", "start": 1896.2, "duration_s": 874.2, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+  new {"ev": "sortie", "t": 2701.8, "drone": "uav_19", "start": 1872.4, "duration_s": 829.4, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s3/events.jsonl 8055 8081 first at line 2436
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 0, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1686.833, "step": 10, "from": "uav_9", "to": "uav_19"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s3/judge.jsonl 54 56 first at line 54
+  old {"ev": "sortie", "t": 2769.8, "drone": "uav_10", "start": 1896.2, "duration_s": 873.6, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+  new {"ev": "sortie", "t": 2702.2, "drone": "uav_19", "start": 1872.4, "duration_s": 829.8, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s4/events.jsonl 8054 8077 first at line 2436
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 0, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1686.833, "step": 10, "from": "uav_9", "to": "uav_19"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s4/judge.jsonl 54 56 first at line 54
+  old {"ev": "sortie", "t": 2770.6, "drone": "uav_10", "start": 1896.2, "duration_s": 874.4, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+  new {"ev": "sortie", "t": 2701.8, "drone": "uav_19", "start": 1872.4, "duration_s": 829.4, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s5/events.jsonl 8051 8070 first at line 2436
+  old {"t": 903.0, "ev": "plan_status", "mode": "conveyor", "airborne": 17, "found": 0, "lost": [], "handovers": 2, "line": 27.337, "bridges": 0}
+  new {"t": 903.0, "ev": "turn_handover", "tag": 1686.833, "step": 10, "from": "uav_9", "to": "uav_19"}
+DIFFERS logs/uavsim_forest_500_f3drop900_R_COMM50_n20_vary_s5/judge.jsonl 54 56 first at line 54
+  old {"ev": "sortie", "t": 2770.6, "drone": "uav_10", "start": 1896.2, "duration_s": 874.4, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+  new {"ev": "sortie", "t": 2701.8, "drone": "uav_19", "start": 1872.4, "duration_s": 829.4, "end": "landed", "t_max_s": 900.0, "tolerated": false}
+20 of 40 logs identical (165509 lines) apart from ['battery_fault_detected']: old 0, new 0 of those; dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']

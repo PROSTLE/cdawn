@@ -39,7 +39,10 @@ def _last_landing(sim):
         s = getattr(ag, "conv", None)
         while s is not None and id(s) not in seen:
             seen.add(id(s))
-            ll = s.last_landing_s()
+            try:
+                ll = s.last_landing_s()
+            except ValueError:                   # code before 07 D182: a successor cut to no entry has no landing
+                ll = None
             if ll is not None:
                 out = max(out, ll)
             s = s.successor

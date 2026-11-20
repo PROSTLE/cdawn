@@ -24,6 +24,20 @@ from .sensing import SensorSuite
 from .tasks import Plan, Task
 
 
+LAND_OUT_STATES = ("LANDING_OUT", "LANDED_OUT")   # agent states of a drone sent to land on open ground
+
+CAPACITY_REL_TOL = 1e-6   # relative change of battery_j / battery_frac read as a new capacity, not a drain (numerical)
+
+
+def _capacity_changed(a: dict, b: dict) -> bool:
+    """The capacity a drone's two telemetry reports imply (energy / fraction) differs: its battery was rescaled."""
+    fa, fb = a.get("battery_frac", 0.0), b.get("battery_frac", 0.0)
+    if fa <= 1e-6 or fb <= 1e-6:
+        return False
+    ca, cb = a["battery_j"] / fa, b["battery_j"] / fb
+    return abs(ca - cb) > CAPACITY_REL_TOL * max(abs(ca), abs(cb))
+
+
 @dataclass
 class FleetEntry:
     name: str
@@ -224,7 +238,12 @@ class GCSBrain:
             f.lost = False
             self.events.append({"t": t_rx, "ev": "drone_recovered", "drone": f.name})
         steady = ("ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING")
-        if (f.tel is not None and not tel["on_ground"] and tel["t"] > f.tel["t"]
+        if f.tel is not None and _capacity_changed(f.tel, tel):
+            # B05 review F2: a live T_MAX_BATTERY change rescales every battery's capacity at once (S22); the energy
+            # step it reports is not a drain. That interval leaves the window (it raised 12 false battery faults at
+            # the drop in the combined flight, in uavsim and in the twin)
+            f.win_used = f.win_exp = f.win_t = 0.0
+        elif (f.tel is not None and not tel["on_ground"] and tel["t"] > f.tel["t"]
                 and tel["state"] in steady and f.tel["state"] in steady):
             # windowed CUSUM on (measured drain / model drain - 1): a battery fault drains faster
             dt = tel["t"] - f.tel["t"]
@@ -835,6 +854,12 @@ class GCSBrain:
             if tag is not None and rh is not None:
                 movable.setdefault(tag, set()).add(f.sysid)
             if f.battery_fault:
+                continue
+            if tel["state"] in LAND_OUT_STATES:
+                # B05 F3: a drone landing or landed on open ground (07 D142, D145, D175) cannot launch again, so its
+                # turns go to drones on their pads. It kept them: after a T_MAX_BATTERY drop at 900 s (R_COMM 50) the
+                # successor gave entries 10, 12 and 15 to the three drones that landed out, none flew, and the chain to
+                # the mast held 7-18 % of airborne time from 2000 s (twin, `b05_f3_20261120`)
                 continue
             if t < self._bridge_busy.get(f.sysid, -math.inf):
                 continue                                 # flying a bridge, or not ready again after it

@@ -35,3 +35,35 @@ with the brake (it stops along the sweep at `a_max`, then leaves) **2.65 m and 1
 - `runner_slow_step`'s `sim_s` is the overrun of the tick that follows the slow step (it was 0.0 by construction):
   `tests/test_uavsim_runner_slow_step.py`.
 - The runner's end rule follows the successor after a drop (`Runner.last_landing_s`).
+
+## False battery faults at the drop (07 D192) and drones that landed out keeping turns (07 D193)
+
+Twin, macOS arm64, `.venv`. Three worktrees of `50982ac`, flown with the same scripts: **a** `50982ac` alone (`f3_new`),
+**b** + D192 (`cdawn/autonomy/gcs.py`, `_capacity_changed`; `f2b`), **c** + D192 + D193 (`LAND_OUT_STATES`; `f3c`).
+Sets: B05 F3's 20 drop cases (`../b05_f3_20261120/fly_f3.py`), B04's gate set (50 flights) and B02's check set (17).
+
+- **D192.** A live `T_MAX_BATTERY` change rescales every battery's capacity at once (S22); the GCS's battery CUSUM read
+  the energy step as a drain and raised false faults at every drop: 240 in the 20 F3 flights, 241 in the gate's 20 drop
+  flights, 77 in the check set's 6; **0 with D192** (`battery_fix_f3_diff.txt`, `battery_fix_gate_diff.txt`). Flights
+  without a drop are identical (gate 60 of 60 logs).
+- **What the false faults hid (found by the a → b diff).** A faulted drone is not fit for a launch turn, so the faults
+  set off turn hand-overs at 901–911 s (26 in each 900 s / `R_COMM` 50 case). With D192 alone, connectivity there fell
+  87.1 → 74.5 % in all five seeds and to 7–18 % from 2000 s: at that drop three drones land out on open ground (uav_9,
+  uav_11, uav_14) and the successor line kept their entries 10, 12 and 15; none can launch from open ground, so the
+  chain to the mast had holes. The hand-overs had moved those turns, by accident, to drones on their pads.
+- **D193.** A drone in `LANDING_OUT` or `LANDED_OUT` is not fit for a launch turn (`GCSBrain._conveyor_turns`), so the
+  existing hand-over (07 D99, D118) gives its turns to drones on their pads. `tests/test_gcs_land_out_turns.py` (fails
+  without it). Flights without a drop identical (gate 60 of 60 logs, b → c; `landout_fix_gate_diff.txt`); of the 20
+  drop flights 9 change. Also: land-out drones skip the fit test before the silence test, so a drone sitting silent on open ground is no
+  longer judged lost again and again: loss alarms over the drop flights a / b / c, F3 230 / 215 / **10**, gate 379 / 381 /
+  **13** (each flight's `drone_lost_alarms`; the `uavsim` drop flight on `50982ac` shows 20 such alarms, `silent_on_pad`).
+
+| set (`three_trees.py`) | sites found a / b / c | reports inside 10 s a / b / c | hard-constraint events a / b / c |
+|---|---|---|---|
+| F3, 20 drop flights (`three_trees_f3.md`) | 117 / 126 / 126 | 82 / 104 / **122** | 0 / 0 / 0 |
+| B04 gate, 20 drop flights (`three_trees_gate.md`) | 174 / 174 / 174 | 161 / 173 / **174** | 0 / 0 / 0 |
+
+Connectivity, F3's 900 s / `R_COMM` 50 cases: 87.1 / 74.5 / **92.6 %** (each seed); 1250 s / 100: 93.8 / 98.5 / 98.5 %.
+Gate `drop_rot900` seed 4 at 50: 87.3 / 76.5 / 92.8 %; at `R_COMM` 100, `drop_rot1200` 92.4–93.9 → 98.1–98.5 % and `drop_rot900` seeds 1–2 93.0 / 93.9 → 98.2 / 98.3 % (seeds 3–5 at 98.1–98.2 % on all three).
+On c, 0 hard-constraint events in all 87 flights (F3, gate, check set). B02's check set a → c: the 11 flights without
+a drop identical (22 of 34 logs), the 6 drop flights differ (`both_fixes_checkset_diff.txt`).

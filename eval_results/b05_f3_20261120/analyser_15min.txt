@@ -1,0 +1,8 @@
+scenario uavsim_forest_500 · fleet 20 · R_SAFE 20 m · T_MAX 15 min · landing 36 s · take-off 19 s · swap 90 s · analyser output, not a simulation
+R_COMM | link + search = slots | full line | covered | period_s | hold_s | sortie_s | apron      | fleet | pass_s | mean wait_s | closest rest / step_m | longest hop_m | timed | limited by
+    50 |    7 +      4 =    11 |        13 |   55.2% |       68 |      6 |      880 | sequential |    15 |     98 |          65 |         32.6 /  32.6 |          40.0 | yes | apron
+   100 |    6 +      4 =    10 |        10 |   67.1% |       75 |      4 |      880 | sequential |    13 |    104 |          69 |         33.2 /  31.4 |          68.0 | yes | step
+scenario uavsim_forest_500 · fleet 19 · R_SAFE 20 m · T_MAX 15 min · landing 36 s · take-off 19 s · swap 90 s · analyser output, not a simulation
+R_COMM | link + search = slots | full line | covered | period_s | hold_s | sortie_s | apron      | fleet | pass_s | mean wait_s | closest rest / step_m | longest hop_m | timed | limited by
+    50 |    7 +      4 =    11 |        13 |   55.2% |       68 |      6 |      880 | sequential |    15 |     98 |          65 |         32.6 /  32.6 |          40.0 | yes | apron
+   100 |    6 +      4 =    10 |        10 |   67.1% |       75 |      4 |      880 | sequential |    13 |    104 |          69 |         33.2 /  31.4 |          68.0 | yes | step

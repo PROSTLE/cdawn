@@ -217,6 +217,17 @@ B06's request in `460ba36` and 07 D169's link-distance logging. New sessions app
   the step), so "mean ≥ 9 of 10 with every site after the drop" cannot be met by any line; one case on F3 alone found 6.
   The 20-case twin gate is running on the code before and after; the restated gate goes in with its result.
 
+**2026-11-21, worker (F3 record, F2/F3 fixes).**
+- **F3 twin gate met as restated (07 D191)**: on the code that goes in, mean sites found after the drop 3.75 → 6.30 of
+  10 over 20 cases, no case lower (1250 s: 1.60 → 6.80 at 100, 1.80 → 5.40 at 50; 900 s: 7.00 → 7.20, 4.60 → 5.80);
+  0 hard-constraint events, every drone home or on its own spot; flights without a drop identical (B04 gate 60 of 60
+  logs, B02 check set 22 of 22). `eval_results/b05_f3_20261120/README.md`.
+- **07 D192**: no false battery faults at a drop (240 in F3's 20 flights before). Removing them exposed **07 D193**:
+  drones that landed out kept successor turns they cannot fly (900 s / 50 connectivity 74.5 %); now handed to drones
+  on their pads (92.6 %; 87.1 % before both). Reports inside 10 s over F3's drop flights 82 → 122, gate's 161 → 174;
+  0 hard-constraint events in 87 flights. `eval_results/b05_drop_20261120/README.md`. `uavsim`: F2's flight ran on
+  `50982ac` (false faults present).
+
 ## Review
 
 **2026-11-20, reviewer (fresh session; CLAUDE.md §8, `cdawn-review`).** Commits `8815fa2` (07 D178), `120d982` (the
