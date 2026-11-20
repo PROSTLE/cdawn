@@ -1,0 +1,23 @@
+t_start 22.082 switch-off runner 722.286 mission 700.204
+runner_slow_step 26 parts {'gcs': 26} wall max 3.412 sim_s max 0.0 first 732.704 last 1201.116
+over 2 s wall: [(732.704, 3.214), (743.074, 3.412), (753.454, 3.279), (763.786, 3.273), (774.116, 3.331), (784.454, 3.411), (794.866, 2.765), (805.324, 2.367), (815.739, 2.362), (826.162, 2.359), (836.574, 2.413), (846.954, 2.305), (857.366, 2.047)]
+state 3172 22.285 3060.704 largest gaps [(1.37, 752.6), (1.21, 743.1), (1.19, 857.4), (1.17, 763.4), (1.15, 773.9), (1.08, 866.9)] over 3 s 0
+largest after the loss [(1.37, 752.6), (1.21, 743.1), (1.19, 857.4)]
+drone_lost_detected 1
+drone_recovered 0
+conveyor_turn_missed 0
+conveyor_early_exit 0
+bridge_none 79
+bridge_ordered 0
+bridge_taken 0
+conveyor_landed_out 1
+gcs_report 10
+detection 91
+conveyor_takeoff_late 16
+runner_error 0
+battery_fault_detected 0
+{"t": 722.286, "ev": "drone_lost_detected", "drone": "ardupilot_iris_gimbal_16", "why": "switched_off", "silence_s": 1.0, "last_task": null}
+{"t": 722.286, "ev": "switch_off_route", "drone": "ardupilot_iris_gimbal_16", "entry": 17, "t0": 726, "spot": [-295.3, -74.3], "t_land": 736.9}
+{"t": 740.574, "ev": "conveyor_landed_out", "drone": "ardupilot_iris_gimbal_16", "xy": [-295.3, -74.3]}
+{"t": 3061.324, "ev": "mission_end", "why": "all_home_after_line_end", "network": {"telemetry": {"originated": 56095, "delivered": 53945, "dropped": 2150, "pdr": 0.9616721632944113, "lat_p50_ms": 2.256000000215863, "lat_
+markers reported [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] latency >10 s: {}

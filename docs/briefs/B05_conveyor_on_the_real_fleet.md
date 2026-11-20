@@ -519,7 +519,7 @@ It does not log B06's link distance (07 D169's request): that goes into the next
 |---|---|---|
 | Thu 19 Nov 08:07–15:00 UTC | Step 2, switch off: **done, checked** | `e65d962` |
 | Thu 19 Nov 16:23 – Fri 20 Nov 00:52 UTC | The combined flight: **done, checked** (2026-11-20 below) | `9c1bffc` |
-| Fri 20 Nov from 00:53 UTC, about 6.5 h | The switch-off re-flight with 07 D178: **flying** | `8815fa2` |
+| Fri 20 Nov 00:53–07:37 UTC | The switch-off re-flight with 07 D178: **done, checked** (below) | `8815fa2` |
 | Sat 21 – Sun 22 Nov | Step 4: `--schedule-only` at fleet 4 and 24, `R_COMM` 75 and 100, one short flight each | the latest `main` |
 | **Mon 23 – Tue 24 Nov** | **B06's proof flight, booked**: started by B05 with `--panel-port`, B06's one command (radio off for one search-slot drone) | the latest `main` |
 | Wed 25 – Fri 27 Nov | Step 5, hand-in flights on the frozen commit | the frozen commit |
@@ -603,3 +603,21 @@ means no `runner_slow_step` over a few seconds and no state gap over 3 s after t
 link as commands, the fixed-role baseline, file-name provenance) and 07 D169's link-distance logging, not started; the
 three findings above go to review with this note; step 4 on Sat 21 – Sun 22 Nov; B06's proof flight Mon 23 – Tue 24 Nov
 stays booked.
+
+### 2026-11-20, worker: the switch-off re-flight checked, the stall gone in `uavsim` (07 D178)
+
+`8815fa2`, step 2's case (`eval_results/uavsim_b05_20261120/switchoff_8815fa2/`, archive SHA-256 `89b0af82…a34ca9bb`, the same
+on the machine and the Mac). **Done criterion met:** after the loss the largest runner gap is 1.37 s (step 2: 10.2–21.1 s),
+none over 3 s; 26 `runner_slow_step`, all the GCS's bridge searches, 1.01–3.41 s wall, none costing simulation time.
+
+| Check (`uavsim`) | Step 2, `e65d962` | Re-flight, `8815fa2` |
+|---|---|---|
+| H1 / H2 / H3 | 24.38 m / 1162.01 s / ≥ 23.54 m | **25.01 m / 1162.01 s / ≥ 23.42 m** |
+| H4 / H5 | all home, spot 0.03 m / two landings 57 and 66 s | **all home, spot 0.05 m / ≤ 27.94 s** |
+| False loss alarms, missed turns, safety acting | 4, 1, 304 | **0, 0, 14** |
+| Route to the mast; sites inside 10 s | 74.2 %; 9 of 10 | **81.3 %; 10 of 10** |
+
+W2.3 stays ◐ (the reviewer marks it). **Next:** the combined flight's three findings go to review (H5's tripwire for the
+spare's 70 m landing; the drop's 14 s replanning step with a drone overshooting its pad; no line after the drop). Then,
+before the freeze (Wed 25 Nov), B06's request in `460ba36` and 07 D169's link-distance logging, not started; step 4 on
+Sat 21 – Sun 22 Nov; B06's proof flight Mon 23 – Tue 24 Nov stays booked. The simulator machine is free.
