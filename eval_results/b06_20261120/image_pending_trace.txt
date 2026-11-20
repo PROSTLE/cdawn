@@ -1,0 +1,24 @@
+  102.6  panel: loss = 0.08
+  180.6  panel: loss = 0.22
+  236.8  panel: loss = 0.34
+  277.6  panel: loss = 0.69
+  404.2  detection uav_4:2:404.0 (the same key as the console run: reproduced)
+  404.2  chunks delivered 0 of 16, image chunks still queued 16, unacked True
+  405.6  uav_4 drops it from its unacked list (2 in its known_ids: True)
+  405.6  chunks delivered 0 of 16, image chunks still queued 16, unacked False
+  410.8  chunks delivered 1 of 16, image chunks still queued 15, unacked False
+  411.4  chunks delivered 2 of 16, image chunks still queued 14, unacked False
+  411.8  chunks delivered 4 of 16, image chunks still queued 12, unacked False
+  412.4  chunks delivered 5 of 16, image chunks still queued 11, unacked False
+  412.6  chunks delivered 6 of 16, image chunks still queued 10, unacked False
+  413.2  chunks delivered 7 of 16, image chunks still queued 9, unacked False
+  413.6  chunks delivered 8 of 16, image chunks still queued 8, unacked False
+  413.8  chunks delivered 10 of 16, image chunks still queued 6, unacked False
+  414.0  panel: loss = 1.0
+  483.4  panel: ber = 1e-05
+  569.2  panel: loss = 0.87
+  704.2  chunks delivered 10 of 16, image chunks still queued 0, unacked False
+  712.2  panel: loss = 0.0
+  772.0  panel: ber = 0.0
+re-sends of uav_4:2:404.0 by uav_4: [404.0]
+image complete at the GCS for uav_4:2:404.0: False
