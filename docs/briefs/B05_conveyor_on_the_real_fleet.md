@@ -227,6 +227,11 @@ B06's request in `460ba36` and 07 D169's link-distance logging. New sessions app
   on their pads (92.6 %; 87.1 % before both). Reports inside 10 s over F3's drop flights 82 → 122, gate's 161 → 174;
   0 hard-constraint events in 87 flights. `eval_results/b05_drop_20261120/README.md`. `uavsim`: F2's flight ran on
   `50982ac` (false faults present).
+- **F2 in `uavsim`** (the combined flight on `50982ac`, `eval_results/uavsim_b05_20261120/drop_f2/README.md`): runner
+  after the drop largest gap 1.25 s (PASS); home legs the drop cut ≤ 1.56 m off (PASS; the successor's home legs are not
+  replayed by `uavsim_drop_track.py` yet); H1–H5 PASS (24.96 m; the five tolerated sorties; fence ≥ 17.28 m; all home or
+  on their spots; the spare 39.14 s ≤ 47.0 s); 9 of 10 sites (5 before), 4 of the 5 that appear after the drop. Open:
+  4 report latencies −0.06 to −0.16 s; D192 and D193 not yet flown in `uavsim`.
 
 ## Review
 

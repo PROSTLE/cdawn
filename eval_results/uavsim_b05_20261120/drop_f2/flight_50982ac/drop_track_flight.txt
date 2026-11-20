@@ -1,0 +1,38 @@
+schedule rebuilt with formation.design; drop at runner 1271.57: replay agrees with the drones' log (effect step 29, t_max_unwind, successor 2064.0)
+left out (own routes): ['13', '14', '15', '16', '19']
+distance from the replayed schedule after the drop, by phase (m):
+  climb      n   230  median   1.21  max   3.59   worst {'drone': 'ardupilot_iris_gimbal_2', 'entry': 22, 'runner_t': 1521.6, 'sched': [-216.0, -199.2, 32.5], 'pose': [-218.4, -201.6, 31.3], 'm': 3.59}
+  descend    n   596  median   0.26  max   1.01   worst {'drone': 'ardupilot_iris_gimbal_3', 'entry': 23, 'runner_t': 1619.1, 'sched': [-356.0, 3.0, 0.4], 'pose': [-356.0, 3.0, 1.5], 'm': 1.01}
+  enter      n    19  median   0.51  max   1.05   worst {'drone': 'ardupilot_iris_gimbal_8', 'entry': 28, 'runner_t': 1304.9, 'sched': [-327.6, 9.6, 20.2], 'pose': [-327.9, 10.6, 20.2], 'm': 1.05}
+  home       n   761  median   0.45  max   1.56   worst {'drone': 'ardupilot_iris_gimbal_3', 'entry': 23, 'runner_t': 1592.1, 'sched': [-337.4, 5.0, 45.2], 'pose': [-335.8, 5.1, 45.2], 'm': 1.56}
+  pad        n 15647  median 135.63  max 427.77   worst {'drone': 'ardupilot_iris_gimbal_0', 'entry': 1, 'runner_t': 2313.3, 'sched': [-356.0, -15.0, 0.2], 'pose': [70.8, 6.6, 20.2], 'm': 427.77}
+  station    n  6234  median   0.13  max   2.83   worst {'drone': 'ardupilot_iris_gimbal_2', 'entry': 22, 'runner_t': 1326.1, 'sched': [-216.5, -199.7, 20.2], 'pose': [-218.5, -201.7, 20.2], 'm': 2.83}
+  takeoff    n    18  median   2.35  max   3.22   worst {'drone': 'ardupilot_iris_gimbal_8', 'entry': 28, 'runner_t': 1276.6, 'sched': [-347.8, 31.0, 20.2], 'pose': [-349.0, 28.1, 20.2], 'm': 3.22}
+  wait       n    34  median   0.02  max   0.44   worst {'drone': 'ardupilot_iris_gimbal_8', 'entry': 28, 'runner_t': 1281.1, 'sched': [-339.0, 52.0, 20.2], 'pose': [-339.2, 51.6, 20.2], 'm': 0.44}
+flying home (every phase but STATION): max 427.77 m against 10 m: FAIL
+landings after the drop: 25; scheduled descent start -> disarm max 1936.87 s; over 34.5 s: 12
+   11 entry  12  descent   1287.3  disarm  1314.019   26.71 s
+   12 entry  13  descent  1356.78  disarm   1383.46   26.68 s
+   17 entry  18  descent  1399.96  disarm  1426.401   26.44 s
+   18 entry  19  descent  1439.31  disarm  1465.898   26.58 s
+    0 entry  20  descent  1479.74  disarm  1504.989   25.25 s
+    1 entry  21  descent  1518.24  disarm  1542.851   24.61 s
+    2 entry  22  descent  1559.48  disarm  1584.219   24.74 s
+    3 entry  23  descent  1598.18  disarm   1623.07   24.89 s
+    4 entry  24  descent   1638.4  disarm  1662.194   23.79 s
+    5 entry  25  descent  1677.21  disarm  1701.327   24.11 s
+    6 entry  26  descent  1716.75  disarm  1740.977   24.23 s
+    7 entry  27  descent  1755.98  disarm  1780.864   24.89 s
+    8 entry  28  descent  1794.66  disarm  1820.014   25.36 s
+    0 entry   1  descent   523.12  disarm  2459.991  1936.87 s
+    1 entry   2  descent   592.59  disarm  2528.101  1935.51 s
+    2 entry   3  descent   662.06  disarm  2596.719  1934.65 s
+    3 entry   4  descent   731.54  disarm  2665.319  1933.78 s
+    4 entry   5  descent   801.01  disarm  2733.194  1932.19 s
+    5 entry   6  descent   870.48  disarm  2801.577  1931.1 s
+   17 entry   7  descent   939.95  disarm  2869.651  1929.7 s
+   18 entry   8  descent  1009.42  disarm  2938.149  1928.73 s
+    8 entry   9  descent  1078.89  disarm  3006.764  1927.87 s
+    9 entry  10  descent  1148.36  disarm  3074.919  1926.56 s
+   10 entry  11  descent  1217.83  disarm  3143.092  1925.26 s
+   11 entry  12  descent   1287.3  disarm  3211.519  1924.21 s

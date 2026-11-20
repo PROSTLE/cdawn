@@ -1,0 +1,21 @@
+t_start 21.351; T_MAX_BATTERY drop to 15.0 min at runner 1271.57 (mission 1250.219)
+periodic state records 3032 (21.57 .. 3221.421), median spacing 1.00 s
+largest gaps overall: [(1.26, 1023.6), (1.25, 1311.6), (1.25, 1306.1), (1.25, 1296.6), (1.25, 1172.8)]
+largest gaps from 2 s before the drop: [(1.25, 1311.6), (1.25, 1306.1), (1.25, 1296.6), (1.25, 3130.3), (1.25, 3101.1)]
+gaps over 1.5 s from the drop on: 0 [] -> PASS
+runner_slow_step 2; parts {'gcs': 1, 'ardupilot_iris_gimbal_11': 1}
+   {"t": 1271.57, "ev": "runner_slow_step", "part": "ardupilot_iris_gimbal_11", "wall_s": 1.053, "sim_s": 0.331}
+  wall max 1.293 sim_s max 0.331
+conveyor_tmax 20
+conveyor_tmax_gcs 1
+conveyor_land_out_planned 6
+conveyor_landed_out 4
+bridge_recalled 1
+bridge_recalled_gcs 1
+drone_lost_detected 23
+battery_fault_detected 12
+conveyor_turn_missed 0
+runner_error 0
+successor starts: [2064.0] kinds: ['t_max_unwind']
+reports (marker, latency s, mission t): [(0, 100.3, 700.2), (1, 0.055, 903.0), (2, -0.159, 2297.7), (4, 186.596, 700.2), (5, -0.061, 2296.5), (6, -0.107, 2324.2), (7, -0.161, 2292.5), (8, 194.796, 700.2), (9, 0.188, 1239.2)]
+negative latencies: [(2, -0.159, 2297.7), (5, -0.061, 2296.5), (6, -0.107, 2324.2), (7, -0.161, 2292.5)] over 10 s: [(0, 100.3, 700.2), (4, 186.596, 700.2), (8, 194.796, 700.2)]

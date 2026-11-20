@@ -1,0 +1,10 @@
+sorties 41; pose times as conveyor_check gives them; t_start 21.351; drop at runner 1271.57
+  gimbal_12 entry 13 up   309.88 down  1379.77 1069.90 s  before the drop; flown at drop 961.7; tolerated(07 D50) True; ok
+  gimbal_11 entry 12 up   286.17 down  1310.38 1024.20 s  before the drop; flown at drop 985.4; tolerated(07 D50) True; ok
+  gimbal_13 entry 14 up   333.70 down  1356.77 1023.07 s  before the drop; flown at drop 937.9; tolerated(07 D50) True; ok
+  gimbal_14 entry 15 up   357.15 down  1353.04  995.89 s  before the drop; flown at drop 914.4; tolerated(07 D50) True; ok
+  gimbal_10 entry 11 up   262.66 down  1240.73  978.06 s  before the drop; flown at drop None; tolerated(07 D50) False; ok
+  _gimbal_9 entry 10 up   238.88 down  1171.37  932.49 s  before the drop; flown at drop None; tolerated(07 D50) False; ok
+  gimbal_15 entry 16 up   426.67 down  1349.60  922.93 s  airborne at the drop; flown at drop 844.9; tolerated(07 D50) False; OVER
+started after the drop: 12, longest 859.94 s of 900
+over their limit (not tolerated): 1

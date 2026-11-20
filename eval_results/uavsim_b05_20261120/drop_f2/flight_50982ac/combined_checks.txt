@@ -1,0 +1,54 @@
+fence, every pose: west 17.28 east 26.21 south 23.33 north 22.94 m inside
+fence, airborne (z > 1 m): west 17.28 east 26.21 south 23.33 north 22.94 m inside
+
+T_MAX_BATTERY drop to 15.0 min: mission time 1250.219 s, pose time 1271.5 s
+airborne at the drop: drone, take-off, flown at the drop, touchdown, sortie, over the dropped limit
+    0    706.5   564.9   1501.5   794.9  -
+    1    775.8   495.7   1539.6   763.8  -
+   11    286.0   985.5   1310.7  1024.7  OVER by 124.7 s
+   12    309.8   961.7   1380.1  1070.3  OVER by 170.3 s
+   13    333.5   938.0   1356.9  1023.4  OVER by 123.4 s
+   14    357.1   914.4   1353.1   996.1  OVER by 96.1 s
+   15    426.6   844.9   1349.7   923.1  OVER by 23.1 s
+   16    496.0   775.5   1346.7   850.7  -
+   17    565.6   705.9   1423.0   857.5  -
+   18    635.0   636.4   1462.6   827.5  -
+   19    791.8   479.7   1310.7   518.9  -
+    2    845.3   426.2   1580.7   735.4  -
+    3    914.8   356.7   1619.7   704.9  -
+    4    984.3   287.1   1658.7   674.3  -
+    5   1054.1   217.4   1698.0   643.9  -
+    6   1123.5   147.9   1737.5   614.0  -
+    7   1192.8    78.6   1777.7   584.8  -
+    8   1262.3     9.1   1816.6   554.3  -
+longest sortie overall 1070.3 s (12)
+
+land-outs (planned spot, final pose, offset):
+   13 spot (-299.0, -100.0) final (-299.01, -100.01, 0.20) offset 0.014 m
+   14 spot (-299.0, -125.0) final (-298.99, -125.02, 0.20) offset 0.024 m
+   15 spot (-299.0, -150.0) final (-299.00, -150.00, 0.20) offset 0.006 m
+   16 spot (-299.0, -175.0) final (-298.99, -175.01, 0.20) offset 0.008 m
+closest two land-out spots 25.0 m (13 / 14)
+closest two final land-out poses 24.98 m
+the other 16: home within 0.05 m of their start
+
+bridge events (runner time, mission time = runner - 21.351):
+     492.3    471.0 {"ev": "bridge_ordered", "drone": "ardupilot_iris_gimbal_19", "lost": "ardupilot_iris_gimbal_13", "slot": 3.0, "entry": 14, "sysid": 20, "t0": 787.0, "t_join": 856.38, "t_leave": 1213.21, "t_land": 1324.0, "z": 70.0, "z_relay": 45.0, "high": []}
+     492.3    471.0 {"ev": "bridge_taken", "drone": "ardupilot_iris_gimbal_19", "entry": 14, "sysid": 20, "t0": 787.0, "t_join": 856.38, "t_leave": 1213.21, "t_land": 1324.0, "z": 70.0, "z_relay": 45.0, "high": []}
+     787.1    765.7 {"ev": "bridge_launch", "drone": "ardupilot_iris_gimbal_19", "entry": 14}
+    1271.6   1250.2 {"ev": "bridge_recalled", "drone": "ardupilot_iris_gimbal_19", "entry": 14, "dropped": false, "clear": true, "t_leave": 1213.21, "t_desc": 1275.0, "t_land": 1324.0, "spot": null}
+    1271.6   1250.2 {"ev": "bridge_recalled_gcs", "entry": 14, "dropped": false, "clear": true, "spot": null}
+    1315.3   1294.0 {"ev": "bridge_down", "drone": "ardupilot_iris_gimbal_19", "entry": 14}
+  recall: spare and GCS agree on entry, dropped, clear, spot: True
+
+landings from pose (descent start -> within 0.5 m of the ground):
+  41 landings; longest five: [(36.6, '19', 71.1, 1275.0, 'pad'), (28.0, '5', 46.2, 2771.5, 'pad'), (24.5, '10', 46.2, 1217.3, 'pad'), (24.3, '2', 46.0, 2570.3, 'pad'), (24.2, '1', 46.1, 1516.3, 'pad')]
+  over 34.5 s: [(36.62300000000005, '19', 71.1, 1275.0, 'pad')]
+
+radio_out ardupilot_iris_gimbal_13 runner 481.6 mission 460.2
+
+radio_on ardupilot_iris_gimbal_13 runner 721.6 mission 700.2
+  13 while silent: moved 197.4 m, height 20.2-20.3 m
+
+runner: 3307 state records, 21.6-3221.4 s; largest gaps [(1.26, 1023.6), (1.25, 1311.6), (1.25, 1306.1), (1.25, 1296.6), (1.25, 1172.8)]; over 3 s: 0
+runner_slow_step events: 2 (9c1bffc predates 07 D178's log)
