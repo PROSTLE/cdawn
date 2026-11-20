@@ -187,6 +187,7 @@ def static_init(s) -> dict:
         "deadline_s": s.sc.num("comms.report_deadline_s"),
         "gcs_antenna_m": s.sc.num("comms.gcs_antenna_m"),
         "fleet_max": len(w.pads), "ber_presets": [float(v) for v in con["ber_presets"]],
+        "ber_slider": [float(con["ber_slider"][0]), float(con["ber_slider"][1]), int(con["ber_slider"][2])],
         "interference_radius_m": s.sc.num("comms.interference_default_radius_m"),
         "console": {"wind_gust_mps": [float(v) for v in con["wind_gust_mps"]],
                     "battery_fault_multiplier": float(con["battery_fault_multiplier"]),

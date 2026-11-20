@@ -1,0 +1,18 @@
+A5 ledger citations  PASS     34 distinct S# cited, all present in 03 (67 in ledger)
+A2 hardcode audit    PASS     3 passed in 0.47s
+A3 fair-play audit   PASS     10 passed in 0.12s
+A1 unit tests (all)  FAIL     1 failed, 506 passed, 1 skipped, 1 warning in 588.49s (0:09:48)
+A4 upstream drift    PASS     no drift: every pinned organiser fact still matches upstream
+exit 1
+
+The one failure, tests/test_bridge_search_cost.py on this tree (B06's three items):
+E       assert (True and 1491.0 == 1492.0)
+E        +  where 1491.0 = Route(entry=14, sysid=20, pad=(-374.0, -9.0), t0=766.0, t_top=801.0, z=70.0, t_go=801.0, t_join=835.4363524999891, t_l...sc=1491.0, descent_s=35.888888888888886, land_hold_s=49.0, z_relay=45.0, high=(), layer_s=9.666666666666668, spot=None).t_desc
+FAILED tests/test_bridge_search_cost.py::test_recall_returns_the_old_landing_with_few_checks[1000.0-900.0-1492.0-None]
+1 failed, 3 passed in 6.54s
+
+The same test on origin/main c0190e4 (detached worktree, none of B06's three items):
+E       assert (True and 1491.0 == 1492.0)
+E        +  where 1491.0 = Route(entry=14, sysid=20, pad=(-374.0, -9.0), t0=766.0, t_top=801.0, z=70.0, t_go=801.0, t_join=835.4363524999891, t_l...sc=1491.0, descent_s=35.888888888888886, land_hold_s=49.0, z_relay=45.0, high=(), layer_s=9.666666666666668, spot=None).t_desc
+FAILED tests/test_bridge_search_cost.py::test_recall_returns_the_old_landing_with_few_checks[1000.0-900.0-1492.0-None]
+1 failed, 3 passed in 6.44s

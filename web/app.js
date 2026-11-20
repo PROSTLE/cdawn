@@ -516,7 +516,8 @@ function renderLog(st) {
 function syncControls(st) {
   const p = st.params;
   const set = (id, val, labelId, text) => { const el = $(id); if (document.activeElement !== el && S.dragging !== id) el.value = val; $(labelId).textContent = text; };
-  const nb = $('n-ber'); if (document.activeElement !== nb) nb.value = p.ber > 0 ? p.ber.toExponential(1) : '0';
+  const nb = $('n-ber'); if (document.activeElement !== nb && S.dragging !== 's-ber') nb.value = p.ber > 0 ? p.ber.toExponential(1) : '0';
+  if (S.dragging !== 's-ber') $('s-ber').value = berToPos(p.ber);
   document.querySelectorAll('#ber-presets button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === p.ber));
   set('s-rcomm', p.r_comm_m, 'v-rcomm', `${p.r_comm_m.toFixed(0)} m`);
   set('s-rsafe', p.r_safe_m, 'v-rsafe', `${p.r_safe_m.toFixed(0)} m`);
@@ -590,7 +591,8 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 // Every control and the panel command it sends (B06 step 2): in uavsim mode the server lists what the runner takes
 // (init.commands); the rest is drawn disabled and says it is twin-only. In the twin init.commands is null: all work.
 const CONTROL_CMD = { 'sel-fail': 'fail_uav', 'sel-radio': 'radio', 'sel-batt': 'battery_fault', 'sel-restore': 'restore',
-  's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', 's-loss': 'set_param', judge: 'judge_view' };
+  's-rcomm': 'set_param', 's-rsafe': 'set_param', 's-tmax': 'set_param', 's-loss': 'set_param', 's-ber': 'set_param',
+  judge: 'judge_view' };
 const ACT_CMD = { fail_role: 'fail_role', gcs_outage: 'gcs_outage', wind: 'wind',
   clear_interference: 'clear_interference', add_uav: 'add_uav' };
 const MODE_CMD = { emergency: 'emergency', interference: 'interference', uav: 'add_uav' };
@@ -626,6 +628,7 @@ function staticUI(init) {
   range('s-rcomm', c.r_comm_slider_m); range('s-rsafe', c.r_safe_slider_m); range('s-tmax', c.t_max_slider_min);
   $('ber-presets').innerHTML = (init.ber_presets || []).map((v) => `<button data-v="${v}" title="Set the bit error rate to ${v}">${v === 0 ? '0' : v === 1 ? '1' : v.toExponential(0)}</button>`).join('');
   $('ber-presets').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => send({ cmd: 'set_param', name: 'ber', value: Number(b.dataset.v) })));
+  S.berSlider = init.ber_slider; $('s-ber').min = 0; $('s-ber').max = berToPos(init.ber_slider[1]); $('s-ber').step = 1;
   const gp = !init.commands || init.commands.includes('set_param');
   $('ber-presets').querySelectorAll('button').forEach((b) => (b.disabled = !gp)); $('n-ber').disabled = !gp;
   $('rcomm-note').textContent = `the organisers allow up to ${c.r_comm_slider_m[1]} m`;
@@ -810,6 +813,21 @@ const slider = (id, name, conv) => {
   el.addEventListener('pointerdown', () => (S.dragging = id));
   el.addEventListener('change', () => { S.dragging = null; send({ cmd: 'set_param', name, value: conv(Number(el.value)) }); });
 };
+// QA Q33's "slider between 0 and 1": position 0 is a rate of 0, then log steps from the scenario's console.ber_slider
+// [lo, hi, steps a decade]; number box, presets and slider all show the rate in force (syncControls)
+function berToPos(v) {
+  if (!S.berSlider || !(v > 0)) return 0;
+  const [lo, hi, k] = S.berSlider;
+  return Math.max(1, Math.min(Math.round(Math.log10(hi / lo) * k) + 1, Math.round(Math.log10(v / lo) * k) + 1));
+}
+function posToBer(i) {
+  if (!S.berSlider) return 0;
+  const [lo, , k] = S.berSlider;
+  return i <= 0 ? 0 : Number((lo * 10 ** ((i - 1) / k)).toPrecision(2));
+}
+$('s-ber').addEventListener('pointerdown', () => (S.dragging = 's-ber'));
+$('s-ber').addEventListener('input', (e) => { const v = posToBer(Number(e.target.value)); $('n-ber').value = v > 0 ? v.toExponential(1) : '0'; });
+$('s-ber').addEventListener('change', (e) => { S.dragging = null; send({ cmd: 'set_param', name: 'ber', value: posToBer(Number(e.target.value)) }); });
 $('n-ber').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   const v = Number($('n-ber').value);

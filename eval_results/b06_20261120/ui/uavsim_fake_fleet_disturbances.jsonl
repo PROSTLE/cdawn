@@ -1,3 +1,7 @@
 {"t": 287.8, "ev": "disturbance", "kind": "gcs_outage", "mission_t": 256.0}
 {"t": 315.4, "ev": "disturbance", "kind": "param", "name": "loss", "value": 0.25, "mission_t": 283.6}
 {"t": 366.0, "ev": "disturbance", "kind": "gcs_restored", "mission_t": 334.2}
+{"t": 1149.4, "ev": "disturbance", "kind": "param", "name": "ber", "value": 0.01, "mission_t": 1117.6}
+{"t": 1169.4, "ev": "disturbance", "kind": "param", "name": "ber", "value": 0.0, "mission_t": 1137.6}
+{"t": 1189.4, "ev": "disturbance", "kind": "param", "name": "loss", "value": 0.0, "mission_t": 1157.6}
+{"t": 1221.2, "ev": "disturbance", "kind": "param", "name": "ber", "value": 0.00032, "mission_t": 1189.4}

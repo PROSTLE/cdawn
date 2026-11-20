@@ -1,0 +1,6 @@
+{"t": 0.0, "ev": "disturbance", "kind": "param", "name": "ber", "value": 0.001}
+{"t": 0.0, "ev": "disturbance", "kind": "param", "name": "ber", "value": 1e-05}
+{"t": 0.0, "ev": "disturbance", "kind": "param", "name": "ber", "value": 0.0003}
+{"t": 0.0, "ev": "disturbance", "kind": "param", "name": "ber", "value": 0.0}
+{"t": 0.0, "ev": "disturbance", "kind": "param", "name": "ber", "value": 1.0}
+{"t": 0.0, "ev": "disturbance", "kind": "param", "name": "ber", "value": 0.0001}

@@ -104,3 +104,16 @@ def test_uavsim_gcs_outage_from_the_panel_reaches_the_runner(flight):
     assert kinds.count("gcs_restored") == 1
     texts = [x["text"] for x in uc.state_payload(0)["log"]]
     assert any("gcs outage" in x for x in texts) and any("gcs restored" in x for x in texts)
+
+
+# ---------------------------------------------------------------- the bit-error slider (07 D176 removed it; QA Q33)
+
+def test_bit_error_slider_bounds_come_from_the_scenario_and_sit_with_the_number_box(tmp_path):
+    c = _controller(tmp_path)
+    lo, hi, k = c.init_payload()["ber_slider"]
+    assert c.sim.sc.get("console.ber_slider") == [lo, hi, k] and 0 < lo < hi <= 1 and k >= 1
+    html = (server.WEB / "index.html").read_text(encoding="utf-8")
+    params = html[html.index("<h2>Parameters</h2>"):html.index('id="s-loss"')]
+    assert params.index('id="n-ber"') < params.index('id="s-ber"') < params.index('id="ber-presets"')
+    js = (server.WEB / "app.js").read_text(encoding="utf-8")
+    assert "'s-ber': 'set_param'" in js and "1e-6" not in js            # bounds are read, not typed in web/

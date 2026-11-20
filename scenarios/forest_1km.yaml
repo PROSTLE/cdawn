@@ -182,6 +182,8 @@ console:                         # operator-panel defaults (M11). The browser re
   r_safe_slider_m: [5.0, 40.0]   # A: slider bounds around the evaluators' R_SAFE (S22)
   t_max_slider_min: [5.0, 20.0]  # S20: endurance cannot be assumed above 20 min; lower bound A
   ber_presets: [0.0, 1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2, 1.0]   # 11 §3: the bit-error presets the panel offers (S25: 0 to 1)
+  ber_slider: [1.0e-6, 1.0, 4]   # A: the bit-error slider (QA Q33, "a slider between 0 and 1"): 0 at its left end, then
+                                 # logarithmic from the first to the second value, this many steps a decade
 
 belief:
   cell_m: 10.0                   # A
