@@ -274,7 +274,10 @@ class Agent:
                 self._on_bridge(plan.bridge, t)
             if "r_safe_m" in self.params and "buffer_m" in self.params:
                 self.sep = self.params["r_safe_m"] + self.params["buffer_m"]
-                self.air.sep = self.sep
+                # 07 D197: the safety layer never deconflicts at more than the spacing the line this drone flies
+                # was planned for, or it fights the line (twin: 18.23 m at R_SAFE 21, eval_results/b05_rsafe_20261121/);
+                # the successor line, planned at the new value, brings its own spacing
+                self.air.sep = min(self.sep, self.conv.inp.min_sep_m)
             return
         if "r_safe_m" in self.params and "buffer_m" in self.params:
             self.sep = self.params["r_safe_m"] + self.params["buffer_m"]     # live R_SAFE (S22, S25)

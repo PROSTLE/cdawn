@@ -1,0 +1,38 @@
+{
+ "seed": 2,
+ "vary": true,
+ "rcomm": 50.0,
+ "rsafe": 25.0,
+ "t_change": 190.0,
+ "fleet": 20,
+ "dt": 0.2,
+ "line_in_air": [
+  "uav_0",
+  "uav_1",
+  "uav_2",
+  "uav_3",
+  "uav_4",
+  "uav_5",
+  "uav_6",
+  "uav_7"
+ ],
+ "twin_separation_violations": 0,
+ "min_sep_m": 25.0,
+ "min_sep_pair": [
+  "uav_11",
+  "uav_17",
+  1220.0
+ ],
+ "changes": [
+  {
+   "t": 190.2,
+   "ev": "conveyor_change_announced",
+   "r_comm_m": 50.0,
+   "r_safe_m": 25.0,
+   "last_entry": 18,
+   "successor_t0": null
+  }
+ ],
+ "run_dir": "runs/rsafe/r50_v25_s2/logs/uavsim_forest_500_rsafe25_R_COMM50_n20_vary_s2_20261121T184227",
+ "wall_s": 125.4
+}

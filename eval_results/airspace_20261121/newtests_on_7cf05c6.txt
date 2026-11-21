@@ -1,0 +1,8 @@
+tests/test_airspace_per_drone.py run against 7cf05c6's code (copied into a worktree of 7cf05c6, then removed; twin, macOS arm64, 2026-11-21): all four fail there, and pass on the fix (in verify_all.txt). Where each fails:
+
+test_twin_drones_hold_their_own_airspace_and_safety_layer tests/test_airspace_per_drone.py:21: AssertionError: two drones share an Airspace
+test_uavsim_runner_drones_hold_their_own_airspace_and_safety_layer tests/test_airspace_per_drone.py:21: AssertionError: two drones share an Airspace
+test_a_live_r_safe_reaches_a_drone_only_in_a_plan tests/test_airspace_per_drone.py:58: AssertionError: the GCS's value reached a drone
+test_a_conveyor_drone_at_r_safe_21_deconflicts_at_its_lines_25_m tests/test_airspace_per_drone.py:83: assert 26.0 == 25.0 ± 2.5e-05
+
+4 failed in 18.97s

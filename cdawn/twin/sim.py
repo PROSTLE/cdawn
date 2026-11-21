@@ -222,7 +222,11 @@ class Simulation:
             veh.extra["delay_kf"] = (k, d / sc.num("mission.sim_dt_s") - k)
             veh.extra["delay_s"] = round(d, 3)
         self.vehicles[v.name] = veh
-        self.agents[v.name] = Agent(v.name, v.sysid, v.spawn_enu, self.agent_cfg, self.air, self.safety,
+        # 07 D197: each drone its own airspace and safety layer (the GCS keeps `self.air`), so a live R_SAFE reaches
+        # a drone's deconfliction only in a plan over the radio; the layers share only their intervention log
+        air = self.air.copy()
+        safety = SafetyLayer(self.safety.cfg, air, log=self.safety.interventions)
+        self.agents[v.name] = Agent(v.name, v.sysid, v.spawn_enu, self.agent_cfg, air, safety,
                                     self.power, self.grid, sc.num("belief.prior_gap_fraction"),
                                     sc.num("forest.canopy_prior_max_m"),
                                     sc.num("forest.canopy_prior_outside_m"), GCS_ID)

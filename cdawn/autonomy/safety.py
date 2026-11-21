@@ -18,7 +18,7 @@ per-pair lateral push + vertical split that cancelled out with three or more dro
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -95,6 +95,12 @@ class Airspace:
         return cls(extent=manifest.extent_enu, gcs_xy=(gx, gy), apron_r=apron_r,
                    sep=r_safe + buffer, turn_margin=buffer,
                    fleet=pad_count or manifest.pad_count or len(manifest.vehicles))
+
+    def copy(self) -> "Airspace":
+        """An airspace of one's own (07 D197): each drone and the GCS hold one, so a value one of them sets
+        (`sep` after a live R_SAFE change) reaches another only over the radio. The fence cache is not
+        carried: it is rebuilt from the copy's own `sep`."""
+        return replace(self)
 
     def max_hold_r(self) -> float:
         """Radius of the outermost hold ring the whole apron capacity could need."""
@@ -203,10 +209,13 @@ class SafetyConfig:
 
 
 class SafetyLayer:
-    def __init__(self, cfg: SafetyConfig, airspace: Airspace):
+    def __init__(self, cfg: SafetyConfig, airspace: Airspace, log: list[dict] | None = None):
+        """`log`: the list the layer appends its intervention records to. A backend may pass one list to every
+        drone's layer so its records stay in one place, in the order they were made (07 D197); the layer
+        only writes to it, and no autonomy code reads it."""
         self.cfg = cfg
         self.air = airspace
-        self.interventions: list[dict] = []
+        self.interventions: list[dict] = [] if log is None else log
 
     def filter(self, t: float, sysid: int, pos, v_des, beacons: list[Beacon], floor_z: float,
                landing: bool = False, on_final: bool = False, floor_margin: float | None = None,

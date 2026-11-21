@@ -1,0 +1,15 @@
+Twin, macOS arm64, 2026-11-21. old: worktree of 84525cb; new: 84525cb + 07 D197's change (per-drone Airspace and SafetyLayer, conveyor clamp), as committed on top of 7cf05c6 later.
+
+B04's gate set (eval_results/b05_recall_20261119/fly_b05gate.sh <out> 4, 50 flights):
+100 logs in old, 100 in new; only in one: []
+100 of 100 logs identical (415633 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+50 result files in old, 50 in new; only in one: []
+50 of 50 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+tools/sortie_duration.py output identical apart from the log folders' start times
+
+B02's check set (eval_results/b02_worker7_20261118/check_set.sh <out> 4, 17 flights):
+34 logs in old, 34 in new; only in one: []
+34 of 34 logs identical (141253 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+17 result files in old, 17 in new; only in one: []
+17 of 17 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+table.md (check_table.py, all three tables) identical

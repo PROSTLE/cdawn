@@ -294,7 +294,11 @@ class Runner:
         self.batt: dict[str, Battery] = {}
         self.swap_until: dict[str, float | None] = {}
         for v in self.m.vehicles:
-            self.agents[v.name] = Agent(v.name, v.sysid, v.spawn_enu, acfg, self.air, self.safety, self.power,
+            # 07 D197: each drone its own airspace and safety layer (the GCS keeps `self.air`), as the twin; the
+            # layers share only their intervention log
+            air = self.air.copy()
+            safety = SafetyLayer(self.safety.cfg, air, log=self.safety.interventions)
+            self.agents[v.name] = Agent(v.name, v.sysid, v.spawn_enu, acfg, air, safety, self.power,
                                         self.grid, sc.num("belief.prior_gap_fraction"),
                                         sc.num("forest.canopy_prior_max_m"), sc.num("forest.canopy_prior_outside_m"),
                                         GCS_ID)
@@ -631,13 +635,14 @@ class Runner:
 
     def safety_interventions(self) -> list[dict]:
         """Every record of every safety layer the agents fly with (brief B10 step 1, B09 follow-up a): the runner's
-        own and any other an agent holds, each counted once. One record per conflict the layer flagged: the drone,
-        `t` on the runner's clock (the time the agent stepped with), `min_cpa_m`, `dv` (command out − command in)
-        and `tag` (what the drone was doing). The twin writes the same layer's count into its `mission_end`."""
+        own and any other an agent holds, each log counted once (the drones' layers share the runner's log, 07 D197).
+        One record per conflict the layer flagged: the drone, `t` on the runner's clock (the time the agent stepped
+        with), `min_cpa_m`, `dv` (command out − command in) and `tag` (what the drone was doing). The twin writes
+        the same layer's count into its `mission_end`."""
         layers, seen = [], set()
         for lay in (self.safety, *(getattr(a, "safety", None) for a in self.agents.values())):
-            if lay is not None and id(lay) not in seen:
-                seen.add(id(lay))
+            if lay is not None and id(lay.interventions) not in seen:
+                seen.add(id(lay.interventions))
                 layers.append(lay)
         names = {v.sysid: v.name for v in self.m.vehicles}
         out = [{"drone": names.get(r["sysid"], r["sysid"]), "t": r["t"], "min_cpa_m": r["min_cpa_m"], "dv": r["dv"],
