@@ -1,0 +1,10 @@
+# B05 Flight 1 (2026-11-21 plan): fleet 20, R_COMM 50, --seed 1734979148 (the layout of the undisturbed and switch-off
+# flights). Two changes in one flight, apart in time: the user's console blackout (bit-error rate 1 from 127.6 s to
+# 256.6 s, 07 D195: held pad drones fly their missed turns late) and the switch-off of the link-slot drone on entry 17 at
+# 700 s (B05 step 2's victim, inject_switchoff.jsonl; 08 I35: a spare bridges it and lands in its apron gap). Times are
+# mission seconds.
+{"t": 86.2, "cmd": "set_param", "name": "ber", "value": 1e-05}
+{"t": 127.6, "cmd": "set_param", "name": "ber", "value": 1.0}
+{"t": 256.6, "cmd": "set_param", "name": "ber", "value": 0.01}
+{"t": 298.8, "cmd": "set_param", "name": "ber", "value": 0.0}
+{"t": 700.0, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_16"}

@@ -1,0 +1,185 @@
+{
+ "drone": "uav_16",
+ "entry": 17,
+ "slot_at_cmd": {
+  "phase": "station",
+  "slot": 3.0,
+  "slot_kind": "link"
+ },
+ "t_cmd": 700.0,
+ "fleet": 20,
+ "split": true,
+ "connectivity": 0.8765,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "min_sep_m": 25.0,
+ "min_sep_pair": null,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "safety_interventions_acting": 0,
+ "all_home": true,
+ "metric_keys": [
+  "all_home",
+  "collisions",
+  "completion_rate",
+  "completion_time_s",
+  "connectivity",
+  "conveyor_losses",
+  "conveyor_recovery_s",
+  "conveyor_steps",
+  "detect_to_gcs_p50_s",
+  "detect_to_gcs_p95_s",
+  "downtime_s",
+  "emergencies",
+  "emergencies_covered",
+  "emergency_report_s",
+  "emergency_response_s",
+  "false_reports",
+  "geofence_exits",
+  "geoloc_err_mean_m",
+  "in_deadline",
+  "longest_outage_s",
+  "longest_sortie_s",
+  "min_sep_m",
+  "out_of_charge",
+  "outages",
+  "pdr_report",
+  "pdr_telemetry",
+  "planned_reallocations",
+  "priority_score",
+  "recoveries",
+  "recovery_mean_s",
+  "relay_reallocations",
+  "safety_interventions",
+  "safety_interventions_acting",
+  "separation_violations",
+  "sites_found",
+  "sites_spawned",
+  "sortie_overtime",
+  "sortie_overtime_tolerated",
+  "spawn_to_detect_mean_s",
+  "t"
+ ],
+ "events": [
+  {
+   "t": 593.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "chain_neighbours_lost_it",
+   "silence_s": 6.0,
+   "last_task": null
+  },
+  {
+   "t": 593.002256,
+   "ev": "drone_recovered",
+   "drone": "uav_17"
+  },
+  {
+   "t": 700.0,
+   "ev": "disturbance",
+   "kind": "uav_failure",
+   "drone": "uav_16",
+   "mode": "switch_off",
+   "phase": "station",
+   "slot": 3.0,
+   "slot_kind": "link"
+  },
+  {
+   "t": 700.0,
+   "ev": "switched_off",
+   "drone": "uav_16",
+   "state": "WORKING"
+  },
+  {
+   "t": 700.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "switched_off",
+   "silence_s": -0.0,
+   "last_task": null
+  },
+  {
+   "t": 701.0,
+   "ev": "switch_off_route",
+   "drone": "uav_16",
+   "entry": 17,
+   "t0": 704,
+   "spot": [
+    -295.4,
+    -74.3
+   ],
+   "t_land": 714.9
+  },
+  {
+   "t": 701.2,
+   "ev": "switch_route_taken",
+   "drone": "uav_16",
+   "t0": 704
+  },
+  {
+   "t": 703.6,
+   "ev": "conveyor_land_out",
+   "drone": "uav_16",
+   "entry": 17,
+   "spot": [
+    -295.4,
+    -74.3
+   ],
+   "z": 20.0,
+   "battery_s": 962.7
+  },
+  {
+   "t": 711.00216,
+   "ev": "bridge_taken",
+   "drone": "uav_19",
+   "entry": 17,
+   "sysid": 20,
+   "t0": 766.0,
+   "t_join": 824.35,
+   "t_leave": 1205.77,
+   "t_land": 1303.0,
+   "z": 70.0,
+   "z_relay": 45.0,
+   "high": []
+  },
+  {
+   "t": 715.8,
+   "ev": "conveyor_landed_out",
+   "drone": "uav_16",
+   "xy": [
+    -295.4,
+    -74.3
+   ]
+  },
+  {
+   "t": 1631.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "chain_neighbours_lost_it",
+   "silence_s": 17.0,
+   "last_task": null
+  },
+  {
+   "t": 1631.802256,
+   "ev": "drone_recovered",
+   "drone": "uav_13"
+  }
+ ],
+ "judge_sorties_victim": [
+  {
+   "ev": "sortie",
+   "t": 715.6,
+   "drone": "uav_16",
+   "start": 470.2,
+   "duration_s": 245.4,
+   "end": "landed_out",
+   "t_max_s": 1200.0,
+   "tolerated": false
+  }
+ ]
+}

@@ -933,7 +933,12 @@ class GCSBrain:
         steady = {f.sysid for f in self.fleet.values() if f.sysid in heard
                   and t - self._heard_from.get(f.name, t) >= self.bridge_wait}
         holes = []                                       # (first time it is a hole, entry, lost drone, slot now)
-        for f in self.fleet.values():
+        # B05 review of 08 I35: no drone heard steadily means the GCS has just come out of a blackout or an outage, when
+        # every drone it could not hear is taken for lost; a drone last heard on its pad just before its launch then
+        # leaves a "hole" on the turn it is flying (twin: a spare bridged over uav_9's slot 0.8 s after a bit-error
+        # rate of 1 ended, took the apron's take-off windows and delayed three rejoins by 5-7 min). Wait until a drone is
+        # heard steadily; the drone itself is heard again by then and is no longer lost
+        for f in (self.fleet.values() if steady else ()):
             tel = f.tel
             if tel is None or not f.lost or t - f.t_tel < self.bridge_wait or tel.get("conv_tag") != s.tag:
                 continue
@@ -981,8 +986,11 @@ class GCSBrain:
         for (_, e, f, q) in holes + missed:
             if e in self.bridges or t - self._bridge_tried.get(e, -math.inf) < self.plan_refresh:
                 continue
-            if not f.lost and any(j > e and j not in self.bridges for (_, j, _, _) in missed):
-                continue                                 # a younger missed entry is still empty: it goes first
+            if any(j > e and j not in self.bridges for (_, j, _, _) in missed):
+                continue                                 # a younger missed entry is still empty: it goes first. B05
+                # review of 08 I35: a lost drone's hole too. A drone cut off beyond empty missed slots is taken for
+                # lost, and a spare sent over its slot first took the apron's take-off windows and delayed the rejoins
+                # that reconnect it (twin, R_COMM 50); outboard of an empty slot a bridge has no route to the mast
             if not f.lost and (q is None or f.sysid not in steady):
                 continue                                 # B05 review: its slot is not on station yet, or its owner is
                 # not steady yet; it holds the older ones back (above) until it has its bridge, so they are never refilled
@@ -997,15 +1005,20 @@ class GCSBrain:
                 rh = g.tel.get("roster_h")
                 if rh is None or rh < t - self.t_eff / 2.0:
                     continue                             # it does not hear the GCS
+                end = s.last_landing_s()
+                nxt = next((j for j in view.turns(x, 0) if s.launches_on(j) and s.takeoff_at(j) >= t - 1e-9), None)
+                # 08 I35: the planner is told when the spare must be down (the two checks below), so it can find a
+                # shorter bridge that lands in time for the spare's next turn instead of one that is always refused
+                land_by = min(math.inf if end is None else end - s.landing_budget,
+                              math.inf if nxt is None else s.takeoff_at(nxt) - s.landing_budget - s.swap)
                 r = br.plan(s, e, x, t + self.bridge_lead, view.owner,
                             tuple(self.bridges.values()) + tuple(self.switch_routes.values()),
-                            spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack)
+                            spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
+                            land_by=land_by)
                 if r is None:
                     continue
-                end = s.last_landing_s()
                 if end is not None and r.t_land + s.landing_budget > end:
                     continue                             # 07 D155: it would still be landing after the line's last drone
-                nxt = next((j for j in view.turns(x, 0) if s.launches_on(j) and s.takeoff_at(j) >= t - 1e-9), None)
                 ready = r.ready_s(s)
                 if nxt is not None and s.takeoff_at(nxt) < ready:
                     continue                             # it holds a turn before the bridge is over

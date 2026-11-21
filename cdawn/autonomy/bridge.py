@@ -355,13 +355,15 @@ class _Check:
 
 def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_routes=(), spares=(),
          reach_fraction: float = 0.95, takeoff_slack_s: float = 3.0, max_wait_s: float | None = None,
-         min_cover_s: float = 0.0) -> Route | None:
+         min_cover_s: float = 0.0, land_by: float = math.inf) -> Route | None:
     """A bridge for lost entry `e`, flown by spare `sysid` from its pad (`s.pads`), launched no earlier than
     `t_order` and no later than `max_wait_s` after it (default: while the hole lasts); or None. `owner(j)` gives the sysid
     flying entry j (the roster in force); `spares` the other drones a later hand-over may give a turn to (each
     entry is checked from their pads too). `others_routes`: bridges already planned. The route is clear by
     `CHECK_DT_S` samples of all of them, lands inside `T_MAX_BATTERY - landing_reserve`, and relays over the hole
-    for at least `min_cover_s`."""
+    for at least `min_cover_s`. 08 I35: it is down by `land_by` (the spare's next turn, the line's last landing); when
+    the search as before finds no route down by then (a busy apron leaves the spare's pad free for a landing only for
+    seconds between long gaps), it searches again with that deadline, leaving the hole early for a clear descent."""
     inp = s.inp
     m = inp.min_sep_m
     a = inp.a_max_mps2
@@ -416,55 +418,113 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
                      land_hold_s, z_lo, hi, layer_s)
 
     desc_ok: dict[float, bool] = {}                     # td -> its descent column clear (07 D178)
-    t0 = math.ceil(t_order / START_DT_S) * START_DT_S
-    while t0 <= t_order + max_wait:
-        t_top = t0 + climb_s
-        if not clear_span(stub(t0, t_top, math.inf, pad), t0, t_top):   # the take-off column: wait for a gap
-            t0 += START_DT_S
-            continue
-        t_go = t_top
-        tj = t_go                                       # rendezvous with the moving slot point, arriving at rest
-        for _ in range(8):
-            tj = t_go + fm.leg_time(math.dist(pad, s.where(tj, e, lost_pad).pos[:2]), inp.v_max_mps, a)
-        if tj + 2.0 * layer_s >= t_end - min_cover_s:
-            return None
-        if s.slot_q(tj, e) is None:
-            t0 += START_DT_S
-            continue
-        join_xy = tuple(s.where(tj, e, lost_pad).pos[:2])
-        if not clear_span(stub(t0, t_go, tj, join_xy), t_top, tj):
-            t0 += START_DT_S
-            continue
-        for i in range(LEAVE_TRIES):
-            tl = min(t_end - i * 0.5 * s.ch.period_s, t0 + limit - land_hold_s)
-            if tl - tj - 2.0 * layer_s < min_cover_s or tl <= tj:
-                break
-            lxy = tuple(s.where(tl, e, lost_pad).pos[:2])
-            home = fm.leg_time(math.dist(lxy, pad), inp.v_max_mps, a)
-            hi = windows(conflicts_low(tj, tl))
-            if not clear_span(stub(t0, t_go, tj, join_xy, tl, lxy, home, math.inf, hi), tj, tl + home):
-                continue
-            td = math.ceil((tl + home) / START_DT_S) * START_DT_S
-            # wait over its pad for a gap on the apron. The same samples as `clear_span(r, tl + home, r.t_land)`,
-            # split (07 D178): before td it waits at one point, the same whatever td, so each waiting sample is
-            # checked once, in order, and a blocked one ends the search for this leave (every later descent waits
-            # through it too); from td the descent column depends on td alone, so each is checked once per call
-            kw = int(math.ceil((tl + home) / CHECK_DT_S))    # waiting samples before kw are clear
-            while td + land_hold_s <= t0 + limit + 1e-6:
+
+    def desc_clear(td: float, r: Route) -> bool:
+        ok = desc_ok.get(td)
+        if ok is None:
+            ok = desc_ok[td] = clear_span(r, td, r.t_land)
+        return ok
+
+    out: dict[float, tuple | None] = {}                 # t0 -> (t_go, tj, join_xy): take-off and way out clear
+
+    def way_out(t0: float):
+        if t0 not in out:
+            t_top = t0 + climb_s
+            res = None
+            if clear_span(stub(t0, t_top, math.inf, pad), t0, t_top):     # the take-off column: wait for a gap
+                t_go = t_top
+                tj = t_go                               # rendezvous with the moving slot point, arriving at rest
+                for _ in range(8):
+                    tj = t_go + fm.leg_time(math.dist(pad, s.where(tj, e, lost_pad).pos[:2]), inp.v_max_mps, a)
+                if tj + 2.0 * layer_s >= t_end - min_cover_s:
+                    res = "late"
+                elif s.slot_q(tj, e) is not None:
+                    join_xy = tuple(s.where(tj, e, lost_pad).pos[:2])
+                    if clear_span(stub(t0, t_go, tj, join_xy), t_top, tj):
+                        res = (t_go, tj, join_xy)
+            out[t0] = res
+        return out[t0]
+
+    def worth(r: Route) -> bool:
+        """08 I35: a route of the second search relays at least as long as it flies to and from the hole. The line's
+        connectivity counts every airborne drone, and on its way out and home the spare is often out of reach (a
+        21 s relay for 214 s airborne lowered it: B05 gate flight `fail1` seed 4 at R_COMM 100)."""
+        return low_s(r) >= (r.t_join - r.t0) + (r.t_land - r.t_leave) - 1e-6
+
+    def early_leave(t0, t_go, tj, join_xy, deadline: float) -> Route | None:
+        """08 I35: no landing on its pad is clear after leaving near the hole's end. Take the clear descents before
+        `deadline`, latest first, and leave the hole the latest it can to be over its pad by that descent; the first
+        route clear throughout (the same checks as the leaves above) relays longest for this launch, and is taken if
+        it is `worth` flying."""
+        td = math.floor((deadline - land_hold_s) / START_DT_S) * START_DT_S
+        while td > tj + 2.0 * layer_s:
+            if desc_clear(td, stub(t0, t_go, tj, join_xy, math.inf, join_xy, 0.0, td)):
+                tl = min(t_end, td)
+                while True:                             # the latest leave from which home ends by td
+                    lxy = tuple(s.where(tl, e, lost_pad).pos[:2])
+                    home = fm.leg_time(math.dist(lxy, pad), inp.v_max_mps, a)
+                    if tl + home <= td + 1e-6 or tl <= tj:
+                        break
+                    tl = min(tl - CHECK_DT_S, td - home)
+                if tl - tj - 2.0 * layer_s < min_cover_s or tl <= tj:
+                    return None                         # every earlier descent relays less still
+                hi = windows(conflicts_low(tj, tl))
                 r = stub(t0, t_go, tj, join_xy, tl, lxy, home, td, hi)
-                k_td = int(math.ceil(td / CHECK_DT_S))
-                while kw < k_td and clear_span(r, kw * CHECK_DT_S, kw * CHECK_DT_S):
-                    kw += 1
-                if kw < k_td:
+                if clear_span(r, tj, td - CHECK_DT_S) and desc_clear(td, r):
+                    return r if worth(r) else None      # every earlier descent relays less still
+            td -= START_DT_S
+        return None
+
+    def search(by: float, early: bool) -> Route | None:
+        t0 = math.ceil(t_order / START_DT_S) * START_DT_S
+        while t0 <= t_order + max_wait:
+            deadline = min(t0 + limit, by)              # down by then
+            w = way_out(t0)
+            if w == "late":
+                return None
+            if w is None:
+                t0 += START_DT_S
+                continue
+            t_go, tj, join_xy = w
+            for i in range(LEAVE_TRIES):
+                tl = min(t_end - i * 0.5 * s.ch.period_s, deadline - land_hold_s)
+                if tl - tj - 2.0 * layer_s < min_cover_s or tl <= tj:
                     break
-                ok = desc_ok.get(td)
-                if ok is None:
-                    ok = desc_ok[td] = clear_span(r, td, r.t_land)
-                if ok:
+                lxy = tuple(s.where(tl, e, lost_pad).pos[:2])
+                home = fm.leg_time(math.dist(lxy, pad), inp.v_max_mps, a)
+                hi = windows(conflicts_low(tj, tl))
+                if not clear_span(stub(t0, t_go, tj, join_xy, tl, lxy, home, math.inf, hi), tj, tl + home):
+                    continue
+                td = math.ceil((tl + home) / START_DT_S) * START_DT_S
+                # wait over its pad for a gap on the apron. The same samples as `clear_span(r, tl + home, r.t_land)`,
+                # split (07 D178): before td it waits at one point, the same whatever td, so each waiting sample is
+                # checked once, in order, and a blocked one ends the search for this leave (every later descent
+                # waits through it too); from td the descent column depends on td alone, so each is checked once
+                kw = int(math.ceil((tl + home) / CHECK_DT_S))    # waiting samples before kw are clear
+                while td + land_hold_s <= deadline + 1e-6:
+                    r = stub(t0, t_go, tj, join_xy, tl, lxy, home, td, hi)
+                    k_td = int(math.ceil(td / CHECK_DT_S))
+                    while kw < k_td and clear_span(r, kw * CHECK_DT_S, kw * CHECK_DT_S):
+                        kw += 1
+                    if kw < k_td:
+                        break
+                    if desc_clear(td, r) and (not early or worth(r)):
+                        return r
+                    td += START_DT_S
+            if early:
+                r = early_leave(t0, t_go, tj, join_xy, deadline)
+                if r is not None:
                     return r
-                td += START_DT_S
-        t0 += START_DT_S
-    return None
+            t0 += START_DT_S
+        return None
+
+    # 08 I35: first the search as before (07 D144, D178); only if it finds no route down by `land_by`, the search
+    # with that deadline and an early leave into a clear descent, for a route `worth` flying. A route the first
+    # search finds is kept unchanged
+    r = search(math.inf, False)
+    if r is not None and r.t_land <= land_by + 1e-6:
+        return r
+    return search(land_by, True)
 
 
 def _plan_rejoin(s: "cv.Schedule", e: int, sysid: int, t_order: float, chk: _Check, z_hi: float,

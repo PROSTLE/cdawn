@@ -1,0 +1,5 @@
+routes ordered: [(11, 11, 352, 1196, 1233, True), (10, 10, 421, 1127, 1164, True)]
+t 712.0 s, spare sysid 20 on pad (-374.0, -9.0), order lead to 715.0 s; climb 35.0 s, descent column 49.0 s; hole reaches the last slot at 1469.7 s; battery limit 1180 s; landing budget 36.5 s, swap 90.0 s; the spare's next turns (step, take-off s): [(24, 956.1)]
+take-off column clear for launches at (s, runs): [(766, 782), (834, 852), (1252, 1268), (2137, 2200), (2553, 2599)]
+descent column clear for descents at (s, runs), scheduled drones only: [(767, 768), (836, 837), (1253, 1254), (2137, 2189), (2553, 2599)]
+descent column clear for descents at (s, runs), with the ordered routes: [(767, 768), (836, 837), (1253, 1254), (2137, 2189), (2553, 2599)]

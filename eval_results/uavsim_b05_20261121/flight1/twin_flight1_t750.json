@@ -1,0 +1,46 @@
+{
+ "victim": "uav_16",
+ "run_dir": "/private/tmp/claude-501/-Users-aryankalra-Desktop-iitb/0f22e0cb-b9cc-439c-992c-b575df2b8812/scratchpad/i35/eval_results/uavsim_b05_20261121/flight1/twin_logs_t750/uavsim_forest_500_baseline_R_COMM50_T_MAX_BATTERY20_n20_s1_20261121T182307",
+ "connectivity": 0.747,
+ "sites_found": 10,
+ "in_deadline": 6,
+ "detect_to_gcs_p95_s": 127.98,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "all_home": true,
+ "turns_missed": [
+  8,
+  9,
+  10,
+  11
+ ],
+ "bridges": [
+  {
+   "t": 276.8,
+   "drone": "uav_10",
+   "lost": "uav_10",
+   "entry": 11,
+   "t0": 352.0,
+   "t_join": 400.11,
+   "t_leave": 1122.39,
+   "t_land": 1232.98,
+   "rejoin": true
+  },
+  {
+   "t": 276.8,
+   "drone": "uav_9",
+   "lost": "uav_9",
+   "entry": 10,
+   "t0": 421.0,
+   "t_join": 478.63,
+   "t_leave": 1052.91,
+   "t_land": 1163.51,
+   "rejoin": true
+  }
+ ]
+}

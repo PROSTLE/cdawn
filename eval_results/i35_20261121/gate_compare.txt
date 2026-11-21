@@ -1,0 +1,9 @@
+identical 42, differ 8, missing after 0, hard-constraint counts > 0 after: 0
+DIFF combined_s2_r100.json: connectivity 0.8717 -> 0.9338; metrics.connectivity 0.8717 -> 0.9338  (6 fields differ)
+DIFF combined_s4_r100.json: connectivity 0.878 -> 0.9501; min_sep_m 24.34 -> 24.27; longest_sortie_s 1174.4 -> 1174.6; metrics.connectivity 0.878 -> 0.9501; metrics.longest_sortie_s 1174.4 -> 1174.6; metrics.min_sep_m 24.34 -> 24.27  (25 fields differ)
+DIFF combined_s5_r100.json: connectivity 0.9111 -> 0.9081; metrics.connectivity 0.9111 -> 0.9081  (23 fields differ)
+DIFF combined_s5_r50.json: connectivity 0.5981 -> 0.6583; in_deadline 5 -> 7; metrics.in_deadline 5 -> 7; metrics.connectivity 0.5981 -> 0.6583  (20 fields differ)
+DIFF relay_loss_s4_r100.json: connectivity 0.9586 -> 0.972; metrics.connectivity 0.9586 -> 0.972  (5 fields differ)
+DIFF relay_loss_s4_r50.json: connectivity 0.774 -> 0.854; in_deadline 8 -> 9; metrics.in_deadline 8 -> 9; metrics.connectivity 0.774 -> 0.854  (17 fields differ)
+DIFF relay_loss_s5_r100.json: connectivity 0.9548 -> 0.9683; metrics.connectivity 0.9548 -> 0.9683  (5 fields differ)
+DIFF relay_loss_s5_r50.json: connectivity 0.7887 -> 0.857; in_deadline 7 -> 10; metrics.in_deadline 7 -> 10; metrics.connectivity 0.7887 -> 0.857  (17 fields differ)

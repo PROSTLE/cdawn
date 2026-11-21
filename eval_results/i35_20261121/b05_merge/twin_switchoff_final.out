@@ -1,0 +1,39 @@
+{
+ "drone": "uav_16",
+ "entry": 17,
+ "slot_at_cmd": {
+  "phase": "station",
+  "slot": 3.0,
+  "slot_kind": "link"
+ },
+ "t_cmd": 700.0,
+ "fleet": 20,
+ "split": true,
+ "connectivity": 0.8765,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "min_sep_m": 25.0,
+ "min_sep_pair": null,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "safety_interventions_acting": 0,
+ "all_home": true,
+ "judge_sorties_victim": [
+  {
+   "ev": "sortie",
+   "t": 715.6,
+   "drone": "uav_16",
+   "start": 470.2,
+   "duration_s": 245.4,
+   "end": "landed_out",
+   "t_max_s": 1200.0,
+   "tolerated": false
+  }
+ ]
+}
+event kinds: ['bridge_taken', 'conveyor_land_out', 'conveyor_landed_out', 'disturbance', 'drone_lost_detected', 'drone_recovered', 'switch_off_route', 'switch_route_taken', 'switched_off']
