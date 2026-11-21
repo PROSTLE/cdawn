@@ -1,0 +1,12 @@
+ia_before/runs/gate: 472 sites; wait report -> first image: sum 608.0 s, mean 1.29 s, worst 118.26 s, over 10 s 4, never 0
+    (118.26, 'uavsim_forest_500_combined_R_COMM50_n20_vary_s1_20261121T064645', 7)
+    (101.84, 'uavsim_forest_500_fail1_R_COMM50_n20_vary_s2_20261121T060543', 0)
+    (94.79, 'uavsim_forest_500_relay_loss_R_COMM50_n20_vary_s2_20261121T061446', 1)
+    (91.79, 'uavsim_forest_500_fail1_R_COMM50_n20_vary_s2_20261121T060543', 1)
+    (5.85, 'uavsim_forest_500_combined_R_COMM50_n20_vary_s4_20261121T064945', 2)
+ia_after/runs/gate: 471 sites; wait report -> first image: sum 607.3 s, mean 1.29 s, worst 118.26 s, over 10 s 4, never 0
+    (118.26, 'uavsim_forest_500_combined_R_COMM50_n20_vary_s1_20261121T064654', 7)
+    (101.84, 'uavsim_forest_500_fail1_R_COMM50_n20_vary_s2_20261121T060544', 0)
+    (94.79, 'uavsim_forest_500_relay_loss_R_COMM50_n20_vary_s2_20261121T061448', 1)
+    (91.79, 'uavsim_forest_500_fail1_R_COMM50_n20_vary_s2_20261121T060544', 1)
+    (5.85, 'uavsim_forest_500_combined_R_COMM50_n20_vary_s4_20261121T064954', 2)

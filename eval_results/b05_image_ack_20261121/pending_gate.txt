@@ -1,0 +1,2 @@
+ia_before/runs/gate: 50 flights, 472 sites reported, 0 with no complete image: []
+ia_after/runs/gate: 50 flights, 471 sites reported, 0 with no complete image: []

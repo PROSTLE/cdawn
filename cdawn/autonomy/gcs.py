@@ -344,6 +344,12 @@ class GCSBrain:
                                 "drone": rec.drone})
         self._maybe_complete(rec, t_rx)
 
+    def _imaged(self) -> tuple[list[int], list[tuple[float, float]]]:
+        """Marker ids and positions of the reports whose image is complete here (B06 item 4): what a plan
+        acknowledges. A report's text arriving is not enough: its image may still be lost on the radio."""
+        done = [r for r in self.reports.values() if r.t_complete is not None]
+        return sorted({r.marker_id for r in done if r.marker_id is not None}), [r.xy for r in done]
+
     def _maybe_complete(self, rec: ReportRec, t_rx: float) -> None:
         if rec.t_complete is None and rec.t_report_rx is not None and len(rec.chunks) >= rec.n_chunks:
             rec.t_complete = t_rx
@@ -686,6 +692,7 @@ class GCSBrain:
         # plans
         known = [f["xy"] for f in self.found]
         known_ids = [f["marker_id"] for f in self.found if f["marker_id"] is not None]
+        img_ids, img_sites = self._imaged()
         common = {"r_safe_m": r_safe, "r_comm_m": r_comm, "buffer_m": self.buffer,
                   "t_max_battery_s": lp["t_max_battery_s"]}
         for f in self.fleet.values():
@@ -715,12 +722,12 @@ class GCSBrain:
             wait_f = waits.get(f.name, 0.0)
             sig = (task.kind if task else None, task.key if task else None, tk_clear, ld_clear,
                    len(known), round(r_safe, 1), round(r_comm, 1), round(wait_f / 15.0),
-                   len(self.turns.log) if self.turns is not None else 0)
+                   len(self.turns.log) if self.turns is not None else 0, len(img_sites))
             if sig != f.sent_sig or t - f.t_sent > self.plan_refresh:
                 f.version += 1
                 params = {**common, "apron_wait_s": round(wait_f, 1)}
                 plan = Plan(f.name, f.version, task, tk_clear, ld_clear, known, known_ids, params,
-                            roster=roster)
+                            roster=roster, imaged_ids=img_ids, imaged_sites=img_sites)
                 self.outbox.append(Packet("plan", self.id, f.name, int(self.sc.get("comms.packet_bytes.report")), t,
                                           payload=plan))
                 f.sent_sig, f.t_sent = sig, t
@@ -801,6 +808,7 @@ class GCSBrain:
             self._conveyor_bridges(t)
         known = [f["xy"] for f in self.found]
         known_ids = [f["marker_id"] for f in self.found if f["marker_id"] is not None]
+        img_ids, img_sites = self._imaged()
         params = {"r_safe_m": r_safe, "r_comm_m": r_comm, "buffer_m": self.buffer,
                   "t_max_battery_s": lp["t_max_battery_s"]}
         for f in self.fleet.values():
@@ -810,11 +818,11 @@ class GCSBrain:
             # the sweep turns are in the signature (07 D164, B04 review F1): a new turn goes to every drone this cycle,
             # not on its next plan refresh, which came up to 20 s after the turn had taken effect
             sig = (len(known), round(r_safe, 1), round(r_comm, 1), len(self.turns.log), len(self.turns.announced),
-                   None if order is None else order.entry, self.turns.s.sweep_turns)
+                   None if order is None else order.entry, self.turns.s.sweep_turns, len(img_sites))
             if sig != f.sent_sig or t - f.t_sent > self.plan_refresh or (order is not None and t - f.t_sent >= 1.0):
                 f.version += 1
                 plan = Plan(f.name, f.version, None, False, False, known, known_ids, params, roster=roster,
-                            bridge=order)
+                            bridge=order, imaged_ids=img_ids, imaged_sites=img_sites)
                 self.outbox.append(Packet("plan", self.id, f.name, int(self.sc.get("comms.packet_bytes.report")), t,
                                           payload=plan))
                 f.sent_sig, f.t_sent = sig, t

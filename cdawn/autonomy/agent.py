@@ -142,6 +142,8 @@ class Agent:
         self.unacked: list[dict] = []        # detection reports no GCS plan has acknowledged yet
         self.heard: list[Beacon] = []        # neighbours heard on the last step
         self.known_ids: set[int] = set()
+        self.imaged_ids: set[int] = set()            # B06 item 4: reports whose image is complete at the GCS
+        self.imaged_sites: list[tuple[float, float]] = []
         self.confirm: dict | None = None
         self.resume_state = "WORKING"
         self.sep = airspace.sep
@@ -263,6 +265,8 @@ class Agent:
             self._on_roster(plan.roster, t)
         self.known_sites = list(plan.known_sites)
         self.known_ids = set(plan.known_ids)
+        self.imaged_ids = set(plan.imaged_ids)
+        self.imaged_sites = list(plan.imaged_sites)
         self.params = dict(plan.params)
         if self.conv is not None:            # conveyor mode: the GCS sends no task; the drone labels its own (07 D121)
             if plan.bridge is not None:
@@ -423,12 +427,14 @@ class Agent:
 
     def _service_reports(self, t: float, connected: bool) -> None:
         """Acknowledge and re-send. A report is acknowledged when a plan from the GCS lists its marker
-        id or a site within the ignore radius of its position; the mesh's store-and-forward queue
+        id, or a site within the ignore radius of its position, among the reports whose IMAGE is complete
+        there (B06 item 4: acknowledged on the report text alone, a report whose image chunks the mesh had
+        dropped was never sent again and its image never arrived); the mesh's store-and-forward queue
         drops packets after its time-to-live, so "handed to the radio" is not "delivered"."""
         r = self.cfg.ignore_radius
         self.unacked = [u for u in self.unacked
-                        if not ((u["marker_id"] is not None and u["marker_id"] in self.known_ids)
-                                or any(math.dist(u["xy"], k) < r for k in self.known_sites))]
+                        if not ((u["marker_id"] is not None and u["marker_id"] in self.imaged_ids)
+                                or any(math.dist(u["xy"], k) < r for k in self.imaged_sites))]
         if connected:
             for u in self.unacked:
                 if t - u["t_sent"] >= self.cfg.report_resend_s:

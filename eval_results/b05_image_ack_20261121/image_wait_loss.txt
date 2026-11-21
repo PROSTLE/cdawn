@@ -1,0 +1,12 @@
+ia_before/runs/loss: 198 sites; wait report -> first image: sum 2607.3 s, mean 13.17 s, worst 977.01 s, over 10 s 22, never 0
+    (977.01, 'uavsim_forest_500_loss_trace_R_COMM50_n20_vary_s5_20261121T073141', 2)
+    (319.44, 'uavsim_forest_500_loss_trace_R_COMM100_n19_vary_s3_20261121T073513', 2)
+    (315.59, 'uavsim_forest_500_loss_trace_R_COMM100_n19_vary_s5_20261121T073843', 0)
+    (108.16, 'uavsim_forest_500_loss_trace_R_COMM100_n19_vary_s1_20261121T073431', 2)
+    (105.24, 'uavsim_forest_500_loss_trace_R_COMM100_n19_vary_s4_20261121T073811', 2)
+ia_after/runs/loss: 199 sites; wait report -> first image: sum 1782.1 s, mean 8.96 s, worst 423.98 s, over 10 s 21, never 0
+    (423.98, 'uavsim_forest_500_loss_trace_R_COMM50_n20_vary_s5_20261121T073144', 2)
+    (264.79, 'uavsim_forest_500_loss_trace_R_COMM100_n19_vary_s5_20261121T073846', 0)
+    (211.12, 'uavsim_forest_500_loss_trace_R_COMM100_n19_vary_s3_20261121T073517', 2)
+    (118.59, 'uavsim_forest_500_loss_trace_R_COMM100_n19_vary_s1_20261121T073432', 2)
+    (91.88, 'uavsim_forest_500_loss_trace_R_COMM100_n19_vary_s4_20261121T073820', 2)

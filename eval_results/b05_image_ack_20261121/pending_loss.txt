@@ -1,0 +1,2 @@
+ia_before/runs/loss: 20 flights, 198 sites reported, 0 with no complete image: []
+ia_after/runs/loss: 20 flights, 199 sites reported, 0 with no complete image: []

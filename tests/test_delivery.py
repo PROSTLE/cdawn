@@ -37,14 +37,17 @@ def test_report_is_resent_until_a_plan_acknowledges_it(sim1k):
     assert not ag.take_outbox()                                   # no route: nothing to send into
     ag._service_reports(100.0 + ag.cfg.report_resend_s, connected=True)
     assert [p.kind for p in ag.take_outbox()] == first            # the whole report again, image included
-    ag.known_ids = {3}                                            # the GCS plan lists the marker
+    ag.known_ids = {3}                                            # the report text is in: not an acknowledgement (07 D194)
+    ag._service_reports(150.0, connected=True)
+    assert len(ag.unacked) == 1
+    ag.imaged_ids = {3}                                           # the GCS plan lists the marker's image as complete
     ag._service_reports(200.0, connected=True)
     assert not ag.unacked
     ag._report(300.0, (50.0, 60.0), 1.0, "img", marker_id=None, type_class="thermal", t_detect=300.0)
-    ag.known_sites = [(50.0 + ag.cfg.ignore_radius / 2, 60.0)]    # type-only: acknowledged by position
+    ag.imaged_sites = [(50.0 + ag.cfg.ignore_radius / 2, 60.0)]   # type-only: acknowledged by position
     ag._service_reports(301.0, connected=True)
     assert not ag.unacked
-    ag.known_ids, ag.known_sites = set(), []
+    ag.known_ids, ag.known_sites, ag.imaged_ids, ag.imaged_sites = set(), [], set(), []
     ag.take_outbox()
 
 
@@ -97,10 +100,10 @@ def test_mule_flies_to_its_delivery_slot_and_waits_for_the_ack(sim1k):
         ag.step(t, dt, own(sim, name, t, at), [], connected=True)
         t += dt
     assert ag.state == "MULE" and ag.unacked
-    ag.known_ids = {7}
+    ag.imaged_ids = {7}                                           # its image complete at the GCS (07 D194)
     ag.step(t, dt, own(sim, name, t, at), [], connected=True)
     assert ag.state == "ENROUTE" and not ag.unacked
-    ag.state, ag.known_ids = "PAD_READY", set()
+    ag.state, ag.imaged_ids = "PAD_READY", set()
     ag.take_outbox()
     ag.take_events()
 

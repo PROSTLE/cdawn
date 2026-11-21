@@ -1,0 +1,2 @@
+ia_before/runs/checkset: 17 flights, 164 sites reported, 0 with no complete image: []
+ia_after/runs/checkset: 17 flights, 164 sites reported, 0 with no complete image: []

@@ -232,6 +232,10 @@ B06's request in `460ba36` and 07 D169's link-distance logging. New sessions app
   replayed by `uavsim_drop_track.py` yet); H1–H5 PASS (24.96 m; the five tolerated sorties; fence ≥ 17.28 m; all home or
   on their spots; the spare 39.14 s ≤ 47.0 s); 9 of 10 sites (5 before), 4 of the 5 that appear after the drop. Open:
   4 report latencies −0.06 to −0.16 s; D192 and D193 not yet flown in `uavsim`.
+- **B06 item 4 built (07 D194)**: a drone acknowledges a report when its image is complete at the GCS, not its text. B06's
+  trace: image complete at 756.4 s (never before). Packet-loss set: wait report → first image 2607.3 → 1782.1 s summed,
+  worst 977.0 → 424.0 s; gate and check set unchanged in total, 0 hard-constraint events; B06's "reports inside 10 s no
+  worse" missed by one of 608 (the twin's shared random stream), restated in D194. `eval_results/b05_image_ack_20261121/`.
 
 ## Review
 
