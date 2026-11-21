@@ -1,0 +1,2 @@
+f6fcda4 feat: New run offers only the scored world, leaves fleet size to the swarm by default, shows each limit, and is off in uavsim where the runner starts a run
+a13e942 feat: a drone that missed its conveyor turn in a blackout flies that turn late from its pad, innermost hole first

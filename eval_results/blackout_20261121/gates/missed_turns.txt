@@ -1,0 +1,4 @@
+wt_base gate missed=       0 held=      50
+wt_base checkset missed=       0 held=       2
+wt_new gate missed=       0 held=      50
+wt_new checkset missed=       0 held=       2

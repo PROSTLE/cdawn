@@ -1,0 +1,4 @@
+f6fcda4 gate 50 runs {'collisions': 0, 'separation_violations': 0, 'geofence_exits': 0, 'out_of_charge': 0, 'sortie_overtime': 0} closest pair 23.89 m
+f6fcda4 checkset 17 runs {'collisions': 0, 'separation_violations': 0, 'geofence_exits': 0, 'out_of_charge': 0, 'sortie_overtime': 0} closest pair 23.38 m
+a13e942 gate 50 runs {'collisions': 0, 'separation_violations': 0, 'geofence_exits': 0, 'out_of_charge': 0, 'sortie_overtime': 0} closest pair 23.89 m
+a13e942 checkset 17 runs {'collisions': 0, 'separation_violations': 0, 'geofence_exits': 0, 'out_of_charge': 0, 'sortie_overtime': 0} closest pair 23.38 m

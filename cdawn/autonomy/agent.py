@@ -163,6 +163,7 @@ class Agent:
         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
         self.conv_out = None                     # 07 D142: its landing on open ground after a T_MAX_BATTERY drop
         self.conv_bridge = None                  # 07 D144: the bridge it flies over a lost drone's hole (bridge.Route)
+        self.conv_missed: list[tuple[float, int]] = []   # 07 D195: (schedule tag, entry) of turns it did not fly
         self.switched_off = False                # 07 D145: switched off from the panel: silent, it lands and stays down
         self._heard_t: dict[int, float] = {}     # sysid -> when its beacon last reached this drone (07 D146)
         self._gaps: list[tuple[float, int]] = []  # (t, steps between two beacons of one drone): its beacon delivery (07 D149)
@@ -330,10 +331,11 @@ class Agent:
             return
         s = self.conv
         e = self.conv_entry
-        if e is not None and s.takeoff_at(e) < r.t_land + s.landing_budget + s.swap:
+        if e is not None and s.takeoff_at(e) < r.ready_s(s):
             self.events.append({"t": t, "ev": "bridge_refused", "drone": self.name, "entry": r.entry, "why": "turn"})
             return
         self.conv_bridge = r
+        self.conv_missed = [m for m in self.conv_missed if m[1] != r.entry]     # 07 D195: flown now (a rejoin)
         self.events.append({"t": t, "ev": "bridge_taken", "drone": self.name, **r.as_dict()})
 
     def on_obs(self, obs, t: float) -> None:
@@ -736,6 +738,7 @@ class Agent:
                 if t > t_to + min(s.tm.takeoff_s / 2.0, s.late_limit_s(self.conv_entry)):
                     self.events.append({"t": t, "ev": "conveyor_turn_missed", "drone": self.name,
                                         "entry": self.conv_entry})
+                    self.conv_missed.append((s.tag, self.conv_entry))     # 07 D195: told to the GCS, which can bridge it
                     self.conv_entry = self._conv_next(t, self.conv_entry)
                 elif t >= t_to and not s.may_launch(self.conv_entry, self.roster_h()):
                     # 07 D99: its roster is older than T_eff, so the GCS may have given this turn to another
@@ -1293,10 +1296,23 @@ class Agent:
                                            "roster_h": self.roster_h(),
                                            "conv_entry": self.conv_entry,
                                            "conv_bridge": None if self.conv_bridge is None else self.conv_bridge.entry,
+                                           # 07 D195: its missed turns whose slot is still in the line (empty)
+                                           "conv_missed": self._missed_open(t),
                                            # 07 D146: the drones it heard within the heartbeat timeout
                                            "heard": sorted(k for k, v in self._heard_t.items()
                                                            if t - v <= self.cfg.heard_window_s),
                                            "hears_ok": self.hears_reliably()}))
+
+    def _missed_open(self, t: float) -> list[int]:
+        """07 D195: the entries of the schedule in force it missed (held on its pad, or not ready) whose slot has not left
+        the line: empty slots that a bridge can still fill, on station now or still to come on station (B05 review: a
+        missed entry whose slot is not on station yet still holds the older ones back at the GCS, inside out)."""
+        s = self.conv
+        if s is None:
+            return []
+        j = s.clock.last_step(t)
+        self.conv_missed = [(tg, e) for tg, e in self.conv_missed if tg == s.tag and j < s.exit_step(e)]
+        return [e for _, e in self.conv_missed]
 
     def hears_reliably(self) -> bool:
         """B04 step 3 (07 D149): its own beacon delivery, measured from the gaps between beacons it heard from one

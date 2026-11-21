@@ -953,11 +953,42 @@ class GCSBrain:
                     break
                 if tk > f.t_tel and s.launches_on(j) and view.owner(j) == f.sysid:
                     holes.append((s.clock.step_time(j), j, f, None))
-        for (_, e, f, q) in sorted(holes, key=lambda h: h[0]):
+        holes.sort(key=lambda h: h[0])
+        # 07 D195: a turn its owner did not fly (held on its pad while it could not hear its neighbours, as at a
+        # bit-error rate of 1) leaves its slot empty until the slot leaves the line; the owner says so in its
+        # telemetry, and its entry is ordered once it has been heard steadily again (`bridge_wait_s`). The owner
+        # itself, on its pad, flies its own entry late (`bridge.plan`, a rejoin); a spare may
+        # bridge it as for a lost drone. Inside out: youngest first, and an entry only once every younger missed entry
+        # has its bridge. A refilled slot outboard of an empty one has no route to the GCS either: filling the outer
+        # ones first (the apron leaves room for about one late launch a period) left both cut off and lowered the
+        # route to the GCS (replay, 85.0 -> 81.0 %)
+        # B05 review: the owners become steady one by one (in a twin replay 0.26 s apart), so the inside-out rule
+        # counts the missed entries of every owner heard, and only a steady owner's entry is ordered (below); counting
+        # only the steady ones let entries 9 and 10 be refilled while the owner of entry 11 was 0.26 s short of steady,
+        # and no route was then found for 11, so both sat cut off beyond it
+        missed = []
+        for f in self.fleet.values():
+            tel = f.tel
+            if tel is None or f.lost or f.sysid not in heard or tel.get("conv_tag") != s.tag:
+                continue
+            for e in tel.get("conv_missed") or ():
+                e = int(e)
+                if view.owner(e) != f.sysid or s.clock.last_step(t) >= s.exit_step(e):
+                    continue
+                q = s.slot_q(t, e)                       # None: its slot is not on station yet (B05 review)
+                missed.append((s.clock.step_time(e), e, f, None if q is None else round(q, 2)))
+        missed.sort(key=lambda h: -h[1])
+        for (_, e, f, q) in holes + missed:
             if e in self.bridges or t - self._bridge_tried.get(e, -math.inf) < self.plan_refresh:
                 continue
+            if not f.lost and any(j > e and j not in self.bridges for (_, j, _, _) in missed):
+                continue                                 # a younger missed entry is still empty: it goes first
+            if not f.lost and (q is None or f.sysid not in steady):
+                continue                                 # B05 review: its slot is not on station yet, or its owner is
+                # not steady yet; it holds the older ones back (above) until it has its bridge, so they are never refilled
+                # outboard of it first
             self._bridge_tried[e] = t
-            for x in spares:
+            for x in (spares if f.lost else [f.sysid, *spares]):     # 07 D195: its owner first (a rejoin)
                 g = by_sysid.get(x)
                 if g is None or g.tel is None or not g.tel["on_ground"] or g.tel.get("state") != "PAD_READY":
                     continue
@@ -975,7 +1006,7 @@ class GCSBrain:
                 if end is not None and r.t_land + s.landing_budget > end:
                     continue                             # 07 D155: it would still be landing after the line's last drone
                 nxt = next((j for j in view.turns(x, 0) if s.launches_on(j) and s.takeoff_at(j) >= t - 1e-9), None)
-                ready = r.t_land + s.landing_budget + s.swap
+                ready = r.ready_s(s)
                 if nxt is not None and s.takeoff_at(nxt) < ready:
                     continue                             # it holds a turn before the bridge is over
                 self.bridges[e] = r

@@ -1,0 +1,58 @@
+== blackout seed 688060743 (245.8 s wall) f6fcda4-dirty
+  sites_found 9, in_deadline 7, detect_to_gcs_p95_s 126.19, connectivity 0.8449, longest_outage_s 710.2, recoveries 0, collisions 0, separation_violations 0, min_sep_m 25.0, geofence_exits 0, out_of_charge 0, longest_sortie_s 1174.4, sortie_overtime 0, all_home False
+  events {'drone_lost_detected': 17, 'bridge_none': 294, 'conveyor_launch_held': 4, 'conveyor_turn_missed': 4}
+  airborne fleet fully connected again after 298.8 s: 907.0 s (608.2 s later)
+  route to the GCS, share of airborne drones per 50 s:
+        0-50    100.0 %
+       50-100   100.0 %
+      100-150   100.0 %
+      150-200    92.0 %
+      200-250     0.0 %
+      250-300    12.8 %
+      300-350    30.7 %
+      350-400    41.0 %
+      400-450    43.4 %
+      450-500    53.2 %
+      500-550    58.4 %
+      550-600    57.5 %
+      600-650    67.7 %
+      650-700    71.5 %
+      700-750    80.2 %
+      750-800    85.3 %
+      800-850    88.8 %
+      850-900    93.3 %
+      900-950    99.1 %
+      950-1000  100.0 %
+     1000-1050  100.0 %
+     1050-1100   92.7 %
+     1100-1150   91.5 %
+     1150-1200   95.7 %
+== baseline seed 688060743 (156.4 s wall) f6fcda4-dirty
+  sites_found 9, in_deadline 9, detect_to_gcs_p95_s 0.89, connectivity 0.9373, longest_outage_s 58.0, recoveries 0, collisions 0, separation_violations 0, min_sep_m 25.0, geofence_exits 0, out_of_charge 0, longest_sortie_s 1174.4, sortie_overtime 0, all_home False
+  events {'drone_lost_detected': 1}
+  airborne fleet fully connected again after 298.8 s: 298.8 s (0.0 s later)
+  route to the GCS, share of airborne drones per 50 s:
+        0-50    100.0 %
+       50-100   100.0 %
+      100-150   100.0 %
+      150-200   100.0 %
+      200-250   100.0 %
+      250-300    99.2 %
+      300-350    99.3 %
+      350-400    99.6 %
+      400-450    88.4 %
+      450-500    95.2 %
+      500-550    93.0 %
+      550-600    85.2 %
+      600-650    94.8 %
+      650-700    92.1 %
+      700-750    96.7 %
+      750-800    96.2 %
+      800-850    96.1 %
+      850-900    94.4 %
+      900-950    96.1 %
+      950-1000   96.0 %
+     1000-1050   95.4 %
+     1050-1100   92.5 %
+     1100-1150   91.8 %
+     1150-1200   95.7 %

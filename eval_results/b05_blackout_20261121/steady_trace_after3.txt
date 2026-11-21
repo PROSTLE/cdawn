@@ -1,0 +1,10 @@
+272.8 uav_7 8 lost False t_tel 272.5 heard_from 265.28704 miss [8] tag True own11 11 q11 1.0 state PAD_READY
+272.8 uav_8 9 lost False t_tel 272.9 heard_from 264.553468 miss [9] tag True own11 11 q11 1.0 state PAD_READY
+272.8 uav_9 10 lost False t_tel 272.0 heard_from 264.587744 miss [10] tag True own11 11 q11 1.0 state PAD_READY
+272.8 uav_10 11 lost False t_tel 271.0 heard_from 265.062288 miss [11] tag True own11 11 q11 1.0 state PAD_READY
+bridge_wait 10.0 tried {7: 268.8, 8: 248.8, 9: 248.8, 10: 248.8, 11: 248.8, 12: 248.8, 13: 248.8}
+274.6 uav_7 8 lost False t_tel 274.5 heard_from 265.28704 miss [8] tag True own11 11 q11 1.0 state PAD_READY
+274.6 uav_8 9 lost False t_tel 273.0 heard_from 264.553468 miss [9] tag True own11 11 q11 1.0 state PAD_READY
+274.6 uav_9 10 lost False t_tel 274.0 heard_from 264.587744 miss [10] tag True own11 11 q11 1.0 state PAD_READY
+274.6 uav_10 11 lost False t_tel 274.5 heard_from 265.062288 miss [11] tag True own11 11 q11 1.0 state PAD_READY
+bridge_wait 10.0 tried {7: 268.8, 8: 248.8, 9: 248.8, 10: 248.8, 11: 248.8, 12: 248.8, 13: 248.8}

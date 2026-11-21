@@ -1,0 +1,2 @@
+34 logs in old, 34 in new; only in one: []
+34 of 34 logs identical (141583 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']

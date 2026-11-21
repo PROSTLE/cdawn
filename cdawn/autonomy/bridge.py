@@ -64,15 +64,26 @@ class Route:
     high: tuple[tuple[float, float], ...] = ()   # windows over the hole spent up at z (other traffic passes)
     layer_s: float = 0.0             # time to change between the two layers
     spot: tuple[float, float] | None = None   # 07 D175: it lands here on open ground instead of on its pad
+    rejoin: bool = False             # 07 D195: the owner flies its own missed entry: on that entry's schedule from
+                                     # `t_join + layer_s` (down from the cruise layer onto its slot) to its landing
 
     @property
     def t_land(self) -> float:
         return self.t_desc + self.land_hold_s
 
+    def ready_s(self, s: "cv.Schedule") -> float:
+        """When its drone is on its pad and charged again. A rejoin lands on the entry's own schedule, inside the
+        landing budget from `t_desc` (`Schedule.ready_at`); a bridge's `t_land` is a budget from higher up, and one
+        more budget is kept after it."""
+        if self.rejoin:
+            return self.t_land + s.swap
+        return self.t_land + s.landing_budget + s.swap
+
     def as_dict(self) -> dict:
         return {"entry": self.entry, "sysid": self.sysid, "t0": round(self.t0, 2), "t_join": round(self.t_join, 2),
                 "t_leave": round(self.t_leave, 2), "t_land": round(self.t_land, 2), "z": round(self.z, 2),
-                "z_relay": round(self.z_relay or self.z, 2), "high": [[round(a, 1), round(b, 1)] for a, b in self.high]}
+                "z_relay": round(self.z_relay or self.z, 2), "high": [[round(a, 1), round(b, 1)] for a, b in self.high],
+                **({"rejoin": True} if self.rejoin else {})}
 
 
 def _lerp(a, b, k):
@@ -116,6 +127,8 @@ def route_pos(s: "cv.Schedule", r: Route, t: float, lost_pad=None) -> tuple[floa
         k = fm.leg_pos(d, inp.v_max_mps, a, t - r.t_go) / d if d > 0 else 1.0
         x, y = _lerp(r.pad, r.join_xy, k)
         return x, y, r.z
+    if r.rejoin and t >= r.t_join + r.layer_s:          # 07 D195: on its own entry's schedule from here
+        return s.where(t, r.entry, r.pad).pos
     if t < r.t_leave:
         x, y, _ = s.where(t, r.entry, lost_pad or r.pad).pos
         return x, y, z_over(s, r, t)
@@ -276,6 +289,8 @@ class _Check:
             o = owner(j)
             p0 = s.pads.get(o) if o is not None else None
             own[j] = p0
+            if j == e and o == sysid:
+                continue                                 # 07 D195: its own missed entry is the route itself
             # a hand-over moves only a turn whose take-off is at least T_eff after it is made (07 D99): earlier turns
             # fly from their owner's pad; later ones may fly from any spare's
             movable = s.t_eff is not None and s.takeoff_at(j) >= t_order + s.t_eff - 1e-9
@@ -360,6 +375,8 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
     own, lost_pad, hits, clear_span = chk.own, chk.lost_pad, chk.hits, chk.clear_span
     limit = inp.t_max_s - inp.landing_reserve_s
     z_hi = s.zs + 2.0 * m
+    if owner(e) == sysid:
+        return _plan_rejoin(s, e, sysid, t_order, chk, z_hi, takeoff_slack_s, max_wait_s, min_cover_s)
     z_lo = next((z for z in layers(s) if _reach_ok(s, e, z, t_order, t_end, own, reach_fraction * inp.r_comm_m)),
                 None)
     if z_lo is None:
@@ -450,6 +467,52 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
     return None
 
 
+def _plan_rejoin(s: "cv.Schedule", e: int, sysid: int, t_order: float, chk: _Check, z_hi: float,
+                 takeoff_slack_s: float, max_wait_s: float | None, min_cover_s: float) -> Route | None:
+    """07 D195: the owner of entry `e`, which missed that turn (held on its pad, 07 D149), flies it late. It takes off
+    and flies out at a cruise layer (checked: its take-off column, the way out), meets its slot point there and comes
+    straight down onto it on the slot's own track (checked: the descent), and from then on flies
+    `Schedule.where(t, e, its pad)`: the entry's own slot, exit, home leg and landing, which the schedule keeps clear of
+    every other entry as it does for any drone on the line. That part is checked too (every scheduled drone, every other
+    bridge and landing route): a route that fails anywhere is not flown.
+    Cruise layers, lowest first: the return layer, then a bridge's cruise layer `z_hi`. The return layer is where the
+    line's drones fly home, so it is clear only before the first exits or between them (the check decides); a lower
+    cruise layer is a shorter climb, and the take-off column over a pad in the middle of the apron is free for only one
+    short window a period (a 35 s climb to 70 m at `R_COMM` 50 used the whole window, so one late launch a period).
+    It flies only while the slot has at least `min_cover_s` on station after it is down on it."""
+    inp = s.inp
+    a = inp.a_max_mps2
+    pad = s.pads[sysid]
+    t_exit = s.clock.step_time(s.exit_step(e))           # the entry climbs out of the line here
+    t_desc = s.descent_start(e)
+    descent_s = fm.leg_time(s.zr, s.descent, a)
+    limit = inp.t_max_s - inp.landing_reserve_s
+    max_wait = (t_exit - t_order) if max_wait_s is None else max_wait_s
+    cruise = [(z, inp.arm_to_air_s + takeoff_slack_s + fm.leg_time(z - inp.takeoff_handoff_m, inp.climb_max_mps, a),
+               fm.leg_time(z - s.zs, inp.climb_max_mps, a))
+              for z in sorted({s.zr, z_hi}) if z > s.zs + 1e-9]
+    t0 = math.ceil(t_order / START_DT_S) * START_DT_S
+    while t0 <= t_order + max_wait:
+        if t_desc + s.landing_budget > t0 + limit + 1e-6:
+            return None                                  # its landing would be past its battery limit
+        for z, climb_s, layer_s in cruise:
+            t_top = t0 + climb_s
+            r = Route(e, sysid, pad, t0, t_top, z, t_top, math.inf, t_exit, pad, pad, 0.0, t_desc, descent_s,
+                      s.landing_budget, s.zs, (), layer_s, None, True)
+            if not chk.clear_span(r, t0, t_top):         # the take-off column
+                continue
+            tj = t_top                                   # rendezvous with the moving slot point, arriving at rest
+            for _ in range(8):
+                tj = t_top + fm.leg_time(math.dist(pad, s.where(tj, e, pad).pos[:2]), inp.v_max_mps, a)
+            if tj + layer_s + min_cover_s >= t_exit - layer_s or s.slot_q(tj, e) is None:
+                continue                                 # too little of its slot left
+            r = _with(r, t_join=tj, join_xy=tuple(s.where(tj, e, pad).pos[:2]))
+            if chk.clear_span(r, t_top, r.t_land):       # the way out, the descent onto the slot, then the schedule
+                return r
+        t0 += START_DT_S
+    return None
+
+
 def _with(r: Route, **kw) -> Route:
     return Route(**{**{f: getattr(r, f) for f in Route.__dataclass_fields__}, **kw})
 
@@ -485,6 +548,17 @@ def recall(s: "cv.Schedule", r: Route, t_c: float, owner, others_routes=(), spar
     inp = s.inp
     a = inp.a_max_mps2
     m = inp.min_sep_m
+    if r.rejoin:
+        # 07 D195: down on its own entry's slot, it is a drone of the line: the new schedule flies that entry (its
+        # unwind included) as it flies every airborne entry, if that landing is inside its battery limit from its own
+        # launch. Otherwise (on its way out, coming down onto the slot, or past the limit) it goes home as a bridge
+        # over the hole does, from the cruise layer, and lands from there
+        td = s.descent_start(r.entry)
+        if t_c >= r.t_join + r.layer_s and td + s.landing_budget <= r.t0 + inp.t_max_s - inp.landing_reserve_s + 1e-6:
+            return _with(r, t_desc=td), True
+        z_hi = r.z
+        r = _with(r, rejoin=False, descent_s=fm.leg_time(z_hi, s.descent, a),
+                  land_hold_s=s.landing_budget + (z_hi - s.zr) / max(s.descent, 1e-6))
     gone = tuple(lo.plan(s, s.changes[-1][3], lambda k: s.pads.get(owner(k)), t_c).values()) if s.changes else ()
     others = tuple(others_routes) + gone
     chk = _Check(s, r.entry, r.sysid, t_c, owner, others, spares, takeoff_slack_s)

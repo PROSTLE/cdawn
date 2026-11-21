@@ -1,0 +1,12 @@
+t 262.0 s, spares [20], step period 69.5 s
+alone  entry 8 (pad (-362.0, -9.0)): launch 350.0 s, cruise 45 m, on its slot 418.6 s
+alone  entry 9 (pad (-362.0, -3.0)): launch 351.0 s, cruise 45 m, on its slot 416.3 s
+alone  entry 10 (pad (-362.0, 3.0)): launch 352.0 s, cruise 45 m, on its slot 413.9 s
+alone  entry 11 (pad (-362.0, 9.0)): launch 352.0 s, cruise 45 m, on its slot 409.8 s
+serial (11, 10, 9, 8): 11: launch 352.0 s, cruise 45 m, on its slot 409.8 s; 10: launch 421.0 s, cruise 45 m, on its slot 488.3 s; 9: None; 8: None
+serial (8, 9, 10, 11): 8: launch 350.0 s, cruise 45 m, on its slot 418.6 s; 9: launch 420.0 s, cruise 45 m, on its slot 490.7 s; 10: None; 11: None
+serial (10, 11, 9, 8): 10: launch 352.0 s, cruise 45 m, on its slot 413.9 s; 11: launch 421.0 s, cruise 45 m, on its slot 484.8 s; 9: None; 8: None
+after2_outward: entry 9 launch 351.0 s, on its slot 433.5 s
+after2_outward: entry 8 launch 419.0 s, on its slot 508.4 s
+after2: entry 11 launch 352.0 s, on its slot 409.8 s
+after2: entry 10 launch 421.0 s, on its slot 488.3 s
