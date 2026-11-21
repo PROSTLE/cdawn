@@ -6,7 +6,11 @@
 **Who runs it:** one Claude Code session on a separate laptop (not the team Mac, which is full of B05's batches).
 **Deadline:** done and pushed by **Tue 2026-11-24 20:00 IST**. The autonomy freeze is Wed 2026-11-25.
 **Mode: fully autonomous.** Do not stop to ask the user anything. At every choice, take the option the rules below
-pick and write one line on why in the Progress section. The user has authorised the push at the end (Part 4).
+pick and write one line on why in the Progress section. The user has authorised pushing to branch `b11-params`.
+**Push as you go, not only at the end:** commit and push to `b11-params` every time something is solved or finished:
+Part 1's table, each fix that passes its gates, each round of Part 2.5, and every time Progress gains a finding. The
+run may stop at any moment (laptop asleep, usage limit), so nothing should sit unpushed for long. If you are a new
+session picking this up, read Progress first and carry on from the last pushed step.
 
 ## Read first
 1. `CLAUDE.md` and `docs/STATUS.md` (CLAUDE.md loads STATUS on its own). Follow CLAUDE.md in full, except where this
