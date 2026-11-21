@@ -87,7 +87,8 @@ def conveyor_feasibility(sc, manifest, r_comm: float, r_safe: float, t_max_s: fl
     inp = fm.inputs_from_scenario(sc, manifest, r_comm, r_safe, t_max_s, fleet)
     ch = fm.design(inp)
     if not ch.feasible:
-        return {"mode": "conveyor", "feasible": False, "reason": ch.reason, "search_slots_full": ch.n_search_full}
+        return {"mode": "conveyor", "feasible": False, "reason": fm.refusal(inp, fm.spacing_fallback(sc)),
+                "search_slots_full": ch.n_search_full}
     return feasibility_of(ch, fm.step_timing(ch, inp), inp, fleet if fleet is not None else len(manifest.vehicles))
 
 

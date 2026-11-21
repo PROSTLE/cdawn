@@ -85,17 +85,21 @@ def console_run(cfg: dict) -> dict:
         t_max = float(p["T_MAX_BATTERY"]) * 60.0 if "T_MAX_BATTERY" in p else ep.t_max_battery_s
         w = build_world(sc, int(seed))
         man = parse_manifest(make_manifest(sc, w, len(w.pads)), "<console>")
+        wider = fm.spacing_fallback(sc)
+        # 07 D200: refused unless a line flies (design and step timing, what `Schedule` needs; a line that
+        # designs but cannot be timed was accepted here and raised in the run), with the widest spacing's reason
         if fleet is None:
-            ch = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max))
-            if not ch.feasible:
-                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({ch.reason})")
-            fleet = min(ch.fleet_needed + int(sc.num("console.spares")), len(w.pads))
+            inp = fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max)
+            if not fm.flies(inp):
+                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({fm.refusal(inp, wider)})")
+            fleet = min(fm.design(inp).fleet_needed + int(sc.num("console.spares")), len(w.pads))
         else:
-            ch = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max, int(fleet)))
-            if not ch.feasible:
-                need = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max))
+            inp = fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max, int(fleet))
+            if not fm.flies(inp):
+                need = fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max)
                 raise ValueError(f"fleet {fleet} cannot fly the conveyor line at R_COMM {r_comm:.0f} m"
-                                 + (f": it needs {need.fleet_needed}" if need.feasible else f" ({ch.reason})"))
+                                 + (f": it needs {fm.design(need).fleet_needed}" if fm.flies(need)
+                                    else f" ({fm.refusal(inp, wider)})"))
     return {"seed": int(seed), "fleet": fleet,
             "overrides": {"policy": {"mode": mode}} if mode else None}
 

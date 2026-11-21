@@ -1558,29 +1558,65 @@ def flies(inp: ChainInputs) -> bool:
 
 
 def fit_spacing(inp: ChainInputs, wider: tuple[float, ...]) -> ChainInputs:
-    """07 D199: `inp` itself if a line flies at its relay spacing; otherwise `inp` at the first spacing in `wider`
-    (`policy.relay_spacing_fallback`, fractions of R_COMM, narrowest first) at which one does; `inp` if none does.
+    """07 D199, D200: `inp` itself if a line flies at its relay spacing; otherwise `inp` at a spacing in `wider`
+    (`policy.relay_spacing_fallback`, fractions of R_COMM, narrowest first) at which one does (below); `inp` if none does.
     At R_COMM 50 the scenario's 0.8 (hops of 40 m) refuses R_SAFE 21 m and up at the start of a run: with R_SAFE +
     buffer at 26 m no point near the gate, which stands 31.1 m from the nearest pad, lets an entrant wait and fly to the
     gate 27 m clear of every pad and slot (`_entry_point`), and from 23 m no arm shape keeps its relays apart
     (`_check`). A wider hop moves the gate out from the apron and spreads the arm. It spends position slack on each hop,
-    never separation: R_SAFE + `buffer_m` stays the planning distance, and the link still closes at R_COMM (M5)."""
+    never separation: R_SAFE + `buffer_m` stays the planning distance, and the link still closes at R_COMM (M5).
+    Of the spacings in `wider` that fly, the one whose line covers the largest share of the width (`covered_fraction`),
+    the narrowest on a tie (07 D200). At R_COMM 50 the widest covers most (0.936 of the width at 0.95 against 0.884 at
+    0.9 and 0.912 at 0.85, R_SAFE 21-25 m) and, the gate standing farther from the pads, the entrant reaches it sooner
+    after the gate drone slides out, so the line is cut from the mast less of each step (schedule alone, twin: route to
+    the mast 0.927 -> 0.948 at 21 m, 0.899 -> 0.936 at 23 m); at R_COMM 75 and 30 m it covers least (0.902 against
+    0.962), so the first that flies is not always the best."""
     if not wider or flies(inp):
         return inp
+    best = None
     for f in wider:
         if f <= inp.spacing_fraction + TOL_M:
             continue
         cand = replace(inp, spacing_fraction=float(f))
         if flies(cand):
-            return cand
-    return inp
+            cov = design(cand).covered_fraction
+            if best is None or cov > best[0] + TOL_M:
+                best = (cov, cand)
+    return inp if best is None else best[1]
+
+
+def spacing_fallback(sc) -> tuple[float, ...]:
+    """`policy.relay_spacing_fallback` (07 D199): the wider relay spacings tried, narrowest first; () when absent."""
+    return tuple(float(f) for f in (sc.opt("policy.relay_spacing_fallback", None) or ()))
+
+
+def _why_not(inp: ChainInputs) -> str:
+    """The check that refuses `inp`: `design`'s reason, else the step timing's; "" if a line flies."""
+    ch = design(inp)
+    if not ch.feasible:
+        return ch.reason
+    tm = step_timing(ch, inp)
+    return "" if tm.ok else (ch.reason or tm.reason)
+
+
+def refusal(inp: ChainInputs, wider: tuple[float, ...]) -> str:
+    """Why no line flies for `inp` as `fit_spacing` left it (07 D200): with no wider spacing to try, the check
+    that refuses it; otherwise that every spacing from its own to the widest of `wider` was tried, and the check that
+    refused the widest. At R_COMM 50 and R_SAFE 27 m the 0.8 attempt fails `_geometry` and the 0.95 attempt `_check`:
+    naming only the first told the evaluator to look at the gate relay when the arm was what could not be built."""
+    tried = [float(f) for f in wider if f > inp.spacing_fraction + TOL_M]
+    if not tried or flies(inp):
+        return _why_not(inp)
+    last = replace(inp, spacing_fraction=tried[-1])
+    return (f"no relay spacing from {inp.spacing_fraction:g} to {tried[-1]:g} x R_COMM flies; "
+            f"at {tried[-1]:g}: {_why_not(last) or 'no reason given'}")
 
 
 def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s: float,
                          fleet: int | None = None) -> ChainInputs:
     """Build the inputs from the scenario, the manifest and the live parameters (docs/04). The relay spacing is
-    `policy.relay_spacing_fraction`, or the first of `policy.relay_spacing_fallback` at which a line flies when none
-    does at it (`fit_spacing`, 07 D199)."""
+    `policy.relay_spacing_fraction`, or, when no line flies at it, the spacing of `policy.relay_spacing_fallback` whose
+    line flies and covers most (`fit_spacing`, 07 D199, D200)."""
     from ..config.geometry import CameraModel
     cam = CameraModel.from_fov(int(sc.get("sensors.rgb.width_px")), int(sc.get("sensors.rgb.height_px")),
                                sc.num("sensors.rgb.hfov_rad"))
@@ -1588,7 +1624,7 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
     across, along = cam.footprint_m(agl)
     pads = tuple((v.spawn_enu[0], v.spawn_enu[1]) for v in manifest.vehicles)
     tk = sc.opt("vehicle.takeoff", None) or {}                # absent: the autopilot climbs on our first setpoint
-    wider = tuple(float(f) for f in (sc.opt("policy.relay_spacing_fallback", None) or ()))
+    wider = spacing_fallback(sc)
     return fit_spacing(ChainInputs(
         extent=tuple(manifest.extent_enu), gcs_xy=tuple(manifest.gcs_pose_enu[:2]), pads_xy=pads,
         r_comm_m=r_comm_m, r_safe_m=r_safe_m, t_max_s=t_max_s,

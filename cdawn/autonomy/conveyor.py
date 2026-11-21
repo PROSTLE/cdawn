@@ -1154,6 +1154,8 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
     inp = fm.inputs_from_scenario(sc, manifest, r_comm_m, r_safe_m, t_max_s, fleet)
     ch = fm.design(inp)
     tm = fm.step_timing(ch, inp)
+    if not (ch.feasible and tm.ok):                     # no mission: say why, at the widest spacing tried (07 D199)
+        raise ValueError(fm.refusal(inp, fm.spacing_fallback(sc)))
     sysids = [v.sysid for v in manifest.vehicles]
     s = Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
                        sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))
