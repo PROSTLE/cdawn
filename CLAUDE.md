@@ -72,6 +72,13 @@ or that it does not.
 2. **Fair play** (`S17`). Autonomy code sees only its own camera, its own telemetry, the radio and
    the manifest. Nothing under `cdawn/autonomy`, `cdawn/comms` or `cdawn/backends` imports
    `cdawn.twin` or reads ground truth. Never issue RTL (`S6`).
+   **Whose rule is which.** The organisers require (S17, S6, graded V): own camera, own telemetry and
+   the manifest only; no Gazebo world, scene or pose data, no `ground_truth.json`, no run logs during
+   a run, no world SDF; no change to the world, placement or logging; no RTL. Breaking these risks
+   disqualification. **The radio as the only link between drones and the GCS is the team's rule**:
+   the organisers do not state it, but our communication-resilience results (25 %) are measured
+   through our radio model, so a value that reaches a drone outside it makes them dishonest. Keep
+   it; when code breaks it, say so and fix it rather than treating it as cheating.
 3. **No hardcoding** (`docs/04`). Every world, fleet or evaluator value comes from the manifest,
    `params.yaml` or the scenario file. The evaluators change `R_SAFE`, `R_COMM`, `T_MAX_BATTERY`
    and the fleet.
