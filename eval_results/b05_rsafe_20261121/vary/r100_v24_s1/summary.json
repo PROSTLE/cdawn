@@ -1,0 +1,39 @@
+{
+ "seed": 1,
+ "vary": true,
+ "rcomm": 100.0,
+ "rsafe": 24.0,
+ "t_change": 190.0,
+ "fleet": 19,
+ "dt": 0.2,
+ "line_in_air": [
+  "uav_0",
+  "uav_1",
+  "uav_2",
+  "uav_3",
+  "uav_4",
+  "uav_5",
+  "uav_6",
+  "uav_7",
+  "uav_8"
+ ],
+ "twin_separation_violations": 0,
+ "min_sep_m": 24.43,
+ "min_sep_pair": [
+  "uav_4",
+  "uav_5",
+  135.0
+ ],
+ "changes": [
+  {
+   "t": 190.2,
+   "ev": "conveyor_change_announced",
+   "r_comm_m": 100.0,
+   "r_safe_m": 24.0,
+   "last_entry": 17,
+   "successor_t0": 1716.9
+  }
+ ],
+ "run_dir": "/private/tmp/claude-501/-Users-aryankalra-Desktop-iitb/0f22e0cb-b9cc-439c-992c-b575df2b8812/scratchpad/rsv/r100_v24_s1/logs/uavsim_forest_500_rsafe24_R_COMM100_n19_vary_s1_20261121T142600",
+ "wall_s": 171.8
+}

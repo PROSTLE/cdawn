@@ -60,6 +60,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 | [twin] ~~Bit-error rate tested only to 1e-4~~ (curve 1e-5 to 1e-1 flown, B04 step 3; images miss 10 s above 1e-3, 08 I32); 5 of 11 disturbance profiles never batch-tested (`gcs_outage` could not run at all until 2026-11-17: its `on` key was read as a boolean); no packet-loss or link-cut input; emergency response and end-of-mission not measured | `scenarios/eval_profiles.yaml` | B04 |
 | [uavsim] No failure injection flown on the real fleet (`inject.py` built, fake-fleet tests only, 07 D156) | — | B05 step 2 |
 | [twin] Twin image on x86-64: builds and runs; **4 of B02's calibration tests fail in the image** (they read `eval_results/`, which the image excludes); provenance path (R01) | `eval_results/w30_x86_20261117/` | B02 (skip or copy the evidence), B06 step 4 |
+| [twin] **A live `R_SAFE` rise above 25 m is not flown safely**: the line keeps its 25 m spacing to its end (28 m: 28.4 s below at `R_COMM` 50, 112.0 s at 100), and at 100 with take-off jitter even 21 m gave 18.23 m at a sweep turn (the safety layer deconflicts at the live value against the line) | `eval_results/b05_rsafe_20261121/` | not built: half-day estimate there, B06 decides |
 | [no simulator] Report, demo video, reproducibility steps not started | — | B07 |
 
 ## Open points about the rules
