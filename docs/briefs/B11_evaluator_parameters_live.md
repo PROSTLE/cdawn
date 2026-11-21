@@ -1,0 +1,168 @@
+# B11 · Evaluator parameters at the start and mid-run (R_COMM, R_SAFE, T_MAX_BATTERY), twin
+
+**Status:** open, 2026-11-21. Written by the B06 console session from ten twin flights on `2d0062b`
+(`eval_results/b11_params_20261121/results/`; the per-flight logs stayed on the team Mac, not in the repo).
+**Branch:** work on `b11-params` (it holds this brief and the first results); never commit to `main`.
+**Who runs it:** one Claude Code session on a separate laptop (not the team Mac, which is full of B05's batches).
+**Deadline:** done and pushed by **Tue 2026-11-24 20:00 IST**. The autonomy freeze is Wed 2026-11-25.
+**Mode: fully autonomous.** Do not stop to ask the user anything. At every choice, take the option the rules below
+pick and write one line on why in the Progress section. The user has authorised the push at the end (Part 4).
+
+## Read first
+1. `CLAUDE.md` and `docs/STATUS.md` (CLAUDE.md loads STATUS on its own). Follow CLAUDE.md in full, except where this
+   brief says otherwise (asking, pushing).
+2. `docs/03_SOURCE_OF_TRUTH.md` rows S20, S22, S25, S26, S48, C2.
+3. `docs/07_UPDATE_LOG.md` rows D111 (live changes give a new schedule), D117 and D182 (T_MAX drop: unwind and
+   successor), D144 (fleet = analyser + 1 spare).
+4. `cdawn/autonomy/conveyor.py`: `Schedule.with_change`, `Schedule.with_tmax`, `TurnKeeper.announce`;
+   `cdawn/autonomy/formation.py`: `design`, `inputs_from_scenario`; `cdawn/autonomy/gcs.py` around
+   `conveyor_change_announced`.
+5. `eval_results/b11_params_20261121/`: `fly_param.py` (the driver), `summarise.py` (the table), `results/*.json` and
+   `results/table.md` (the first ten flights), `START_HERE.md` (setup).
+
+## Why
+The organisers say they will change these values, at the start of a run and while it flies. From their Q&A of
+2026-10-29 (organiser documents; the gist is in `docs/03` S22, S25, S26):
+- Q8, battery: if endurance "changes from 20 minutes to 15 minutes, the algorithm should automatically adjust its
+  mission planning". **Explicit: a mid-run T_MAX drop must work, and work well.**
+- Q27, Q31, Q33: they "may modify communication model parameters"; the simulation must support "dynamic changes and
+  disturbances during mission execution". R_COMM is a communication parameter: **likely changed mid-run.**
+- Q34, Q35: parameters changed from the panel "dynamically during simulation", or from configuration files "for
+  multiple simulation runs with different values". `params.yaml` itself says of R_SAFE, R_COMM and T_MAX_BATTERY: "we
+  will modify these during evaluation". **Certain: any of the three set at the start of a run.** R_SAFE is never named
+  as a mid-run change.
+
+Scoring weight at stake: mission completion 25 %, communication resilience 25 %, relay and role management 20 %,
+safety 10 % (zero-tolerance hard constraints).
+
+## What the twin shows today (`2d0062b`, seed 1, `uavsim_forest_500`, conveyor, fleet as the console's New run)
+Driver: `fly_param.py`. Mid-run changes at 300 s through `Simulation.set_param` (the panel's path). Full table:
+`python summarise.py results`. The baseline is A1.
+
+| Case | Start R_COMM/R_SAFE/T_MAX | Change | Sites found | Connectivity | Hard events | What happened |
+|---|---|---|---|---|---|---|
+| A1 baseline | 50/20/20 | – | 10/10 | 0.937 | 0 | flies normally, 37 launches |
+| A6 | 50/20/**10** | – | – | – | – | **refused at the start**: "no conveyor line fits at R_COMM 50 m (apron)" |
+| B1 | 50/20/20 | T_MAX → 15 at 300 s | **5**/10 | 0.959 | 0 | safe, but half the sites are missed |
+| B2 | 50/20/20 | T_MAX → 10 at 300 s | **4**/10 | 0.612 | 0 | line comes down, **0 launches after the change** |
+| B3 | 50/20/20 | R_SAFE → 15 at 300 s | 9/10 | 0.558 | 0 | new line starts only at **1814 s** (25 min after the change) |
+| B5 | 50/20/20 | R_COMM → 100 at 300 s | 9/10 | 0.669 | 0 | new line starts only at **1816 s** |
+| B6 | 50/20/20 | R_COMM → 30 at 300 s | 9/10 | **0.154** | 0 | no line fits at 30 m: launches stop, line winds down, never rebuilt |
+| B7 | 100/20/20 | R_COMM → 50 at 300 s | 9/10 | **0.197** | 0 | the old line's hops were spaced for 100 m and break at once; new line only at **1867 s** |
+| A2 | 50/**15**/20 | – | 10/10 | 0.966 | 0 | flies normally |
+| A5 | **100**/20/20 | – | 10/10 | 0.978 | 0 | flies normally, fleet 19 |
+
+Design-only checks on the same commit (no flight; `console_run` / `formation.design`):
+- **T_MAX at the start, R_SAFE 20:** R_COMM 50 refuses 8 and 10 min, accepts 12 min and up. R_COMM 75 and 100 accept
+  10 min and up; all refuse 8 min.
+- **R_SAFE at the start, T_MAX 20:** R_COMM 50 accepts only up to 20 m (21 m already fails); 75 accepts up to 25 m;
+  100 up to 30 m. **B05 is already working on this one** (see "Not yours").
+
+Hard-constraint events were 0 in every flown case, and min separation never went below the R_SAFE in force. The
+problem is the mission, not safety: the swarm stops searching or waits a whole sortie after a change.
+
+## Not yours (B05 is on it; do not duplicate)
+- R_SAFE above 20 m at R_COMM 50 (the start-of-run ceiling) and R_SAFE **raised** mid-run (`eval_results/
+  b05_rsafe_20261121/` on B05's branch, `rsafe_rise.py`). Before you start, `git fetch` and read `git log origin/main`
+  and `git log origin/b05` (if it exists) for B05's R_SAFE commits. If B05 has pushed a change to `formation.py` or
+  `conveyor.py`, build on it, never revert it.
+- Anything in `uavsim` (the organisers' simulator): that needs the university machine. This brief is twin only;
+  write which of your fixes B05 should fly in `uavsim`.
+
+## Task
+Work in priority order. Commit after every step that passes its gate (CLAUDE.md §6 style, no AI attribution).
+
+### Part 1 · Confirm over seeds (about 1–2 h on a laptop)
+Fly every case in `fly_param.py` except the R_SAFE-raise ones, on seeds **1, 2, 3** (seed 1 is already in `results/`):
+```bash
+python eval_results/b11_params_20261121/fly_param.py . <CASE> runs/b11 <SEED>
+# one flight; writes runs/b11/<CASE>_s<SEED>.json (seed 1: <CASE>.json) and its logs under runs/b11/logs/
+```
+Run them in parallel (one job per free core). `runs/` is gitignored, logs included. Copy only the result files into the repo folder:
+`cp runs/b11/*.json eval_results/b11_params_20261121/results/`, then
+`python eval_results/b11_params_20261121/summarise.py eval_results/b11_params_20261121/results > eval_results/b11_params_20261121/results/table.md`. If a seed changes a
+row's story (for example B1 finds 10/10 on seed 2), say so in the Result. The fixes below are judged on these three seeds.
+
+### Part 2 · Fixes, in this order (time-box each; stop a fix after two failed attempts and go to the next)
+For each: find the cause in the code, write it in Progress in two or three sentences, then fix.
+
+1. **T_MAX lowered mid-run loses the mission (B1, B2). Highest priority (organisers' Q8).** Find why sites drop from
+   10 to 5 (B1) and why nothing launches after a drop to 10 min (B2). Suspects: the unwind of D117 ends the line and the
+   successor of D182 starts late or ends early; the successor for 10 min is infeasible (same as A6). Target: B1 finds as
+   many sites as A1 on each seed (or within one), B2 launches again after the change.
+2. **T_MAX 10 min at the start is refused at R_COMM 50 (A6).** Find which apron check fails in `formation.design`
+   and whether the apron model is over-conservative (pads are 6 m apart, R_SAFE 20 m: neighbouring take-offs and
+   landings must not overlap, `docs/03` S47). Target: a feasible line at T_MAX 10 and R_COMM 50 that flies with 0 hard
+   events, or a written proof (numbers) that no line can, plus a fallback that still searches.
+3. **A change of R_COMM or R_SAFE waits a whole sortie for the new line (B3, B5, B7: new line at 1814–1867 s,
+   about 25 min after the change).** Worst is **R_COMM lowered (B7: connectivity 0.197)**: the old line's hops are
+   longer than the new range, so the chain is cut for the whole wait. Work on B7 first, then B5 and B3. By D111 the two
+   lines must not fly at once, so the new line waits for the old line's last landing. Find a shorter hand-over that
+   keeps the separation proof: for example, stop the old line's launches at once and bring it down from the far end as
+   the T_MAX unwind does (D117), then start the new line as the apron frees. When R_COMM drops, also consider pulling
+   the old line's drones inward so every hop fits the new range at once, if that can be proved clear. Target: the new
+   line's first launch within one sortie of the change, and connectivity at least 0.85 on B5 and 0.7 on B7.
+4. **No line fits after the change (B6: R_COMM 30).** Today the swarm just winds down. Find the best fallback that
+   still scores, e.g. design the line for the largest feasible fleet or keep searching without the full chain, and
+   report what the analyser says is possible at 30 m. Lowest priority; skip if out of time.
+
+5. **Then keep improving until the deadline: ideate → fly → check → fix, in a loop.** When fixes 1–4 are done or
+   time-boxed out, do not stop. Each round:
+   - **Ideate:** use the `cdawn-ideate` skill (`.claude/skills/`). Ask what an evaluator changing these parameters
+     would still see go wrong, ranked by weight × gain ÷ effort (CLAUDE.md §1).
+   - **Fly:** run the twin cases from Part 1, plus new ones the idea needs. Examples: two changes in one run, a
+     change near a swap or the line end, values the panel allows at its limits (R_COMM up to 100, T_MAX 8–20 min,
+     R_SAFE 10–20), with a switch-off at the same time.
+   - **Check:** run the Part 3 gates.
+   - **Fix:** fix what the flights show.
+   Keep every round's numbers in Progress. Stop starting new rounds at Tue 2026-11-24 16:00 IST, so Part 4 is
+   finished by 20:00.
+   - **What the judges want** (organisers' Q&A Q8, Q31, Q35, Q48): the swarm "automatically" adjusts its plan when a
+     value changes, keeps searching and keeps the chain to the ground station connected, and never breaks a hard
+     constraint. Judge every idea by that: sites found, connectivity and recovery after the change, with 0 hard
+     events.
+
+### Part 3 · Gates for every fix
+- **Hard constraints 0** in every flight of Part 1's set on the fix (collisions, separation below R_SAFE in force,
+  geofence exits, out of charge, sortie over T_MAX). A fix that raises any of them is rejected whatever it improves.
+- **Check set unchanged where the fix does not act:** fly B04's check set from a worktree of the base commit and of
+  the fix (`bash eval_results/b04_worker1_20261118/check_set.sh <relative out dir under runs/> <jobs>`), compare
+  result files whole (ignore `run_dir`, `wall_s`). Flights with no parameter change must be identical. If one
+  differs, explain why in the Result or revert.
+- **Tests:** `python -m pytest -q` passes. Add a test per fix that fails on the old code and passes on the new one.
+- **The fix's own target** (above) met on seeds 1–3, or the miss written down as a miss.
+
+### Part 4 · Record and push
+1. Keep new flight results in `eval_results/b11_params_20261121/results/` (every `*.json` and `table.md`); fly
+   into `runs/b11/` so logs never reach the repo (the repo ignores every `runs/` and `out/` folder). Before committing,
+   `git grep -l "/Users/\|/private/tmp\|/home/" -- eval_results/b11_params_20261121` must print nothing (the repo is
+   public; relative paths only).
+2. Fill in this brief's Progress and Result sections (it lives at `docs/briefs/B11_evaluator_parameters_live.md`).
+   Add rows in `docs/06` §D (one per check), `docs/07` (a `D#` row per decision, numbered on from the highest on
+   `origin/main`, and a change-log row), and a line in `docs/STATUS.md`.
+3. **Push to the branch you work on, `b11-params`, not `main`:** `git push origin HEAD:refs/heads/b11-params`. B05
+   owns `cdawn/autonomy` and is committing to it this week; it merges your branch after reading it. Push after each
+   passed step, not only at the end, so the work is safe if the laptop stops. Before the final push, `git fetch
+   origin` and rebase on `origin/main`; if the rebase conflicts in `cdawn/autonomy`, keep B05's version and re-apply
+   your change on top. Re-run `pytest -q` after the rebase, then push (a rebased branch needs
+   `git push --force-with-lease origin HEAD:refs/heads/b11-params`; only this branch, never `main`).
+4. Final message to the user: the branch name, the Result table, and the one-paragraph note for B05 (which fixes to
+   merge and fly in `uavsim`).
+
+## Decision rules (instead of asking)
+1. Never break a hard constraint (CLAUDE.md §3.6). Between two options, take the one that cannot break one; between
+   two such, the simpler.
+2. No hardcoding (CLAUDE.md §3.3, `docs/04`): every value from the manifest, `params.yaml` or the scenario file.
+3. Fair play (§3.2): nothing under `cdawn/autonomy`, `cdawn/comms`, `cdawn/backends` imports `cdawn.twin` or
+   ground truth.
+4. A fix that needs more than about half a day, or a change to how drones fly that you cannot test in the twin,
+   is written up as a proposal (cause, design, risk) in the Result instead of built.
+5. If a gate fails twice with different fixes, stop that fix, write what you learned, go to the next one.
+6. Kill processes by PID only, never by pattern.
+7. Number every result with its simulator ("twin") and its log path. No invented numbers; estimates labelled.
+
+## Report format (append to this brief)
+- `## Progress`: dated one-liners, one per step or decision.
+- `## Result`: a table per fix, columns *case · seed · before (2d0062b) · after (your commit) · hard events ·
+  uavsim needed?*, then the check-set comparison line, the tests line, the branch name and commit hashes.
+- Status line at the top set to **done, awaiting review**.
