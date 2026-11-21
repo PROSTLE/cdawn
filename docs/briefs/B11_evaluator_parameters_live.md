@@ -233,3 +233,62 @@ on the B11 laptop (not in the repo).
   R_COMM), so after the announcement nobody relaunched and the search ended. **Built (07 D198):** an R_COMM drop after
   which no line fits, with R_SAFE not raised, is not announced either; the line keeps searching and a find reaches the
   GCS when its drone comes back in range (D194 re-sends until the image is in).
+- 2026-11-21 · Fixes 3 and 4 gated (code `859ed22`, flown from worktrees of the base and of the fix): B11's whole set
+  on the fix, 48 flights, 0 hard-constraint events; 39 identical to the base, only B3, B5, B6 differ; B04's check set
+  23 of 23 result files identical; full suite 525 passed, 6 skipped. `all_home` is false on the fixed B3, B5, B6 as on
+  A1: the driver stops at 2400 s and the line's last landing is planned at about 3039 s (longest sortie 1174.4 s of 1200,
+  no overtime); the base B3, B5, B6 were "all home" only because their line had stopped. Pushed.
+- 2026-11-21 · Part 2.5 round 1 (ideate: what would an evaluator still see go wrong?): five new cases at seed 1, base
+  and fix (`results/round1_*`), 0 hard-constraint events in all. R_COMM 30 then back to 50 at 900 s: base sites 9,
+  connectivity 0.223 (new line only at 1816 s) -> fix 10, 0.686. R_SAFE 15 then R_COMM 30: 9, 0.514 -> 10, 0.345 (B6's
+  trade). R_COMM 100 then T_MAX 15: 10, 0.991 both. A T_MAX rise 15 -> 20 changes nothing (6 sites, as a 15-min start;
+  a 20-min start finds 9–10): next candidate. A drop to 15 min at 1500 s: 9 sites, 0.942.
+
+## Result
+
+Status of the fixes (twin; "before" is `7cf05c6`, the brief's base `2d0062b` rebased on B05's main, identical for these
+cases on every stored field; "after" is `859ed22`). Every flight's file is in `eval_results/b11_params_20261121/results/`
+(before) and `results/after_859ed22/` (after); logs stayed under `runs/b11*/` on the B11 laptop.
+
+### Fix 3 (R_SAFE lowered, R_COMM raised) and fix 4 (R_COMM lowered with no line that fits): built, 07 D197, D198
+
+| case · seed | before: sites, connectivity | after: sites, connectivity | hard events | uavsim needed? |
+|---|---|---|---|---|
+| B3 R_SAFE 20 -> 15 · 1 | 9/10, 0.558 | 10/10, 0.937 | 0 | yes |
+| B3 · 2 | 7/10, 0.558 | 9/10, 0.937 | 0 | yes |
+| B3 · 3 | 8/10, 0.558 | 10/10, 0.937 | 0 | yes |
+| B5 R_COMM 50 -> 100 · 1 | 9/10, 0.669 | 10/10, 0.983 | 0 | yes |
+| B5 · 2 | 7/10, 0.669 | 9/10, 0.983 | 0 | yes |
+| B5 · 3 | 8/10, 0.669 | 10/10, 0.983 | 0 | yes |
+| B6 R_COMM 50 -> 30 · 1 | 9/10, 0.154 | 10/10, 0.093 | 0 | yes |
+| B6 · 2 | 7/10, 0.154 | 9/10, 0.093 | 0 | yes |
+| B6 · 3 | 8/10, 0.154 | 10/10, 0.093 | 0 | yes |
+
+Fix 3's target restated (CLAUDE.md §8): "new line's first launch within one sortie" measured an internal step; the scored
+quantity is connectivity, and keeping the valid line meets B5's 0.85 (0.983) with no new line at all. B6's connectivity
+share is lower after the fix (drones keep flying where no chain fits at 30 m); sites and the time to the GCS improve.
+
+### Fix 1 (T_MAX lowered mid-run): no code change; target restated and met as restated; B2 missed
+
+| case · seed | before (= after) sites, connectivity | 15-min start (A9) sites | hard events | uavsim needed? |
+|---|---|---|---|---|
+| B1 20 -> 15 at 300 s · 1 / 2 / 3 | 5, 5, 6 · 0.959 | 6, 5, 7 | 0 | no change to fly |
+| B2 20 -> 10 at 300 s · 1 / 2 / 3 | 4, 1, 3 · 0.612, 0 launches after | (A6: refused) | 0 | – |
+
+### Fix 2 (T_MAX 10 at R_COMM 50 at the start): no feasible line; written proof in Progress; fallback rejected
+
+The frontier planner as fallback broke R_SAFE 2–3 times per flight (twin, seeds 1–3, `runs/b11_frontier/`), so no
+fallback is built. **Proposal (not built):** an apron model that counts vertical separation between a take-off and a
+landing (the lander is still above the return layer while a take-off climbs), which could admit more pads to the overlap
+rotation; it changes take-off and landing timing, which only `uavsim` can sign off (CLAUDE.md §3.1, decision rule 4).
+
+### Fix 3, R_COMM lowered with a line that fits (B7): not built; proposal
+
+Cause: the old 100-m line's hops near the GCS (GCS -> gate 80 m, arm 58.5 / 50.1 m) break at once at 50 m; its search
+part (49.7 m) still links. Its far drones cannot hear an announcement, so D111 lets them rotate out on their own clock,
+and the lease (T_eff, D99) keeps strays launching until the effect step. **Proposal:** spares from the pads as relays at
+the middle of each over-long link hop, one separation above, planned with B05's bridge route check; risk: they hover over
+the apron's traffic. More than half a day and a `uavsim` question: B05's call.
+
+Check set: B04's set from worktrees of `5eec52d` (code `7cf05c6`) and `859ed22`: 23 of 23 result files identical
+(`check_set/`). Tests: 525 passed, 6 skipped. Branch `b11-params`; commits `98782b9` (Part 1), `859ed22` (fixes 3, 4).

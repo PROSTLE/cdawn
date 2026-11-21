@@ -34,6 +34,12 @@ CASES = {   # start params (R_COMM m, R_SAFE m, T_MAX min), mid-run changes [(t 
     # added by the B11 worker (2026-11-21): the start-of-run ceiling a mid-run T_MAX drop can reach
     "A9_tmax15":          ((50, 20, 15), []),
     "A10_tmax12":         ((50, 20, 12), []),
+    # Part 2.5 round 1 (B11 worker): a rise, two changes in one run, a change undone, a change near the line end
+    "C1_tmax15to20":      ((50, 20, 15), [(300, "t_max_battery_min", 20)]),
+    "C2_rc100_then_tmax15": ((50, 20, 20), [(300, "r_comm", 100), (600, "t_max_battery_min", 15)]),
+    "C3_rc30_then_rc50":  ((50, 20, 20), [(300, "r_comm", 30), (900, "r_comm", 50)]),
+    "C4_tmax15_at1500":   ((50, 20, 20), [(1500, "t_max_battery_min", 15)]),
+    "C5_rsafe15_then_rc30": ((50, 20, 20), [(300, "r_safe", 15), (900, "r_comm", 30)]),
 }
 
 (rc, rs, tm), changes = CASES[CASE]
