@@ -1,0 +1,27 @@
+07 D199 after rebasing on origin/main 2329628 (07 D198, B05's GCS turns fix), twin (macOS arm64, .venv). J=2 beside verify_all.
+(1) The 27 raised-start flights on the rebased change (39015ea) against the same flights on the defa352-based change (start/):
+27 result files in old, 27 in new; only in one: []
+27 of 27 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+start/table.md: identical
+
+(2) B02's check set (17 flights) on 2329628 (old) and on the rebased change (new):
+== check
+34 logs in old, 34 in new; only in one: []
+34 of 34 logs identical (141239 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+17 result files in old, 17 in new; only in one: []
+17 of 17 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+== check/delayed
+4 logs in old, 4 in new; only in one: []
+4 of 4 logs identical (16586 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+2 result files in old, 2 in new; only in one: []
+2 of 2 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+== check/drops
+8 logs in old, 8 in new; only in one: []
+8 of 8 logs identical (32839 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+4 result files in old, 4 in new; only in one: []
+4 of 4 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+table.md: identical
+sortie_duration.txt, timestamps stripped: identical
+
+(3) python tools/verify_all.py on the rebased change: verify_all_rebased.txt (551 passed, 1 skipped).
+B04's gate set was not re-flown on 2329628: formation.py is unchanged by it and fit_spacing returns the inputs unchanged where a line flies at 0.8 (every gate flight is at R_SAFE 20); identity on defa352 is in compare_defa352.txt.
