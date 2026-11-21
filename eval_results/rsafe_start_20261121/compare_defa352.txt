@@ -1,0 +1,37 @@
+07 D199 identity check, twin (macOS arm64, .venv). old = defa352 (origin/main before the change), new = the change (f0e0b5b).
+Gate set: bash eval_results/b05_recall_20261119/fly_b05gate.sh (B04's 50 flights); check set: bash eval_results/b02_worker7_20261118/check_set.sh (B02's 17 flights); J=3, flown 2026-11-21/22 by the same queue in two worktrees.
+
+== gate: diff_runs.py
+100 logs in old, 100 in new; only in one: []
+100 of 100 logs identical (415770 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+== gate: compare_json.py
+50 result files in old, 50 in new; only in one: []
+50 of 50 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+
+== check: diff_runs.py
+34 logs in old, 34 in new; only in one: []
+34 of 34 logs identical (141251 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+== check: compare_json.py
+17 result files in old, 17 in new; only in one: []
+17 of 17 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+
+== check/delayed: diff_runs.py
+4 logs in old, 4 in new; only in one: []
+4 of 4 logs identical (16586 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+== check/delayed: compare_json.py
+2 result files in old, 2 in new; only in one: []
+2 of 2 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+
+== check/drops: diff_runs.py
+8 logs in old, 8 in new; only in one: []
+8 of 8 logs identical (32839 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+== check/drops: compare_json.py
+4 result files in old, 4 in new; only in one: []
+4 of 4 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+
+== check set table.md (diff old new)
+identical
+== gate sortie_duration.txt, run timestamps stripped (diff old new)
+identical
+== check sortie_duration.txt, run timestamps stripped (diff old new)
+identical
