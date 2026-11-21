@@ -1,0 +1,195 @@
+{
+ "profile": "fail3",
+ "seed": 1,
+ "r_comm": 50.0,
+ "fleet": 19,
+ "n_slots": 14,
+ "period_s": 74.32067050549949,
+ "fill_period_s": 24.633333333333333,
+ "run_dir": "runs/loss/logs/uavsim_forest_500_fail3_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1_20261122T031236",
+ "wall_s": 128.9,
+ "connectivity": 0.7743,
+ "in_deadline": 10,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "spawn_to_detect_mean_s": 233.5,
+ "min_sep_m": 28.02,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1176.2,
+ "sortie_overtime": 0,
+ "safety_interventions": 7,
+ "interventions_by_state": {
+  "station": 7
+ },
+ "safety_interventions_acting": 7,
+ "acting_by_state": {
+  "station": 7
+ },
+ "all_home": false,
+ "alive_at_end": 19,
+ "chain_full_first_s": 354.8,
+ "failure_t_s": 1010.6,
+ "failed_drone": "uav_15",
+ "recovery_whole_again_s": 850.4,
+ "turns_missed": 0,
+ "turns_withheld": 0,
+ "handovers": 1,
+ "double_launches": [],
+ "early_exits": 0,
+ "battery_short": 0,
+ "last_down_s": 2982.6,
+ "mission_duration_s": 2400.0,
+ "drone_lost_alarms": 3,
+ "apron_timeouts": 0,
+ "tmax_replans": [],
+ "tmax_overruns": 0,
+ "batch_recovery_mean_s": null,
+ "metrics": {
+  "t": 3016.8,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 10,
+  "priority_score": 0.6525,
+  "spawn_to_detect_mean_s": 233.5,
+  "detect_to_gcs_p50_s": 0.76,
+  "detect_to_gcs_p95_s": 0.88,
+  "geoloc_err_mean_m": 0.98,
+  "connectivity": 0.7743,
+  "downtime_s": 7387.0,
+  "outages": 146,
+  "longest_outage_s": 819.0,
+  "relay_reallocations": 34,
+  "planned_reallocations": 33,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [
+   null,
+   null,
+   null
+  ],
+  "conveyor_losses": [
+   {
+    "t": 1010.6,
+    "drone": "uav_15",
+    "phase": "station",
+    "slot": 7.0,
+    "slot_kind": "search",
+    "recovery_s": null,
+    "never": true,
+    "after_line_end": false
+   },
+   {
+    "t": 1010.6,
+    "drone": "uav_4",
+    "phase": "takeoff",
+    "recovery_s": null,
+    "never": true,
+    "after_line_end": false
+   },
+   {
+    "t": 1010.6,
+    "drone": "uav_1",
+    "phase": "station",
+    "slot": 3.0,
+    "slot_kind": "link",
+    "recovery_s": null,
+    "never": true,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 34,
+   "handed_over": 1,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 1
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1176.2,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 7,
+  "safety_interventions_acting": 7,
+  "all_home": true,
+  "pdr_report": 0.8389830508474576,
+  "pdr_telemetry": 0.9483679756658737,
+  "min_sep_m": 28.02,
+  "completion_time_s": 1917.8216
+ },
+ "t_eff_s": 360.0,
+ "start": {
+  "R_COMM": 50.0,
+  "R_SAFE": 23.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "relay_spacing_fraction": 0.95,
+ "bridges": {
+  "bridge_ordered": 0,
+  "bridge_taken": 0,
+  "bridge_launch": 0,
+  "bridge_down": 0,
+  "bridge_none": 4,
+  "bridge_dropped": 0,
+  "bridge_refused": 0,
+  "bridge_recalled": 0
+ },
+ "bridge_none_entries": [
+  [
+   "uav_1",
+   20,
+   3.0
+  ],
+  [
+   "uav_1",
+   20,
+   3.07
+  ],
+  [
+   "uav_1",
+   20,
+   5.0
+  ]
+ ],
+ "losses": [
+  {
+   "t": 1010.6,
+   "drone": "uav_15",
+   "phase": "station",
+   "slot": 7.0,
+   "slot_kind": "search",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  },
+  {
+   "t": 1010.6,
+   "drone": "uav_4",
+   "phase": "takeoff",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  },
+  {
+   "t": 1010.6,
+   "drone": "uav_1",
+   "phase": "station",
+   "slot": 3.0,
+   "slot_kind": "link",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  }
+ ]
+}

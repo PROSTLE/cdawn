@@ -1,6 +1,6 @@
 # STATUS — where the project stands
 
-Last updated: **2026-11-21** · code at the commit that carries this file · **12 days to
+Last updated: **2026-11-22** · code at the commit that carries this file · **10 days to
 the 02 Dec 2026 deadline** · next checkpoint: **Fri 2026-11-20** (B02 kill criterion: decided by the sixth review, not met, 07 D131; reported there) (05 §2) · from 2026-11-17 13:00
 IST every session is the same model: read CLAUDE.md §8 before anything else.
 
@@ -33,7 +33,7 @@ IST every session is the same model: read CLAUDE.md §8 before anything else.
 - [no simulator] `python tools/verify_all.py`: **470 tests pass, 1 skipped**, hardcode and fair-play audits pass, every cited `S#` is in the ledger, no upstream drift (2026-11-20, macOS arm64, `.venv`, B05 07 D178; `eval_results/b05_stall_20261120/verify_all.txt`).
 - [twin] **The conveyor's gate batch** (B02 gate item 4, 180 runs, seeds 1–10, six profiles, `R_COMM` 50 / 75 / 100, `8d8df0a`): no collision, separation violation, fence exit, flat battery or overtime sortie in any run, every drone home (`eval_results/w33_20261118/gate4.md`).
 - [twin] **Conveyor line on clock slots** (`cdawn/autonomy/formation.py`, `conveyor.py`, 07 D68–D70, D92): 45 property tests; gate item 2 in metres passes; flown at `R_COMM` 50, 75 and 100. With fixed parameters no pair closer than 24.99 m in eleven flights, and both of the worker's flights reproduce exactly on a second machine (`eval_results/b02_review4_20261117/`).
-- [twin] **`R_SAFE` raised at the start of a run flies at `R_COMM` 50 up to 26 m** (was refused above 20 m: no mission; 07 D199): a wider relay spacing only where none flies at 0.8, the separation buffer kept; 27 flights, 0 hard-constraint events, 10/10 sites at 21–25 m, route to the mast 0.94 → 0.85 as the hop widens; 27 m and up still refused; `uavsim` flight owed (`R_COMM` 50, `R_SAFE` 25) (`eval_results/rsafe_start_20261121/`).
+- [twin] **`R_SAFE` raised at the start of a run flies at `R_COMM` 50 up to 26 m** (was refused above 20 m: no mission; 07 D199): a wider relay spacing only where none flies at 0.8, **since 07 D200 the one whose line covers most** (0.95 at 21–26 m), the separation buffer kept; 0 hard-constraint events in 27 raised-start, 13 undisturbed and 48 loss flights; 10/10 sites at 21–25 m, route to the mast 0.945 (21 m) → 0.849 (26 m) (was 0.942 → 0.849; the gate slot is empty for seconds each step, 08 I37); **no spare can bridge a lost drone above 20 m** (geometry, 08 I36: known limitation); 27 m and up refused, now naming the widest spacing tried; `uavsim` flight owed (`R_COMM` 50, `R_SAFE` 23 or 25) (`eval_results/rsafe_start_20261121/`, `rsafe_loose_20261122/`).
 - [uavsim] **First conveyor flight (B08, reviewed)**: 8 drones, `R_COMM` 100, 13 sorties, none over 600 s, no pair below `R_SAFE`, all home within 0.02 m, landings 27.4–27.9 s from descent start.
 - Reviewed and accepted on 2026-11-16 ([R01](briefs/R01_review_20261116.md)): [twin] the sortie cap, the RGB-only 500 m mirror, the Docker image of the twin (B01); [uavsim] the link, camera, decoder and fleet runner (W1.1–W1.5, W2.1).
 - [uavsim] **Our unchanged agents and GCS fly four drones**: sequenced take-offs, search, a report over our radio model, all four back on their pads within 0.07 m (`eval_results/uavsim_w21_20261116/`, run 2). One drone locates markers to 0.06–0.07 m.

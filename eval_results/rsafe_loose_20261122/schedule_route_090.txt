@@ -1,0 +1,9 @@
+## R_SAFE 21 m, spacing 0.9 (hop 45 m), separation 26 m, 14 slots: route to the mast on the schedule 0.950 (1738 of 35056 airborne drone-s without)
+  takeoff  airborne     770 s, without a route      0 s (0.000 of all airborne)
+  wait     airborne     478 s, without a route      0 s (0.000 of all airborne)
+  enter    airborne     281 s, without a route      0 s (0.000 of all airborne)
+  station  airborne   30193 s, without a route     26 s (0.001 of all airborne)
+  climb    airborne     340 s, without a route    133 s (0.004 of all airborne)
+  home     airborne    2214 s, without a route   1579 s (0.045 of all airborne)
+  descend  airborne     780 s, without a route      0 s (0.000 of all airborne)
+

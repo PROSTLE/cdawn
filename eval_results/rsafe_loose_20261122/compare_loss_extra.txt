@@ -1,0 +1,93 @@
+## loss set: base 19ff025 -> change 43f0de9 (twin)
+### compare_json.py
+24 result files in old, 24 in new; only in one: []
+DIFFERS fail1_rc50_rs23_s1.json fields: ['acting_by_state', 'batch_recovery_mean_s', 'bridge_none_entries', 'bridges', 'chain_full_first_s', 'connectivity', 'drone_lost_alarms', 'fill_period_s', 'interventions_by_state', 'last_down_s', 'longest_sortie_s', 'losses']
+DIFFERS fail1_rc50_rs23_s2.json fields: ['acting_by_state', 'bridge_none_entries', 'bridges', 'chain_full_first_s', 'connectivity', 'drone_lost_alarms', 'fill_period_s', 'interventions_by_state', 'last_down_s', 'longest_sortie_s', 'metrics', 'min_sep_m']
+DIFFERS fail3_rc50_rs23_s1.json fields: ['acting_by_state', 'bridge_none_entries', 'bridges', 'chain_full_first_s', 'connectivity', 'drone_lost_alarms', 'fill_period_s', 'interventions_by_state', 'last_down_s', 'longest_sortie_s', 'losses', 'metrics']
+DIFFERS fail3_rc50_rs23_s2.json fields: ['acting_by_state', 'bridge_none_entries', 'bridges', 'chain_full_first_s', 'connectivity', 'drone_lost_alarms', 'fill_period_s', 'in_deadline', 'interventions_by_state', 'last_down_s', 'longest_sortie_s', 'metrics']
+DIFFERS relay_loss_rc50_rs23_s1.json fields: ['acting_by_state', 'bridge_none_entries', 'bridges', 'chain_full_first_s', 'connectivity', 'drone_lost_alarms', 'fill_period_s', 'interventions_by_state', 'last_down_s', 'longest_sortie_s', 'metrics', 'min_sep_m']
+DIFFERS relay_loss_rc50_rs23_s2.json fields: ['acting_by_state', 'batch_recovery_mean_s', 'bridge_none_entries', 'bridges', 'chain_full_first_s', 'connectivity', 'drone_lost_alarms', 'fill_period_s', 'interventions_by_state', 'last_down_s', 'longest_sortie_s', 'losses']
+18 of 24 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+### diff_runs.py
+48 logs in old, 48 in new; only in one: []
+DIFFERS uavsim_forest_500_fail1_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1/events.jsonl 8143 8183 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.934, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.361, "handed": false}
+DIFFERS uavsim_forest_500_fail1_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1/judge.jsonl 54 54 first at line 18
+  old {"ev": "sortie", "t": 525.0, "drone": "uav_0", "start": 0.8, "duration_s": 524.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 530.4, "drone": "uav_0", "start": 0.8, "duration_s": 529.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_fail1_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s2/events.jsonl 8122 8116 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.934, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.361, "handed": false}
+DIFFERS uavsim_forest_500_fail1_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s2/judge.jsonl 54 54 first at line 14
+  old {"ev": "sortie", "t": 525.0, "drone": "uav_0", "start": 0.8, "duration_s": 524.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 530.4, "drone": "uav_0", "start": 0.8, "duration_s": 529.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_fail3_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1/events.jsonl 8069 8104 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.934, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.361, "handed": false}
+DIFFERS uavsim_forest_500_fail3_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1/judge.jsonl 54 54 first at line 18
+  old {"ev": "sortie", "t": 525.0, "drone": "uav_0", "start": 0.8, "duration_s": 524.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 530.4, "drone": "uav_0", "start": 0.8, "duration_s": 529.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_fail3_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s2/events.jsonl 8040 8028 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.934, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.361, "handed": false}
+DIFFERS uavsim_forest_500_fail3_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s2/judge.jsonl 54 54 first at line 14
+  old {"ev": "sortie", "t": 525.0, "drone": "uav_0", "start": 0.8, "duration_s": 524.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 530.4, "drone": "uav_0", "start": 0.8, "duration_s": 529.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_relay_loss_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1/events.jsonl 8165 8206 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.934, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.361, "handed": false}
+DIFFERS uavsim_forest_500_relay_loss_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1/judge.jsonl 54 54 first at line 18
+  old {"ev": "sortie", "t": 525.0, "drone": "uav_0", "start": 0.8, "duration_s": 524.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 530.4, "drone": "uav_0", "start": 0.8, "duration_s": 529.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_relay_loss_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s2/events.jsonl 8114 8108 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.934, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.361, "handed": false}
+DIFFERS uavsim_forest_500_relay_loss_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s2/judge.jsonl 54 54 first at line 14
+  old {"ev": "sortie", "t": 525.0, "drone": "uav_0", "start": 0.8, "duration_s": 524.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 530.4, "drone": "uav_0", "start": 0.8, "duration_s": 529.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+36 of 48 logs identical (197008 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+
+## extra set
+### compare_json.py
+13 result files in old, 13 in new; only in one: []
+DIFFERS baseline_rc50_rs20_f9_s1.json fields: ['chain_full_first_s', 'connectivity', 'fill_period_s', 'last_down_s', 'longest_sortie_s', 'metrics', 'min_sep_m', 'period_s', 'relay_spacing_fraction', 'spawn_to_detect_mean_s']
+DIFFERS baseline_rc50_rs20_f9_s2.json fields: ['chain_full_first_s', 'connectivity', 'fill_period_s', 'last_down_s', 'longest_sortie_s', 'metrics', 'min_sep_m', 'period_s', 'relay_spacing_fraction', 'spawn_to_detect_mean_s']
+DIFFERS baseline_rc50_rs21_s1.json fields: ['acting_by_state', 'alive_at_end', 'chain_full_first_s', 'connectivity', 'fill_period_s', 'fleet', 'interventions_by_state', 'last_down_s', 'metrics', 'min_sep_m', 'n_slots', 'period_s']
+DIFFERS baseline_rc50_rs22_s1.json fields: ['acting_by_state', 'chain_full_first_s', 'connectivity', 'fill_period_s', 'interventions_by_state', 'last_down_s', 'metrics', 'min_sep_m', 'period_s', 'relay_spacing_fraction', 'safety_interventions', 'safety_interventions_acting']
+DIFFERS baseline_rc50_rs23_s1.json fields: ['acting_by_state', 'chain_full_first_s', 'connectivity', 'drone_lost_alarms', 'fill_period_s', 'interventions_by_state', 'last_down_s', 'longest_sortie_s', 'metrics', 'min_sep_m', 'period_s', 'relay_spacing_fraction']
+DIFFERS baseline_rc50_rs24_s1.json fields: ['acting_by_state', 'chain_full_first_s', 'connectivity', 'drone_lost_alarms', 'fill_period_s', 'interventions_by_state', 'last_down_s', 'metrics', 'min_sep_m', 'period_s', 'relay_spacing_fraction', 'safety_interventions']
+7 of 13 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+### diff_runs.py
+26 logs in old, 26 in new; only in one: ['uavsim_forest_500_baseline_R_COMM50_R_SAFE21_T_MAX_BATTERY20_n19_vary_s1/events.jsonl', 'uavsim_forest_500_baseline_R_COMM50_R_SAFE21_T_MAX_BATTERY20_n19_vary_s1/judge.jsonl', 'uavsim_forest_500_baseline_R_COMM50_R_SAFE21_T_MAX_BATTERY20_n20_vary_s1/events.jsonl', 'uavsim_forest_500_baseline_R_COMM50_R_SAFE21_T_MAX_BATTERY20_n20_vary_s1/judge.jsonl']
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n9_vary_s1/events.jsonl 7803 7826 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 25.017, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 25.006, "handed": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n9_vary_s1/judge.jsonl 38 38 first at line 17
+  old {"ev": "sortie", "t": 394.8, "drone": "uav_0", "start": 0.8, "duration_s": 394.0, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 398.0, "drone": "uav_0", "start": 0.8, "duration_s": 397.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n9_vary_s2/events.jsonl 7793 7790 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 25.017, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 25.006, "handed": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n9_vary_s2/judge.jsonl 38 38 first at line 14
+  old {"ev": "sortie", "t": 395.0, "drone": "uav_0", "start": 0.8, "duration_s": 394.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 398.2, "drone": "uav_0", "start": 0.8, "duration_s": 397.4, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE22_T_MAX_BATTERY20_n19_vary_s1/events.jsonl 8112 8148 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.439, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.053, "handed": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE22_T_MAX_BATTERY20_n19_vary_s1/judge.jsonl 54 54 first at line 18
+  old {"ev": "sortie", "t": 525.8, "drone": "uav_0", "start": 0.8, "duration_s": 525.0, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 531.4, "drone": "uav_0", "start": 0.8, "duration_s": 530.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1/events.jsonl 8103 8140 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.934, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.361, "handed": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE23_T_MAX_BATTERY20_n19_vary_s1/judge.jsonl 54 54 first at line 18
+  old {"ev": "sortie", "t": 525.0, "drone": "uav_0", "start": 0.8, "duration_s": 524.2, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 530.4, "drone": "uav_0", "start": 0.8, "duration_s": 529.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE24_T_MAX_BATTERY20_n19_vary_s1/events.jsonl 8091 8125 first at line 2
+  old {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 27.704, "handed": false}
+  new {"t": 0.2, "ev": "conveyor_entry", "drone": "uav_0", "entry": 1, "tag": 26.424, "handed": false}
+DIFFERS uavsim_forest_500_baseline_R_COMM50_R_SAFE24_T_MAX_BATTERY20_n19_vary_s1/judge.jsonl 54 54 first at line 18
+  old {"ev": "sortie", "t": 523.6, "drone": "uav_0", "start": 0.8, "duration_s": 522.8, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+  new {"ev": "sortie", "t": 524.4, "drone": "uav_0", "start": 0.8, "duration_s": 523.6, "end": "landed", "t_max_s": 1200.0, "tolerated": false}
+14 of 24 logs identical (95009 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']

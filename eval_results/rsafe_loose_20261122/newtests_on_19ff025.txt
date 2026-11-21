@@ -1,0 +1,13 @@
+FAILED tests/test_rsafe_refusal.py::test_the_console_names_the_widest_spacing_tried_and_its_check[27.0]
+FAILED tests/test_rsafe_refusal.py::test_the_console_names_the_widest_spacing_tried_and_its_check[30.0]
+FAILED tests/test_rsafe_refusal.py::test_the_schedule_and_the_analyser_give_the_same_reason
+FAILED tests/test_rsafe_refusal.py::test_with_no_fallback_the_reason_is_the_check_itself
+FAILED tests/test_rsafe_spacing_choice.py::test_the_fallback_takes_the_spacing_that_covers_most[50.0-21.0]
+FAILED tests/test_rsafe_spacing_choice.py::test_the_fallback_takes_the_spacing_that_covers_most[50.0-22.0]
+FAILED tests/test_rsafe_spacing_choice.py::test_the_fallback_takes_the_spacing_that_covers_most[50.0-23.0]
+FAILED tests/test_rsafe_spacing_choice.py::test_the_fallback_takes_the_spacing_that_covers_most[50.0-24.0]
+FAILED tests/test_rsafe_spacing_choice.py::test_at_r_comm_50_a_raised_r_safe_flies_the_line_that_covers_most[21.0]
+FAILED tests/test_rsafe_spacing_choice.py::test_at_r_comm_50_a_raised_r_safe_flies_the_line_that_covers_most[22.0]
+FAILED tests/test_rsafe_spacing_choice.py::test_at_r_comm_50_a_raised_r_safe_flies_the_line_that_covers_most[23.0]
+FAILED tests/test_rsafe_spacing_choice.py::test_at_r_comm_50_a_raised_r_safe_flies_the_line_that_covers_most[24.0]
+12 failed, 5 passed in 55.87s

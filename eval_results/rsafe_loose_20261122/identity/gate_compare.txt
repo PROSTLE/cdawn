@@ -1,0 +1,9 @@
+## B04 gate set (fly_b05gate.sh, 50 flights): 19ff025 -> 43f0de9 (twin)
+### compare_json.py
+50 result files in old, 50 in new; only in one: []
+50 of 50 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+### diff_runs.py
+100 logs in old, 100 in new; only in one: []
+100 of 100 logs identical (415718 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+### sortie_duration.txt, timestamps stripped
+identical

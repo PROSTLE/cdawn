@@ -1,0 +1,9 @@
+R_COMM 50 m, bridge_reach_fraction 0.95 (47.5 m)
+
+| R_SAFE | spacing | hop m | separation m | (entry, loss step) pairs | bridge reaches to the end at 0.95 (any layer) | at 1.0 | worst farther neighbour from the lower layer, m (median over entries) |
+|---|---|---|---|---|---|---|---|
+| 20 | 0.8 | 40 | 25 | 555 | 519 | 519 | 59.4 |
+| 21 | 0.85 | 42.5 | 26 | 555 | 3 | 519 | 53.7 |
+| 23 | 0.9 | 45 | 28 | 476 | 1 | 2 | 55.1 |
+| 25 | 0.95 | 47.5 | 30 | 476 | 1 | 1 | 58.2 |
+| 26 | 0.95 | 47.5 | 31 | 416 | 1 | 1 | 65.5 |

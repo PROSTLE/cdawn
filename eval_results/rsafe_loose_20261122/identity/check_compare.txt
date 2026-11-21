@@ -1,0 +1,12 @@
+## B02 check set (check_set.sh, 17 flights): 19ff025 -> 43f0de9 (twin)
+### compare_json.py
+17 result files in old, 17 in new; only in one: []
+17 of 17 result files identical, dropped fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'run_dir', 'started', 'wall_s']
+### diff_runs.py
+34 logs in old, 34 in new; only in one: []
+34 of 34 logs identical (141239 lines), dropped: provenance events, fields ['code_version', 'created', 'design_wall_s', 'dirty', 'git', 'host', 'log_dir', 'path', 'platform', 'python', 'started', 'time_utc', 'wall', 'wall_s']
+### table.md, timestamps stripped
+identical
+### sortie_duration.py over the check set's logs, timestamps stripped
+identical
+17 runs · longest sortie 19.59 min · over the limit 0 · tolerated 10

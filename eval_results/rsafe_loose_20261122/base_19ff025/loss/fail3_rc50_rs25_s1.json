@@ -1,0 +1,197 @@
+{
+ "profile": "fail3",
+ "seed": 1,
+ "r_comm": 50.0,
+ "fleet": 19,
+ "n_slots": 14,
+ "period_s": 74.21622259296976,
+ "fill_period_s": 24.43333333333333,
+ "run_dir": "runs/loss/logs/uavsim_forest_500_fail3_R_COMM50_R_SAFE25_T_MAX_BATTERY20_n19_vary_s1_20261122T014512",
+ "wall_s": 105.5,
+ "connectivity": 0.744,
+ "in_deadline": 9,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "spawn_to_detect_mean_s": 232.8,
+ "min_sep_m": 29.94,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1177.0,
+ "sortie_overtime": 0,
+ "safety_interventions": 21,
+ "interventions_by_state": {
+  "station": 19,
+  "enter": 2
+ },
+ "safety_interventions_acting": 21,
+ "acting_by_state": {
+  "station": 19,
+  "enter": 2
+ },
+ "all_home": false,
+ "alive_at_end": 19,
+ "chain_full_first_s": 353.8,
+ "failure_t_s": 1010.6,
+ "failed_drone": "uav_15",
+ "recovery_whole_again_s": null,
+ "turns_missed": 0,
+ "turns_withheld": 0,
+ "handovers": 1,
+ "double_launches": [],
+ "early_exits": 0,
+ "battery_short": 0,
+ "last_down_s": 2978.6,
+ "mission_duration_s": 2400.0,
+ "drone_lost_alarms": 5,
+ "apron_timeouts": 0,
+ "tmax_replans": [],
+ "tmax_overruns": 0,
+ "batch_recovery_mean_s": null,
+ "metrics": {
+  "t": 3012.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 9,
+  "priority_score": 0.6138,
+  "spawn_to_detect_mean_s": 232.8,
+  "detect_to_gcs_p50_s": 0.76,
+  "detect_to_gcs_p95_s": 7.04,
+  "geoloc_err_mean_m": 0.86,
+  "connectivity": 0.744,
+  "downtime_s": 8385.2,
+  "outages": 208,
+  "longest_outage_s": 820.0,
+  "relay_reallocations": 34,
+  "planned_reallocations": 33,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [
+   null,
+   null,
+   null
+  ],
+  "conveyor_losses": [
+   {
+    "t": 1010.6,
+    "drone": "uav_15",
+    "phase": "station",
+    "slot": 7.0,
+    "slot_kind": "search",
+    "recovery_s": null,
+    "never": true,
+    "after_line_end": false
+   },
+   {
+    "t": 1010.6,
+    "drone": "uav_4",
+    "phase": "wait",
+    "recovery_s": null,
+    "never": true,
+    "after_line_end": false
+   },
+   {
+    "t": 1010.6,
+    "drone": "uav_1",
+    "phase": "station",
+    "slot": 3.0,
+    "slot_kind": "link",
+    "recovery_s": null,
+    "never": true,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 34,
+   "handed_over": 1,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 1
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1177.0,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 21,
+  "safety_interventions_acting": 21,
+  "all_home": true,
+  "pdr_report": 0.8319327731092437,
+  "pdr_telemetry": 0.9484010776619421,
+  "min_sep_m": 29.94,
+  "completion_time_s": 1917.0216
+ },
+ "t_eff_s": 360.0,
+ "start": {
+  "R_COMM": 50.0,
+  "R_SAFE": 25.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "relay_spacing_fraction": 0.95,
+ "bridges": {
+  "bridge_ordered": 0,
+  "bridge_taken": 0,
+  "bridge_launch": 0,
+  "bridge_down": 0,
+  "bridge_none": 4,
+  "bridge_dropped": 0,
+  "bridge_refused": 0,
+  "bridge_recalled": 0
+ },
+ "bridge_none_entries": [
+  [
+   "uav_1",
+   20,
+   3.0
+  ],
+  [
+   "uav_1",
+   20,
+   3.14
+  ],
+  [
+   "uav_1",
+   20,
+   5.0
+  ]
+ ],
+ "losses": [
+  {
+   "t": 1010.6,
+   "drone": "uav_15",
+   "phase": "station",
+   "slot": 7.0,
+   "slot_kind": "search",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  },
+  {
+   "t": 1010.6,
+   "drone": "uav_4",
+   "phase": "wait",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  },
+  {
+   "t": 1010.6,
+   "drone": "uav_1",
+   "phase": "station",
+   "slot": 3.0,
+   "slot_kind": "link",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  }
+ ]
+}

@@ -1,0 +1,258 @@
+{
+ "profile": "fail1",
+ "seed": 2,
+ "r_comm": 50.0,
+ "fleet": 17,
+ "n_slots": 13,
+ "period_s": 79.96190476190476,
+ "fill_period_s": 24.03333333333333,
+ "run_dir": "runs/loss/logs/uavsim_forest_500_fail1_R_COMM50_R_SAFE26_T_MAX_BATTERY20_n17_vary_s2_20261122T031036",
+ "wall_s": 112.0,
+ "connectivity": 0.7689,
+ "in_deadline": 8,
+ "sites_found": 9,
+ "sites_spawned": 10,
+ "spawn_to_detect_mean_s": 207.3,
+ "min_sep_m": 31.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1177.4,
+ "sortie_overtime": 0,
+ "safety_interventions": 0,
+ "interventions_by_state": {},
+ "safety_interventions_acting": 0,
+ "acting_by_state": {},
+ "all_home": false,
+ "alive_at_end": 17,
+ "chain_full_first_s": 325.8,
+ "failure_t_s": 1012.8,
+ "failed_drone": "uav_1",
+ "recovery_whole_again_s": 779.2,
+ "turns_missed": 0,
+ "turns_withheld": 0,
+ "handovers": 4,
+ "double_launches": [],
+ "early_exits": 0,
+ "battery_short": 0,
+ "last_down_s": 2985.2,
+ "mission_duration_s": 2400.0,
+ "drone_lost_alarms": 3,
+ "apron_timeouts": 0,
+ "tmax_replans": [],
+ "tmax_overruns": 0,
+ "batch_recovery_mean_s": 719.7,
+ "metrics": {
+  "t": 3017.8,
+  "sites_spawned": 10,
+  "sites_found": 9,
+  "completion_rate": 0.9,
+  "false_reports": 0,
+  "in_deadline": 8,
+  "priority_score": 0.6616,
+  "spawn_to_detect_mean_s": 207.3,
+  "detect_to_gcs_p50_s": 0.87,
+  "detect_to_gcs_p95_s": 97.39,
+  "geoloc_err_mean_m": 0.84,
+  "connectivity": 0.7689,
+  "downtime_s": 7499.2,
+  "outages": 348,
+  "longest_outage_s": 727.0,
+  "relay_reallocations": 32,
+  "planned_reallocations": 32,
+  "recovery_mean_s": 719.7,
+  "recoveries": 1,
+  "conveyor_recovery_s": [
+   719.7
+  ],
+  "conveyor_losses": [
+   {
+    "t": 1012.8,
+    "drone": "uav_1",
+    "phase": "station",
+    "slot": 4.0,
+    "slot_kind": "search",
+    "recovery_s": 719.7,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 32,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 4
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1177.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 0,
+  "safety_interventions_acting": 0,
+  "all_home": true,
+  "pdr_report": 0.9166666666666666,
+  "pdr_telemetry": 0.9730947163379596,
+  "min_sep_m": 31.0,
+  "completion_time_s": 1920.82592
+ },
+ "t_eff_s": 360.0,
+ "start": {
+  "R_COMM": 50.0,
+  "R_SAFE": 26.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "relay_spacing_fraction": 0.95,
+ "bridges": {
+  "bridge_ordered": 0,
+  "bridge_taken": 0,
+  "bridge_launch": 0,
+  "bridge_down": 0,
+  "bridge_none": 61,
+  "bridge_dropped": 0,
+  "bridge_refused": 0,
+  "bridge_recalled": 0
+ },
+ "bridge_none_entries": [
+  [
+   "uav_1",
+   18,
+   10.0
+  ],
+  [
+   "uav_1",
+   18,
+   10.11
+  ],
+  [
+   "uav_1",
+   18,
+   11.0
+  ],
+  [
+   "uav_1",
+   18,
+   11.11
+  ],
+  [
+   "uav_1",
+   18,
+   11.92
+  ],
+  [
+   "uav_1",
+   18,
+   12.0
+  ],
+  [
+   "uav_1",
+   18,
+   12.05
+  ],
+  [
+   "uav_1",
+   18,
+   13.0
+  ],
+  [
+   "uav_1",
+   18,
+   4.0
+  ],
+  [
+   "uav_1",
+   18,
+   4.1
+  ],
+  [
+   "uav_1",
+   18,
+   4.96
+  ],
+  [
+   "uav_1",
+   18,
+   5.0
+  ],
+  [
+   "uav_1",
+   18,
+   5.1
+  ],
+  [
+   "uav_1",
+   18,
+   6.0
+  ],
+  [
+   "uav_1",
+   18,
+   6.1
+  ],
+  [
+   "uav_1",
+   18,
+   6.96
+  ],
+  [
+   "uav_1",
+   18,
+   7.0
+  ],
+  [
+   "uav_1",
+   18,
+   7.11
+  ],
+  [
+   "uav_1",
+   18,
+   7.99
+  ],
+  [
+   "uav_1",
+   18,
+   8.0
+  ],
+  [
+   "uav_1",
+   18,
+   8.18
+  ],
+  [
+   "uav_1",
+   18,
+   9.0
+  ],
+  [
+   "uav_1",
+   18,
+   9.05
+  ],
+  [
+   "uav_1",
+   18,
+   9.97
+  ]
+ ],
+ "losses": [
+  {
+   "t": 1012.8,
+   "drone": "uav_1",
+   "phase": "station",
+   "slot": 4.0,
+   "slot_kind": "search",
+   "recovery_s": 719.7,
+   "never": false,
+   "after_line_end": false
+  }
+ ]
+}

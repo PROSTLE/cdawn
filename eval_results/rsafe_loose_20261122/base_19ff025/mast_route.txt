@@ -1,0 +1,45 @@
+## R_SAFE 20 m, spacing 0.8: route to the mast 0.933 (metrics), 0.933 from the state records; disconnected 2586 of 38442 airborne drone-s
+  RETURNING                         1635 s   0.043 of airborne  mean distance from the origin  173.1 m
+  WORKING sweep                      446 s   0.012 of airborne  mean distance from the origin  151.4 m
+  ENROUTE                            317 s   0.008 of airborne  mean distance from the origin  342.8 m
+  WORKING relay                      173 s   0.005 of airborne  mean distance from the origin  282.8 m
+  TAKEOFF                             15 s   0.000 of airborne  mean distance from the origin  343.6 m
+
+## R_SAFE 21 m, spacing 0.85: route to the mast 0.942 (metrics), 0.942 from the state records; disconnected 2248 of 38497 airborne drone-s
+  RETURNING                         1689 s   0.044 of airborne  mean distance from the origin  174.4 m
+  WORKING sweep                      381 s   0.010 of airborne  mean distance from the origin  141.3 m
+  WORKING relay                      141 s   0.004 of airborne  mean distance from the origin  278.3 m
+  ENROUTE                             37 s   0.001 of airborne  mean distance from the origin  338.6 m
+
+## R_SAFE 22 m, spacing 0.9: route to the mast 0.938 (metrics), 0.937 from the state records; disconnected 2211 of 35235 airborne drone-s
+  RETURNING                         1739 s   0.049 of airborne  mean distance from the origin  181.4 m
+  WORKING sweep                      329 s   0.009 of airborne  mean distance from the origin  150.5 m
+  WORKING relay                      129 s   0.004 of airborne  mean distance from the origin  284.0 m
+  ENROUTE                             14 s   0.000 of airborne  mean distance from the origin  337.2 m
+
+## R_SAFE 23 m, spacing 0.9: route to the mast 0.923 (metrics), 0.923 from the state records; disconnected 2726 of 35243 airborne drone-s
+  RETURNING                         1753 s   0.050 of airborne  mean distance from the origin  181.6 m
+  WORKING sweep                      654 s   0.019 of airborne  mean distance from the origin  156.0 m
+  WORKING relay                      274 s   0.008 of airborne  mean distance from the origin  286.3 m
+  ENROUTE                             45 s   0.001 of airborne  mean distance from the origin  337.4 m
+
+## R_SAFE 24 m, spacing 0.9: route to the mast 0.877 (metrics), 0.876 from the state records; disconnected 4359 of 35248 airborne drone-s
+  RETURNING                         1778 s   0.050 of airborne  mean distance from the origin  182.3 m
+  WORKING sweep                     1474 s   0.042 of airborne  mean distance from the origin  166.6 m
+  WORKING relay                      651 s   0.018 of airborne  mean distance from the origin  286.9 m
+  ENROUTE                            419 s   0.012 of airborne  mean distance from the origin  339.0 m
+  TAKEOFF                             37 s   0.001 of airborne  mean distance from the origin  340.2 m
+
+## R_SAFE 25 m, spacing 0.95: route to the mast 0.885 (metrics), 0.885 from the state records; disconnected 4066 of 35304 airborne drone-s
+  RETURNING                         1915 s   0.054 of airborne  mean distance from the origin  186.3 m
+  WORKING sweep                     1398 s   0.040 of airborne  mean distance from the origin  169.5 m
+  WORKING relay                      628 s   0.018 of airborne  mean distance from the origin  283.3 m
+  ENROUTE                            125 s   0.004 of airborne  mean distance from the origin  336.9 m
+
+## R_SAFE 26 m, spacing 0.95: route to the mast 0.849 (metrics), 0.848 from the state records; disconnected 5022 of 33147 airborne drone-s
+  WORKING sweep                     1932 s   0.058 of airborne  mean distance from the origin  158.9 m
+  RETURNING                         1723 s   0.052 of airborne  mean distance from the origin  184.1 m
+  WORKING relay                      812 s   0.024 of airborne  mean distance from the origin  283.0 m
+  ENROUTE                            510 s   0.015 of airborne  mean distance from the origin  338.9 m
+  TAKEOFF                             45 s   0.001 of airborne  mean distance from the origin  340.4 m
+

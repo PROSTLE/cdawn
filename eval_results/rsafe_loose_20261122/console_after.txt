@@ -1,0 +1,11 @@
+R_COMM R_SAFE [T_MAX min] [fleet]: console_run's answer (cdawn/server/app.py), seed 1, on 07 D200
+R_COMM 50 R_SAFE 20 accepted, fleet 20
+R_COMM 50 R_SAFE 21 accepted, fleet 19
+R_COMM 50 R_SAFE 24 accepted, fleet 19
+R_COMM 50 R_SAFE 26 accepted, fleet 17
+R_COMM 50 R_SAFE 27 refused: no conveyor line fits at R_COMM 50 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: no point near the gate where an entrant can wait clear of pads and slots)
+R_COMM 50 R_SAFE 30 refused: no conveyor line fits at R_COMM 50 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: two drones come within 27.6 m, below R_SAFE + buffer)
+R_COMM 50 R_SAFE 20 T_MAX_BATTERY 8 refused: no conveyor line fits at R_COMM 50 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: apron)
+R_COMM 50 R_SAFE 27 fleet 9 refused: fleet 9 cannot fly the conveyor line at R_COMM 50 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: no point near the gate where an entrant can wait clear of pads and slots)
+R_COMM 50 R_SAFE 26 fleet 5 refused: fleet 5 cannot fly the conveyor line at R_COMM 50 m: it needs 16
+R_COMM 100 R_SAFE 40 refused: no conveyor line fits at R_COMM 100 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: the arm cannot fold short enough)
