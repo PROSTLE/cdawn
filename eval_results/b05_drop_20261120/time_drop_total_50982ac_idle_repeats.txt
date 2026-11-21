@@ -1,0 +1,19 @@
+# time_drop_total.py on 50982ac, three more runs one after the other on the idle Mac (2026-11-21, bridge probe PID 23924 on one core)
+## run 2
+load before: 11:29  up 2 days,  1:01, 2 users, load averages: 3.61 2.60 2.18
+ticks from 1245 s: 76, median agents + GCS per tick 0.003 s wall
+  t  1250.2  agents   1.57  gcs  0.29  total   1.85 s  worst uav_0 0.67 s
+at the drop (ticks 1250-1252 s): 1.88 s wall in all; largest tick 1.85 s
+load after: 11:29  up 2 days,  1:02, 2 users, load averages: 3.88 2.80 2.27
+## run 3
+load before: 11:29  up 2 days,  1:02, 2 users, load averages: 3.88 2.80 2.27
+ticks from 1245 s: 76, median agents + GCS per tick 0.004 s wall
+  t  1250.2  agents   1.93  gcs  0.26  total   2.19 s  worst uav_11 0.83 s
+at the drop (ticks 1250-1252 s): 2.23 s wall in all; largest tick 2.19 s
+load after: 11:30  up 2 days,  1:03, 2 users, load averages: 3.73 2.91 2.34
+## run 4
+load before: 11:30  up 2 days,  1:03, 2 users, load averages: 3.73 2.91 2.34
+ticks from 1245 s: 76, median agents + GCS per tick 0.004 s wall
+  t  1250.2  agents   1.67  gcs  0.25  total   1.91 s  worst uav_11 0.71 s
+at the drop (ticks 1250-1252 s): 1.95 s wall in all; largest tick 1.91 s
+load after: 11:31  up 2 days,  1:03, 2 users, load averages: 3.25 2.89 2.35

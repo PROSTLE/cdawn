@@ -1,0 +1,14 @@
+load before: 11:27  up 2 days, 59 mins, 2 users, load averages: 2.57 1.95 1.91
+code d97c648 (f2_old)
+code f2_old
+t 460.0: radio ardupilot_iris_gimbal_13 False
+t 630.0: emergency  
+t 700.0: radio ardupilot_iris_gimbal_13 True
+t 850.0: set_param ber 0.001
+t 1000.0: set_param ber 0.0
+t 1250.0: set_param t_max_battery_min 15.0
+ticks from 1245 s: 76, median agents + GCS per tick 0.003 s wall
+ticks over 0.25 s wall (t, agents, gcs, total, worst step):
+  t  1250.2  agents  14.94  gcs  0.74  total  15.69 s  worst uav_0 3.78 s
+at the drop (ticks 1250-1252 s): 15.72 s wall in all; largest tick 15.69 s
+load after: 11:28  up 2 days, 1 hr, 2 users, load averages: 3.48 2.35 2.06
