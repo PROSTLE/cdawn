@@ -1,0 +1,13 @@
+{
+ "case": "A8_rsafe21_rc50",
+ "tag": "A8_rsafe21_rc50_s2",
+ "seed": 2,
+ "start": {
+  "R_COMM": 50,
+  "R_SAFE": 21,
+  "T_MAX_BATTERY": 20
+ },
+ "changes": [],
+ "refused": "ValueError: no conveyor line fits at R_COMM 50 m (no point near the gate where an entrant can wait clear of pads and slots)",
+ "wall_s": 8.3
+}

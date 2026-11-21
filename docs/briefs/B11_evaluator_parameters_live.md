@@ -181,3 +181,55 @@ For each: find the cause in the code, write it in Progress in two or three sente
 | The first ten flights' logs and the B06 session's scratch copies | the team Mac only, outside the repo | delete | after B11 is reviewed | the B06 session or the user |
 
 Until the branch is merged, `main` has none of this: anyone looking for B11 checks out `b11-params`.
+
+## Progress
+
+All numbers twin unless marked; flights from `eval_results/b11_params_20261121/fly_param.py`, logs under `runs/b11*/`
+on the B11 laptop (not in the repo).
+
+- 2026-11-21 · Session on a separate laptop (macOS arm64, Python 3.13.15 venv from `requirements.txt`, plus `pymavlink`
+  for the `uavsim` unit tests). The team repository was not reachable from this account, so the branch lives on the
+  mirror the user named; `origin` there stands for `PROSTLE/cdawn` throughout (the user's decision).
+- 2026-11-21 · B05 had pushed four commits to `main` since `2d0062b` (`beaf146` D195, `84525cb`, `726914f`, `7cf05c6`
+  D196: `agent.py`, `bridge.py`, `gcs.py`; nothing in `formation.py` or `conveyor.py`). Rebased `b11-params` on
+  `7cf05c6` before any change, so every fix builds on B05's code. Check: A1, B1, B7 at seed 1 re-flown on the rebased
+  code equal the brief's `2d0062b` files on every field those files keep (`runs/b11_idcheck/`), so the seed-1 rows
+  stand as the "before" of the rebased base.
+- 2026-11-21 · Part 1 flown (seeds 2, 3 of every case but the R_SAFE rises; seed 1 of A3, A4, A7, A8; new start-of-run
+  cases A9 = T_MAX 15 and A10 = T_MAX 12, seeds 1–3, to know what a mid-run drop can reach). Four flights (B3, B5 at
+  seeds 2, 3) had started from the working copy after the first fix was saved: kept as "after" results, re-flown on the
+  base from a pinned worktree. From here every flight runs from a worktree of a fixed commit.
+- 2026-11-21 · **Fix 1 cause (B1).** A drop to 15 min at 300 s finds the line still filling (13 drones up, launched
+  23.6 s apart); the partial replan leaves the 4 youngest (inner slots) 23–161 s over the new limit, so the D117 unwind
+  takes the whole line down (last landing 898 s) and the 15-min successor starts at 925 s, whole at 1172 s, to the old
+  line end 1898 s (schedule only, `Schedule.with_tmax`). The successor is what limits the finds: at 15 min the battery
+  holds 11 slots, 7 of them link, so 4 search slots cover 55.2 % of the width against 87.0 % at 20 min
+  (`formation.design`). A9 (15 min from the start, no drop) finds **6, 5, 7** on seeds 1–3; B1 finds 5 at seed 1. The
+  target "B1 as many as A1" cannot be met by any hand-over: restated as "B1 within one of A9 on each seed" (CLAUDE.md
+  §8; the scored quantity is sites found, the ceiling is the 15-min line's coverage).
+- 2026-11-21 · **Fix 2 cause (A6, B2).** At T_MAX 10 and R_COMM 50 the shortest useful line is 8 slots (7 link + 1
+  search; t_home 42.6 s, take-off hold 23.6 s, landing budget 36.5 s, step 57.4 s). Sequential apron: a period is at
+  least 36.5 + 23.6 = 60.1 s and the drone must wait at least one step, so 9 periods = 541 s against a battery budget of
+  600 − 23.6 − 36.5 − 20 = 519.9 s (539.9 s even with no landing reserve). Overlap apron: a 57.8 s period fits, but the
+  rotation needs 12 drones (8 slots + ceil((57.8 + 36.5 + 90 swap + 23.6) / 57.8)) whose pads can all take off during
+  another's landing, and only 8 of the 24 pads are in that set (`overlap_matrix`, horizontal R_SAFE + buffer from the
+  whole departure track). No reserve fixes it (`formation.design` with reserve 20, 15, 12.5, 10, 5, 0 s: all "apron").
+  So no line fits under today's apron model; B2 after its drop to 10 min is the same case (no successor).
+- 2026-11-21 · Fix 2 fallback tried: the frontier planner at T_MAX 10 / R_COMM 50, fleet 12, seeds 1–3: sites 10, 9, 9,
+  but **2–3 separation violations per flight** (worst 19.2 m below R_SAFE 20; `runs/b11_frontier/`). Rejected (hard
+  constraints, decision rule 1). Written up as a proposal in the Result instead.
+- 2026-11-21 · **Fix 3 cause (B3, B5).** `GCSBrain._conveyor_tmax` announces every R_COMM / R_SAFE change; the line
+  stops launching from the first step at least T_eff = 360 s later, rotates out on its own clock (14–15 periods, about
+  1000 s) and the new line starts after its last landing, so the chain is gone for about 25 min. For a rise of R_COMM or
+  a drop of R_SAFE the line in force is still valid (hops within range, pairs and pads further apart than needed), so
+  nothing needs to change. **Built (07 D197):** such a change is not announced; the line flies on
+  (`conveyor_change_kept`). Test `tests/test_conveyor_change_kept.py` fails on the old code, passes on the new.
+- 2026-11-21 · **Fix 3, R_COMM lowered (B7): no fix built.** The old line's link hops (up to 80 m at R_COMM 100) break
+  at once, and its far drones cannot hear an announcement, which is why D111 lets them rotate out on their own clock;
+  the lease (T_eff, D99) keeps strays launching until the effect step, so the new line cannot start sooner without a
+  new protocol. Proposal in the Result (spares as mid-hop relays on the link, B05's bridge code).
+- 2026-11-21 · **Fix 4 cause (B6).** Below about R_COMM 45 no line fits for a geometric reason (the gate relay cannot
+  be within range of the GCS and R_SAFE + buffer from the pads: R_COMM 30, 35, 40 fail even with relay spacing 0.95 of
+  R_COMM), so after the announcement nobody relaunched and the search ended. **Built (07 D198):** an R_COMM drop after
+  which no line fits, with R_SAFE not raised, is not announced either; the line keeps searching and a find reaches the
+  GCS when its drone comes back in range (D194 re-sends until the image is in).

@@ -1,0 +1,13 @@
+{
+ "case": "A3_rsafe25_rc50",
+ "tag": "A3_rsafe25_rc50_s2",
+ "seed": 2,
+ "start": {
+  "R_COMM": 50,
+  "R_SAFE": 25,
+  "T_MAX_BATTERY": 20
+ },
+ "changes": [],
+ "refused": "ValueError: no conveyor line fits at R_COMM 50 m (two drones come within 24.7 m, below R_SAFE + buffer)",
+ "wall_s": 10.3
+}

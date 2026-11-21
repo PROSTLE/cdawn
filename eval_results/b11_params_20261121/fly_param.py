@@ -31,6 +31,9 @@ CASES = {   # start params (R_COMM m, R_SAFE m, T_MAX min), mid-run changes [(t 
     "B6_rcomm50to30":     ((50, 20, 20), [(300, "r_comm", 30)]),
     "B7_rcomm100to50":    ((100, 20, 20), [(300, "r_comm", 50)]),
     "B8_rsafe20to25_rc100": ((100, 20, 20), [(300, "r_safe", 25)]),
+    # added by the B11 worker (2026-11-21): the start-of-run ceiling a mid-run T_MAX drop can reach
+    "A9_tmax15":          ((50, 20, 15), []),
+    "A10_tmax12":         ((50, 20, 12), []),
 }
 
 (rc, rs, tm), changes = CASES[CASE]
