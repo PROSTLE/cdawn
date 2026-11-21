@@ -1,0 +1,2 @@
+identical 49, differ 1, missing after 0, hard-constraint counts > 0 after: 0
+DIFF combined_s1_r100.json: connectivity 0.9039 -> 0.913; metrics.connectivity 0.9039 -> 0.913  (16 fields differ)

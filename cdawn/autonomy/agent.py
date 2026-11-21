@@ -326,8 +326,14 @@ class Agent:
         """07 D144: the GCS orders this spare to bridge a hole. Taken only if it is for this drone, it reaches it at
         least the order lead before the launch (a late order is never flown: the GCS drops it), the drone is on its
         pad, charged, flies no other bridge, and holds no turn before the bridge is over."""
-        if r.sysid != self.sysid or self.conv_bridge is not None:
+        if r.sysid != self.sysid:
             return
+        old = self.conv_bridge
+        if old is not None and (r.entry == old.entry or self.state != "PAD_READY"
+                                or t > old.t0 - self.cfg.response_delay):
+            return
+        # 07 D198: on its pad before the launch, an order over another hole replaces the one it holds (the GCS moves a
+        # spare inboard of a newer hole; the old route stays in the GCS's checks until this drone's telemetry shows it)
         if self.state != "PAD_READY" or t > r.t0 - self.cfg.response_delay:
             self.events.append({"t": t, "ev": "bridge_refused", "drone": self.name, "entry": r.entry,
                                 "why": "late" if self.state == "PAD_READY" else self.state})
@@ -339,6 +345,9 @@ class Agent:
             return
         self.conv_bridge = r
         self.conv_missed = [m for m in self.conv_missed if m[1] != r.entry]     # 07 D195: flown now (a rejoin)
+        if old is not None:
+            self.events.append({"t": t, "ev": "bridge_replaced_taken", "drone": self.name, "entry": old.entry,
+                                "by": r.entry})
         self.events.append({"t": t, "ev": "bridge_taken", "drone": self.name, **r.as_dict()})
 
     def on_obs(self, obs, t: float) -> None:

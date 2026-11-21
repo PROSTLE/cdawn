@@ -1084,15 +1084,18 @@ class TurnKeeper:
     def owner(self, s: Schedule, j: int) -> int:
         return self.view(s).owner(j)
 
-    def update(self, t: float, pool, fit: set[int], movable: dict[float, set[int]]) -> list[tuple]:
+    def update(self, t: float, pool, fit: set[int], movable: dict[float, set[int]],
+               ready: dict[int, float] | None = None) -> list[tuple]:
         """Re-plan the turns from the first step whose take-off is at least T_eff away. `pool`: every
         drone the GCS may give a turn to; `fit`: those it expects to fly one (alive, heard, hearing the
-        GCS, no fault); `movable[tag]`: those that have shown a roster for that schedule. Returns the
-        changes made (also in `log`)."""
+        GCS, no fault); `movable[tag]`: those that have shown a roster for that schedule; `ready`: when a fit
+        drone busy off the schedule (a bridge or a rejoin, 07 D198) is on its pad and charged again, so it gets
+        no turn before then and keeps only its own. Returns the changes made (also in `log`)."""
         if t < self.silent_until:
             return []
         made = []
-        free = {x: -math.inf for x in pool}
+        ready = ready or {}
+        free = {x: ready.get(x, -math.inf) for x in pool}
         mv_prev: set[int] = set()
         for s in self.chain():
             view = self.view(s)
@@ -1118,7 +1121,11 @@ class TurnKeeper:
                     if cur in free and cur in fit:
                         free[cur] = max(free[cur], s.ready_at(j))
                     continue
-                ok = [x for x in free if x in fit and free[x] <= tk + 1e-6]
+                # 07 D198: a drone busy off the schedule keeps its own turns, but takes no other: the bridge was ordered
+                # on the condition that its turns come after it; taking another moved the turn it held to nobody
+                # (twin, I35 gate `combined` s4 at R_COMM 100: the spare took turn 30 and left its turn 33 empty, a hole
+                # three entries nearer the mast; connectivity 0.950 -> 0.880)
+                ok = [x for x in free if x in fit and free[x] <= tk + 1e-6 and (x not in ready or x in (cur, base))]
                 if base in ok:
                     pick = base
                 elif cur in ok:

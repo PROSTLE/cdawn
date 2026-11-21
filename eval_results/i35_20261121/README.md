@@ -119,3 +119,6 @@ took uav_4 (alive, cut off on station) for lost at 132.8 s and handed its next t
 was heard again only at 755 s, when it got another turn (29), while the spare kept turn 24 (take-off 956.1 s), which
 leaves no bridge that lands in time. Fix in progress: a turn handed over because its owner was taken for lost goes back
 to the owner once it is heard steadily again, if its take-off is still at least `T_eff` away (07 D99).
+
+**Update (07 D198, B05):** the known issue above is fixed in the twin for switch-offs at 550-800 s and remains at 900 s
+(the apron leaves no bridge then). The proposed hand-back was not the cause: see `../b05_handback_20261121/README.md`.

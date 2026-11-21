@@ -183,6 +183,13 @@ class GCSBrain:
         self._switch_out: list[tuple[str, object]] = []
         self._bridge_busy: dict[int, float] = {}         # spare sysid -> when it is ready again after its bridge
         self._bridge_tried: dict[int, float] = {}        # lost entry -> when a bridge was last looked for
+        # 07 D198: drones judged lost whose silence the line's known gaps explain (cut off, perhaps alive), and the
+        # drones switched off from the panel (known down, never cut off)
+        self._cut: set[str] = set()
+        self._switched: set[str] = set()
+        # 07 D198: spare sysid -> the bridge it was ordered before an order over a newer hole inboard replaced it; kept
+        # in every separation check until the spare's telemetry shows it holds the new one
+        self._replaced: dict[int, tuple] = {}    # sysid -> (old bridge, when replaced)
         if sc.opt("policy.mode", "frontier") == "conveyor":
             from .conveyor import schedule_from_scenario
             try:
@@ -847,13 +854,14 @@ class GCSBrain:
                         for f in self.fleet.values()):
             s = s.successor                              # the old schedule is flown out: plan the successor
         k.set_schedule(s)
-        fit, movable = set(), {}
+        fit, movable, busy = set(), {}, {}
         r_comm = self.live.snapshot()["r_comm_m"]
         gx, gy, gz = self.m.gcs_pose_enu[:3]
         mast = (gx, gy, gz + self.antenna)
         heard = [tuple(f.tel["pos"]) for f in self.fleet.values()
                  if f.tel is not None and t - f.t_tel <= self.hb_timeout and not f.tel["on_ground"]]
         by_tag = {x.tag: x for x in k.chain()}
+        self._lost_cut_off(t, by_tag, mast, r_comm)
         for f in self.fleet.values():
             tel = f.tel
             if tel is None:
@@ -870,12 +878,22 @@ class GCSBrain:
                 # the mast held 7-18 % of airborne time from 2000 s (twin, `b05_f3_20261120`)
                 continue
             if t < self._bridge_busy.get(f.sysid, -math.inf):
-                continue                                 # flying a bridge, or not ready again after it
+                # flying a bridge or a rejoin, or not ready again after it. 07 D198: still fit for its own turns from the
+                # time it is ready again: a bridge is ordered only if the drone's next turn comes after that time
+                # (`_conveyor_bridges`), and the drone flies that turn after it (`agent._on_bridge`). Taken for unfit,
+                # it lost that turn to the spare (twin, B05 Flight 1's case: uav_9's rejoin of entry 10 is ready
+                # again at 1290 s and its turn 29 takes off at 1303.5 s; turn 29 went to the only spare at 278.8 s,
+                # which then had no bridge for a link drone switched off from 550 to 900 s)
+                if not (f.name in self._conv_lost and f.t_tel <= self._conv_lost[f.name]):
+                    fit.add(f.sysid)
+                    busy[f.sysid] = self._bridge_busy[f.sysid]
+                continue
             silent = t - f.t_tel > self.silence_limit_s(t)
-            if f.name in self._conv_lost and f.t_tel <= self._conv_lost[f.name]:
+            if f.name in self._conv_lost and f.t_tel <= self._conv_lost[f.name] and f.name not in self._cut:
                 continue                                 # judged lost below: until it is heard again
-            self._conv_lost.pop(f.name, None)
-            if tel["on_ground"]:
+            if f.name not in self._cut:                  # 07 D198: a cut-off drone stays judged lost and keeps its turns
+                self._conv_lost.pop(f.name, None)
+            if tel["on_ground"] and f.name not in self._cut:     # 07 D198: a cut-off drone may be flying its turn
                 if silent:
                     self._conv_judge_lost(f, t, "silent_on_pad")
                     continue                             # gone or radio off
@@ -898,10 +916,62 @@ class GCSBrain:
                     continue
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
-        for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable):
+        for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable,
+                                             ready=busy):
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
                                 "to": names.get(b)})
         return k.message(t)
+
+    def _lost_cut_off(self, t: float, by_tag: dict, mast, r_comm: float) -> None:
+        """07 D198: which drones judged lost are cut off: last heard airborne, and the line as the GCS knows it leaves
+        their scheduled point no route to the mast. The line: every drone last heard airborne (judged lost or not; a
+        loss is no gap, as the drone may be alive) at the point its own schedule gives it, and the bridges where they
+        last reported. A gap is a slot nobody was heard flying: an entry whose owner was last heard on its pad (a
+        missed turn, or a launch held through a blackout), a drone landing on open ground or switched off. Behind
+        such a gap a live drone is silent too, so its silence is no evidence (as off station, 07 D146): it keeps its
+        turns (`_conveyor_turns`) and no spare bridges its slot or its turns (`_conveyor_bridges`). Twin, B05 Flight
+        1's case: during a bit-error blackout uav_4 was taken for lost behind the four entries nobody launched; its
+        next turn went to the only spare 697 s ahead; uav_4 was heard again only on its way home (755 s, 201 s before
+        that turn, inside T_eff), and the spare, holding the turn, had no bridge for a link drone switched off at any
+        time from 550 to 900 s. A switched-off drone is known down and never counts as cut off. Pure prediction from
+        the schedule and what the drones last told the GCS.
+        A drone judged lost that was last heard on its pad before its turn's take-off (silent through a blackout as
+        its turn came) may have launched: it is placed where that turn puts it now (Flight 1's case: uav_6, last heard
+        on its pad before entry 7, flew it behind the same gap, and its next turn went to the spare instead). It is
+        no relay for the others: whether it flies is not known, and a gap is the reading that leaves drones their
+        turns."""
+        from . import conveyor as cv
+        air, maybe = {}, {}
+        for f in self.fleet.values():
+            tel = f.tel
+            if tel is None or tel["state"] in LAND_OUT_STATES or f.name in self._switched:
+                continue
+            e, sc_ = tel.get("conv_entry"), by_tag.get(tel.get("conv_tag"))
+            pad = (f.spawn[0], f.spawn[1])
+            if tel["on_ground"]:
+                if (e and sc_ is not None and (f.lost or f.name in self._conv_lost)
+                        and tel["t"] < sc_.takeoff_at(int(e)) <= t and sc_.where(t, int(e), pad).phase != cv.PAD):
+                    x, y, z = sc_.where(t, int(e), pad).pos
+                    maybe[f.name] = (x, y, f.spawn[2] + z)
+                continue
+            if e and sc_ is not None:
+                x, y, z = sc_.where(t, int(e), pad).pos
+                air[f.name] = (x, y, f.spawn[2] + z)
+            else:
+                air[f.name] = tuple(tel["pos"])          # a bridge, or on no line: where it last reported
+        seen, reached, frontier = set(), [mast], [mast]
+        while frontier:
+            a = frontier.pop()
+            for n, p_ in air.items():
+                if n not in seen and math.dist(a, p_) <= r_comm:
+                    seen.add(n)
+                    reached.append(p_)
+                    frontier.append(p_)
+        cut = {n for n in air if n not in seen and (self.fleet[n].lost or n in self._conv_lost)}
+        cut |= {n for n, p_ in maybe.items() if all(math.dist(a, p_) > r_comm for a in reached)}
+        for n in sorted(cut ^ self._cut):
+            self.events.append({"t": t, "ev": "lost_cut_off" if n in cut else "lost_cut_off_end", "drone": n})
+        self._cut = cut
 
     def _conveyor_bridges(self, t: float) -> None:
         """B04 step 2 (a), 07 D144: order a spare to bridge each hole a lost drone leaves on the chain. Holes: the
@@ -925,6 +995,22 @@ class GCSBrain:
                 self.events.append({"t": t, "ev": "bridge_dropped", "drone": f.name, "entry": e})
                 del self.bridges[e]
                 self._bridge_busy.pop(r.sysid, None)
+        for x, (old, t_rep) in list(self._replaced.items()):     # 07 D198: a replaced order, until the spare shows which it holds
+            f = by_sysid.get(x)
+            held = None if f is None or f.tel is None else f.tel.get("conv_bridge")
+            new = next((r for r in self.bridges.values() if r.sysid == x), None)
+            if f is not None and f.tel is not None and f.tel["t"] > t_rep and held != old.entry:
+                del self._replaced[x]                    # it dropped the old order (it holds the new one, or none)
+            elif held == old.entry and (t >= old.t0 or f.tel is None or not f.tel["on_ground"]):
+                # it flies the old order (the new one never reached it): the old one stands, the new one is void
+                del self._replaced[x]
+                if new is not None:
+                    del self.bridges[new.entry]
+                self.bridges[old.entry] = old
+                self._bridge_busy[x] = old.ready_s(s)
+                self.events.append({"t": t, "ev": "bridge_replace_failed", "drone": f.name, "entry": old.entry})
+            elif t > old.t_land + s.landing_budget:
+                del self._replaced[x]
         view = k.view(s)
         spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
         heard = {f.sysid for f in self.fleet.values() if f.tel is not None and t - f.t_tel <= self.hb_timeout}
@@ -942,6 +1028,8 @@ class GCSBrain:
             tel = f.tel
             if tel is None or not f.lost or t - f.t_tel < self.bridge_wait or tel.get("conv_tag") != s.tag:
                 continue
+            if f.name in self._cut:
+                continue                                 # 07 D198: cut off, perhaps alive, and flying its own turns
             e = tel.get("conv_entry")
             if e and not tel["on_ground"] and tel.get("state") == "WORKING":
                 e = int(e)
@@ -986,7 +1074,7 @@ class GCSBrain:
         for (_, e, f, q) in holes + missed:
             if e in self.bridges or t - self._bridge_tried.get(e, -math.inf) < self.plan_refresh:
                 continue
-            if any(j > e and j not in self.bridges for (_, j, _, _) in missed):
+            if any(j > e and j not in self.bridges for (_, j, _, jq) in missed + [h for h in holes if h[3] is not None]):
                 continue                                 # a younger missed entry is still empty: it goes first. B05
                 # review of 08 I35: a lost drone's hole too. A drone cut off beyond empty missed slots is taken for
                 # lost, and a spare sent over its slot first took the apron's take-off windows and delayed the rejoins
@@ -1000,7 +1088,17 @@ class GCSBrain:
                 g = by_sysid.get(x)
                 if g is None or g.tel is None or not g.tel["on_ground"] or g.tel.get("state") != "PAD_READY":
                     continue
-                if x not in heard or t < self._bridge_busy.get(x, -math.inf) or g.battery_fault:
+                # 07 D198, inside out (as D195's missed entries): a spare not yet launched on a bridge over a slot
+                # outboard of this lost drone's slot may bridge this one instead; outboard of an empty slot its bridge
+                # has no route to the mast. Twin, B05 Flight 1's case: freed by the two rules above, the spare was
+                # ordered at 278.8 s over missed entry 9 (launch 766 s); entry 17 switched off inboard of it at 550-750 s
+                # then had no bridge, and the one over entry 9 sat cut off behind it
+                old = next((r for r in self.bridges.values() if r.sysid == x), None)
+                swap = (old is not None and f.lost and q is not None and old.entry < e and x not in self._replaced
+                        and g.tel.get("conv_bridge") == old.entry and t + self.bridge_lead < old.t0 - self.bridge_lead)
+                if old is not None and not swap:
+                    continue
+                if x not in heard or (not swap and t < self._bridge_busy.get(x, -math.inf)) or g.battery_fault:
                     continue
                 rh = g.tel.get("roster_h")
                 if rh is None or rh < t - self.t_eff / 2.0:
@@ -1011,8 +1109,17 @@ class GCSBrain:
                 # shorter bridge that lands in time for the spare's next turn instead of one that is always refused
                 land_by = min(math.inf if end is None else end - s.landing_budget,
                               math.inf if nxt is None else s.takeoff_at(nxt) - s.landing_budget - s.swap)
+                # 07 D198, inside out over the whole flight, not only at the order: the slot inboard of this one flown by
+                # an ordered route (a bridge or a rejoin), this bridge is down no later than that route; outboard of
+                # the slot it leaves it relays to nobody. Twin, D195's blackout set at R_COMM 50: the spare refilled
+                # missed entry 9 to 1206 s behind uav_9's rejoin of entry 10, which left at 1053 s, and sat cut off
+                # (300 s more of airborne time with no route to the mast; connectivity 0.849 -> 0.840)
+                inb = self.bridges.get(e + 1)
+                if inb is not None and inb.sysid != x:
+                    land_by = min(land_by, inb.t_land)
+                others = tuple(b for b in self.bridges.values() if b is not old or not swap)
                 r = br.plan(s, e, x, t + self.bridge_lead, view.owner,
-                            tuple(self.bridges.values()) + tuple(self.switch_routes.values()),
+                            others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values()),
                             spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
                             land_by=land_by)
                 if r is None:
@@ -1022,6 +1129,11 @@ class GCSBrain:
                 ready = r.ready_s(s)
                 if nxt is not None and s.takeoff_at(nxt) < ready:
                     continue                             # it holds a turn before the bridge is over
+                if swap:
+                    del self.bridges[old.entry]
+                    self._replaced[x] = (old, t)
+                    self.events.append({"t": t, "ev": "bridge_replaced", "drone": g.name, "entry": old.entry,
+                                        "by": e})
                 self.bridges[e] = r
                 self._bridge_busy[x] = ready
                 self.events.append({"t": t, "ev": "bridge_ordered", "drone": g.name, "lost": f.name, "slot": q,
@@ -1077,6 +1189,7 @@ class GCSBrain:
         tel = f.tel
         e = None if tel is None else tel.get("conv_entry")
         self._conv_judge_lost(f, t, "switched_off")
+        self._switched.add(name)
         if tel is None or tel["on_ground"] or not e or tel.get("conv_tag") != self.turns.s.tag:
             return                                       # on its pad, or on no line: it stays down
         self._switch_pending[name] = (int(e), (float(f.spawn[0]), float(f.spawn[1])), t)

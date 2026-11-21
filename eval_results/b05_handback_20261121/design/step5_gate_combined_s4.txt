@@ -1,0 +1,8 @@
+I35 gate set, combined seed 4 at R_COMM 100 (twin), 7cf05c6 against the fix with rule 2 as first built (busy drones fit
+for any turn after their ready time); events and disconnected airborne drone-seconds from the run logs.
+7cf05c6: 617.0 turn 33 uav_14 -> uav_18 (the spare); 627.0 bridge uav_18 over entry 15 (launch 677, down 1327);
+         1086.4 uav_11 switched off; nobody takes its turn 30 (bridge_none for it); uav_18 flies 33 at 1698.2 s.
+fix:     the same to 1086.4; 1087.0 turn 30 uav_11 -> uav_18 (busy, ready before 30's take-off 1475.6 s); uav_18 flies
+         30 at 1475.6 s and cannot fly its own 33 (1698.2 s), which nobody flies.
+disconnected airborne drone-seconds 1730 -> 4152 (by 200 s window from 1600 s: 728/616, 195/745, 74/1104, 87/649, 62/450);
+connectivity 0.9501 -> 0.8803. Rule 2 narrowed: a busy drone keeps its own turns and takes no other.

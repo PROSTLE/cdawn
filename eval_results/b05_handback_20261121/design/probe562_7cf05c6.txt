@@ -1,0 +1,6 @@
+t 562.0; spares [20]; ordered [(11, 11, 352, 1233), (10, 10, 421, 1164)]
+uav_6 sysid 7 spare=False next turn 26 @ 1095.0 land_by 968.5: None (1.9 s)
+uav_7 sysid 8 spare=False next turn 27 @ 1164.5 land_by 1038.0: None (0.9 s)
+uav_8 sysid 9 spare=False next turn 28 @ 1234.0 land_by 1107.5: None (0.9 s)
+uav_18 sysid 19 spare=False next turn 19 @ 608.8 land_by 482.3: None (2.2 s)
+uav_19 sysid 20 spare=True next turn 24 @ 956.1 land_by 829.6: None (5.3 s)

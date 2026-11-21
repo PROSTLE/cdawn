@@ -1,0 +1,5 @@
+identical 46, differ 4, missing after 0, hard-constraint counts > 0 after: 0
+DIFF combined_s1_r100.json: connectivity 0.9039 -> 0.913; metrics.connectivity 0.9039 -> 0.913  (16 fields differ)
+DIFF combined_s4_r100.json: connectivity 0.9501 -> 0.8803; min_sep_m 24.27 -> 24.34; longest_sortie_s 1174.6 -> 1174.4; metrics.connectivity 0.9501 -> 0.8803; metrics.longest_sortie_s 1174.6 -> 1174.4; metrics.min_sep_m 24.27 -> 24.34  (24 fields differ)
+DIFF combined_s5_r100.json: connectivity 0.9081 -> 0.926; metrics.connectivity 0.9081 -> 0.926  (24 fields differ)
+DIFF combined_s5_r50.json: connectivity 0.6583 -> 0.6519; metrics.connectivity 0.6583 -> 0.6519  (10 fields differ)
