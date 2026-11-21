@@ -761,9 +761,29 @@ class GCSBrain:
         if self._conv_geo is None:
             self._conv_geo = (s.inp.r_comm_m, s.inp.r_safe_m)
         if abs(geo[0] - self._conv_geo[0]) > 1e-6 or abs(geo[1] - self._conv_geo[1]) > 1e-6:
+            # 07 D197 (brief B11 fix 3): a change that only loosens what every line still to fly was built for (R_COMM
+            # no lower, R_SAFE no higher) leaves those lines valid: every hop is still within range and every pair and
+            # pad still R_SAFE + buffer apart. They fly on; nothing is announced, so no drone changes its schedule.
+            # Replacing the line cost a whole sortie with no chain (twin, R_COMM 50 -> 100 at 300 s: new line at 1816 s,
+            # connectivity 0.669; R_SAFE 20 -> 15: 1814 s, 0.558; eval_results/b11_params_20261121/)
+            # 07 D198 (brief B11 fix 4): R_COMM lowered so far that no line fits (below about 45 m the gate relay cannot
+            # be both within range of the GCS and R_SAFE + buffer from the pads), with R_SAFE not raised: the lines in
+            # force are still separated as built, so they fly on and keep searching; a find is re-sent until the GCS
+            # has it (07 D194), at the latest as its drone comes home. Before, nobody relaunched and the search ended
+            # (twin, R_COMM 50 -> 30 at 300 s: connectivity 0.154)
+            from dataclasses import replace as _replace
+            looser = all(geo[0] >= x.inp.r_comm_m - 1e-6 and geo[1] <= x.inp.r_safe_m + 1e-6
+                         for x in self.turns.chain())
+            nofit = (not looser and all(geo[1] <= x.inp.r_safe_m + 1e-6 for x in self.turns.chain())
+                     and not fm.design(_replace(s.inp, r_comm_m=geo[0], r_safe_m=geo[1])).feasible)
+            if looser or nofit:
+                self._conv_geo = geo
+                self.events.append({"t": t, "ev": "conveyor_change_kept", "r_comm_m": geo[0], "r_safe_m": geo[1],
+                                    "built_for": [s.inp.r_comm_m, s.inp.r_safe_m],
+                                    "why": "still valid" if looser else "no line fits"})
+                return
             # R_COMM or R_SAFE changed (07 D111): announced in every roster from now on (D99 keeps a drone that
             # missed it on the ground from the effect step on)
-            from dataclasses import replace as _replace
             new = self.turns.announce(t, _replace(s.inp, r_comm_m=geo[0], r_safe_m=geo[1]))
             self._conv_geo = geo
             self.events.append({"t": t, "ev": "conveyor_change_announced", "r_comm_m": geo[0], "r_safe_m": geo[1],
