@@ -1,0 +1,32 @@
+| R_COMM | R_SAFE | spacing | flies | reason / limit | slots | link | search | split | covered | fleet_needed |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 50 | 20 | 0.8 | yes | apron | 15 | 7 | 8 | True | 0.870 | 19 |
+| 50 | 21 | 0.8 | NO | no point near the gate where an entrant can wait clear of pads and slots | 0 | 0 | 0 | False | 0.000 | 0 |
+| 50 | 22 | 0.8 | NO | no point near the gate where an entrant can wait clear of pads and slots | 0 | 0 | 0 | False | 0.000 | 0 |
+| 50 | 23 | 0.8 | NO | no point near the gate where an entrant can wait clear of pads and slots | 0 | 0 | 0 | False | 0.000 | 0 |
+| 50 | 24 | 0.8 | NO | two drones come within 24.9 m, below R_SAFE + buffer | 0 | 0 | 0 | False | 0.000 | 0 |
+| 50 | 25 | 0.8 | NO | two drones come within 24.7 m, below R_SAFE + buffer | 0 | 0 | 0 | False | 0.000 | 0 |
+| 50 | 26 | 0.8 | NO | two drones come within 24.4 m, below R_SAFE + buffer | 0 | 0 | 0 | False | 0.000 | 0 |
+| 50 | 27 | 0.8 | NO | gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing | 0 | 0 | 0 | False | 0.000 | 0 |
+| 50 | 28 | 0.8 | NO | gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing | 0 | 0 | 0 | False | 0.000 | 0 |
+| 50 | 30 | 0.8 | NO | gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing | 0 | 0 | 0 | False | 0.000 | 0 |
+| 75 | 20 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 21 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 22 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 23 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 24 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 25 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 26 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 27 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 28 | 0.8 | yes | apron | 14 | 5 | 9 | False | 0.962 | 18 |
+| 75 | 30 | 0.8 | NO | no point near the gate where an entrant can wait clear of pads and slots | 0 | 0 | 0 | False | 0.000 | 0 |
+| 100 | 20 | 0.8 | yes |  | 14 | 4 | 10 | False | 1.000 | 18 |
+| 100 | 21 | 0.8 | yes |  | 14 | 4 | 10 | False | 1.000 | 18 |
+| 100 | 22 | 0.8 | yes |  | 14 | 4 | 10 | False | 1.000 | 18 |
+| 100 | 23 | 0.8 | yes |  | 14 | 4 | 10 | False | 1.000 | 18 |
+| 100 | 24 | 0.8 | yes |  | 14 | 4 | 10 | False | 1.000 | 18 |
+| 100 | 25 | 0.8 | yes |  | 14 | 4 | 10 | False | 1.000 | 18 |
+| 100 | 26 | 0.8 | yes | step | 13 | 4 | 9 | False | 0.962 | 16 |
+| 100 | 27 | 0.8 | yes | step | 13 | 4 | 9 | False | 0.962 | 16 |
+| 100 | 28 | 0.8 | yes | step | 13 | 4 | 9 | False | 0.962 | 16 |
+| 100 | 30 | 0.8 | yes | step | 13 | 4 | 9 | False | 0.962 | 16 |

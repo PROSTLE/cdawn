@@ -1,0 +1,7 @@
+R_COMM R_SAFE [T_MAX min, 20 unless given]: console_run's answer (cdawn/server/app.py), seed 1
+50 20 accepted, fleet 20
+50 21 refused: no conveyor line fits at R_COMM 50 m (no point near the gate where an entrant can wait clear of pads and slots)
+50 25 refused: no conveyor line fits at R_COMM 50 m (two drones come within 24.7 m, below R_SAFE + buffer)
+50 26 refused: no conveyor line fits at R_COMM 50 m (two drones come within 24.4 m, below R_SAFE + buffer)
+50 20 T_MAX 10 refused: no conveyor line fits at R_COMM 50 m (apron)
+50 20 T_MAX 12 accepted, fleet 14

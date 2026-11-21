@@ -1,0 +1,16 @@
+=========================== short test summary info ============================
+FAILED tests/test_rsafe_start.py::test_a_raised_r_safe_at_the_start_flies_a_line_at_r_comm_50[21.0]
+FAILED tests/test_rsafe_start.py::test_a_raised_r_safe_at_the_start_flies_a_line_at_r_comm_50[23.0]
+FAILED tests/test_rsafe_start.py::test_a_raised_r_safe_at_the_start_flies_a_line_at_r_comm_50[25.0]
+FAILED tests/test_rsafe_start.py::test_a_raised_r_safe_at_the_start_flies_a_line_at_r_comm_50[26.0]
+FAILED tests/test_rsafe_start.py::test_the_fallback_line_keeps_separation_hops_fence_and_pads_on_a_fine_grid[21.0]
+FAILED tests/test_rsafe_start.py::test_the_fallback_line_keeps_separation_hops_fence_and_pads_on_a_fine_grid[23.0]
+FAILED tests/test_rsafe_start.py::test_the_fallback_line_keeps_separation_hops_fence_and_pads_on_a_fine_grid[25.0]
+FAILED tests/test_rsafe_start.py::test_the_fallback_line_keeps_separation_hops_fence_and_pads_on_a_fine_grid[26.0]
+FAILED tests/test_rsafe_start.py::test_every_drone_can_build_the_schedule_at_a_raised_r_safe[21.0]
+FAILED tests/test_rsafe_start.py::test_every_drone_can_build_the_schedule_at_a_raised_r_safe[25.0]
+FAILED tests/test_rsafe_start.py::test_where_the_line_flies_at_the_scenarios_spacing_nothing_changes[50.0]
+FAILED tests/test_rsafe_start.py::test_where_the_line_flies_at_the_scenarios_spacing_nothing_changes[75.0]
+FAILED tests/test_rsafe_start.py::test_where_the_line_flies_at_the_scenarios_spacing_nothing_changes[100.0]
+FAILED tests/test_rsafe_start.py::test_no_fallback_or_no_line_at_any_spacing_leaves_the_inputs_as_they_were
+14 failed in 6.38s

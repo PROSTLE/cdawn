@@ -401,6 +401,7 @@ class Runner:
                 "design_wall_s": self.design_wall_s, "period_s": round(s.ch.period_s, 2),
                 "fill_period_s": round(s.tm.fill_period_s, 2), "n_fill": s.clock.n_fill,
                 "takeoff_s": round(s.tm.takeoff_s, 2), "fleet_needed": s.ch.fleet_needed,
+                "relay_spacing_fraction": s.inp.spacing_fraction,          # 07 D199: above the scenario's on a fallback
                 "roster": [names.get(i) for i in s.roster.sysids], "search_agl_m": s.zs, "return_agl_m": s.zr,
                 "landing_budget_s": s.landing_budget, "swap_s": s.swap, "turns": turns}
 

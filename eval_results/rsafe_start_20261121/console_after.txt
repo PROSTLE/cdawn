@@ -1,0 +1,8 @@
+R_COMM R_SAFE [T_MAX min, 20 unless given]: console_run's answer (cdawn/server/app.py), seed 1
+50 20 accepted, fleet 20
+50 21 accepted, fleet 20
+50 25 accepted, fleet 19
+50 26 accepted, fleet 17
+50 27 refused: no conveyor line fits at R_COMM 50 m (gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing)
+50 20 T_MAX 8 refused: no conveyor line fits at R_COMM 50 m (apron)
+50 20 T_MAX 10 accepted, fleet 12

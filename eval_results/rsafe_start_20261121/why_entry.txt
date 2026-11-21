@@ -1,0 +1,19 @@
+# why_diag.py <defa352 tree> 50 20, then 50 21: the gate geometry and the waiting-point search (ENTRY_MARGIN 1 m) by reach
+extent (-250.0, 250.0, -250.0, 250.0) gcs (-365.0, 0.0) fence (-399.0, 250.0, -250.0, 250.0)
+pads x [np.float64(-374.0), np.float64(-368.0), np.float64(-362.0), np.float64(-356.0)] y [np.float64(-15.0), np.float64(-9.0), np.float64(-3.0), np.float64(3.0), np.float64(9.0), np.float64(15.0)]
+axis 0 sign 1.0 width 500.0 lane 52.95186263826667 hop 40.0
+geom True gate (-325.0, 0.0) n_link 7 arm_len 258.3 min_pair 27.3 step 26.8 pad 31.1
+  entry (-339.0, 52.0)
+  reach 40.0: cand 1681 padclear 1011 slotclear 427 both 22 fail path-gate-pads 16 path-gate-slots 3 path-pads-in 3 found None
+  reach 80.0: cand 6318 padclear 5019 slotclear 2391 both 1357 fail path-gate-pads 1226 path-gate-slots 96 path-pads-in 10 found [-339.   52.]
+  reach 160.0: cand 18998 padclear 17699 slotclear 5877 both 4843 fail path-gate-pads 2914 path-gate-slots 1767 path-pads-in 10 found [-339.   52.]
+geom False a slot comes within 23.7 m of a pad, below R_SAFE + buffer
+extent (-250.0, 250.0, -250.0, 250.0) gcs (-365.0, 0.0) fence (-400.0, 250.0, -250.0, 250.0)
+pads x [np.float64(-374.0), np.float64(-368.0), np.float64(-362.0), np.float64(-356.0)] y [np.float64(-15.0), np.float64(-9.0), np.float64(-3.0), np.float64(3.0), np.float64(9.0), np.float64(15.0)]
+axis 0 sign 1.0 width 500.0 lane 52.95186263826667 hop 40.0
+geom True gate (-325.0, 0.0) n_link 7 arm_len 258.3 min_pair 27.9 step 27.5 pad 31.1
+  entry None
+  reach 40.0: cand 1681 padclear 1001 slotclear 400 both 15 fail path-gate-pads 13 path-gate-slots 2 path-pads-in 0 found None
+  reach 80.0: cand 6318 padclear 4970 slotclear 2388 both 1346 fail path-gate-pads 1267 path-gate-slots 79 path-pads-in 0 found None
+  reach 160.0: cand 18998 padclear 17650 slotclear 5865 both 4823 fail path-gate-pads 3231 path-gate-slots 1592 path-pads-in 0 found None
+geom False two drones come within 23.4 m, below R_SAFE + buffer

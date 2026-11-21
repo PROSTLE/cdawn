@@ -207,7 +207,10 @@ class GCSBrain:
             self.events.append({"t": 0.0, "ev": "conveyor_schedule", "n_slots": sched.ch.n_slots,
                                 "period_s": round(sched.ch.period_s, 3), "tag": sched.tag,
                                 "line_end_s": None if sched.line_end_t is None else round(sched.line_end_t, 3),
-                                "first_step_s": round(sched.clock.t0, 3)})
+                                "first_step_s": round(sched.clock.t0, 3),
+                                # 07 D199: the hop, only where the line flies a fallback spacing (logs elsewhere unchanged)
+                                **({"relay_spacing_fraction": sched.inp.spacing_fraction}
+                                   if abs(sched.inp.spacing_fraction - self.relay_frac) > 1e-9 else {})})
 
     # ------------------------------------------------------------------ inbound
     def on_packet(self, pkt: Packet, t_rx: float) -> None:

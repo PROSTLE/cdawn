@@ -1,0 +1,17 @@
+# why_shapes.py <defa352 tree> 50 ...: every arm shape _geometry tries for the full line; how many pass _check and leave a waiting point
+20.0 first (7, 258.3, 1.0) cands 96 pass_check 70 with_entry 22
+    ((7, (0, 0, 0, 0)), -1.0, (-339.0, -52.0), 57.6, 'step')
+    ((7, (0, 0, 0, 0)), 1.0, (-339.0, 52.0), 57.6, 'step')
+    ((7, (0, 0, 1, 0)), -1.0, (-339.0, -52.0), 58.4, 'step')
+    ((7, (0, 0, 1, 0)), 1.0, (-339.0, 52.0), 58.4, 'step')
+    ((7, (0, 0, 2, 0)), -1.0, (-339.0, -52.0), 60.8, 'step')
+    ((7, (0, 0, 2, 0)), 1.0, (-339.0, 52.0), 60.8, 'step')
+21.0 first (7, 258.3, -1.0) cands 48 pass_check 16 with_entry 4
+    ((7, (0, 1, 0, 0)), -1.0, (-338.0, -66.0), 56.9, 'step')
+    ((7, (0, 1, 0, 0)), 1.0, (-338.0, 66.0), 56.9, 'step')
+    ((7, (0, 1, 1, 0)), -1.0, (-338.0, -66.0), 57.6, 'step')
+    ((7, (0, 1, 1, 0)), 1.0, (-338.0, 66.0), 57.6, 'step')
+22.0 first (7, 258.3, -1.0) cands 48 pass_check 8 with_entry 0
+23.0 first None cands 32 pass_check 0 with_entry 0
+24.0 first None cands 32 pass_check 0 with_entry 0
+25.0 first None cands 32 pass_check 0 with_entry 0

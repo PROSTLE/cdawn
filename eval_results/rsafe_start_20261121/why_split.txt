@@ -1,0 +1,28 @@
+# why_split.py <defa352 tree> 50 ...: split chains (07 D133) by length: shapes passing _check, how many leave a waiting point
+21.0 17 split shapes 6 entry 4
+21.0 16 split shapes 6 entry 2
+   design_split: 14 0.779 18  5.4
+22.0 17 split shapes 6 entry 0
+22.0 16 split shapes 6 entry 0
+22.0 15 split shapes 6 entry 0
+22.0 14 split shapes 6 entry 0
+22.0 13 split shapes 6 entry 0
+22.0 12 split shapes 6 entry 0
+22.0 11 split shapes 6 entry 0
+22.0 10 split shapes 6 entry 0
+23.0 17 split shapes 6 entry 0
+23.0 16 split shapes 6 entry 0
+23.0 15 split shapes 6 entry 0
+23.0 14 split shapes 6 entry 0
+23.0 13 split shapes 6 entry 0
+23.0 12 split shapes 6 entry 0
+23.0 11 split shapes 6 entry 0
+23.0 10 split shapes 6 entry 0
+25.0 17 split shapes 6 entry 0
+25.0 16 split shapes 6 entry 0
+25.0 15 split shapes 6 entry 0
+25.0 14 split shapes 6 entry 0
+25.0 13 split shapes 6 entry 0
+25.0 12 split shapes 6 entry 0
+25.0 11 split shapes 6 entry 0
+25.0 10 split shapes 6 entry 0

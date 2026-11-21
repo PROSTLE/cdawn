@@ -1551,9 +1551,36 @@ def _design_classic(inp: ChainInputs) -> Chain:
     return Chain(False, last_reason, n_search_full=n_full)
 
 
+def flies(inp: ChainInputs) -> bool:
+    """A line exists for `inp` and its steps can be flown on the clock (what `conveyor.Schedule` needs)."""
+    ch = design(inp)
+    return ch.feasible and step_timing(ch, inp).ok
+
+
+def fit_spacing(inp: ChainInputs, wider: tuple[float, ...]) -> ChainInputs:
+    """07 D199: `inp` itself if a line flies at its relay spacing; otherwise `inp` at the first spacing in `wider`
+    (`policy.relay_spacing_fallback`, fractions of R_COMM, narrowest first) at which one does; `inp` if none does.
+    At R_COMM 50 the scenario's 0.8 (hops of 40 m) refuses R_SAFE 21 m and up at the start of a run: with R_SAFE +
+    buffer at 26 m no point near the gate, which stands 31.1 m from the nearest pad, lets an entrant wait and fly to the
+    gate 27 m clear of every pad and slot (`_entry_point`), and from 23 m no arm shape keeps its relays apart
+    (`_check`). A wider hop moves the gate out from the apron and spreads the arm. It spends position slack on each hop,
+    never separation: R_SAFE + `buffer_m` stays the planning distance, and the link still closes at R_COMM (M5)."""
+    if not wider or flies(inp):
+        return inp
+    for f in wider:
+        if f <= inp.spacing_fraction + TOL_M:
+            continue
+        cand = replace(inp, spacing_fraction=float(f))
+        if flies(cand):
+            return cand
+    return inp
+
+
 def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s: float,
                          fleet: int | None = None) -> ChainInputs:
-    """Build the inputs from the scenario, the manifest and the live parameters (docs/04)."""
+    """Build the inputs from the scenario, the manifest and the live parameters (docs/04). The relay spacing is
+    `policy.relay_spacing_fraction`, or the first of `policy.relay_spacing_fallback` at which a line flies when none
+    does at it (`fit_spacing`, 07 D199)."""
     from ..config.geometry import CameraModel
     cam = CameraModel.from_fov(int(sc.get("sensors.rgb.width_px")), int(sc.get("sensors.rgb.height_px")),
                                sc.num("sensors.rgb.hfov_rad"))
@@ -1561,7 +1588,8 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
     across, along = cam.footprint_m(agl)
     pads = tuple((v.spawn_enu[0], v.spawn_enu[1]) for v in manifest.vehicles)
     tk = sc.opt("vehicle.takeoff", None) or {}                # absent: the autopilot climbs on our first setpoint
-    return ChainInputs(
+    wider = tuple(float(f) for f in (sc.opt("policy.relay_spacing_fallback", None) or ()))
+    return fit_spacing(ChainInputs(
         extent=tuple(manifest.extent_enu), gcs_xy=tuple(manifest.gcs_pose_enu[:2]), pads_xy=pads,
         r_comm_m=r_comm_m, r_safe_m=r_safe_m, t_max_s=t_max_s,
         fleet=len(manifest.vehicles) if fleet is None else fleet,
@@ -1572,4 +1600,4 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         swap_s=sc.num("vehicle.battery_swap_s"), landing_budget_s=sc.num("apron.landing_budget_s"),
         takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"),
         a_max_mps2=sc.num("vehicle.a_max_mps2"), arm_to_air_s=float(tk.get("arm_to_air_s", 0.0)),
-        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps"))
+        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps")), wider)
