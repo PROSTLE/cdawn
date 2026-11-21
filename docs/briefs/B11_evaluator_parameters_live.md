@@ -166,3 +166,14 @@ For each: find the cause in the code, write it in Progress in two or three sente
 - `## Result`: a table per fix, columns *case · seed · before (2d0062b) · after (your commit) · hard events ·
   uavsim needed?*, then the check-set comparison line, the tests line, the branch name and commit hashes.
 - Status line at the top set to **done, awaiting review**.
+
+## Housekeeping: what is kept, what is deleted, and when
+| What | Where | Keep or delete | When | Who |
+|---|---|---|---|---|
+| This brief | `docs/briefs/B11_evaluator_parameters_live.md` | **keep for good** (CLAUDE.md §7: briefs are the record; a later review moves old sessions to a `B11_history_*.md`, never deletes them) | – | – |
+| Flight results and scripts | `eval_results/b11_params_20261121/` | **keep for good** (CLAUDE.md §3.10: evidence is append-only; correct a wrong row with a new one) | – | – |
+| Flight logs | `runs/b11/` on the laptop that flew them | delete | after the final push and the Result are written | the B11 worker |
+| Branch `b11-params` | GitHub | delete (`git push origin --delete b11-params`) | once B05 has merged it into `main`, or has written in this brief that it will not | B05, or whoever merges |
+| The first ten flights' logs and the B06 session's scratch copies | the team Mac only, outside the repo | delete | after B11 is reviewed | the B06 session or the user |
+
+Until the branch is merged, `main` has none of this: anyone looking for B11 checks out `b11-params`.
