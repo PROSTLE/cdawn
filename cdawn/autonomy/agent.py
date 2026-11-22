@@ -242,6 +242,13 @@ class Agent:
                     self.conv = new_s
                     self.events.append({"t": t, "ev": "conveyor_turn_heard", "drone": self.name, "t_c": t_c,
                                         "late_s": round(max(0.0, t - t_c), 3)})
+        for (tag, j) in getattr(msg, "skips", ()):        # 07 D202: the line holds at a step nobody launches on
+            if tag == self.conv.tag and j not in self.conv.skips:
+                new_s = self.conv.with_skip(j)
+                if new_s is not self.conv:
+                    self.conv = new_s
+                    self.events.append({"t": t, "ev": "conveyor_skip_heard", "drone": self.name, "step": j,
+                                        "late_s": round(max(0.0, t - self.conv.clock.step_time(j)), 3)})
         new = False
         for tag, ov in msg.tags:
             if tag not in self.rosters or msg.h > self.rosters[tag][0]:

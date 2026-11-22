@@ -812,6 +812,8 @@ class GCSBrain:
         if self.turn_marks:
             self._turn_marks(t)
         roster = self._conveyor_turns(t)
+        if roster is not None and self._conveyor_skips(t):            # 07 D202: the roster carries the new skip
+            roster = self.turns.message(t)
         if self._switch_pending:
             self._conveyor_switch_off(t)
         if self.bridge_on and self.turns is not None:
@@ -828,7 +830,8 @@ class GCSBrain:
             # the sweep turns are in the signature (07 D164, B04 review F1): a new turn goes to every drone this cycle,
             # not on its next plan refresh, which came up to 20 s after the turn had taken effect
             sig = (len(known), round(r_safe, 1), round(r_comm, 1), len(self.turns.log), len(self.turns.announced),
-                   None if order is None else order.entry, self.turns.s.sweep_turns, len(img_sites))
+                   None if order is None else order.entry, self.turns.s.sweep_turns, len(img_sites),
+                   self.turns.s.skips)
             if sig != f.sent_sig or t - f.t_sent > self.plan_refresh or (order is not None and t - f.t_sent >= 1.0):
                 f.version += 1
                 plan = Plan(f.name, f.version, None, False, False, known, known_ids, params, roster=roster,
@@ -925,6 +928,58 @@ class GCSBrain:
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
                                 "to": names.get(b)})
         return k.message(t)
+
+    def _conveyor_skips(self, t: float) -> bool:
+        """Fault recovery step 3 (07 D202): a turn of a drone switched off from the panel that no drone could take
+        (07 D201 found none free by its take-off) would take off empty, and its hole would ride out from the gate,
+        cutting every drone beyond it off the mast until it left the far end. The line holds at that step instead
+        (`Schedule.with_skip`): the drones on it move one slot nearer the mast, the far slot stays empty until they
+        are out, and nobody's sortie or landing window changes. Decided once no hand-over can still reach a pad
+        drone in time (`bridge_order_lead_s` before the take-off) and at least `sweep_turn_lead_s` before the step:
+        like a sweep turn (07 D164) it is a change of the schedule every drone flies, so it goes out only while
+        every drone on the line at that step (the drones it moves) is heard and none is cut off before it takes
+        effect, and every roster repeats it.
+        Not while a bridge or a switched-off drone's landing route is planned or flown: those routes were checked
+        against the schedule without it. Only a switched-off drone's turn: a drone only judged lost may still
+        launch on it. Returns True if a skip was added."""
+        k = self.turns
+        if k is None:
+            return False
+        s = k.s
+        gone = {f.sysid: f.name for f in self.fleet.values() if f.name in self._switched}
+        if not gone or self.bridges or self._replaced or self._switch_pending \
+                or any(r.t_land > t for r in self.switch_routes.values()) \
+                or any(f.tel is not None and not f.tel["on_ground"] and f.tel["state"] in LAND_OUT_STATES
+                       for f in self.fleet.values()):
+            return False                                 # routes checked against the schedule without the skip
+        view = k.view(s)
+        for j in range(max(1, s.clock.last_step(t) + 1), s.effect_step(t + self.t_eff) + 1):
+            t_step = s.clock.step_time(j)
+            if t_step - t < self.turn_lead:
+                continue
+            if t < s.takeoff_at(j) - self.bridge_lead and t_step - t > self.turn_lead + 2.0 * self.plan_period:
+                break                                    # a hand-over may still take it (07 D201); later steps too
+            o = view.owner(j)
+            if o not in gone or not s.launches_on(j):
+                continue
+            new = s.with_skip(j)
+            if new is s:
+                continue
+            # only the drones on the line at step j fly differently (they hold); the one leaving at j, those already
+            # flying home and those on their pads fly as before. At R_COMM 50 a drone flying home out of everyone's
+            # range was nearly always "cut off" by D164's whole-fleet test, and skips were refused (twin, spare
+            # grounded: a search drone switched off at 500 s got none, `fault_recovery_20261122`)
+            n = s.ch.n_slots
+            by_sysid = {f.sysid: f.name for f in self.fleet.values()}
+            on_line = {by_sysid.get(view.owner(e)) for e in range(max(1, j - n), j)
+                       if s.launches_on(e) and s.exit_step(e) > j}
+            if on_line & (set(self._unheard_airborne(t)) | set(self._cut_off_before(t, t_step))):
+                return False                             # tried again next cycle while the window lasts
+            k.s = new
+            self.events.append({"t": t, "ev": "conveyor_skip", "step": j, "owner": gone[o], "t_step": round(t_step, 2),
+                                "leaver": new.pause_exit[j], "n_line": new.n_line(j)})
+            return True
+        return False
 
     def _lost_cut_off(self, t: float, by_tag: dict, mast, r_comm: float) -> None:
         """07 D198: which drones judged lost are cut off: last heard airborne, and the line as the GCS knows it leaves

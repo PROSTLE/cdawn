@@ -148,6 +148,8 @@ class RosterMsg:
     changes: tuple[tuple[float, float, float, float], ...] = ()
     # B04 step 5 (07 D154): the line's turns toward an emergency region, (tag, t_c); every roster repeats them
     turns: tuple[tuple[float, float], ...] = ()
+    # 07 D202: steps of a switched-off drone's turns nobody could take, (tag, step); the line holds at each
+    skips: tuple[tuple[float, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -193,6 +195,7 @@ class Schedule:
         self.zs, self.zr = inp.search_agl_m, inp.return_agl_m
         self._w_t = None
         self.sweep_turns: tuple[float, ...] = ()        # B04 step 5: times the line turns (an emergency region)
+        self.skips: tuple[int, ...] = ()                # 07 D202: steps nobody launches on and the line holds at
         self._turn_at: tuple = ()                       # (t_c, t_s, w_stop, direction) for each turn
         self._arm = None
         # live changes (brief B02 fifth session, step 1; 07 D111). `line`: (from step, slots in force);
@@ -320,6 +323,42 @@ class Schedule:
         new.sweep_turns = self.sweep_turns + (t_c,)
         new._turn_at = self._turn_at + ((t_c, t_s, w_stop, -1 if r > 0 else 1),)
         new._enter = {}
+        return new
+
+    def with_skip(self, j: int) -> "Schedule":
+        """This schedule with nobody launching on step j and the line holding at it (fault recovery step 3, 07 D202);
+        itself if it may not. Step j's owner was switched off from the panel and no drone could take its turn, so
+        it would take off empty and its hole would ride out from the gate, cutting every drone beyond it off the
+        mast. Instead step j is a pause step: no launch, no slide, and the drone whose turn it is to leave leaves on
+        it (it takes that step's landing window, as on the end rule's pause steps). Every drone already on the line
+        then holds a slot one nearer the mast than before, the slot at the far end stays empty, and each leaves at
+        the step it would have left (the line is one slot shorter from j until the last of them is out), so no
+        sortie gets longer and every landing window is unchanged. The drones that enter after j fly as before, and
+        the line is whole again once they reach the far end. Every point flown is a slot of the line, and the moves
+        are the pause step and the exit from an inner slot that a T_MAX_BATTERY drop and the end rule already fly.
+        Only on the full line after the fill, with no drop in force, one skip at a time."""
+        return self.derived(("with_skip", repr(int(j))), lambda: self._with_skip(int(j)))
+
+    def _with_skip(self, j: int) -> "Schedule":
+        n = self.ch.n_slots
+        if (j in self.skips or j <= self.clock.n_fill or not self.launches_on(j) or self.fast
+                or self.n_line(j) != n or any(j0 > j and k != 0 for j0, k in self.line)
+                or any(j - n < p for p in self.pause_exit if self.n_line(p) != 0)):
+            return self
+        leaver = next((e for e in range(max(1, j - n - 4), j)
+                       if e not in self.exit_by_entry and self.exit_step(e) == j), None)
+        if leaver is None:
+            return self
+        new = Schedule.__new__(Schedule)
+        new.__dict__.update(self.__dict__)
+        new.skips = self.skips + (j,)
+        new.pause_exit = {**self.pause_exit, j: leaver}
+        new.exit_by_entry = {e: p for p, e in new.pause_exit.items()}
+        pts = sorted({j0 for j0, _ in self.line} | {j, j + n})
+        new.line = tuple((b, self.n_line(b) - (1 if j <= b < j + n and self.n_line(b) > 0 else 0)) for b in pts)
+        new._exit = {}
+        new._enter = {}
+        new.changes = self.changes + (("skip", j, leaver),)
         return new
 
     def point(self, t: float, q: float) -> tuple[float, float]:
@@ -933,6 +972,9 @@ class ClockPilot:
             if tag == self.s.tag and (t_a, tag) not in self._changes:
                 self._changes.add((t_a, tag))
                 self.on_change(t_a, replace(self.s.inp, r_comm_m=rc, r_safe_m=rs), self.s.t_eff, self.s.fleet_sysids)
+        for (tag, j) in getattr(msg, "skips", ()):      # 07 D202: the line holds at a step nobody launches on
+            if tag == self.s.tag and j not in self.s.skips:
+                self.s = self.s.with_skip(j)
         new = False
         for tag, ov in msg.tags:
             if tag not in self.rosters or msg.h > self.rosters[tag][0]:
@@ -1075,7 +1117,8 @@ class TurnKeeper:
             return None
         return RosterMsg(round(t, 3), tuple((x.tag, tuple(sorted(self.ov.get(x.tag, {}).items())))
                                             for x in self.chain()), tuple(self.announced),
-                         tuple((self.s.tag, tc) for tc in self.s.sweep_turns))
+                         tuple((self.s.tag, tc) for tc in self.s.sweep_turns),
+                         tuple((x.tag, j) for x in self.chain() for j in getattr(x, "skips", ())))
 
     def restart(self, t: float) -> None:
         self.ov = {}
