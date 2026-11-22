@@ -1,0 +1,8 @@
+500 layouts, seeds from random.Random(20261122); manifest 19 vehicles
+R_COMM 100 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 1.000, sites in reach mean 10.00 of 10, 10/10 in 100.0 %, <=8 in 0.0 %
+R_COMM  75 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.962, sites in reach mean 9.75 of 10, 10/10 in 76.2 %, <=8 in 1.4 %
+R_COMM  50 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.870, sites in reach mean 8.68 of 10, 10/10 in 21.6 %, <=8 in 39.0 %
+R_COMM  60 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.945, sites in reach mean 9.57 of 10, 10/10 in 64.4 %, <=8 in 6.6 %
+R_COMM  50 R_SAFE 20 T_MAX  900 fleet 19: covered_fraction 0.552, sites in reach mean 5.63 of 10, 10/10 in 0.2 %, <=8 in 97.8 %
+R_COMM  50 R_SAFE 25 T_MAX 1200 fleet 19: covered_fraction 0.936, sites in reach mean 9.44 of 10, 10/10 in 55.6 %, <=8 in 9.6 %
+R_COMM  40 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.000, sites in reach mean 0.00 of 10, 10/10 in 0.0 %, <=8 in 100.0 %

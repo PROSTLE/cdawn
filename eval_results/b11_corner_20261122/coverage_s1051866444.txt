@@ -1,0 +1,11 @@
+covered 83.0% of cells (any drone within 15 m at any time)
+0 [188.11, -10.29] found cell covered
+1 [-71.32, -23.02] found cell covered
+2 [165.7, 190.85] MISSED cell NEVER covered
+3 [4.96, -178.84] found cell covered
+4 [146.78, -145.75] found cell covered
+5 [-90.97, -179.15] found cell covered
+6 [57.78, -204.06] found cell covered
+7 [-65.3, 203.17] found cell covered
+8 [-109.72, 211.78] found cell covered
+9 [174.06, 205.29] MISSED cell NEVER covered
