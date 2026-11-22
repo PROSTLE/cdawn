@@ -1,0 +1,271 @@
+{
+ "case": "D50",
+ "profile": "fail1",
+ "seed": 5,
+ "mode": "base",
+ "tag": "D50_fail1_s5_base",
+ "start": {
+  "R_COMM": 50,
+  "R_SAFE": 20,
+  "T_MAX_BATTERY": 20
+ },
+ "changes": [],
+ "fleet": 20,
+ "schedule_flown": [
+  {
+   "t": 641.58,
+   "cmd": "fail",
+   "role": "any",
+   "pick_u": 0.66513980422917
+  }
+ ],
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 10,
+  "priority_score": 0.7297,
+  "spawn_to_detect_mean_s": 206.0,
+  "detect_to_gcs_p50_s": 0.86,
+  "detect_to_gcs_p95_s": 0.89,
+  "geoloc_err_mean_m": 0.88,
+  "connectivity": 0.8858,
+  "downtime_s": 4014.4,
+  "outages": 185,
+  "longest_outage_s": 110.0,
+  "relay_reallocations": 37,
+  "planned_reallocations": 36,
+  "recovery_mean_s": 694.7,
+  "recoveries": 1,
+  "conveyor_recovery_s": [
+   694.7
+  ],
+  "conveyor_losses": [
+   {
+    "t": 641.6,
+    "drone": "uav_13",
+    "phase": "station",
+    "slot": 5.0,
+    "slot_kind": "search",
+    "recovery_s": 694.7,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 37,
+   "handed_over": 1,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 3
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 10,
+  "safety_interventions_acting": 8,
+  "all_home": false
+ },
+ "min_sep_m": 25.0,
+ "event_sha256": "586e83e3d9e87a3193e9d0bb24de87cf7495d593eb283caa196b303c5a50885b",
+ "n_events": 6548,
+ "residual_events": [],
+ "sites": [
+  {
+   "index": 0,
+   "xy": [
+    -97.4,
+    -68.09
+   ],
+   "spawn_t": 302.4,
+   "found": true
+  },
+  {
+   "index": 1,
+   "xy": [
+    -114.58,
+    70.92
+   ],
+   "spawn_t": 0.2,
+   "found": true
+  },
+  {
+   "index": 2,
+   "xy": [
+    -119.92,
+    224.4
+   ],
+   "spawn_t": 118.8,
+   "found": true
+  },
+  {
+   "index": 3,
+   "xy": [
+    -29.4,
+    -165.04
+   ],
+   "spawn_t": 1800.0,
+   "found": true
+  },
+  {
+   "index": 4,
+   "xy": [
+    -232.6,
+    146.21
+   ],
+   "spawn_t": 0.2,
+   "found": true
+  },
+  {
+   "index": 5,
+   "xy": [
+    159.07,
+    155.94
+   ],
+   "spawn_t": 1026.2,
+   "found": true
+  },
+  {
+   "index": 6,
+   "xy": [
+    149.26,
+    -127.41
+   ],
+   "spawn_t": 752.0,
+   "found": true
+  },
+  {
+   "index": 7,
+   "xy": [
+    48.15,
+    -32.86
+   ],
+   "spawn_t": 844.2,
+   "found": true
+  },
+  {
+   "index": 8,
+   "xy": [
+    -0.26,
+    180.85
+   ],
+   "spawn_t": 0.2,
+   "found": true
+  },
+  {
+   "index": 9,
+   "xy": [
+    169.4,
+    13.11
+   ],
+   "spawn_t": 1756.2,
+   "found": true
+  }
+ ],
+ "fault_events": [
+  {
+   "t": 593.0,
+   "ev": "turn_handover",
+   "tag": 27.337,
+   "step": 37,
+   "from": "uav_17",
+   "to": "uav_19"
+  },
+  {
+   "t": 595.0,
+   "ev": "turn_handover",
+   "tag": 27.337,
+   "step": 37,
+   "from": "uav_19",
+   "to": "uav_17"
+  },
+  {
+   "t": 641.6,
+   "ev": "switched_off",
+   "drone": "uav_13",
+   "state": "WORKING"
+  },
+  {
+   "t": 643.0,
+   "ev": "turn_handover",
+   "tag": 27.337,
+   "step": 33,
+   "from": "uav_13",
+   "to": "uav_19"
+  },
+  {
+   "t": 643.0,
+   "ev": "switch_off_route",
+   "drone": "uav_13",
+   "entry": 14,
+   "t0": 646,
+   "spot": [
+    -299.0,
+    100.0
+   ],
+   "t_land": 698.7
+  },
+  {
+   "t": 643.2,
+   "ev": "switch_route_taken",
+   "drone": "uav_13",
+   "t0": 646
+  },
+  {
+   "t": 653.0,
+   "ev": "bridge_ordered",
+   "drone": "uav_19",
+   "lost": "uav_13",
+   "slot": 5.22,
+   "entry": 14,
+   "sysid": 20,
+   "t0": 766.0,
+   "t_join": 835.44,
+   "t_leave": 1191.86,
+   "t_land": 1302.0,
+   "z": 70.0,
+   "z_relay": 45.0,
+   "high": []
+  },
+  {
+   "t": 653.00216,
+   "ev": "bridge_taken",
+   "drone": "uav_19",
+   "entry": 14,
+   "sysid": 20,
+   "t0": 766.0,
+   "t_join": 835.44,
+   "t_leave": 1191.86,
+   "t_land": 1302.0,
+   "z": 70.0,
+   "z_relay": 45.0,
+   "high": []
+  },
+  {
+   "t": 766.0,
+   "ev": "bridge_launch",
+   "drone": "uav_19",
+   "entry": 14
+  },
+  {
+   "t": 1296.8,
+   "ev": "bridge_down",
+   "drone": "uav_19",
+   "entry": 14
+  }
+ ],
+ "landed_out": [
+  "uav_13"
+ ],
+ "wall_s": 146.8
+}

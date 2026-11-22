@@ -175,6 +175,11 @@ without B12 on the same seeds.
   downloaded): `eval_results/b12_residual_20261122/reach_b12.py`, 500 layouts. Sites in reach at `R_COMM` 50 8.68 →
   9.82 of 10; `T_MAX` 900 s 5.63 → 9.47; `R_COMM` 40 and 30 (rows the brief asks for after B11's merge) 8.59, unchanged:
   no report point is in range there.
+- 2026-11-23 · Review finding fixed (07 D212, `090cd5f`, on `b12-merge`): the sweep took the only spare at 1651 s, so a drone lost
+  later had no bridge. Now line drones with no turn left go first and a spare only while another stays free; a bridge wins
+  over a waiting sweep order. Twin, 42 flights: the same bridge as `origin/main` in 3 of 3 late failures, late connectivity
+  within 1.49–1.69 points of it, sites 10.00, 0 hard-constraint events (`eval_results/b12_sparefix_20261123/`). Report range
+  and hover now from the scenario.
 
 ## Result
 
