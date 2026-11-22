@@ -1,0 +1,7 @@
+conveyor_losses [{"t": 700.22, "drone": "ardupilot_iris_gimbal_16", "phase": "station", "slot": 3.0, "slot_kind": "link", "recovery_s": null, "never": true, "after_line_end": false}]
+sites_found 0
+connectivity 0.7147
+recovery_mean_s null
+recoveries 0
+conveyor_recovery_s [null]
+conveyor_losses [{"t": 700.22, "drone": "ardupilot_iris_gimbal_16", "phase": "station", "slot": 3.0, "slot_kind": "link", "recovery_s": null, "never": true, "after_line_end": false}]

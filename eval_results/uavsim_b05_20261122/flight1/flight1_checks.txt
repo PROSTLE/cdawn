@@ -1,0 +1,139 @@
+events 8553; conveyor t_start (runner) 21.358; mission = runner - t_start
+disturbance {"t": 107.578, "kind": "param", "name": "ber", "value": 1e-05, "mission_t": 86.22}
+disturbance {"t": 149.077, "kind": "param", "name": "ber", "value": 1.0, "mission_t": 127.719}
+disturbance {"t": 278.078, "kind": "param", "name": "ber", "value": 0.01, "mission_t": 256.72}
+disturbance {"t": 320.328, "kind": "param", "name": "ber", "value": 0.0, "mission_t": 298.97}
+disturbance {"t": 721.578, "kind": "uav_failure", "drone": "ardupilot_iris_gimbal_16", "mode": "switch_off", "phase": "station", "slot": 3.0, "slot_kind": "link", "mission_t": 700.22}
+
+== missed turns (conveyor_turn_missed) 6
+  runner 200.6 (mission 179.2) ardupilot_iris_gimbal_7 entry 8
+  runner 224.3 (mission 203.0) ardupilot_iris_gimbal_8 entry 9
+  runner 247.8 (mission 226.5) ardupilot_iris_gimbal_9 entry 10
+  runner 271.6 (mission 250.2) ardupilot_iris_gimbal_10 entry 11
+  runner 295.1 (mission 273.7) ardupilot_iris_gimbal_11 entry 12
+  runner 318.8 (mission 297.5) ardupilot_iris_gimbal_12 entry 13
+
+== ordered routes (bridge_ordered; rejoin = the owner flies its own missed entry) 4
+  runner 310.6 REJOIN ardupilot_iris_gimbal_11 entry 12 lost ardupilot_iris_gimbal_11 slot 1.0 t0 374.0 join 418.01 leave 1213.22 land 1323.81 z 45.0 z_relay 20.0
+  runner 310.6 REJOIN ardupilot_iris_gimbal_10 entry 11 lost ardupilot_iris_gimbal_10 slot 1.08 t0 443.0 join 497.14 leave 1143.74 land 1254.34 z 45.0 z_relay 20.0
+  runner 310.6 BRIDGE ardupilot_iris_gimbal_19 entry 10 lost ardupilot_iris_gimbal_9 slot 2.08 t0 371.0 join 432.87 leave 808.13 land 907.0 z 70.0 z_relay 45.0
+  runner 332.6 REJOIN ardupilot_iris_gimbal_12 entry 13 lost ardupilot_iris_gimbal_12 slot 1.0 t0 789.0 join 852.88 leave 1282.69 land 1393.28 z 45.0 z_relay 20.0
+
+== bridge_replaced 0
+
+== bridge_replaced_taken 0
+
+== bridge_replace_failed 0
+
+== bridge_taken 4
+  runner 311.0 (mission 289.6) {'drone': 'ardupilot_iris_gimbal_10', 'entry': 11, 't_join': 497.14, 't_leave': 1143.74, 't_land': 1254.34, 'rejoin': True}
+  runner 311.0 (mission 289.6) {'drone': 'ardupilot_iris_gimbal_11', 'entry': 12, 't_join': 418.01, 't_leave': 1213.22, 't_land': 1323.81, 'rejoin': True}
+  runner 311.5 (mission 290.1) {'drone': 'ardupilot_iris_gimbal_19', 'entry': 10, 't_join': 432.87, 't_leave': 808.13, 't_land': 907.0}
+  runner 332.6 (mission 311.2) {'drone': 'ardupilot_iris_gimbal_12', 'entry': 13, 't_join': 852.88, 't_leave': 1282.69, 't_land': 1393.28, 'rejoin': True}
+
+== bridge_refused 0
+
+== bridge_launch 4
+  runner 371.1 (mission 349.7) {'drone': 'ardupilot_iris_gimbal_19', 'entry': 10}
+  runner 374.1 (mission 352.7) {'drone': 'ardupilot_iris_gimbal_11', 'entry': 12}
+  runner 443.1 (mission 421.7) {'drone': 'ardupilot_iris_gimbal_10', 'entry': 11}
+  runner 789.1 (mission 767.7) {'drone': 'ardupilot_iris_gimbal_12', 'entry': 13}
+
+== bridge_down 4
+  runner 898.3 (mission 877.0) {'drone': 'ardupilot_iris_gimbal_19', 'entry': 10}
+  runner 1244.8 (mission 1223.5) {'drone': 'ardupilot_iris_gimbal_10', 'entry': 11}
+  runner 1314.8 (mission 1293.5) {'drone': 'ardupilot_iris_gimbal_11', 'entry': 12}
+  runner 1384.1 (mission 1362.7) {'drone': 'ardupilot_iris_gimbal_12', 'entry': 13}
+
+== bridge_recalled 0
+
+== bridge_recalled_gcs 0
+
+== bridge_dropped 0
+
+== lost_cut_off / _end
+  runner 189.6 (mission 168.2) lost_cut_off ardupilot_iris_gimbal_6
+  runner 193.6 (mission 172.2) lost_cut_off_end ardupilot_iris_gimbal_6
+  runner 195.8 (mission 174.5) lost_cut_off ardupilot_iris_gimbal_4
+  runner 195.8 (mission 174.5) lost_cut_off ardupilot_iris_gimbal_5
+  runner 210.3 (mission 189.0) lost_cut_off ardupilot_iris_gimbal_7
+  runner 218.8 (mission 197.5) lost_cut_off ardupilot_iris_gimbal_6
+  runner 218.8 (mission 197.5) lost_cut_off_end ardupilot_iris_gimbal_7
+  runner 233.3 (mission 212.0) lost_cut_off ardupilot_iris_gimbal_8
+  runner 241.6 (mission 220.2) lost_cut_off ardupilot_iris_gimbal_7
+  runner 241.6 (mission 220.2) lost_cut_off_end ardupilot_iris_gimbal_8
+  runner 258.3 (mission 237.0) lost_cut_off ardupilot_iris_gimbal_9
+  runner 266.6 (mission 245.2) lost_cut_off ardupilot_iris_gimbal_8
+  runner 266.6 (mission 245.2) lost_cut_off_end ardupilot_iris_gimbal_9
+  runner 278.6 (mission 257.2) lost_cut_off_end ardupilot_iris_gimbal_7
+  runner 278.6 (mission 257.2) lost_cut_off_end ardupilot_iris_gimbal_8
+  runner 776.6 (mission 755.2) lost_cut_off_end ardupilot_iris_gimbal_4
+  runner 854.6 (mission 833.2) lost_cut_off_end ardupilot_iris_gimbal_5
+  runner 928.6 (mission 907.2) lost_cut_off_end ardupilot_iris_gimbal_6
+
+== bridge_none 125 by (lost, entry): {('g8', 9): 41, ('g16', 17): 83, ('g5', 25): 1}
+   first 310.578 last 1554.578
+
+== turn_handover 1
+  runner 1034.6 (mission 1013.2) step 36 ardupilot_iris_gimbal_16 -> ardupilot_iris_gimbal_19
+
+== loss judgements
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_4", "why": "chain_neighbours_lost_it", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_6", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_7", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_8", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_9", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_10", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_11", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_12", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_13", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_14", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_15", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_16", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_17", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_18", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 154.1 (mission 132.7) {"drone": "ardupilot_iris_gimbal_19", "why": "silent_on_pad", "silence_s": 6.0, "last_task": null}
+  runner 170.6 (mission 149.2) {"drone": "ardupilot_iris_gimbal_5", "why": "chain_neighbours_lost_it", "silence_s": 22.5, "last_task": null}
+  runner 721.6 (mission 700.2) {"drone": "ardupilot_iris_gimbal_16", "why": "switched_off", "silence_s": 0.2, "last_task": null}
+  recovered runner 283.1 {"drone": "ardupilot_iris_gimbal_7"}
+  recovered runner 282.4 {"drone": "ardupilot_iris_gimbal_8"}
+  recovered runner 283.1 {"drone": "ardupilot_iris_gimbal_9"}
+  recovered runner 283.1 {"drone": "ardupilot_iris_gimbal_10"}
+  recovered runner 283.4 {"drone": "ardupilot_iris_gimbal_11"}
+  recovered runner 282.9 {"drone": "ardupilot_iris_gimbal_12"}
+  recovered runner 283.3 {"drone": "ardupilot_iris_gimbal_13"}
+  recovered runner 283.0 {"drone": "ardupilot_iris_gimbal_14"}
+  recovered runner 283.4 {"drone": "ardupilot_iris_gimbal_15"}
+  recovered runner 282.4 {"drone": "ardupilot_iris_gimbal_16"}
+  recovered runner 282.5 {"drone": "ardupilot_iris_gimbal_17"}
+  recovered runner 282.5 {"drone": "ardupilot_iris_gimbal_18"}
+  recovered runner 283.4 {"drone": "ardupilot_iris_gimbal_19"}
+  recovered runner 774.8 {"drone": "ardupilot_iris_gimbal_4"}
+  recovered runner 854.6 {"drone": "ardupilot_iris_gimbal_5"}
+  recovered runner 927.8 {"drone": "ardupilot_iris_gimbal_6"}
+  false loss alarms (not the switched-off drone): 15
+
+== runner: 3154 state records 21.6-3060.6; gaps over 1 s: 895; largest [(1.25, 265.6), (1.25, 262.1), (1.25, 3059.3), (1.25, 3057.1), (1.25, 3054.8)]
+   runner_slow_step 26, parts {'gcs': 26}, wall max 3.889, sim_s max 0.197
+
+== reports: 10 markers [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; inside 10 s: 7
+  marker 0: first report runner 854.1 latency 233.487 s
+  marker 1: first report runner 1119.6 latency -0.005 s
+  marker 2: first report runner 1772.3 latency 0.15 s
+  marker 3: first report runner 1822.9 latency 0.16 s
+  marker 4: first report runner 862.9 latency 337.251 s
+  marker 5: first report runner 1764.1 latency -0.003 s
+  marker 6: first report runner 1591.1 latency 0.002 s
+  marker 7: first report runner 1451.8 latency 0.05 s
+  marker 8: first report runner 927.6 latency 392.382 s
+  marker 9: first report runner 1260.1 latency -0.011 s
+conveyor_early_exit 0
+conveyor_landed_out 1
+conveyor_turn_withheld 0
+battery_fault_detected 0
+runner_error 0
+mission_end 1
+switch_off_route 1
+  {"t": 722.578, "ev": "switch_off_route", "drone": "ardupilot_iris_gimbal_16", "entry": 17, "t0": 726, "spot": [-295.8, -74.5], "t_land": 736.9}
+  {"t": 740.578, "ev": "conveyor_landed_out", "drone": "ardupilot_iris_gimbal_16", "xy": [-295.8, -74.5]}
+  {"t": 3060.828, "ev": "mission_end", "why": "all_home_after_line_end", "network": {"telemetry": {"originated": 56186, "delivered": 51684, "dropped": 4502, "pdr": 0.9198732780407931, "lat_p50_ms": 2.256000000215863, "lat_p95_ms": 2.256000000

@@ -1,0 +1,36 @@
+schedule rebuilt with formation.design; clock offset pose - runner -0.07 s; t_start 21.358
+
+rejoin ardupilot_iris_gimbal_11 entry 12 (pad -362,15) ordered at runner 310.6: t0 374.0 join 418.01 leave 1213.22 land 1323.81 z 45.0 z_relay 20.0
+  pose: lift-off 379.0 (runner; +5.0 s from t0), below 1 m again 1310.5 (runner; -13.3 s from t_land)
+  join-10 s: height 45.0 m
+  join+0 s: height 44.9 m
+  join+10 s: height 26.1 m
+  join+20 s: height 20.0 m
+  join+30 s: height 20.0 m
+  on its slot join+20 s .. leave (776 s): distance median 0.42 p95 0.59 max 2.85 m; height median 20.0 min 19.97 max 20.1 m
+
+rejoin ardupilot_iris_gimbal_10 entry 11 (pad -362,9) ordered at runner 310.6: t0 443.0 join 497.14 leave 1143.74 land 1254.34 z 45.0 z_relay 20.0
+  pose: lift-off 448.0 (runner; +5.0 s from t0), below 1 m again 1240.8 (runner; -13.6 s from t_land)
+  join-10 s: height 45.0 m
+  join+0 s: height 44.9 m
+  join+10 s: height 26.1 m
+  join+20 s: height 20.0 m
+  join+30 s: height 20.0 m
+  on its slot join+20 s .. leave (627 s): distance median 0.64 p95 0.84 max 8.58 m; height median 20.01 min 19.93 max 20.07 m
+
+bridge ardupilot_iris_gimbal_19 entry 10 (pad -374,-9) ordered at runner 310.6: t0 371.0 join 432.87 leave 808.13 land 907.0 z 70.0 z_relay 45.0
+  pose: lift-off 376.0 (runner; +5.0 s from t0), below 1 m again 893.5 (runner; -13.5 s from t_land)
+  join-10 s: height 70.0 m
+  join+0 s: height 69.9 m
+  join+10 s: height 51.1 m
+  join+20 s: height 45.0 m
+  join+30 s: height 45.0 m
+
+rejoin ardupilot_iris_gimbal_12 entry 13 (pad -368,-15) ordered at runner 332.6: t0 789.0 join 852.88 leave 1282.69 land 1393.28 z 45.0 z_relay 20.0
+  pose: lift-off 794.0 (runner; +5.0 s from t0), below 1 m again 1379.9 (runner; -13.4 s from t_land)
+  join-10 s: height 45.0 m
+  join+0 s: height 44.9 m
+  join+10 s: height 26.1 m
+  join+20 s: height 20.0 m
+  join+30 s: height 20.0 m
+  on its slot join+20 s .. leave (410 s): distance median 0.06 p95 0.2 max 0.36 m; height median 20.0 min 19.98 max 20.06 m
