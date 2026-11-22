@@ -919,8 +919,9 @@ class GCSBrain:
                     continue
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
+        gone = {f.sysid for f in self.fleet.values() if f.name in self._switched}    # 07 D201
         for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable,
-                                             ready=busy):
+                                             ready=busy, gone=gone, lead_s=self.bridge_lead):
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
                                 "to": names.get(b)})
         return k.message(t)
