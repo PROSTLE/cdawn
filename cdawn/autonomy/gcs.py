@@ -1184,7 +1184,10 @@ class GCSBrain:
                         and g.tel.get("conv_bridge") == old.entry and t + self.bridge_lead < old.t0 - self.bridge_lead)
                 if old is not None and not swap:
                     continue
-                if x not in heard or (not swap and t < self._bridge_busy.get(x, -math.inf)) or g.battery_fault:
+                # 07 D212: a sweep order (B12) not yet near its launch does not keep a drone from a bridge: the bridge wins
+                sweep = None if self.residual is None or old is not None else self.residual.waiting(x, t, self.bridge_lead)
+                if x not in heard or (not swap and sweep is None and t < self._bridge_busy.get(x, -math.inf)) \
+                        or g.battery_fault:
                     continue
                 rh = g.tel.get("roster_h")
                 if rh is None or rh < t - self.t_eff / 2.0:
@@ -1206,7 +1209,7 @@ class GCSBrain:
                 others = tuple(b for b in self.bridges.values() if b is not old or not swap)
                 r = br.plan(s, e, x, t + self.bridge_lead, view.owner,
                             others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values())
-                            + self._excursions(),
+                            + self._excursions(None if sweep is None else x),
                             spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
                             land_by=land_by)
                 if r is None:
@@ -1216,6 +1219,8 @@ class GCSBrain:
                 ready = r.ready_s(s)
                 if nxt is not None and s.takeoff_at(nxt) < ready:
                     continue                             # it holds a turn before the bridge is over
+                if sweep is not None:
+                    self.residual.yield_to_bridge(self, x, t)
                 if swap:
                     del self.bridges[old.entry]
                     self._replaced[x] = (old, t)
@@ -1229,9 +1234,10 @@ class GCSBrain:
             else:
                 self.events.append({"t": t, "ev": "bridge_none", "lost": f.name, "entry": e, "slot": q})
 
-    def _excursions(self) -> tuple:
-        """B12 (07 D211): the excursions ordered or flying, for the bridge and switch-off planners to keep clear of."""
-        return () if self.residual is None else self.residual.flying()
+    def _excursions(self, skip_sysid: int | None = None) -> tuple:
+        """B12 (07 D211): the excursions ordered or flying, for the bridge and switch-off planners to keep clear of
+        (less `skip_sysid`'s: a bridge that takes a drone from its sweep order, 07 D212)."""
+        return () if self.residual is None else self.residual.flying(skip_sysid)
 
     def silence_limit_s(self, t: float) -> float:
         """B04 step 3 (07 D149): how long a drone must be silent to be judged lost: the heartbeat timeout, or longer when

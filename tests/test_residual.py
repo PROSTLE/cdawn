@@ -25,6 +25,7 @@ MAN = parse_manifest(make_manifest(SC, WD, len(WD.pads)), "<test>")
 T_SEARCH = float(SC.get("sites.timing.window_s")[1])
 T_END = SC.num("mission.duration_s")
 DT = 0.25
+REP = rs.Report.from_scenario(SC)
 
 
 def _sched(r_comm: float, t_max_s: float | None = None):
@@ -45,7 +46,7 @@ def _part0(s):
     t_l = rs.earliest_launch(s, spares[0], T_SEARCH - 150.0, s.roster.owner, (), spares, 3.0, until=T_END)
     tm = rs._timing(s, 3.0)
     budget = min(s.inp.t_max_s - s.inp.landing_reserve_s, T_END - t_l) - tm["spot_descent_s"]
-    return rs.split(s, pat, pad, 3.0, budget, 2)[0]
+    return rs.split(s, pat, pad, 3.0, budget, 2, rep=REP)[0]
 
 
 def test_nothing_uncovered_at_full_range():
@@ -132,9 +133,9 @@ def test_route_is_clear_late_enough_and_inside_its_limits(r_comm, t_max_s):
     x = spares[0]
     owner = s.roster.owner
     t_order = T_SEARCH - 150.0
-    r = rs.plan(s, 0, pat, x, t_order, owner, (), spares, 3.0, search_from=T_SEARCH, land_by=T_END)
+    r = rs.plan(s, 0, pat, x, t_order, owner, (), spares, 3.0, search_from=T_SEARCH, land_by=T_END, rep=REP)
     assert r is not None
-    assert r == rs.plan(s, 0, pat, x, t_order, owner, (), spares, 3.0, search_from=T_SEARCH, land_by=T_END)
+    assert r == rs.plan(s, 0, pat, x, t_order, owner, (), spares, 3.0, search_from=T_SEARCH, land_by=T_END, rep=REP)
     first = min(lg.t0 for lg in r.legs if lg.search)
     assert first >= T_SEARCH - 1e-6                      # it searches only after the last site has appeared
     assert r.t0 >= t_order - 1e-6
@@ -142,8 +143,8 @@ def test_route_is_clear_late_enough_and_inside_its_limits(r_comm, t_max_s):
     assert r.t_land - r.t0 <= s.inp.t_max_s - s.inp.landing_reserve_s + 1e-6
     # it hovers where its reports reach the GCS, before the run ends (`report_points`)
     rh = r.report_hold()
-    assert rh is not None and rh.t1 - rh.t0 >= rs.REPORT_HOLD_S - 1e-9 and rh.t1 <= T_END
-    assert math.dist(rh.a, (*s.inp.gcs_xy, 0.0)) <= rs.REPORT_RANGE * s.inp.r_comm_m + 1e-6
+    assert rh is not None and rh.t1 - rh.t0 >= REP.hold_s - 1e-9 and rh.t1 <= T_END
+    assert math.dist(rh.a, (*s.inp.gcs_xy, 0.0)) <= REP.range_fraction * s.inp.r_comm_m + 1e-6
     assert min(math.dist(rh.a[:2], p) for p in s.inp.pads_xy) >= s.inp.min_sep_m - 1e-6
     # every lane is flown on the search layer
     flown = {(lg.a[:2], lg.b[:2]) for lg in r.legs if lg.search}
@@ -179,7 +180,7 @@ def test_band_holds_the_planned_height_during_take_off_and_landing():
     pat = _part0(s)
     spares = _spares(s)
     r = rs.plan(s, 0, pat, spares[0], T_SEARCH - 150.0, s.roster.owner, (), spares, 3.0,
-                search_from=T_SEARCH, land_by=T_END)
+                search_from=T_SEARCH, land_by=T_END, rep=REP)
     t = r.t0
     while t < r.t_top:
         lo, hi = r.band(s, t)
@@ -193,7 +194,7 @@ def test_recall_drops_an_order_not_yet_flown_and_keeps_one_inside_the_new_limit(
     pat = _part0(s)
     spares = _spares(s)
     r = rs.plan(s, 0, pat, spares[0], T_SEARCH - 150.0, s.roster.owner, (), spares, 3.0,
-                search_from=T_SEARCH, land_by=T_END)
+                search_from=T_SEARCH, land_by=T_END, rep=REP)
     assert rs.recall(s, r, r.t0 - 1.0, s.roster.owner) is None
     assert rs.recall(s, r, r.t0 + 60.0, s.roster.owner) == r       # same schedule: still inside its limit
 
@@ -201,12 +202,12 @@ def test_recall_drops_an_order_not_yet_flown_and_keeps_one_inside_the_new_limit(
 def test_no_excursion_when_its_reports_cannot_reach_the_gcs():
     # R_COMM 40: no point a separation from the pads, gate and entry is in range of the GCS: nothing is planned
     s = _sched(40.0)
-    assert rs.report_points(s) == []
+    assert rs.report_points(s, REP) == []
     pat = rs.lanes(rs.uncovered(s.ch, s.inp), s.ch, s.inp)
     if pat:
         spares = _spares(s)
         assert rs.plan(s, 0, pat, spares[0], T_SEARCH - 150.0, s.roster.owner, (), spares, 3.0,
-                       search_from=T_SEARCH, land_by=T_END) is None
+                       search_from=T_SEARCH, land_by=T_END, rep=REP) is None
 
 
 def test_planner_off_unless_the_policy_says_so():
@@ -226,3 +227,44 @@ def test_next_turn_ends_after_the_line_last_launch():
     assert rs._next_turn(s, view, x, t_after, T_END) is None
     j = rs._next_turn(s, view, x, 0.0, T_END)
     assert j is not None and s.launches_on(j) and view.owner(j) == x
+
+
+class _Drone:
+    def __init__(self, sysid: int, t: float, pad):
+        self.sysid, self.name, self.lost, self.battery_fault = sysid, f"uav_{sysid}", False, False
+        self.tel = {"on_ground": True, "state": "PAD_READY", "roster_h": t, "t": t, "pos": (*pad, 0.0)}
+
+
+class _GCS:
+    """What `Planner._order` reads of the GCS: the fleet's telemetry, the turns, the routes it must keep clear of."""
+
+    def __init__(self, s, drones):
+        self.fleet = {d.name: d for d in drones}
+        self.turns = type("K", (), {"s": s, "view": staticmethod(lambda _s: cv.RosterView(s.roster))})()
+        self.live = type("L", (), {"snapshot": staticmethod(lambda: {"r_safe_m": EP.r_safe_m})})()
+        self.buffer = SC.num("policy.separation_buffer_m")
+        self.t_eff = SC.num("policy.change_effect_s")
+        self.bridges, self.switch_routes, self._bridge_busy, self.events = {}, {}, {}, []
+
+
+@pytest.mark.parametrize("free_spares", [1, 2])
+def test_the_last_free_spare_is_never_ordered_on_a_sweep(free_spares):
+    # 07 D212: the spares are the bridge planner's. Before, the planner ordered spares first, and at fleet 20 the only
+    # spare was held from 1651 s for a 1928 s launch: a drone lost after 1651 s had no bridge (twin, R_COMM 50 seed 1).
+    # Here only the spares hear the GCS on their pads; all but `free_spares` of them are lost
+    s = _sched(50.0)
+    spares = _spares(s)
+    t = T_SEARCH - 300.0
+    drones = [_Drone(x, t, s.pads[x]) for x in spares]
+    for d in drones[free_spares:]:
+        d.lost = True
+    g = _GCS(s, drones)
+    p = rs.Planner.from_scenario(SC)
+    p._on_schedule(g, s, t)
+    assert p._parts
+    p._order(g, s, t)
+    ordered = {r.sysid for r in p.routes.values()}
+    if free_spares == 1:
+        assert not ordered                               # the one free spare stays on its pad for a bridge
+    else:
+        assert ordered and ordered < set(spares[:free_spares])   # one spare flies the sweep, the other stays free

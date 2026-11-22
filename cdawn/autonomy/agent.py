@@ -357,6 +357,9 @@ class Agent:
             return
         self.conv_bridge = r
         self.conv_missed = [m for m in self.conv_missed if m[1] != r.entry]     # 07 D195: flown now (a rejoin)
+        if self.conv_excursion is not None:      # 07 D212: the bridge wins over a sweep order not yet flown (B12)
+            from .residual import on_bridge
+            on_bridge(self, t)
         if old is not None:
             self.events.append({"t": t, "ev": "bridge_replaced_taken", "drone": self.name, "entry": old.entry,
                                 "by": r.entry})

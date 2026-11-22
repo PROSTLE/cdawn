@@ -211,6 +211,11 @@ policy:                          # defaults; models/policy_theta.json (M10) over
   residual: true                 # A (brief B12, 07 D211): after the last site appears, drones search the area the line
                                  #   never passes over, once, on checked routes (cdawn/autonomy/residual.py)
   residual_max_drones: 2         # A: at most this many drones do it (each costs about 1 point of connectivity: B12 G4)
+  residual_report_range_fraction: 0.85  # A (07 D211, D212): on its way home it hovers within this fraction of R_COMM (3-D)
+                                 #   of the GCS to send its reports (SNR 1.5 dB over the edge's at comms.path_loss_exponent
+                                 #   2.2; at 0.8 no point clears the twin's pads, gate and entry at R_COMM 50)
+  residual_report_margin_s: 5.0  # A (07 D212): it hovers there plan_refresh_s plus this long (one report re-send period
+                                 #   and more: 15 s at the 10 s refresh)
   search_agl_m: 20.0             # S16: 15-25 m advised for decoding
   hold_agl_m: 10.0               # A (07 D21): holding height above the apron ground. Level with the GCS antenna
                                  #   (comms.gcs_antenna_m) the hold ring is at its closest to the mast
