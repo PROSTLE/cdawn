@@ -1,0 +1,19 @@
+07 D202 identity, twin: B04's gate set (fly_b05gate.sh, 50 flights) on 19ff025 (before) and e6d9d0b (after, = 75e2b3e), J=3; compare_i35.py on the result .json
+identical 45, differ 5, missing after 0, hard-constraint counts > 0 after: 0
+DIFF combined_s2_r100.json: connectivity 0.9338 -> 0.9644; metrics.connectivity 0.9338 -> 0.9644  (8 fields differ)
+DIFF combined_s4_r100.json: connectivity 0.9501 -> 0.9721; in_deadline 10 -> 9; sites_found 10 -> 9; metrics.sites_found 10 -> 9; metrics.in_deadline 10 -> 9; metrics.connectivity 0.9501 -> 0.9721  (22 fields differ)
+DIFF combined_s4_r50.json: connectivity 0.6842 -> 0.8721; in_deadline 6 -> 9; metrics.in_deadline 6 -> 9; metrics.connectivity 0.6842 -> 0.8721  (16 fields differ)
+DIFF combined_s5_r100.json: connectivity 0.9081 -> 0.9605; metrics.connectivity 0.9081 -> 0.9605  (15 fields differ)
+DIFF combined_s5_r50.json: connectivity 0.6583 -> 0.8505; in_deadline 7 -> 9; metrics.in_deadline 7 -> 9; metrics.connectivity 0.6583 -> 0.8505  (15 fields differ)
+
+flights in which the GCS sent a skip (conveyor_skip in events.jsonl): exactly the five that differ
+   combined_s2_r100.json skips (t, step): [(1845.0, 35)] late hearings: []
+   combined_s4_r100.json skips (t, step): [(1473.0, 30)] late hearings: []
+   combined_s4_r50.json skips (t, step): [(1441.0, 31)] late hearings: []
+   combined_s5_r100.json skips (t, step): [(1547.0, 31)] late hearings: []
+   combined_s5_r50.json skips (t, step): [(1509.0, 32)] late hearings: []
+
+combined_s4_r100: the site at (176, -2), appeared at 1629.0 s in the far lane, was found at 1655.8 s before and not at all after: the skip at 1473 s leaves the far slot empty for n_slots periods and the line ended (1879 s) before a drone reached that lane again
+
+sortie_duration.py, after:
+50 runs · longest sortie 19.59 min · over the limit 0 · tolerated 46

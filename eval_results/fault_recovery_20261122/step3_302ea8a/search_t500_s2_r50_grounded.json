@@ -1,0 +1,112 @@
+{
+ "role": "search",
+ "t_req": 500.0,
+ "seed": 2,
+ "r_comm": 50.0,
+ "fleet": 20,
+ "ground_spare": [
+  "uav_19"
+ ],
+ "picked": [
+  {
+   "role": "search",
+   "t_req": 500.0,
+   "t": 500.0,
+   "drone": "uav_6",
+   "phase": "station",
+   "slot": 10.0,
+   "slot_kind": "search",
+   "entry": 7,
+   "slots_of_kind_on_station": 9
+  }
+ ],
+ "code_version": "302ea8a-dirty",
+ "run_dir": "runs/fr_logs/step3_302ea8a/search_t500_s2_r50_grounded/uavsim_forest_500_baseline_R_COMM50_n20_vary_s2_20261122T083032",
+ "wall_s": 164.1,
+ "n_slots": 15,
+ "period_s": 69.4711340688489,
+ "line_end_s": 1897.666,
+ "last_landing_s": 3039.2316161813424,
+ "connectivity": 0.7343,
+ "downtime_s": 9832.2,
+ "outages": 142,
+ "longest_outage_s": 945.0,
+ "sites_found": 9,
+ "sites_spawned": 10,
+ "in_deadline": 3,
+ "relay_reallocations": 36,
+ "planned_reallocations": 36,
+ "conveyor_steps": {
+  "flown": 36,
+  "handed_over": 0,
+  "withheld": 0,
+  "missed": 0,
+  "handovers_planned": 0
+ },
+ "conveyor_losses": [
+  {
+   "t": 5.0,
+   "drone": "uav_19",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  },
+  {
+   "t": 500.0,
+   "drone": "uav_6",
+   "phase": "station",
+   "slot": 10.0,
+   "slot_kind": "search",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  }
+ ],
+ "conveyor_recovery_s": [
+  null,
+  null
+ ],
+ "min_sep_m": 25.0,
+ "longest_sortie_s": 1174.6,
+ "all_home": true,
+ "safety_interventions_acting": 0,
+ "collisions": 0,
+ "separation_violations": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "sortie_overtime": 0,
+ "downtime_after_s": 9681.0,
+ "longest_outage_after_s": 945.0,
+ "all_not_off_home": true,
+ "lost_detected": [
+  {
+   "t": 5.0,
+   "drone": "uav_19",
+   "why": "switched_off"
+  },
+  {
+   "t": 500.0,
+   "drone": "uav_6",
+   "why": "switched_off"
+  },
+  {
+   "t": 593.0,
+   "drone": "uav_17",
+   "why": "chain_neighbours_lost_it"
+  }
+ ],
+ "bridges": [],
+ "handovers": [],
+ "turns_missed": [],
+ "switch_routes": [
+  {
+   "t": 500.8,
+   "drone": "uav_6",
+   "t0": 504,
+   "t_land": 560.5
+  }
+ ],
+ "cut_off": [],
+ "skips": [],
+ "skip_heard_late": []
+}
