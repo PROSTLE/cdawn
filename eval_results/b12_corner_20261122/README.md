@@ -1,6 +1,6 @@
-# B11 sizing: the area the relay chain cannot reach (2026-11-22, code `e4f1c63`, Mac, twin + analyser)
+# B12 sizing: the area the relay chain cannot reach (2026-11-22, code `e4f1c63`, Mac, twin + analyser)
 
-Evidence for brief [B11](../../docs/briefs/B11_search_beyond_the_chain.md).
+Evidence for brief [B12](../../docs/briefs/B12_search_beyond_the_chain.md).
 
 | File | What |
 |---|---|
@@ -9,4 +9,4 @@ Evidence for brief [B11](../../docs/briefs/B11_search_beyond_the_chain.md).
 | `reach_settings.py`, `.txt` | **Estimate.** B05's `reach_layouts.py` rule (`eval_results/uavsim_b05_20261119/`) over 500 site layouts drawn with the organisers' `place_rois` (pinned upstream clone in `../upstream/uavsim`, read-only), at seven evaluator settings. The manifest has 19 vehicles, so every row flies 19. Spatial reach only; timing not modelled |
 
 Re-run (repo root, `.venv` active):
-`python eval_results/b11_corner_20261122/reach_settings.py ../upstream/uavsim eval_results/uavsim_b05_20261119/flight_affc43e/b04check_flight_20261118T190034Z_manifest.json 500`
+`python eval_results/b12_corner_20261122/reach_settings.py ../upstream/uavsim eval_results/uavsim_b05_20261119/flight_affc43e/b04check_flight_20261118T190034Z_manifest.json 500`

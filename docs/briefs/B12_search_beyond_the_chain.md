@@ -1,6 +1,7 @@
-# B11 · Search the area the relay chain cannot reach, under whatever settings the evaluators choose
+# B12 · Search the area the relay chain cannot reach, under whatever settings the evaluators choose
 
-Status: **open, not started** · written 2026-11-22 from a twin console run by the B06 session (07 D202) · plan:
+Status: **open, not started** · written 2026-11-22 from a twin console run by the B06 session (07 D202; first pushed as
+"B11", renumbered B12 by 07 D203 because B11 is the evaluator-parameters brief on branch `b11-params`) · plan:
 mission completion (25 %), no `W#` yet (the reviewer adds one to `docs/05_PLAN.md` when the work starts) · machine:
 **the development Mac** for the twin work, **the simulator machine** for one flight (through B05's slot).
 
@@ -11,14 +12,14 @@ freeze on Fri 2026-11-27; if it cannot fly by then, the twin result is reported 
 Read first: `CLAUDE.md` (§3, §8), `docs/STATUS.md`, `docs/00_STRATEGY.md` §4 (the conveyor and its sizing table) and §8,
 `cdawn/autonomy/formation.py` (module docstring: the split chain, `Chain.covered_fraction`), the `MULE` state in
 `cdawn/autonomy/agent.py`, `docs/02_GOALS_AND_METRICS.md` §4 (completion counts a site **delivered to the GCS before
-mission end**, however late), and `eval_results/b11_corner_20261122/README.md`.
+mission end**, however late), and `eval_results/b12_corner_20261122/README.md`.
 
 **Files.** `cdawn/autonomy/` is B05's until the freeze (07 D160). Work in **your own worktree**
-(`git worktree add ../cdawn_b11 -b b11 origin/main`, symlink `.venv`), put the new behaviour in a **new module**
+(`git worktree add ../cdawn_b12 -b b12 origin/main`, symlink `.venv`), put the new behaviour in a **new module**
 (suggested `cdawn/autonomy/residual.py`) with the smallest possible hooks in `gcs.py`, `conveyor.py` or `agent.py`,
 rebase on `origin/main` before every push, and **tell the user before touching a function B05 changed in the last
 two days** (`git log --since=2026-11-20 -- cdawn/autonomy`). B05's commits win any conflict. Also yours:
-`tests/test_residual*.py`, `eval_results/b11_*/`. Do not edit `cdawn/twin/`, `cdawn/backends/uavsim/runner.py`,
+`tests/test_residual*.py`, `eval_results/b12_*/`. Do not edit `cdawn/twin/`, `cdawn/backends/uavsim/runner.py`,
 `tools/uavsim_*`, `web/` or `cdawn/server/`.
 
 ---
@@ -33,11 +34,11 @@ area**, and the area it never searches is an arc along the east edge, widest in 
 drone off at 143.6 s and set bit-error rate 1e-5 from 358 to 520 s): **8 of 10 sites found**. Both misses were in the
 north-east corner, at (174, 205) and (166, 191); no airborne drone came within 40 m of either in the whole run. Every
 site inside the plan's reach was found and reported inside 10 s; 0 hard-constraint events (closest pair 25.0 m,
-longest sortie 1174.4 s). Map: `eval_results/b11_corner_20261122/coverage_s1051866444.png` (the run's `runs/` folder is
+longest sortie 1174.4 s). Map: `eval_results/b12_corner_20261122/coverage_s1051866444.png` (the run's `runs/` folder is
 not committed; the map's script is beside it).
 
 **It is not one unlucky seed.** Sites placed with the **organisers' own** placement code (500 layouts, analysis only),
-counted inside the plan's spatial reach (`eval_results/b11_corner_20261122/reach_settings.txt`; **estimate**: timing
+counted inside the plan's spatial reach (`eval_results/b12_corner_20261122/reach_settings.txt`; **estimate**: timing
 not modelled):
 
 | Setting (`R_COMM`, `R_SAFE`, `T_MAX_BATTERY`; 19 drones) | Area covered | Sites in reach, mean of 10 | 10 of 10 | ≤ 8 of 10 |
@@ -54,6 +55,26 @@ B05's step 0 got the same figure at the default (8.71 of 10 over 2000 layouts). 
 **The organisers will change `R_COMM`, `R_SAFE` and `T_MAX_BATTERY` during evaluation** ("we will modify these during
 evaluation; must be incorporated in your code", S22; `R_COMM` at most 100 m, S21; the finale is an unseen scenario,
 S51). So the fix must work from whatever the live settings leave uncovered, not from the default's corners.
+
+## How this differs from B11 (branch `b11-params`)
+
+**B11** (`docs/briefs/B11_evaluator_parameters_live.md` on `origin/b11-params`, a separate laptop, due the same Tue
+2026-11-24 20:00 IST) makes **a line fly at all** when the evaluators set or change `R_COMM`, `R_SAFE` or
+`T_MAX_BATTERY`: it keeps a still-valid line flying through a change, keeps searching when no line fits, stretches the
+spacing up to 0.95 × `R_COMM`, and (round 4, not pushed when this was written) starts `R_COMM` 30 and 40 from the next
+range that fits. **B12** takes whatever line flies and **searches the part of the area that line never passes over**
+(at the default, the east corners). B11 does not touch that area; B12 does not change which line flies.
+
+They meet in three places:
+- **Same files.** Both change behaviour in `cdawn/autonomy/` (B11: `conveyor.py`, `formation.py`, `gcs.py`). **B11
+  lands first.** Start B12 from `origin/main` after B11 is merged. Until then, build on B11's newest commits and rebase
+  when it merges: on 2026-11-22 `origin/b11-params` held only B11's brief (2026-11-21), and its rounds 1–3
+  (`666948b`, `a525b7d`, `c587f9b`, 2026-11-22) were in a copy of the repo, not on `origin`. Ask the user where B11's
+  work is pushed before you start. Keep B12's change in its own module so the rebase stays small.
+- **The uncovered area is computed from the line B11 chooses**, including B11's fallback spacings and start ranges, at
+  the start and after every change B11 handles. G6 below uses B11's mid-run change handling; it does not rebuild it.
+- **Searching out of range.** B11 already lets drones search with no chain at `R_COMM` 30 and deliver when they come
+  back in range. If B12 picks option (a), reuse that path and the `MULE` state; do not write a second one.
 
 ## Required behaviour
 
@@ -100,8 +121,8 @@ G1 or G4 fails after two different fixes: stop, revert nothing on `main` that is
 Known Limitation for B07's report with the table above (the planner already reports `covered_fraction`, S32 allows
 flagging what cannot be covered). Never claim coverage that is not held (00 §4).
 
-**Out of scope, record only:** at `R_COMM` 40 no conveyor line flies at all (the refusal above). Write in Progress what
-the drones then do (the frontier mode?) with one twin flight, and leave the fix to the reviewer.
+**Not B12's:** `R_COMM` 30 and 40, where `design` refuses every line at the start (table above), are B11's round 4.
+Once B11 is merged, re-run `reach_settings.py` and add those rows to the Result.
 
 ## Report format
 

@@ -1,4 +1,4 @@
-"""B11 sizing (the manifest has 19 vehicles, so every row flies 19), estimate: share of sites inside the conveyor plan's spatial reach under several evaluator settings.
+"""B12 sizing (first written as B11, 07 D203) (the manifest has 19 vehicles, so every row flies 19), estimate: share of sites inside the conveyor plan's spatial reach under several evaluator settings.
 B05's reach_layouts.py (eval_results/uavsim_b05_20261119/) with R_COMM, R_SAFE, T_MAX_BATTERY and the fleet looped.
 Sites drawn with the organisers' own place_rois (pinned upstream clone, imported read-only; analysis only, nothing in
 cdawn/autonomy reads it). Spatial reach only: timing is not modelled.
@@ -19,7 +19,7 @@ print(f"{N} layouts, seeds from random.Random(20261122); manifest {len(man0['veh
 for rc, rs, tm, fleet in [(100, 20, 1200, 20), (75, 20, 1200, 20), (50, 20, 1200, 20), (60, 20, 1200, 20),
                           (50, 20, 900, 20), (50, 25, 1200, 20), (40, 20, 1200, 20)]:
     man = dict(man0); man["vehicles"] = man0["vehicles"][:fleet]
-    inp = fm.inputs_from_scenario(sc, parse_manifest(man, "<b11>"), float(rc), float(rs), float(tm))
+    inp = fm.inputs_from_scenario(sc, parse_manifest(man, "<b12>"), float(rc), float(rs), float(tm))
     try:
         ch = fm.design(inp)
     except Exception as e:
