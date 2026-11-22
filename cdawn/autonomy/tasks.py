@@ -29,6 +29,7 @@ class Plan:
     params: dict = field(default_factory=dict)  # live R_SAFE, R_COMM, ... echoed to the agent
     roster: object = None                      # conveyor mode: the GCS's launch roster (conveyor.RosterMsg; 07 D99)
     bridge: object = None                      # conveyor mode: a spare's order to bridge a hole (bridge.Route; B04 step 2)
+    excursion: object = None                   # conveyor mode: an order to search the area the line never reaches (B12)
     # B05, B06 item 4: the reports whose image is complete at the GCS, by marker id and by position (a report with no
     # marker id); a drone stops re-sending a report only when its image is in, not when the report text is
     imaged_ids: list[int] = field(default_factory=list)

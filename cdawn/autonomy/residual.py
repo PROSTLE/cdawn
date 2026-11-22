@@ -1,0 +1,994 @@
+"""Brief B12 (07 D211): search the part of the mission area the conveyor line never passes over.
+
+The line hangs off a relay chain that starts at the GCS. Where the chain cannot stretch across the area (R_COMM 50,
+R_SAFE 25, T_MAX_BATTERY 15 min, ...) part of the area is never under any drone's camera, so a site there is never
+found. This module finds that part from the line the drones fly and sends drones over it once, after the last site has
+appeared and before the mission ends (the brief's option (c), flown as a checked route). Pure functions plus two thin
+drivers: `Planner` (run by the GCS) and `fly` (run by the drone that holds an order).
+
+The uncovered area (`uncovered`). From the chain of the schedule in force (`formation.design` / `design_start` for the
+live parameters, so B11's stretched hops and start ranges included) and nothing else: a grid of cells over the
+manifest's mission extent; a cell is covered if, at its own sweep coordinate (clamped to the sweep's limits), a
+point of the chain (every slot and every point between two slots, `formation._points`: a split chain's line slides
+along itself, and every airborne drone's camera decodes, relays included) is within half the camera footprint of it
+(across the line along u, along the sweep along w). Recomputed whenever the schedule changes (a panel change of
+R_COMM, R_SAFE or T_MAX_BATTERY replaces it). At R_COMM 100 it is empty and nothing here acts.
+
+The path (`lanes`). Each connected patch of uncovered cells is swept by lanes along the sweep axis, one camera lane
+(`footprint_across x (1 - lane_overlap)`) apart, laid from the area's far edge inward so that edge is under a lane;
+a lane runs over the stretch of the patch beside it. Lanes of one patch are joined end to end at the search layer;
+patches are joined through the cruise layer.
+
+The route (`Excursion`). Like a bridge (07 D144) it waits over its pad and transits at the cruise layer, two
+separations above the search layer, where no scheduled drone flies; it comes down to the search layer only over the
+uncovered area, where no slot of the line ever is. It is taken only if, sampled every `bridge.CHECK_DT_S`, it stays one
+separation from every scheduled drone (the apron as columns, `bridge._Traffic`) and from every other route the GCS
+holds (bridges, switch-off landings, other excursions), it lands inside `T_MAX_BATTERY - landing_reserve` from its
+launch, and it is down by the mission's end (a report counts only if it reaches the GCS before then, 02 §4). It
+launches no earlier than lets it reach its first lane after the last site has appeared (`sites.timing.window_s`, S12),
+so one pass sees every site there. Fair play (S17): only the chain, the manifest, the scenario and the schedule; no
+site position, no ground truth. Never RTL.
+
+What it finds is reported as any find (07 D194: re-sent until its image is in at the GCS); out of range on the patch,
+the drone carries it home and it is delivered as it comes back in range over the apron."""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field, replace
+
+import numpy as np
+
+from . import bridge as br
+from . import formation as fm
+
+CELL_FRACTION = 0.25       # grid cell side as a fraction of the camera footprint along track (a resolution)
+SLOT_SAMPLES = 4           # chain points sampled per slot for coverage (a resolution)
+START_DT_S = 1.0           # launch and descent times tried this far apart (as bridge.START_DT_S)
+PATCH_MIN_FRAMES = 0.5     # a patch smaller than this many camera frames is left out (a speck between two samples)
+
+
+# ------------------------------------------------------------------ the uncovered area
+@dataclass(frozen=True)
+class Area:
+    """Uncovered cells in the line's frame: u along the line from the near edge, w along the sweep."""
+    axis: int
+    sign: float
+    u_near: float
+    width: float
+    w_min: float
+    w_max: float
+    cu: tuple[float, ...]                    # cell centres along u
+    cw: tuple[float, ...]                    # cell centres along w
+    open: tuple[tuple[int, int], ...]        # (iu, iw) of the uncovered cells kept
+    cell_m2: float
+    left_out_m2: float = 0.0                 # specks below PATCH_MIN_FRAMES
+
+    @property
+    def area_m2(self) -> float:
+        return len(self.open) * self.cell_m2
+
+    def xy(self, u: float, w: float) -> tuple[float, float]:
+        a = self.u_near + self.sign * u
+        return (a, w) if self.axis == 0 else (w, a)
+
+
+def uncovered(ch: fm.Chain, inp: fm.ChainInputs) -> Area:
+    """The cells of the mission extent no camera footprint of the chain passes over in a full sweep."""
+    axis, sign, u_near, width, _gap, w_min, w_max = fm._frame(inp)
+    c = max(CELL_FRACTION * inp.footprint_along_m, 1e-3)
+    nu, nw = max(1, math.ceil(width / c)), max(1, math.ceil((w_max - w_min) / c))
+    cu = (np.arange(nu) + 0.5) * width / nu
+    cw = w_min + (np.arange(nw) + 0.5) * (w_max - w_min) / nw
+    hx, hw = inp.footprint_across_m / 2.0, inp.footprint_along_m / 2.0
+    qs = np.arange(1.0, ch.n_slots + 1e-9, 1.0 / SLOT_SAMPLES)
+    grid = np.zeros((nu, nw), bool)
+    for j, w in enumerate(cw):
+        wc = min(max(float(w), ch.w_lo), ch.w_hi)
+        pts = np.asarray(fm._points(ch, wc, list(qs)), float)
+        pu = sign * (pts[:, axis] - u_near)
+        pw = pts[:, 1 - axis]
+        near_w = np.abs(pw - w) <= hw + 1e-9
+        if not near_w.any():
+            grid[:, j] = True
+            continue
+        du = np.abs(cu[:, None] - pu[None, near_w])
+        grid[:, j] = ~(du <= hx + 1e-9).any(axis=1)
+    cell_m2 = (width / nu) * ((w_max - w_min) / nw)
+    keep, left = [], 0.0
+    for comp in _components(grid):
+        if len(comp) * cell_m2 < PATCH_MIN_FRAMES * inp.footprint_across_m * inp.footprint_along_m:
+            left += len(comp) * cell_m2
+            continue
+        keep += comp
+    return Area(axis, sign, u_near, width, float(w_min), float(w_max), tuple(float(x) for x in cu),
+                tuple(float(x) for x in cw), tuple(sorted(keep)), cell_m2, left)
+
+
+def _components(grid: np.ndarray) -> list[list[tuple[int, int]]]:
+    seen = np.zeros_like(grid)
+    out = []
+    nu, nw = grid.shape
+    for i in range(nu):
+        for j in range(nw):
+            if not grid[i, j] or seen[i, j]:
+                continue
+            stack, comp = [(i, j)], []
+            seen[i, j] = True
+            while stack:
+                a, b = stack.pop()
+                comp.append((a, b))
+                for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    x, y = a + da, b + db
+                    if 0 <= x < nu and 0 <= y < nw and grid[x, y] and not seen[x, y]:
+                        seen[x, y] = True
+                        stack.append((x, y))
+            out.append(comp)
+    return out
+
+
+# ------------------------------------------------------------------ the lanes
+def lanes(area: Area, ch: fm.Chain, inp: fm.ChainInputs) -> list[list[tuple[tuple[float, float], tuple[float, float]]]]:
+    """Per patch, its lanes in flying order: [(start xy, end xy), ...] at the search layer. A lane covers the cells
+    within half a lane of its line; it runs between the patch's first and last cell beside it (clamped to the sweep's
+    limits, where the footprint reaches the area's edge)."""
+    if not area.open:
+        return []
+    lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)
+    cells = set(area.open)
+    grid = np.zeros((len(area.cu), len(area.cw)), bool)
+    for i, j in cells:
+        grid[i, j] = True
+    out = []
+    for comp in _components(grid):
+        us = [area.cu[i] for i, _ in comp]
+        u_hi = min(area.width - lane / 2.0, max(us))
+        k_lanes = []
+        u = max(area.width - lane / 2.0, lane / 2.0)
+        while u + lane / 2.0 >= min(us) - 1e-9 and u >= -lane:
+            ws = [area.cw[j] for i, j in comp if abs(area.cu[i] - u) <= lane / 2.0 + 1e-9]
+            if not ws and u > u_hi + lane:
+                u -= lane
+                continue
+            if ws:
+                a, b = min(max(min(ws), ch.w_lo), ch.w_hi), min(max(max(ws), ch.w_lo), ch.w_hi)
+                uu = min(max(u, lane / 2.0), area.width - lane / 2.0)
+                k_lanes.append((uu, a, b))
+            u -= lane
+        if k_lanes:
+            out.append(k_lanes)
+    return [_serpentine(area, k) for k in out]
+
+
+def _serpentine(area: Area, k_lanes):
+    best, best_len = None, math.inf
+    for order in (k_lanes, k_lanes[::-1]):
+        for first_up in (True, False):
+            segs, up = [], first_up
+            for u, a, b in order:
+                p, q = (area.xy(u, a), area.xy(u, b)) if up else (area.xy(u, b), area.xy(u, a))
+                segs.append((p, q))
+                up = not up
+            n = sum(math.dist(p, q) for p, q in segs) + sum(math.dist(segs[i][1], segs[i + 1][0])
+                                                            for i in range(len(segs) - 1))
+            if n < best_len:
+                best, best_len = segs, n
+    return best
+
+
+def search_m(patches) -> float:
+    return sum(math.dist(p, q) for segs in patches for p, q in segs) + \
+        sum(math.dist(segs[i][1], segs[i + 1][0]) for segs in patches for i in range(len(segs) - 1))
+
+
+# ------------------------------------------------------------------ the route
+@dataclass(frozen=True)
+class Leg:
+    t0: float
+    t1: float
+    a: tuple[float, float, float]            # (x, y, height above its pad)
+    b: tuple[float, float, float]
+    v: float                                 # speed cap on the leg (rest to rest)
+    search: bool = False                     # over the uncovered area at the search layer
+
+
+@dataclass(frozen=True)
+class Excursion:
+    """One drone's flight over part of the uncovered area. The apron is where the line is busiest (a launch and a
+    landing every period, returning drones holding over their pads on the return layer), so near it the excursion
+    keeps to the line's own layers: the autopilot's take-off and our climb only to the search layer over its pad,
+    then at that layer to a climb point on open ground (`land_out.candidate_spots`: two separations from every pad,
+    the GCS, the gate and the waiting point), up there to the cruise layer and out; back the same way to a climb
+    point, where it waits at the cruise layer for its slot on the apron, down to the search layer, over its pad and
+    down. Or it lands on an open-ground spot straight from the cruise layer (07 D142's landing) and stays there."""
+    part: int                                # which piece of the path (0, 1, ...)
+    sysid: int
+    pad: tuple[float, float]
+    t0: float                                # launch command
+    t_top: float                             # at the search layer over its pad by now (the column ends)
+    z: float                                 # cruise layer, height above its pad
+    legs: tuple[Leg, ...]                    # from t_top to over `cp_in` at the cruise layer
+    t_down: float                            # leaves the cruise layer over `cp_in` (it waits there until then)
+    cp_in: tuple[float, float]               # where it comes down: a climb point, or its landing spot
+    descent_s: float                         # pad: the descent from the search layer; spot: from the cruise layer
+    land_hold_s: float                       # pad: the apron is taken this long from `t_desc`; spot: = descent_s
+    tag: float = 0.0                         # the schedule it was checked against
+    recalled: bool = False
+    slack_s: float = 0.0                     # policy.bridge_takeoff_slack_s: how late the autopilot's take-off may be
+    spot: tuple[float, float] | None = None  # it lands on this open-ground spot (= cp_in), not on its pad
+    zs: float = 0.0                          # the search layer (height above its pad)
+    drop_s: float = 0.0                      # pad: cruise -> search layer over cp_in
+    over_s: float = 0.0                      # pad: cp_in -> over its pad at the search layer
+
+    @property
+    def t_desc(self) -> float:
+        """The descent to the ground starts (over its pad, or on its spot)."""
+        return self.t_down if self.spot is not None else self.t_down + self.drop_s + self.over_s
+
+    @property
+    def t_land(self) -> float:
+        return self.t_desc + self.land_hold_s
+
+    @property
+    def t_home(self) -> float:
+        return self.legs[-1].t1 if self.legs else self.t_top
+
+    def ready_s(self, s) -> float:
+        """On its pad and charged again (a bridge's rule: one more landing budget after `t_land`)."""
+        return self.t_land + s.landing_budget + s.swap
+
+    def search_s(self) -> float:
+        return sum(lg.t1 - lg.t0 for lg in self.legs if lg.search)
+
+    def report_hold(self) -> Leg | None:
+        """Its hover at the report point (`report_points`), if it has one."""
+        return next((lg for lg in self.legs if lg.a == lg.b and not lg.search), None)
+
+    def as_dict(self) -> dict:
+        rh = self.report_hold()
+        return {"part": self.part, "sysid": self.sysid, "t0": round(self.t0, 2), "t_home": round(self.t_home, 2),
+                "t_land": round(self.t_land, 2), "search_s": round(self.search_s(), 1), "z": round(self.z, 1),
+                "spot": None if self.spot is None else [round(c, 1) for c in self.spot],
+                "report": None if rh is None else {"xy": [round(c, 1) for c in rh.a[:2]], "t": round(rh.t0, 1)},
+                **({"recalled": True} if self.recalled else {})}
+
+    # ------------- where it is
+    def pos(self, s, t: float) -> tuple[float, float, float] | None:
+        """(x, y, height) the route flies at t; None before the launch and once down."""
+        inp = s.inp
+        a = inp.a_max_mps2
+        if t < self.t0 or t > self.t_land:
+            return None
+        if t < self.t_top or not self.legs:
+            if t < self.t0 + inp.arm_to_air_s:
+                return self.pad[0], self.pad[1], 0.0
+            z = inp.takeoff_handoff_m + fm.leg_pos(self.zs - inp.takeoff_handoff_m, inp.climb_max_mps, a,
+                                                   t - self.t0 - inp.arm_to_air_s)
+            return self.pad[0], self.pad[1], min(self.zs, z)
+        if t < self.t_home:
+            for lg in self.legs:
+                if t <= lg.t1:
+                    return _leg_at(lg, t, a)
+        c = self.cp_in
+        if t < self.t_down:
+            return c[0], c[1], self.z
+        if self.spot is not None:
+            return c[0], c[1], max(0.0, self.z - fm.leg_pos(self.z, s.descent, a, t - self.t_down))
+        tau = t - self.t_down
+        if tau < self.drop_s:
+            return c[0], c[1], self.z - fm.leg_pos(self.z - self.zs, s.descent, a, tau)
+        tau -= self.drop_s
+        if tau < self.over_s:
+            d = math.dist(c, self.pad)
+            k = fm.leg_pos(d, inp.v_max_mps, a, tau) / d if d > 1e-9 else 1.0
+            return c[0] + k * (self.pad[0] - c[0]), c[1] + k * (self.pad[1] - c[1]), self.zs
+        return self.pad[0], self.pad[1], max(0.0, self.zs - fm.leg_pos(self.zs, s.descent, a, t - self.t_desc))
+
+    def band(self, s, t: float) -> tuple[float, float] | None:
+        """On the apron: the heights over its pad it may be at. Highest: lifted at the launch command and climbing at
+        the vehicle's limit (as `bridge.band`). Lowest: the autopilot's take-off `slack_s` later than planned, then
+        climbing at the limit; descending, its planned height `slack_s` ahead (it cannot come down faster than
+        `vehicle.descent_max_mps`), and the ground for the rest of the landing window."""
+        inp = s.inp
+        if self.t0 <= t < self.t_top:
+            hi = min(self.zs, inp.takeoff_handoff_m + inp.climb_max_mps * (t - self.t0))
+            late = self.t0 + inp.arm_to_air_s + self.slack_s
+            lo = 0.0 if t < late else min(hi, inp.takeoff_handoff_m + fm.leg_pos(
+                self.zs - inp.takeoff_handoff_m, inp.climb_max_mps, inp.a_max_mps2, t - late))
+            return lo, hi
+        if self.spot is None and self.t_desc <= t <= self.t_land:
+            ahead = self.pos(s, min(t + self.slack_s, self.t_land))
+            return (0.0 if ahead is None else ahead[2]), max(inp.takeoff_handoff_m, self.pos(s, t)[2])
+        return None
+
+    def item_at(self, s, t: float):
+        """As `bridge._Traffic` items: ("c", pad, hi) on the apron, ("p", xyz) in flight, None on the ground. Read by
+        the bridge and switch-off planners (`bridge._Check.hits`, `land_out.plan_switch_off`) so they keep clear."""
+        b = self.band(s, t)
+        if b is not None:
+            return ("c", self.pad, b[1])
+        q = self.pos(s, t)
+        return None if q is None or q[2] <= 1.0 else ("p", q)
+
+    def dist_to(self, s, t: float, p, col, pad) -> float:
+        """Distance from a point p (or the column `col` = (lo, hi) over `pad`) to this route at t."""
+        it = self.item_at(s, t)
+        if it is None:
+            return math.inf
+        if it[0] == "p":
+            return br._seg_dist(it[1], pad, col[1], max(col[0], 1.0)) if col else math.dist(p, it[1])
+        if col:
+            return br._col_dist(pad, (max(col[0], 1.0), col[1]), it[1], (1.0, it[2]))
+        return br._seg_dist(p, it[1], it[2], 1.0)
+
+
+def _leg_at(lg: Leg, t: float, a: float) -> tuple[float, float, float]:
+    d = math.dist(lg.a, lg.b)
+    k = fm.leg_pos(d, lg.v, a, t - lg.t0) / d if d > 1e-9 else 1.0
+    k = min(max(k, 0.0), 1.0)
+    return tuple(lg.a[i] + k * (lg.b[i] - lg.a[i]) for i in range(3))
+
+
+class _LegBuilder:
+    def __init__(self, s, start, t: float):
+        self.s, self.cur, self.t, self.out = s, tuple(start), t, []
+
+    def go(self, b, v, search=False):
+        s = self.s
+        b = tuple(b)
+        d = math.dist(self.cur, b)
+        if d <= 1e-9:
+            return
+        if abs(b[2] - self.cur[2]) > 1e-9 and math.dist(self.cur[:2], b[:2]) <= 1e-9:
+            v = s.inp.climb_max_mps if b[2] > self.cur[2] else s.descent
+        dt = fm.leg_time(d, v, s.inp.a_max_mps2)
+        self.out.append(Leg(self.t, self.t + dt, self.cur, b, v, search))
+        self.t += dt
+        self.cur = b
+
+    def hold(self, dt: float):
+        """Hover where it is for dt (a leg from a point to itself)."""
+        self.out.append(Leg(self.t, self.t + dt, self.cur, self.cur, 0.0))
+        self.t += dt
+
+
+REPORT_RANGE = 0.85        # of R_COMM, 3-D from the GCS: where it hovers to send its reports (SNR 1.5 dB over the edge's at
+                           # comms.path_loss_exponent 2.2; at 0.8 no point clears the twin's pads, gate and entry)
+REPORT_HOLD_S = 15.0       # it hovers there this long: one report re-send period (policy.plan_refresh_s, 10 s) and more
+REPORT_POINTS = 3          # report points tried, farthest from the pads, the gate and the entry point first
+
+
+def report_points(s) -> list[tuple[float, float, float]]:
+    """Points within `REPORT_RANGE` x R_COMM (3-D) of the GCS, one separation inside the fence and from every pad, the
+    gate and the line's entry point, where an excursion hovers on its way home so its reports reach the GCS before
+    the run ends. Out over the uncovered area it is out of range of the line (twin seed 19, R_COMM 50: 68-437 m from
+    the nearest connected node while it searched; it found the three sites the line missed and none was delivered).
+    The hover is halfway between the take-off hand-off and the search layer, low enough to reach past the apron,
+    whose pads surround the GCS (twin: 9-19 m from it). The gate and entry are kept off because the line's returning
+    drones hold at the search layer there (twin R_COMM 50: (-325, 0, 20) through the unwind); the route check keeps
+    it clear of every scheduled drone, sample by sample. Empty when no such point is in range (nothing is planned)."""
+    inp = s.inp
+    m = inp.min_sep_m
+    z = 0.5 * (inp.takeoff_handoff_m + s.zs)
+    reach = REPORT_RANGE * inp.r_comm_m
+    if reach <= z:
+        return []
+    rho_max = math.sqrt(reach ** 2 - z ** 2)
+    g = inp.gcs_xy
+    keep_off = list(inp.pads_xy) + [s.ch.gate_xy, s.tm.entry_xy]
+    fx0, fx1, fy0, fy1 = inp.fence
+    out = []
+    for rho in (rho_max, 0.75 * rho_max):
+        for k in range(24):
+            a = 2.0 * math.pi * k / 24.0
+            x, y = g[0] + rho * math.cos(a), g[1] + rho * math.sin(a)
+            if not (fx0 + m <= x <= fx1 - m and fy0 + m <= y <= fy1 - m):
+                continue
+            clear = min(math.dist((x, y), p) for p in keep_off)
+            if clear >= m - 1e-9:
+                out.append((-clear, k, rho, (float(x), float(y), z)))
+    out.sort()
+    return [p for *_, p in out[:REPORT_POINTS]]
+
+
+def _report_legs(s, start, t: float, rp, z_hi: float) -> tuple[Leg, ...]:
+    """From `start` on the cruise layer to over `rp`, down to it, a hover of `REPORT_HOLD_S`, back up to cruise."""
+    lb = _LegBuilder(s, start, t)
+    if lb.cur[2] < z_hi - 1e-9:
+        lb.go((lb.cur[0], lb.cur[1], z_hi), s.inp.climb_max_mps)
+    lb.go((rp[0], rp[1], z_hi), s.inp.v_max_mps)
+    lb.go(rp, s.descent)
+    lb.hold(REPORT_HOLD_S)
+    lb.go((rp[0], rp[1], z_hi), s.inp.climb_max_mps)
+    return tuple(lb.out)
+
+
+def _core(s, start, t_start: float, patches, z_hi: float, low: bool = False) -> tuple[Leg, ...]:
+    """From `start` (on the cruise layer) over every lane of `patches`, ending back on the cruise layer. `low`: from one
+    patch to the next straight on the search layer (shorter; the check decides whether it is clear), else through the
+    cruise layer."""
+    inp = s.inp
+    lb = _LegBuilder(s, start, t_start)
+    for pi, segs in enumerate(patches):
+        p0 = segs[0][0]
+        if low and pi:
+            lb.go((p0[0], p0[1], s.zs), inp.search_speed_mps)
+        if lb.cur[2] < z_hi - 1e-9 and not (low and pi):
+            lb.go((lb.cur[0], lb.cur[1], z_hi), inp.climb_max_mps)
+        lb.go((p0[0], p0[1], z_hi if not (low and pi) else s.zs), inp.v_max_mps)
+        lb.go((p0[0], p0[1], s.zs), s.descent)
+        for i, (p, q) in enumerate(segs):
+            if i:
+                lb.go((p[0], p[1], s.zs), inp.search_speed_mps, True)
+            lb.go((q[0], q[1], s.zs), inp.search_speed_mps, True)
+    if lb.cur[2] < z_hi - 1e-9:
+        lb.go((lb.cur[0], lb.cur[1], z_hi), inp.climb_max_mps)
+    return tuple(lb.out)
+
+
+def _timing(s, slack_s: float) -> dict:
+    inp = s.inp
+    a = inp.a_max_mps2
+    z_hi = s.zs + 2.0 * inp.min_sep_m
+    return {"z_hi": z_hi,
+            "climb_s": inp.arm_to_air_s + slack_s + fm.leg_time(max(s.zs - inp.takeoff_handoff_m, 0.0),
+                                                                 inp.climb_max_mps, a),
+            "up_s": fm.leg_time(z_hi - s.zs, inp.climb_max_mps, a),
+            "drop_s": fm.leg_time(z_hi - s.zs, s.descent, a),
+            "pad_descent_s": fm.leg_time(s.zs, s.descent, a),
+            "spot_descent_s": fm.leg_time(z_hi, s.descent, a),
+            "land_hold_s": s.landing_budget}            # the line's landing budget, from the return layer: a bound
+
+
+def _out_legs(s, pad, cp, t_top: float, z_hi: float) -> tuple[Leg, ...]:
+    lb = _LegBuilder(s, (pad[0], pad[1], s.zs), t_top)
+    lb.go((cp[0], cp[1], s.zs), s.inp.v_max_mps)
+    lb.go((cp[0], cp[1], z_hi), s.inp.climb_max_mps)
+    return tuple(lb.out)
+
+
+def duration_s(s, patches, pad, slack_s: float, cp=None) -> tuple[float, float]:
+    """(launch -> back over a climb point at the cruise layer, launch -> first lane) for one drone flying `patches`
+    from `pad` by the climb point `cp` (default: its pad: a bound for sizing)."""
+    tm = _timing(s, slack_s)
+    cp = cp or pad
+    out = _out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"])
+    core = _core(s, out[-1].b if out else (pad[0], pad[1], tm["z_hi"]), out[-1].t1 if out else tm["climb_s"],
+                 patches, tm["z_hi"])
+    end = core[-1] if core else out[-1]
+    first = next((lg.t0 for lg in core if lg.search), end.t1)
+    rps = report_points(s)
+    if rps:                                              # by its report point (the first tried), as `plan` flies it
+        end = _report_legs(s, end.b, end.t1, rps[0], tm["z_hi"])[-1]
+    back = fm.leg_time(math.dist(end.b[:2], cp), s.inp.v_max_mps, s.inp.a_max_mps2)
+    return end.t1 + back, first
+
+
+def split(s, patches, pad, slack_s: float, budget_s: float, max_parts: int):
+    """The path cut into contiguous pieces at lane boundaries, each as many lanes as fit `budget_s` (launch -> back
+    over a climb point), in flying order: the fewest pieces for that order. At most `max_parts` are kept; a lane that
+    fits no piece on its own, and the lanes beyond the last piece kept, are left out (the GCS logs how many it flies)."""
+    lanes_ = [(pi, seg) for pi, segs in enumerate(patches) for seg in segs]
+
+    def fits(chunk) -> bool:
+        return duration_s(s, _regroup(chunk), pad, slack_s)[0] <= budget_s + 1e-9
+
+    parts, cur = [], []
+    for item in lanes_:
+        if fits(cur + [item]):
+            cur.append(item)
+            continue
+        if cur:
+            parts.append(cur)
+        cur = [item] if fits([item]) else []
+    if cur:
+        parts.append(cur)
+    return [_regroup(p) for p in parts[:max_parts]]
+
+
+def _regroup(chunk):
+    out, last = [], None
+    for pi, seg in chunk:
+        if pi != last:
+            out.append([])
+            last = pi
+        out[-1].append(seg)
+    return out
+
+
+class _RouteCheck:
+    """Separation of an excursion route against the schedule and other routes, by `bridge.CHECK_DT_S` samples
+    (`bridge._Check`'s traffic and its `hits`: the apron as columns, every pad a turn may fly from)."""
+
+    def __init__(self, s, sysid: int, t_order: float, owner, others, spares, slack_s: float, sep_m: float):
+        e_ref = max(1, s.clock.last_step(t_order))
+        self.chk = br._Check(s, e_ref, sysid, t_order, owner, others, spares, slack_s)
+        self.chk.m = max(self.chk.m, sep_m)
+        self.s = s
+
+    def clear(self, r: Excursion, t1: float, t2: float) -> bool:
+        s, hits = self.s, self.chk.hits
+        for k in range(int(math.ceil(t1 / br.CHECK_DT_S)), int(math.floor(t2 / br.CHECK_DT_S)) + 1):
+            t = k * br.CHECK_DT_S
+            b = r.band(s, t)
+            if b is not None:
+                if hits(None, k, b):
+                    return False
+                continue
+            p = r.pos(s, t)
+            if p is not None and p[2] > 1.0 and hits(p, k):
+                return False
+        return True
+
+
+CLIMB_POINTS = 4           # climb points (nearest first) tried for the way out and the way back (search effort)
+SPOTS_TRIED = 12           # landing spots tried, nearest first (as bridge.recall; search effort)
+
+
+def _make(s, part, sysid, pad, t0, tm, legs, t_down, cp_in, slack_s, spot=None) -> Excursion:
+    if spot is not None:
+        return Excursion(part, sysid, pad, t0, t0 + tm["climb_s"], tm["z_hi"], legs, t_down, spot,
+                         tm["spot_descent_s"], tm["spot_descent_s"], s.tag, False, slack_s, spot, s.zs)
+    over = fm.leg_time(math.dist(cp_in, pad), s.inp.v_max_mps, s.inp.a_max_mps2)
+    return Excursion(part, sysid, pad, t0, t0 + tm["climb_s"], tm["z_hi"], legs, t_down, cp_in,
+                     tm["pad_descent_s"], tm["land_hold_s"], s.tag, False, slack_s, None, s.zs, tm["drop_s"], over)
+
+
+def _home(s, legs, dest, z_hi) -> tuple[Leg, ...]:
+    lb = _LegBuilder(s, legs[-1].b, legs[-1].t1)
+    if lb.cur[2] < z_hi - 1e-9:
+        lb.go((lb.cur[0], lb.cur[1], z_hi), s.inp.climb_max_mps)
+    lb.go((dest[0], dest[1], z_hi), s.inp.v_max_mps)
+    return tuple(legs) + tuple(lb.out)
+
+
+def _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s, t_from):
+    """The first clear landing of a route whose `legs` end on the cruise layer: by a climb point onto its pad (it
+    waits over the point for a gap on the apron), else on an open-ground spot. None if neither is clear in time."""
+    for cp in cps:
+        hl = _home(s, legs, cp, tm["z_hi"])
+        r = _make(s, part, sysid, pad, t0, tm, hl, math.inf, cp, slack_s)
+        if not chk.clear(r, t_from, r.t_home):
+            continue
+        td = math.ceil(r.t_home / START_DT_S) * START_DT_S
+        kw = int(math.ceil(r.t_home / br.CHECK_DT_S))
+        while True:
+            cand = replace(r, t_down=td)
+            if cand.t_land > deadline + 1e-6:
+                break
+            k_td = int(math.ceil(td / br.CHECK_DT_S))
+            while kw < k_td and chk.clear(cand, kw * br.CHECK_DT_S, kw * br.CHECK_DT_S):
+                kw += 1
+            if kw < k_td:
+                break
+            if chk.clear(cand, td, cand.t_land):
+                return cand
+            td += START_DT_S
+    for q in spots:
+        hl = _home(s, legs, q, tm["z_hi"])
+        r = _make(s, part, sysid, pad, t0, tm, hl, 0.0, q, slack_s, spot=q)
+        r = replace(r, t_down=r.t_home)
+        if r.t_land <= deadline + 1e-6 and chk.clear(r, t_from, r.t_land):
+            return r
+    return None
+
+
+def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), spares=(), slack_s: float = 3.0,
+         search_from: float = 0.0, land_by: float = math.inf, sep_m: float = 0.0, taken=()) -> Excursion | None:
+    """An excursion over `patches` flown by `sysid` from its pad, launched no earlier than `t_order`, down by
+    `land_by` inside its battery limit, reaching its first lane no earlier than `search_from`; clear of the schedule
+    `s` and of `others`; or None. Climb points and landing spots are `land_out.candidate_spots` (a landing spot also
+    one separation from every spot in `taken`). A pure function of its inputs."""
+    from .land_out import candidate_spots
+    inp = s.inp
+    pad = s.pads.get(sysid)
+    if pad is None or not patches:
+        return None
+    m = max(inp.min_sep_m, sep_m)
+    tm = _timing(s, slack_s)
+    pts = candidate_spots(s)
+    if not pts:
+        return None
+    cps = sorted(pts, key=lambda q: math.dist(q, pad))[:CLIMB_POINTS]
+    limit = inp.t_max_s - inp.landing_reserve_s
+    rps = report_points(s)
+    if not rps:
+        return None                                      # its reports could not reach the GCS before the run ends
+    chk = _RouteCheck(s, sysid, t_order, owner, others, spares, slack_s, sep_m)
+    # the lanes and a report point, timed from a launch at 0 by each way out
+    protos = []
+    for low in ((True, False) if len(patches) > 1 else (False,)):
+        for cp in cps:
+            out = _out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"])
+            core = _core(s, out[-1].b, out[-1].t1, patches, tm["z_hi"], low)
+            if core:
+                first = next(lg.t0 for lg in core if lg.search)
+                for rp in rps:
+                    protos.append((cp, out + core + _report_legs(s, core[-1].b, core[-1].t1, rp, tm["z_hi"]), first))
+    if not protos:
+        return None
+    end_xy = protos[0][1][-1].b[:2]
+    spots = sorted((q for q in pts if all(math.dist(q, w) >= m - 1e-6 for w in taken)),
+                   key=lambda q: math.dist(end_xy, q))[:SPOTS_TRIED]
+    shortest = min(lg[-1].t1 for _, lg, _ in protos) + tm["spot_descent_s"]
+    if shortest > limit + 1e-9:
+        return None
+    to_first = min(f for _, _, f in protos)
+    t0 = math.ceil(max(t_order, search_from - to_first) / START_DT_S) * START_DT_S
+    while t0 + shortest <= land_by + 1e-9:
+        deadline = min(t0 + limit, land_by)
+        for cp, proto, first in protos:
+            if t0 + first < search_from - 1e-9:
+                continue
+            legs = tuple(replace(lg, t0=lg.t0 + t0, t1=lg.t1 + t0) for lg in proto)
+            r = _make(s, part, sysid, pad, t0, tm, legs, math.inf, cp, slack_s)
+            if not chk.clear(r, t0, r.t_top) or not chk.clear(r, r.t_top, legs[-1].t1):
+                continue
+            got = _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s, legs[-1].t1)
+            if got is not None:
+                return got
+        t0 += START_DT_S
+    return None
+
+
+def earliest_launch(s, sysid: int, t_order: float, owner, others=(), spares=(), slack_s: float = 3.0,
+                    sep_m: float = 0.0, until: float = math.inf) -> float | None:
+    """The first launch at or after `t_order` whose take-off and way out to the cruise layer (by any of the climb
+    points `plan` tries) are clear; None before `until`. The apron is the line's limit, so this, not the lanes,
+    usually sets when an excursion can start (twin, R_COMM 50: from the line's unwind on)."""
+    from .land_out import candidate_spots
+    pad = s.pads.get(sysid)
+    pts = candidate_spots(s)
+    if pad is None or not pts:
+        return None
+    tm = _timing(s, slack_s)
+    cps = sorted(pts, key=lambda q: math.dist(q, pad))[:CLIMB_POINTS]
+    outs = [_out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"]) for cp in cps]
+    chk = _RouteCheck(s, sysid, t_order, owner, others, spares, slack_s, sep_m)
+    t0 = math.ceil(t_order / START_DT_S) * START_DT_S
+    while t0 <= until:
+        for cp, out in zip(cps, outs):
+            legs = tuple(replace(lg, t0=lg.t0 + t0, t1=lg.t1 + t0) for lg in out)
+            r = _make(s, 0, sysid, pad, t0, tm, legs, math.inf, cp, slack_s)
+            if chk.clear(r, t0, r.t_top) and chk.clear(r, r.t_top, legs[-1].t1):
+                return t0
+        t0 += START_DT_S
+    return None
+
+
+def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: float = 3.0) -> Excursion | None:
+    """The excursion when the schedule becomes `s` at `t_c` (a live T_MAX_BATTERY drop): not launched, the order is
+    dropped (the GCS plans again from the new line). Launched: if it still lands inside the new battery limit from its
+    launch it flies on unchanged; otherwise, over the uncovered area it leaves the lanes now (up to the cruise layer
+    where it is) for its landing point, and on its way out or home it keeps its path; it comes down at the first
+    descent clear of the new schedule inside the new limit, else the first clear one, else as planned (`recalled`
+    says it was changed). A pure function, so the drone and the GCS agree."""
+    if t_c < r.t0:
+        return None
+    if t_c >= r.t_down:
+        return r
+    inp = s.inp
+    limit = r.t0 + inp.t_max_s - inp.landing_reserve_s
+    if r.t_land <= limit + 1e-6:
+        return r
+    tm = _timing(s, slack_s)
+    legs = r.legs
+    cur = next((lg for lg in legs if lg.t0 <= t_c <= lg.t1), None)
+    if cur is not None and cur.search:
+        p = _leg_at(cur, t_c, inp.a_max_mps2)
+        kept = tuple(lg for lg in legs if lg.t1 < t_c) + (Leg(cur.t0, t_c, cur.a, p, cur.v, True),)
+        legs = _home(s, kept, r.cp_in, tm["z_hi"])
+    base = replace(r, legs=legs, t_down=math.inf, recalled=True, tag=s.tag)
+    if base.spot is not None:
+        return replace(base, t_down=base.t_home)
+    chk = _RouteCheck(s, r.sysid, t_c, owner, others, spares, slack_s, 0.0)
+    td = math.ceil(max(base.t_home, t_c) / START_DT_S) * START_DT_S
+    first_clear = None
+    for _ in range(int(max(limit - td, 0.0) / START_DT_S) + int(2.0 * s.ch.period_s / START_DT_S) + 1):
+        cand = replace(base, t_down=td)
+        if chk.clear(cand, max(t_c, base.t_home), cand.t_land):
+            if cand.t_land <= limit + 1e-6:
+                return cand
+            first_clear = first_clear or cand
+            break
+        td += START_DT_S
+    return first_clear or replace(base, t_down=math.ceil(max(base.t_home, t_c) / START_DT_S) * START_DT_S)
+
+
+def _next_turn(s, view, sysid: int, t: float, t_end: float) -> int | None:
+    """`sysid`'s next launch turn not yet flown at `t` (its step, when it passes the gate, is not past) taking off
+    before `t_end`, or None. A turn whose take-off time has just passed is still ahead: the drone on its pad is
+    launching on it (twin seed 2: uav_14 was PAD_READY at 1651.0 s and took off 2 ms later). `RosterView.turns` never
+    ends for a drone in the line, and after the line's last launch no step launches, so the scan stops at `t_end`."""
+    for j in view.turns(sysid, 0):
+        if s.takeoff_at(j) > t_end:
+            return None
+        if s.clock.step_time(j) >= t - 1e-9 and s.launches_on(j):
+            return j
+    return None
+
+
+# ------------------------------------------------------------------ the GCS's planner
+@dataclass
+class Planner:
+    """Run by the GCS each planning cycle (`gcs._conveyor_plan`). Holds the orders it gave (`routes`, by part)."""
+    t_search: float                          # the last site appears by then (sites.timing.window_s[1], S12)
+    t_end: float                             # mission.duration_s
+    max_parts: int                           # policy.residual_max_drones
+    lead_s: float                            # policy.bridge_order_lead_s: order -> launch at the earliest
+    slack_s: float                           # policy.bridge_takeoff_slack_s
+    refresh_s: float                         # policy.plan_refresh_s: a failed search is retried this often
+    routes: dict[int, Excursion] = field(default_factory=dict)
+    done: set = field(default_factory=set)   # parts flown (or given up)
+    _key: tuple | None = None
+    _area: Area | None = None
+    _parts: list = field(default_factory=list)
+    _tried: float = -math.inf
+    _sched: object = None
+    _t_begin: float = math.inf               # orders are looked for from then (a launch that reaches its lanes in time)
+    _logged: bool = False                    # an area has been logged (an empty one is logged only after that)
+    _sizing: tuple | None = None             # (lanes, sizing pad, tail s, earliest useful launch, budget s)
+    _seen: set = field(default_factory=set)  # parts whose drone has said in its telemetry that it holds the order
+
+    @classmethod
+    def from_scenario(cls, sc) -> "Planner | None":
+        p = "policy."
+        if not bool(sc.opt(p + "residual", False)):
+            return None
+        return cls(t_search=float(sc.get("sites.timing.window_s")[1]), t_end=sc.num("mission.duration_s"),
+                   max_parts=int(sc.num(p + "residual_max_drones")), lead_s=sc.num(p + "bridge_order_lead_s"),
+                   slack_s=sc.num(p + "bridge_takeoff_slack_s"), refresh_s=sc.num(p + "plan_refresh_s"))
+
+    def order_for(self, sysid: int, t: float) -> Excursion | None:
+        return next((r for r in self.routes.values() if r.sysid == sysid and t < r.t0), None)
+
+    def flying(self) -> tuple[Excursion, ...]:
+        return tuple(self.routes.values())
+
+    def step(self, g, t: float) -> None:
+        s = g.turns.s
+        if s is not self._sched:
+            self._on_schedule(g, s, t)
+        # an order flown and down, or one its drone never took by the launch, leaves the books
+        for k, r in list(self.routes.items()):
+            f = next((x for x in g.fleet.values() if x.sysid == r.sysid), None)
+            if t > r.t_land:
+                del self.routes[k]
+                self.done.add(k)
+            elif f is not None and f.tel is not None and f.tel.get("conv_excursion") == k:
+                self._seen.add(k)
+            elif k not in self._seen and f is not None and f.tel is not None and \
+                    ((t >= r.t0 and f.tel.get("on_ground")) or (t < r.t0 and not f.tel.get("on_ground"))):
+                # never taken: on its pad at the launch, or flying (its own turn) before it; the part is planned again
+                g.events.append({"t": t, "ev": "excursion_dropped", "drone": f.name, "part": k,
+                                 "why": "on its pad at the launch" if t >= r.t0 else "airborne before the launch"})
+                del self.routes[k]
+                g._bridge_busy.pop(r.sysid, None)
+        if t < self._t_begin or self._area is None or not self._parts:
+            return
+        if s.successor is not None or len(self.done) + len(self.routes) >= len(self._parts):
+            return
+        if t - self._tried < self.refresh_s:
+            return
+        self._tried = t
+        self._order(g, s, t)
+
+    def _on_schedule(self, g, s, t: float) -> None:
+        """A new schedule (a panel change, a T_MAX_BATTERY drop, the next line): recall what flies, recompute the area."""
+        old = self._sched
+        self._sched = s
+        view = g.turns.view(s)
+        # only a T_MAX_BATTERY drop recalls what flies (as the drone does, `on_tmax`): a sweep turn moves no slot into
+        # the uncovered area and no launch or landing on the apron, and a change of R_COMM or R_SAFE keeps the line in
+        # force until it is flown out (the GCS orders nothing while a successor waits)
+        if old is not None and self.routes and s.inp.t_max_s < old.inp.t_max_s - 1e-6:
+            for k, r in list(self.routes.items()):
+                r2 = recall(s, r, t, view.owner, slack_s=self.slack_s)
+                g.events.append({"t": t, "ev": "excursion_recalled_gcs", "part": k, "dropped": r2 is None})
+                if r2 is None:
+                    del self.routes[k]
+                    g._bridge_busy.pop(r.sysid, None)
+                else:
+                    self.routes[k] = r2
+                    g._bridge_busy[r.sysid] = r2.ready_s(s)
+        key = (s.ch, s.inp)
+        if key == self._key:
+            return
+        self._key = key
+        self._area = uncovered(s.ch, s.inp)
+        pat = lanes(self._area, s.ch, s.inp)
+        pads = list(s.pads.values())
+        self._parts = []
+        if pat and pads:
+            tm = _timing(s, self.slack_s)
+            pad = max(pads, key=lambda q: math.dist(q, self._area.xy(self._area.width, 0.0)))   # the farthest: a bound
+            _fly, to_first = duration_s(s, pat, pad, self.slack_s)
+            launch = self.t_search - to_first                # the earliest launch that searches after the last site
+            # launch -> back over a climb point, within the battery and the mission, less the way down: onto an
+            # open-ground spot straight from the cruise layer when there is one (late in the run the apron is still
+            # the line's: it lands a drone every period until about 3000 s, twin R_COMM 50, so every excursion so far
+            # came down on a spot); else onto its pad after up to a period waiting over the point for a gap. `plan`
+            # still tries its pad first and checks the real landing
+            from .land_out import candidate_spots
+            tail = tm["spot_descent_s"] if candidate_spots(s) else \
+                tm["drop_s"] + tm["pad_descent_s"] + tm["land_hold_s"] + s.ch.period_s
+            budget = min(s.inp.t_max_s - s.inp.landing_reserve_s, self.t_end - launch) - tail
+            self._parts = split(s, pat, pad, self.slack_s, max(budget, 0.0), self.max_parts)
+            self._t_begin = launch - self.lead_s - 2.0 * self.refresh_s
+            self._sizing = (pat, pad, tail, launch, budget)
+        self.done = {k for k in self.done if k < 0}
+        if not self._area.open and not self._logged:
+            return                                       # nothing uncovered (R_COMM 100): the flight is as before
+        self._logged = True
+        g.events.append({"t": t, "ev": "residual_area", "tag": s.tag, "r_comm_m": s.inp.r_comm_m,
+                         "r_safe_m": s.inp.r_safe_m, "t_max_s": round(s.inp.t_max_s, 1),
+                         "area_m2": round(self._area.area_m2, 1), "left_out_m2": round(self._area.left_out_m2, 1),
+                         "patches": len(pat), "lanes": sum(len(p) for p in pat), "search_m": round(search_m(pat), 1),
+                         "parts": len(self._parts),
+                         "lanes_flown": sum(len(seg) for part in self._parts for seg in part)})
+
+    def _others(self, g, skip: int | None = None) -> tuple:
+        return tuple(g.bridges.values()) + tuple(g.switch_routes.values()) + \
+            tuple(r for k, r in self.routes.items() if k != skip)
+
+    def _order(self, g, s, t: float) -> None:
+        view = g.turns.view(s)
+        spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+        by_sysid = {f.sysid: f for f in g.fleet.values()}
+        sep = g.live.snapshot()["r_safe_m"] + g.buffer
+        busy = {r.sysid for r in self.routes.values()}
+        # open-ground spots taken: by the routes the GCS holds, by drones down or landing there, and by the drones a
+        # T_MAX_BATTERY drop gave up (`land_out.plan`, as `bridge.recall` counts them)
+        from . import land_out as lo
+        taken = list(br.taken_spots(self._others(g)))
+        taken += [tuple(f.tel["pos"][:2]) for f in g.fleet.values()
+                  if f.tel is not None and f.tel.get("state") in ("LANDING_OUT", "LANDED_OUT")]
+        drops = [c for c in s.changes if c[0] != "geometry"]          # (kind, t_c, t_max_s, J, ...): a drop
+        if drops:
+            taken += [tuple(r.spot) for r in lo.plan(s, drops[-1][3], lambda j: s.pads.get(view.owner(j)),
+                                                       drops[-1][1]).values()]
+        cands = []
+        for x in sorted(s.fleet_sysids, key=lambda x: (x not in spares, x)):
+            f = by_sysid.get(x)
+            if f is None or f.tel is None or f.lost or f.battery_fault or x in busy:
+                continue
+            if not f.tel["on_ground"] or f.tel.get("state") != "PAD_READY" or t < g._bridge_busy.get(x, -math.inf):
+                continue
+            rh = f.tel.get("roster_h")
+            if rh is None or rh < t - g.t_eff / 2.0:
+                continue                                 # it does not hear the GCS
+            cands.append(x)
+        if cands and not self.routes and not self.done and self._sizing is not None:
+            # the pieces were sized for a launch when the last site appears; the apron may allow one only later (the
+            # line lands a drone every period until it unwinds): size them for the first launch it allows
+            pat, pad, tail, launch, budget = self._sizing
+            t_l = earliest_launch(s, cands[0], max(t + self.lead_s, launch), view.owner, self._others(g), spares,
+                                  self.slack_s, sep, until=self.t_end)
+            if t_l is not None:
+                b2 = min(s.inp.t_max_s - s.inp.landing_reserve_s, self.t_end - t_l) - tail
+                if b2 < budget - 1e-6:
+                    self._parts = split(s, pat, pad, self.slack_s, max(b2, 0.0), self.max_parts)
+                    self._sizing = (pat, pad, tail, launch, b2)
+                    g.events.append({"t": t, "ev": "residual_resized", "first_launch": t_l, "budget_s": round(b2, 1),
+                                     "parts": len(self._parts),
+                                     "lanes_flown": sum(len(seg) for part in self._parts for seg in part)})
+        for k, chunk in enumerate(self._parts):
+            if k in self.routes or k in self.done:
+                continue
+            for x in list(cands):
+                nxt = _next_turn(s, view, x, t, self.t_end)
+                land_by = self.t_end
+                if nxt is not None:
+                    land_by = min(land_by, s.takeoff_at(nxt) - s.landing_budget - s.swap)
+                r = plan(s, k, chunk, x, t + self.lead_s, view.owner, self._others(g), spares, self.slack_s,
+                         search_from=self.t_search, land_by=land_by, sep_m=sep, taken=taken)
+                if r is None:
+                    continue
+                if nxt is not None and s.takeoff_at(nxt) < r.ready_s(s):
+                    continue
+                self.routes[k] = r
+                g._bridge_busy[x] = r.ready_s(s)
+                cands.remove(x)
+                if r.spot is not None:                   # the next piece ordered this cycle lands elsewhere: the
+                    taken.append(tuple(r.spot))          # route check does not see a drone already down on its spot
+                g.events.append({"t": t, "ev": "excursion_ordered", "drone": by_sysid[x].name, **r.as_dict()})
+                break
+            else:
+                g.events.append({"t": t, "ev": "excursion_none", "part": k, "candidates": len(cands)})
+
+
+# ------------------------------------------------------------------ on board
+def on_order(ag, r: Excursion, t: float) -> None:
+    """The GCS orders this drone to fly an excursion. Taken only if it is for this drone, it reaches it before the
+    launch (less the dead time), the drone is on its pad and charged, flies no bridge or other excursion, and holds no
+    turn before it is ready again."""
+    if r.sysid != ag.sysid or ag.conv_excursion is not None or ag.conv_bridge is not None:
+        return
+    if ag.state != "PAD_READY" or t > r.t0 - ag.cfg.response_delay:
+        ag.events.append({"t": t, "ev": "excursion_refused", "drone": ag.name, "part": r.part,
+                          "why": "late" if ag.state == "PAD_READY" else ag.state})
+        return
+    s = ag.conv
+    e = ag.conv_entry
+    if e is not None and s.takeoff_at(e) < r.ready_s(s):
+        ag.events.append({"t": t, "ev": "excursion_refused", "drone": ag.name, "part": r.part, "why": "turn"})
+        return
+    ag.conv_excursion = r
+    ag.events.append({"t": t, "ev": "excursion_taken", "drone": ag.name, **r.as_dict()})
+
+
+def on_tmax(ag, new, t_c: float, t: float) -> None:
+    """A live T_MAX_BATTERY drop seen by the drone (`agent._conveyor_tmax`): the same `recall` as the GCS."""
+    r = ag.conv_excursion
+    r2 = recall(new, r, t_c, ag._roster_view().owner)
+    ag.events.append({"t": t, "ev": "excursion_recalled", "drone": ag.name, "part": r.part, "dropped": r2 is None,
+                      **({} if r2 is None else {"t_land": round(r2.t_land, 2)})})
+    ag.conv_excursion = r2
+
+
+def fly(ag, t: float, own, pos, beacons):
+    """Fly the excursion: the autopilot's take-off at the launch, up to the cruise layer, the lanes, home at the cruise
+    layer, the landing as any lander's. Led by the dead time as on the clock; every command through the safety layer
+    on what it hears (out of range it hears only the drones near it)."""
+    r, s = ag.conv_excursion, ag.conv
+    z0 = float(ag.home[2])
+    pad = (float(ag.home[0]), float(ag.home[1]))
+    if own.on_ground and r.spot is not None and ag.state in ("LANDING_OUT", "LANDED_OUT"):
+        if ag.state != "LANDED_OUT":                    # down on open ground (07 D142): it stays there
+            ag._go("LANDED_OUT", t, "touchdown_out")
+            ag.conv_entry = None
+            ag.events.append({"t": t, "ev": "excursion_landed_out", "drone": ag.name, "part": r.part,
+                              "xy": [round(float(pos[0]), 1), round(float(pos[1]), 1)]})
+        ag._telemetry(t, own)
+        return None
+    if own.on_ground:
+        if ag.state in ("LANDING", "EXCURSION") or (ag.state == "TAKEOFF" and t > r.t_top):
+            ag._go("CHARGING", t, "touchdown")
+            ag.conv_excursion = None
+            ag._conv_ready = t + s.swap
+            ag.conv_entry = ag._conv_next(ag._conv_ready, ag._conv_last)
+            ag.events.append({"t": t, "ev": "excursion_down", "drone": ag.name, "part": r.part})
+            ag._telemetry(t, own)
+            return None
+        if ag.state != "TAKEOFF":
+            ag._go("TAKEOFF", t, "excursion")
+            ag.events.append({"t": t, "ev": "excursion_launch", "drone": ag.name, "part": r.part})
+    elif ag.state == "TAKEOFF" and float(pos[2]) - z0 >= s.inp.takeoff_handoff_m - ag.HANDOFF_TOL_M:
+        ag._go("EXCURSION", t, "airborne")
+    ag.task = None
+    lead = ag.cfg.response_delay
+    if r.spot is not None and r.legs and ag.conv_out is None and t + lead >= r.legs[-1].t0:
+        # its last leg and the landing on open ground are 07 D142's (the same path as `land_out.route_pos` flies, as a
+        # recalled bridge's, 07 D175): handed to that route, so the uavsim runner lands it on the spot (`conv_out`)
+        from .land_out import Route as OutRoute
+        lg = r.legs[-1]
+        ag.conv_out = OutRoute(r.part, lg.t0, r.pad, 0.0, lg.a[:2], r.spot, lg.t1 - lg.t0, r.z, r.descent_s)
+        ag.events.append({"t": t, "ev": "excursion_to_spot", "drone": ag.name, "part": r.part,
+                          "spot": [round(c, 1) for c in r.spot]})
+    dest = r.spot or pad                                 # where it touches down: past its planned touchdown, there
+    p = r.pos(s, t + lead) or (dest[0], dest[1], 0.0)
+    nx = r.pos(s, t + lead + 0.5) or (dest[0], dest[1], 0.0)
+    down = t + lead >= r.t_desc
+    if down and ag.state == "EXCURSION":
+        ag._go("LANDING" if r.spot is None else "LANDING_OUT", t, "excursion_home")
+    target = np.array([p[0], p[1], z0 + p[2]])
+    ff = (np.array(nx) - np.array(p)) / 0.5
+    pred = pos + np.asarray(own.vel, float) * lead
+    v_des = ff + ag.CONV_GAIN * (target - pred)
+    hs = float(np.hypot(v_des[0], v_des[1]))
+    if hs > ag.cfg.v_max:
+        v_des[:2] *= ag.cfg.v_max / hs
+    on_final = down and math.dist(pos[:2], dest) < 1.0
+    if on_final:
+        h = float(pos[2]) - (z0 if r.spot is None else ag._ground(pos[0], pos[1]))
+        v_des[2] = -min(ag.cfg.descent_max, max(0.3, 0.5 * h))
+    v_des[2] = max(-ag.cfg.descent_max, min(ag.cfg.climb_max, v_des[2]))
+    landing = ag.state in ("LANDING", "TAKEOFF", "LANDING_OUT")
+    floor = -1e9 if landing else ag._floor(pos[0], pos[1], ag._look_r())
+    ag.conv_slot = ("excursion", None, "sweep")
+    sp = ag.safety.filter(t, ag.sysid, pos, v_des, beacons, floor, landing=landing, on_final=on_final,
+                          floor_margin=ag.cfg.clearance, v_now=own.vel, v_cap=ag.cfg.v_max,
+                          own_landing=ag.state in ("LANDING", "LANDING_OUT"),
+                          own_endurance_s=own.battery_j / max(ag.power.hover, 1e-6), tag="excursion")
+    ag._record(t, own)
+    ag._telemetry(t, own)
+    return sp
