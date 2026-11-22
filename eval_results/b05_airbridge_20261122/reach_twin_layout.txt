@@ -1,0 +1,79 @@
+ordered routes (t, drone, entry, launch t0, t_join, t_leave, t_land, rejoin):
+     276.8                     uav_10 entry  11 t0   352.0 join   400.1 leave  1122.4 land  1233.0 rejoin
+     276.8                      uav_9 entry  10 t0   421.0 join   478.6 leave  1052.9 land  1163.5 rejoin
+     711.0                     uav_19 entry  17 t0   766.0 join   824.4 leave  1205.8 land  1303.0 bridge
+     352.0 bridge_launch uav_10 entry 11
+     421.0 bridge_launch uav_9 entry 10
+     700.0 switched_off uav_16 entry 
+     766.0 bridge_launch uav_19 entry 17
+    1158.0 bridge_down uav_9 entry 10
+    1227.6 bridge_down uav_10 entry 11
+    1297.8 bridge_down uav_19 entry 17
+
+uav_10: airborne / route to the mast, by stretch
+     352.8 -    445.8  airborne, connected
+     445.8 -    450.8  airborne, NO route to the mast
+     450.8 -    588.0  airborne, connected
+     588.0 -    593.0  airborne, NO route to the mast
+     593.0 -    658.0  airborne, connected
+     658.0 -    659.0  airborne, NO route to the mast
+     659.0 -    701.0  airborne, connected
+     701.0 -    835.0  airborne, NO route to the mast
+     835.0 -   1072.0  airborne, connected
+    1072.0 -   1073.0  airborne, NO route to the mast
+    1073.0 -   1132.0  airborne, connected
+    1132.0 -   1181.0  airborne, NO route to the mast
+    1181.0 -   1228.0  airborne, connected
+    1374.0 -   1557.0  airborne, connected
+    1557.0 -   1565.0  airborne, NO route to the mast
+    1565.0 -   1627.0  airborne, connected
+    1627.0 -   1632.0  airborne, NO route to the mast
+    1632.0 -   1767.0  airborne, connected
+    1767.0 -   1775.0  airborne, NO route to the mast
+    1775.0 -   2454.0  airborne, connected
+    2454.0 -   2486.0  airborne, NO route to the mast
+    2486.0 -   2548.0  airborne, connected
+
+uav_19: airborne / route to the mast, by stretch
+     767.0 -    794.0  airborne, connected
+     794.0 -    835.0  airborne, NO route to the mast
+     835.0 -   1072.0  airborne, connected
+    1072.0 -   1073.0  airborne, NO route to the mast
+    1073.0 -   1142.0  airborne, connected
+    1142.0 -   1143.0  airborne, NO route to the mast
+    1143.0 -   1199.0  airborne, connected
+    1199.0 -   1253.0  airborne, NO route to the mast
+    1253.0 -   1298.0  airborne, connected
+    1790.0 -   1816.0  airborne, connected
+    1816.0 -   1836.0  airborne, NO route to the mast
+    1836.0 -   2965.0  airborne, connected
+
+uav_9: airborne / route to the mast, by stretch
+     421.8 -    461.8  airborne, connected
+     461.8 -    464.8  airborne, NO route to the mast
+     464.8 -    588.0  airborne, connected
+     588.0 -    593.0  airborne, NO route to the mast
+     593.0 -    658.0  airborne, connected
+     658.0 -    659.0  airborne, NO route to the mast
+     659.0 -    701.0  airborne, connected
+     701.0 -    835.0  airborne, NO route to the mast
+     835.0 -   1059.0  airborne, connected
+    1059.0 -   1116.0  airborne, NO route to the mast
+    1116.0 -   1158.0  airborne, connected
+    1304.0 -   1557.0  airborne, connected
+    1557.0 -   1565.0  airborne, NO route to the mast
+    1565.0 -   1627.0  airborne, connected
+    1627.0 -   1632.0  airborne, NO route to the mast
+    1632.0 -   1767.0  airborne, connected
+    1767.0 -   1775.0  airborne, NO route to the mast
+    1775.0 -   2392.0  airborne, connected
+    2392.0 -   2439.0  airborne, NO route to the mast
+    2439.0 -   2478.0  airborne, connected
+
+at 700.0: airborne 15, connected 12
+  airborne, no route: ['uav_4', 'uav_5', 'uav_6']
+  connected: ['uav_0', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14', 'uav_15', 'uav_16', 'uav_17', 'uav_18', 'uav_3', 'uav_9']
+
+at 711.0: airborne 14, connected 3
+  airborne, no route: ['uav_0', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14', 'uav_15', 'uav_4', 'uav_5', 'uav_6', 'uav_9']
+  connected: ['uav_17', 'uav_18', 'uav_3']

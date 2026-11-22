@@ -1,0 +1,153 @@
+{
+ "victim": "uav_16",
+ "spares_and_bridges_at_switch_off": {
+  "uav_9": {
+   "state": "BRIDGE",
+   "bridge": 10
+  },
+  "uav_10": {
+   "state": "BRIDGE",
+   "bridge": 11
+  },
+  "uav_19": {
+   "state": "PAD_READY",
+   "bridge": null
+  }
+ },
+ "run_dir": "eval_results/b05_airbridge_20261122/step1/logs/uavsim_forest_500_baseline_R_COMM50_T_MAX_BATTERY20_n20_s1_20261122T132637",
+ "connectivity": 0.801,
+ "sites_found": 10,
+ "in_deadline": 9,
+ "detect_to_gcs_p95_s": 129.34,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "all_home": true,
+ "turns_missed": [
+  8,
+  9,
+  10,
+  11
+ ],
+ "bridge_events": [
+  {
+   "ev": "bridge_ordered",
+   "t": 276.8,
+   "drone": "uav_10",
+   "lost": "uav_10",
+   "entry": 11,
+   "t0": 352.0,
+   "t_join": 400.11,
+   "t_leave": 1122.39,
+   "t_land": 1232.98,
+   "rejoin": true
+  },
+  {
+   "ev": "bridge_ordered",
+   "t": 276.8,
+   "drone": "uav_9",
+   "lost": "uav_9",
+   "entry": 10,
+   "t0": 421.0,
+   "t_join": 478.63,
+   "t_leave": 1052.91,
+   "t_land": 1163.51,
+   "rejoin": true
+  },
+  {
+   "ev": "bridge_taken",
+   "t": 276.81660800000003,
+   "drone": "uav_9",
+   "entry": 10,
+   "t0": 421.0,
+   "t_join": 478.63,
+   "t_leave": 1052.91,
+   "t_land": 1163.51,
+   "rejoin": true
+  },
+  {
+   "ev": "bridge_taken",
+   "t": 277.029064,
+   "drone": "uav_10",
+   "entry": 11,
+   "t0": 352.0,
+   "t_join": 400.11,
+   "t_leave": 1122.39,
+   "t_land": 1232.98,
+   "rejoin": true
+  },
+  {
+   "ev": "bridge_launch",
+   "t": 352.0,
+   "drone": "uav_10",
+   "entry": 11
+  },
+  {
+   "ev": "bridge_launch",
+   "t": 421.0,
+   "drone": "uav_9",
+   "entry": 10
+  },
+  {
+   "ev": "turn_handover",
+   "t": 593.0
+  },
+  {
+   "ev": "turn_handover",
+   "t": 595.0
+  },
+  {
+   "ev": "turn_handover",
+   "t": 707.0
+  },
+  {
+   "ev": "bridge_ordered",
+   "t": 711.0,
+   "drone": "uav_19",
+   "lost": "uav_16",
+   "entry": 17,
+   "t0": 766.0,
+   "t_join": 824.35,
+   "t_leave": 1205.77,
+   "t_land": 1303.0
+  },
+  {
+   "ev": "bridge_taken",
+   "t": 711.004208,
+   "drone": "uav_19",
+   "entry": 17,
+   "t0": 766.0,
+   "t_join": 824.35,
+   "t_leave": 1205.77,
+   "t_land": 1303.0
+  },
+  {
+   "ev": "bridge_launch",
+   "t": 766.0,
+   "drone": "uav_19",
+   "entry": 17
+  },
+  {
+   "ev": "bridge_down",
+   "t": 1158.0,
+   "drone": "uav_9",
+   "entry": 10
+  },
+  {
+   "ev": "bridge_down",
+   "t": 1227.6,
+   "drone": "uav_10",
+   "entry": 11
+  },
+  {
+   "ev": "bridge_down",
+   "t": 1297.8,
+   "drone": "uav_19",
+   "entry": 17
+  }
+ ]
+}
