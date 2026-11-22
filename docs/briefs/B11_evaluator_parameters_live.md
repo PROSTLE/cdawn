@@ -243,6 +243,16 @@ on the B11 laptop (not in the repo).
   connectivity 0.223 (new line only at 1816 s) -> fix 10, 0.686. R_SAFE 15 then R_COMM 30: 9, 0.514 -> 10, 0.345 (B6's
   trade). R_COMM 100 then T_MAX 15: 10, 0.991 both. A T_MAX rise 15 -> 20 changes nothing (6 sites, as a 15-min start;
   a 20-min start finds 9–10): next candidate. A drop to 15 min at 1500 s: 9 sites, 0.942.
+- 2026-11-22 · Part 2.5 round 2 (07 D200, code `666948b`): the fallback fix 2 asked for. A schedule-only sweep (seeds
+  1–3) showed a line fits at T_MAX 10 once the hop is 0.86 x R_COMM instead of 0.8 (every hop still inside R_COMM, the
+  separation planned for unchanged): the hop is now stretched, in steps of 0.02 up to 0.95, only when no line fits.
+  Flown from a worktree of `666948b`, B11's whole set (48 flights): 0 hard-constraint events (overtime included);
+  36 identical to `859ed22`; A6 refused -> sites 2/1/5, connectivity 0.959; B2 4/1/3, 0.612 -> 4/2/5, 0.830 with 19
+  launches after the drop; A3 (R_SAFE 25) and A8 (R_SAFE 21) at R_COMM 50, refused before, fly with 10/10 sites,
+  connectivity 0.868 and 0.758, min separation 30.05 and 26.01 m. B04's check set: 23 of 23 result files identical to
+  `859ed22`. Full suite 529 passed, 6 skipped. T_MAX 8 at R_COMM 50 still has no line. A3 and A8 are B05's ("Not yours": R_SAFE above 20 m at R_COMM 50);
+  they start as a side effect of the same fallback, not as work on them, and the live R_SAFE rise (B4, B8) is left to
+  B05. Note: B05's `main` gained `defa352` (its own D197); this branch's D197/D198 are renumbered at the rebase.
 
 ## Result
 
@@ -282,6 +292,20 @@ fallback is built. **Proposal (not built):** an apron model that counts vertical
 landing (the lander is still above the return layer while a take-off climbs), which could admit more pads to the overlap
 rotation; it changes take-off and landing timing, which only `uavsim` can sign off (CLAUDE.md §3.1, decision rule 4).
 
+### Round 2: no line at the planned spacing (A6, B2, and A3, A8 at the start): built, 07 D200
+
+| case · seed | before (`859ed22`): sites, connectivity | after (`666948b`): sites, connectivity | hard events | uavsim needed? |
+|---|---|---|---|---|
+| A6 T_MAX 10 at start · 1 / 2 / 3 | refused | 2, 1, 5 · 0.959 | 0 | yes (hop 43 m) |
+| B2 T_MAX 20 -> 10 at 300 s · 1 / 2 / 3 | 4, 1, 3 · 0.612, 0 launches after | 4, 2, 5 · 0.830, 19 launches after | 0 | yes |
+| A3 R_SAFE 25, R_COMM 50 · 1 / 2 / 3 | refused | 10, 10, 10 · 0.868 | 0 | yes |
+| A8 R_SAFE 21, R_COMM 50 · 1 / 2 / 3 | refused | 10, 10, 10 · 0.758 | 0 | yes |
+
+Fix 2's target (a line that flies at T_MAX 10 and R_COMM 50 with 0 hard events) is met in the twin with a stretched hop
+(0.86 x R_COMM); the apron model is unchanged. Files: `results/after_666948b/`. **For B05:** A3 and A8 (R_SAFE 25 and 21
+at R_COMM 50 at the start) are in your area; they start here only because the same fallback applies to any start with no
+line. Keep, replace or gate it as your R_SAFE work needs.
+
 ### Fix 3, R_COMM lowered with a line that fits (B7): not built; proposal
 
 Cause: the old 100-m line's hops near the GCS (GCS -> gate 80 m, arm 58.5 / 50.1 m) break at once at 50 m; its search
@@ -291,4 +315,5 @@ the middle of each over-long link hop, one separation above, planned with B05's 
 the apron's traffic. More than half a day and a `uavsim` question: B05's call.
 
 Check set: B04's set from worktrees of `5eec52d` (code `7cf05c6`) and `859ed22`: 23 of 23 result files identical
-(`check_set/`). Tests: 525 passed, 6 skipped. Branch `b11-params`; commits `98782b9` (Part 1), `859ed22` (fixes 3, 4).
+(`check_set/`); round 2, `859ed22` against `666948b`: 23 of 23 identical. Tests: 529 passed, 6 skipped on `666948b`. Branch
+`b11-params`; commits `98782b9` (Part 1), `859ed22` (fixes 3, 4), `666948b` (round 2).
