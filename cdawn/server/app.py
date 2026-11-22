@@ -58,6 +58,13 @@ def feasibility_line(f: dict, r_comm_m: float) -> str:
         cov = float(f.get("covered_fraction", 0.0))
         held = ("whole area held connected" if f.get("full_area_reachable_simultaneously") else
                 f"{cov:.0%} of the area held connected, the rest searched by store-and-forward")
+        built, hop = f.get("built_for_r_comm_m"), f.get("max_hop_m")
+        if built is not None and float(built) > r_comm_m + 1e-6:     # 07 D209, D210: no line at the live R_COMM
+            if hop is not None and float(hop) > r_comm_m + 1e-6:
+                held = (f"line built for R_COMM {float(built):.0f} m, its {float(hop):.1f} m hops longer than the "
+                        f"range: finds reported by store-and-forward")
+            else:
+                held += f" (line built for R_COMM {float(built):.0f} m, hops {float(hop):.1f} m)"
         short = f"; the line needs {need}" if n is not None and n < need else ""
         return f"fleet {n} at {r}: {held}{short}"
     if f.get("full_area_reachable_simultaneously"):
@@ -86,20 +93,36 @@ def console_run(cfg: dict) -> dict:
         w = build_world(sc, int(seed))
         man = parse_manifest(make_manifest(sc, w, len(w.pads)), "<console>")
         wider = fm.spacing_fallback(sc)
-        # 07 D200: refused unless a line flies (design and step timing, what `Schedule` needs; a line that
-        # designs but cannot be timed was accepted here and raised in the run), with the widest spacing's reason
+        ceil, step = sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None)
+
+        def start(m, n=None):
+            # 07 D200, D209: the line a run starts with (the fallback spacing, then the next range's line), refused
+            # unless it flies (design and step timing, what `Schedule` needs), with the widest spacing's reason
+            i2, c2 = fm.design_start(fm.inputs_from_scenario(sc, m, r_comm, r_safe, t_max, n), ceil, step)
+            ok = c2.feasible and fm.step_timing(c2, i2).ok
+            return ok, c2, ("" if ok else fm.refusal(i2, wider))
+
+        def flies(n: int) -> bool:
+            # the line the twin and the uavsim runner build for a fleet of n (`schedule_from_scenario` on a manifest of
+            # n vehicles, so with their n pads), with a step timing `Schedule.build` accepts. B11 round 4: at T_MAX 8 the
+            # line designed on every pad needed 8 drones, and on the 9 pads of the fleet it gave no line at all
+            return start(parse_manifest(make_manifest(sc, w, n), "<console>"))[0]
+
         if fleet is None:
-            inp = fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max)
-            if not fm.flies(inp):
-                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({fm.refusal(inp, wider)})")
-            fleet = min(fm.design(inp).fleet_needed + int(sc.num("console.spares")), len(w.pads))
+            ok, ch, why = start(man)
+            if not ok:
+                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({why})")
+            fleet = min(ch.fleet_needed + int(sc.num("console.spares")), len(w.pads))
+            if not flies(fleet):    # one check, not a search over fleets: that took 509 s at T_MAX 8 (B11 round 4)
+                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m on the {fleet} pads the fleet stands on")
         else:
-            inp = fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max, int(fleet))
-            if not fm.flies(inp):
-                need = fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max)
+            ok, ch, why = start(man, int(fleet))
+            if ok and not flies(int(fleet)):
+                raise ValueError(f"fleet {fleet} cannot fly the conveyor line at R_COMM {r_comm:.0f} m on its own pads")
+            if not ok:
+                ok_n, need, why_n = start(man)
                 raise ValueError(f"fleet {fleet} cannot fly the conveyor line at R_COMM {r_comm:.0f} m"
-                                 + (f": it needs {fm.design(need).fleet_needed}" if fm.flies(need)
-                                    else f" ({fm.refusal(inp, wider)})"))
+                                 + (f": it needs {need.fleet_needed}" if ok_n else f" ({why})"))
     return {"seed": int(seed), "fleet": fleet,
             "overrides": {"policy": {"mode": mode}} if mode else None}
 

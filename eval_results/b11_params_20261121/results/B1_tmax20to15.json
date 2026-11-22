@@ -1,0 +1,105 @@
+{
+ "case": "B1_tmax20to15",
+ "seed": 1,
+ "start": {
+  "R_COMM": 50,
+  "R_SAFE": 20,
+  "T_MAX_BATTERY": 20
+ },
+ "changes": [
+  {
+   "t": 300,
+   "name": "t_max_battery_min",
+   "value": 15
+  }
+ ],
+ "fleet": 20,
+ "applied": [
+  {
+   "t": 300.0,
+   "name": "t_max_battery_min",
+   "got": 15.0
+  }
+ ],
+ "metrics": {
+  "sites_found": 5,
+  "completion_rate": 0.5,
+  "connectivity": 0.9588,
+  "downtime_s": 897.2,
+  "collisions": 0,
+  "separation_violations": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "conveyor_recovery_s": [],
+  "relay_reallocations": 34
+ },
+ "metric_keys": [
+  "all_home",
+  "collisions",
+  "completion_rate",
+  "connectivity",
+  "conveyor_losses",
+  "conveyor_recovery_s",
+  "conveyor_steps",
+  "detect_to_gcs_p50_s",
+  "detect_to_gcs_p95_s",
+  "downtime_s",
+  "emergencies",
+  "emergencies_covered",
+  "emergency_report_s",
+  "emergency_response_s",
+  "false_reports",
+  "geofence_exits",
+  "geoloc_err_mean_m",
+  "in_deadline",
+  "longest_outage_s",
+  "longest_sortie_s",
+  "out_of_charge",
+  "outages",
+  "planned_reallocations",
+  "priority_score",
+  "recoveries",
+  "recovery_mean_s",
+  "relay_reallocations",
+  "safety_interventions",
+  "safety_interventions_acting",
+  "separation_violations",
+  "sites_found",
+  "sites_spawned",
+  "sortie_overtime",
+  "sortie_overtime_tolerated",
+  "spawn_to_detect_mean_s",
+  "t"
+ ],
+ "min_sep_m": 25.01,
+ "sep_violations": 0,
+ "sep_violation_detail": {
+  "first_t": null,
+  "last_t": null,
+  "worst_d": null,
+  "r_safe_at_worst": null
+ },
+ "announced": [],
+ "launches": 34,
+ "launches_after_change": 21,
+ "last_launch_t": 1817.8,
+ "first_launch_t": 0.2,
+ "event_counts": {
+  "conveyor_entry": 34,
+  "conveyor_schedule": 1,
+  "conveyor_tmax": 20,
+  "conveyor_tmax_gcs": 1,
+  "detection": 57,
+  "disturbance": 1,
+  "drone_lost_detected": 1,
+  "drone_recovered": 1,
+  "gcs_image_complete": 57,
+  "gcs_report": 5,
+  "mission_end": 1,
+  "plan_status": 1200,
+  "provenance": 1
+ },
+ "sim_t_end": 2400.0,
+ "run_dir": "out/logs/B1_tmax20to15/uavsim_forest_500_s1_20261121T143031",
+ "wall_s": 206.0
+}

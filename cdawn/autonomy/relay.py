@@ -100,6 +100,9 @@ def feasibility_of(ch, tm, inp, fleet: int) -> dict:
             "search_slots": ch.n_search, "search_slots_full": ch.n_search_full, "link_slots": ch.n_link,
             "airborne": ch.n_slots, "period_s": round(ch.period_s, 2), "fill_period_s": round(tm.fill_period_s, 2),
             "fleet_needed": ch.fleet_needed, "fleet": fleet,
+            # 07 D209, D210: the R_COMM the line was built for (above the live one when no line flew there) and its
+            # longest hop, so the panel can say when hops are longer than the live range
+            "built_for_r_comm_m": round(inp.r_comm_m, 1), "max_hop_m": round(ch.max_hop_m, 2),
             "covered_fraction": round(ch.covered_fraction, 4), "apron_mode": ch.apron_mode,
             "sortie_s": round(ch.sortie_s, 1), "pass_s": round(ch.pass_s, 1), "timed": bool(tm.ok),
             # for the console's situation report (cdawn/server/sitrep.py reads these two)

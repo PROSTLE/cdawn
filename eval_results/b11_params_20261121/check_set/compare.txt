@@ -1,0 +1,3 @@
+B04 check set (eval_results/b04_worker1_20261118/check_set.sh), twin, base worktree 5eec52d vs fix worktree 859ed22: 23 of 23 result files identical (run_dir, wall_s ignored); table_b04.md identical but for the folder name.
+B04 check set, twin, worktree 859ed22 vs worktree 666948b (round 2, 07 D208): 23 of 23 result files identical (run_dir, wall_s ignored); table_b04.md identical but for the folder name.
+B04 check set, twin, worktree 666948b vs worktree 6dcfd9f (round 4, 07 D209): 23 of 23 result files identical (run_dir, wall_s ignored).

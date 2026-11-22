@@ -1,0 +1,13 @@
+{
+ "case": "A6_tmax10",
+ "tag": "A6_tmax10",
+ "seed": 1,
+ "start": {
+  "R_COMM": 50,
+  "R_SAFE": 20,
+  "T_MAX_BATTERY": 10
+ },
+ "changes": [],
+ "refused": "ValueError: no conveyor line fits at R_COMM 50 m (apron)",
+ "wall_s": 9.0
+}

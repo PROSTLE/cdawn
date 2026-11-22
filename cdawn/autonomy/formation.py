@@ -112,6 +112,13 @@ class ChainInputs:
     arm_to_air_s: float = 0.0                      # vehicle.takeoff.arm_to_air_s: launch command -> velocity control (07 D106)
     takeoff_handoff_m: float = 0.0                 # vehicle.takeoff.handoff_m: the autopilot's own climb ends here
     descent_mps: float = math.inf                  # vehicle.descent_max_mps: a lander leaves the return layer at it (07 D128)
+    # policy.relay_spacing_fallback: the wider spacings (fractions of R_COMM, narrowest first) `fit_spacing` may take
+    # when no line flies at `spacing_fraction` (07 D199, D200), carried so a live change (`design_fit`) uses the same
+    # rule as the start (B11 merge, 07 D210). (): no fallback
+    spacing_fallback: tuple[float, ...] = ()
+    # policy.relay_spacing_fraction_step: the step of the finer spacings `design_start` tries, narrowest first, up to
+    # the widest fallback, for a line built for a higher R_COMM than the live one (07 D209, D210). None: not tried
+    spacing_step: float | None = None
 
     @property
     def min_sep_m(self) -> float:
@@ -1350,6 +1357,50 @@ def design(inp: ChainInputs) -> Chain:
     return _design_memo(_design, repr(inp), inp)
 
 
+def design_fit(inp: ChainInputs) -> tuple[ChainInputs, Chain]:
+    """`design(inp)` if a line flies at its spacing; otherwise the line at the spacing `fit_spacing` takes from
+    `inp.spacing_fallback` (07 D199, D200: of the wider spacings that fly, the one covering most). Every fallback is
+    below 1 x R_COMM, so the hop stays in range, and `min_sep_m` does not change with the hop, so the separation proof
+    holds; the radio margin is all that shrinks. Returns the inputs the line was designed with (fly and time it with
+    those) and the line; if nothing flies, `inp` and its line. B11 (its 07 D200 on branch `b11-params`, here D208)
+    stretched the hop in steps of 0.02 to the smallest that fit; merged onto `main`'s D199/D200 it uses their one
+    rule instead, so a start and a live change pick the spacing the same way (07 D210)."""
+    inp2 = fit_spacing(inp, inp.spacing_fallback)
+    return inp2, design(inp2)
+
+
+def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None) -> tuple[ChainInputs, Chain]:
+    """The line a run starts with (07 D209): `design_fit(inp)`, or, when no line flies at the live R_COMM, a line
+    built for the smallest R_COMM' = R_COMM + k x `step_m` (up to the ceiling) at which one flies. That line is flown at
+    the live R_COMM: its separation, apron and battery timing do not depend on R_COMM (only the hop does), so it is as
+    safe as at R_COMM'; a hop longer than the live range is a broken link, and a find on the far side reaches the GCS
+    when its drone comes in range (07 D194), as after a live drop with no line (07 D207). The returned inputs carry
+    R_COMM' (what the line was built for); the GCS sees the live value differ and keeps the line (D207).
+    At R_COMM' the spacing is the narrowest that flies on the grid `spacing_fraction` + j x `spacing_step` up to the
+    widest of `spacing_fallback` (B11's stretched hop, its D200 = D208), not `fit_spacing`'s widest coverage (07 D210):
+    a metre of hop above the live range is a link that cannot close. R_COMM 40: built for 45 m at 0.88, hops 39.6 m,
+    all inside 40 m; `fit_spacing`'s list would give 0.9 there, hops 40.5 m, no link closing. At the live R_COMM every
+    fallback hop is inside the range, so there `fit_spacing`'s rule stands. If nothing flies, `design_fit(inp)`."""
+    inp2, ch = design_fit(inp)
+    if (ch.feasible and step_timing(ch, inp2).ok) or not step_m or step_m <= 0.0:
+        return inp2, ch
+    fracs = [inp.spacing_fraction]
+    top, d = max(inp.spacing_fallback, default=inp.spacing_fraction), inp.spacing_step
+    if d and d > 0.0:
+        j = 1
+        while inp.spacing_fraction + j * d <= top + 1e-9:
+            fracs.append(round(inp.spacing_fraction + j * d, 9))
+            j += 1
+    k = 1
+    while inp.r_comm_m + k * step_m <= r_comm_ceiling_m + 1e-9:
+        for f in fracs:
+            cand = replace(inp, r_comm_m=inp.r_comm_m + k * step_m, spacing_fraction=f)
+            if flies(cand):                              # a line Schedule.build accepts (design and step timing)
+                return cand, design(cand)
+        k += 1
+    return inp2, ch
+
+
 @functools.lru_cache(maxsize=64)
 def _design_memo(impl, key: str, inp: ChainInputs) -> Chain:
     ch = impl(inp)
@@ -1636,4 +1687,5 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         swap_s=sc.num("vehicle.battery_swap_s"), landing_budget_s=sc.num("apron.landing_budget_s"),
         takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"),
         a_max_mps2=sc.num("vehicle.a_max_mps2"), arm_to_air_s=float(tk.get("arm_to_air_s", 0.0)),
-        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps")), wider)
+        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps"),
+        spacing_fallback=wider, spacing_step=sc.opt("policy.relay_spacing_fraction_step", None)), wider)
