@@ -253,6 +253,23 @@ on the B11 laptop (not in the repo).
   `859ed22`. Full suite 529 passed, 6 skipped. T_MAX 8 at R_COMM 50 still has no line. A3 and A8 are B05's ("Not yours": R_SAFE above 20 m at R_COMM 50);
   they start as a side effect of the same fallback, not as work on them, and the live R_SAFE rise (B4, B8) is left to
   B05. Note: B05's `main` gained `defa352` (its own D197); this branch's D197/D198 are renumbered at the rebase.
+- 2026-11-22 · Part 2.5 round 3, ideation (schedule only, no flight; numbers are estimates from `formation.design_fit` and
+  `Schedule.with_line_end` on `666948b`, seed 1). **T_MAX rise 15 -> 20 (C1): not built.** The run's fleet (16) was
+  sized for the 15-min line, so the longest 20-min line it can man has 13 slots (0.712 of the width, against 0.552; 19
+  drones would give 15 slots, 0.870). Swapping lines means unwinding the old one first (D111, D114: two lines never fly
+  at once): after a rise at 300 s its last landing is about 1116 s and the new line is whole at about 1484 s, so the
+  area loses most of its line for about 20 min to gain 0.16 of the width for the rest; little or nothing to win.
+  **T_MAX 8 (the panel's lowest): still refused at every R_COMM.** Even at the stretched hop (up to 0.95) the apron
+  cannot turn the line over inside 460 s of battery; the only fallbacks are the frontier planner (rejected, breaks
+  R_SAFE) or a new apron model (fix 2's proposal, `uavsim` only). Written down as a limit.
+- 2026-11-22 · Round 3 flights: round 1's five cases on seeds 1–3 from a worktree of `666948b` (`results/round3_666948b/`).
+  Seed 1 of C1, C4 equal `round1_base`, of C2, C3, C5 equal `round1_after_859ed22`. Sites (seeds 1/2/3) and connectivity:
+  C1 6/5/7, 0.929; C2 10/6/7, 0.991; C3 10/9/10, 0.686; C4 9/7/8, 0.942; C5 10/9/10, 0.344. 0 collisions, separation
+  violations, fence exits, flat batteries or untolerated overtime. **C4 (T_MAX 20 -> 15 at 1500 s) logs 5 tolerated
+  overtime sorties on every seed** (also on `round1_base`, before any B11 change): at the drop four drones had already
+  flown 960–1169 s, more than the new 900 s, and the fifth 891 s with 9 s of battery left against 146 s to get home
+  (`sortie_limit_drop` in the judge log). No plan can land them inside the new limit; the twin counts them as tolerated
+  (05 W3.2, D50). Reported, not a fix.
 
 ## Result
 
