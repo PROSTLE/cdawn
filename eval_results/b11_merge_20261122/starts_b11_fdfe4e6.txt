@@ -1,0 +1,18 @@
+R_COMM 50 R_SAFE 20 T_MAX 20: built for 50 at 0.8, max hop 40.00, fleet 19, covered 0.870
+R_COMM 50 R_SAFE 25 T_MAX 20: built for 50 at 0.92, max hop 46.00, fleet 18, covered 0.904
+R_COMM 50 R_SAFE 21 T_MAX 20: built for 50 at 0.82, max hop 41.00, fleet 19, covered 0.875
+R_COMM 50 R_SAFE 26 T_MAX 20: built for 55 at 0.88, max hop 48.40, fleet 18, covered 0.955
+R_COMM 50 R_SAFE 27 T_MAX 20: built for 55 at 0.92, max hop 50.60, fleet 16, covered 0.902
+R_COMM 50 R_SAFE 30 T_MAX 20: built for 60 at 0.88, max hop 52.80, fleet 18, covered 0.960
+R_COMM 50 R_SAFE 35 T_MAX 20: REFUSED gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing
+R_COMM 50 R_SAFE 40 T_MAX 20: REFUSED slot spacing would be below R_SAFE + buffer (radio range or footprint too small)
+R_COMM 50 R_SAFE 20 T_MAX 10: built for 50 at 0.86, max hop 43.00, fleet 11, covered 0.270
+R_COMM 50 R_SAFE 20 T_MAX 8: built for 90 at 0.94, max hop 84.60, fleet 8, covered 0.115
+R_COMM 40 R_SAFE 20 T_MAX 20: built for 45 at 0.88, max hop 39.60, fleet 19, covered 0.860
+R_COMM 30 R_SAFE 20 T_MAX 20: built for 45 at 0.88, max hop 39.60, fleet 19, covered 0.860
+R_COMM 30 R_SAFE 15 T_MAX 20: built for 40 at 0.84, max hop 33.60, fleet 20, covered 0.758
+R_COMM 40 R_SAFE 20 T_MAX 10: built for 50 at 0.86, max hop 43.00, fleet 11, covered 0.270
+R_COMM 45 R_SAFE 20 T_MAX 20: built for 45 at 0.88, max hop 39.60, fleet 19, covered 0.860
+R_COMM 100 R_SAFE 20 T_MAX 20: built for 100 at 0.8, max hop 80.00, fleet 18, covered 1.000
+R_COMM 100 R_SAFE 25 T_MAX 20: built for 100 at 0.8, max hop 68.00, fleet 18, covered 1.000
+R_COMM 75 R_SAFE 30 T_MAX 20: built for 75 at 0.82, max hop 52.95, fleet 18, covered 0.962

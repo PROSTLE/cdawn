@@ -1,6 +1,6 @@
 # B11 · Evaluator parameters at the start and mid-run (R_COMM, R_SAFE, T_MAX_BATTERY), twin
 
-**Status:** open, 2026-11-21. Written by the B06 console session from ten twin flights on `2d0062b`
+**Status:** merged onto `main` 2026-11-22 (07 D210, `eval_results/b11_merge_20261122/`), not reviewed; its D197/D198/D200/D201 are D206–D209 on `main`. Opened 2026-11-21. Written by the B06 console session from ten twin flights on `2d0062b`
 (`eval_results/b11_params_20261121/results/`; the per-flight logs stayed on the team Mac, not in the repo).
 **Branch:** work on `b11-params` (it holds this brief and the first results); never commit to `main`.
 **Who runs it:** one Claude Code session on a separate laptop (not the team Mac, which is full of B05's batches).

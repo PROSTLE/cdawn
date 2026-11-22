@@ -66,11 +66,11 @@ range that fits. **B12** takes whatever line flies and **searches the part of th
 (at the default, the east corners). B11 does not touch that area; B12 does not change which line flies.
 
 They meet in three places:
-- **Same files.** Both change behaviour in `cdawn/autonomy/` (B11: `conveyor.py`, `formation.py`, `gcs.py`). **B11
-  lands first.** Start B12 from `origin/main` after B11 is merged. Until then, build on B11's newest commits and rebase
-  when it merges: on 2026-11-22 `origin/b11-params` held only B11's brief (2026-11-21), and its rounds 1–3
-  (`666948b`, `a525b7d`, `c587f9b`, 2026-11-22) were in a copy of the repo, not on `origin`. Ask the user where B11's
-  work is pushed before you start. Keep B12's change in its own module so the rebase stays small.
+- **Same files.** Both change behaviour in `cdawn/autonomy/` (B11: `conveyor.py`, `formation.py`, `gcs.py`). **B11 is
+  merged onto `main`** (2026-11-22, 07 D210: B11's D197/D198/D200/D201 are D206–D209 there, and the spacing at the live
+  range is `main`'s `fit_spacing`; B11's 0.02 grid is used only for a line built for a higher range). Build B12 on
+  `origin/main`; if you started from B11's branch, rebase onto `main`. Keep B12's change in its own module so the
+  rebase stays small.
 - **The uncovered area is computed from the line B11 chooses**, including B11's fallback spacings and start ranges, at
   the start and after every change B11 handles. G6 below uses B11's mid-run change handling; it does not rebuild it.
 - **Searching out of range.** B11 already lets drones search with no chain at `R_COMM` 30 and deliver when they come

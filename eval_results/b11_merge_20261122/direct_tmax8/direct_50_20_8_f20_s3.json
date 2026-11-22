@@ -1,0 +1,12 @@
+{
+ "tag": "direct_50_20_8_f20_s3",
+ "start": {
+  "R_COMM": 50.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 8.0
+ },
+ "fleet": 20,
+ "seed": 3,
+ "refused": "ValueError: no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: apron",
+ "wall_s": 76.6
+}

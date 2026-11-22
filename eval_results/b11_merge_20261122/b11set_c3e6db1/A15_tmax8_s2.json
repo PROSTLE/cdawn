@@ -1,0 +1,13 @@
+{
+ "case": "A15_tmax8",
+ "tag": "A15_tmax8_s2",
+ "seed": 2,
+ "start": {
+  "R_COMM": 50,
+  "R_SAFE": 20,
+  "T_MAX_BATTERY": 8
+ },
+ "changes": [],
+ "refused": "ValueError: no conveyor line fits at R_COMM 50 m on the 9 pads the fleet stands on",
+ "wall_s": 65.3
+}
