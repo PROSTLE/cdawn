@@ -1,4 +1,4 @@
-"""07 D202 (fault recovery step 3): a switched-off drone's turn that no drone can take is skipped. The line holds at
+"""07 D205 (fault recovery step 3): a switched-off drone's turn that no drone can take is skipped. The line holds at
 that step: nobody launches, the drone due to leave leaves, every drone on the line holds a slot one nearer the mast,
 and the far slot stays empty until those drones are out. Before, the turn took off empty and its hole rode out from
 the gate, cutting every drone beyond it off the mast (twin: with the spare grounded, a drone switched off on its pad

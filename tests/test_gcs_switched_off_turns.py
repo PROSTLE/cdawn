@@ -1,4 +1,4 @@
-"""07 D201: a drone the GCS switched off (the control panel, 07 D145) never launches again, so its turns inside T_eff
+"""07 D204: a drone the GCS switched off (the control panel, 07 D145) never launches again, so its turns inside T_eff
 are handed over at once, not left to take off empty. Fault-recovery step 2 (`eval_results/fault_recovery_20261122/`):
 a drone switched off on its pad left its next turn to nobody, and the hole rode out from the gate cutting every drone
 beyond it off the mast (twin, R_COMM 50: 3338-5725 drone-seconds with no route over the undisturbed flight)."""

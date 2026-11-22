@@ -187,7 +187,7 @@ def main() -> int:
            "switch_routes": [{k: e.get(k) for k in ("t", "drone", "t0", "t_land")} for e in ev
                              if e.get("ev") in ("switch_off_route", "switch_off_home")],
            "cut_off": sorted({e["drone"] for e in ev if e.get("ev") == "lost_cut_off"}),
-           # 07 D202: steps skipped by the GCS and late hearings of a skip by any drone (heard after its step began)
+           # 07 D205: steps skipped by the GCS and late hearings of a skip by any drone (heard after its step began)
            "skips": [{k: e.get(k) for k in ("t", "step", "owner", "t_step", "leaver")} for e in ev
                      if e.get("ev") == "conveyor_skip"],
            "skip_heard_late": [{k: e.get(k) for k in ("t", "drone", "step", "late_s")} for e in ev

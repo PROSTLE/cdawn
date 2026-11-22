@@ -4,8 +4,8 @@ Every number on this page is from the **twin** (macOS arm64, `.venv`, `uavsim_fo
 analyser's `fleet_needed` + 1 spare: 20 at `R_COMM` 50, 19 at 100; `R_SAFE` 20 m, `T_MAX_BATTERY` 20 min). Nothing here
 has flown in `uavsim`; step 4 names the flight that would show it.
 
-**Commits.** Flown from worktrees pinned to `19ff025` (main), `302ea8a` (+ 07 D201) and `e6d9d0b` (+ 07 D202). On 2026-11-22 the branch
-was rebased onto `a727c86` (B05's Flight 1 record, docs only). The same code is now `ed014cd` (D201) and `75e2b3e` (D202):
+**Commits.** Flown from worktrees pinned to `19ff025` (main), `302ea8a` (+ 07 D204) and `e6d9d0b` (+ 07 D205). On 2026-11-22 the branch
+was rebased onto `a727c86` (B05's Flight 1 record, docs only). The same code is now `ed014cd` (D204) and `75e2b3e` (D205):
 `git diff 302ea8a ed014cd -- cdawn tests` and `git diff e6d9d0b 75e2b3e -- cdawn tests` are empty.
 
 **How the organisers test it** (QA Q32): an evaluator picks one UAV on the control panel and switches it off mid-mission,
@@ -105,7 +105,7 @@ returning drone), so `bridge.plan` finds its first clear 35 s climb at 2067 s an
    1252 s launch it must land before 1252 + 1200 s, while no landing over its pad is clear from 1268 to 2067 s. Recorded
    for B05 / B06 (estimate, not flown): it would cut the late gate loss's outage from about 630 s to about 60 s at 50.
 
-**The worst case whose cause is in the code, fixed (07 D201): a drone switched off on its pad.** It comes second at
+**The worst case whose cause is in the code, fixed (07 D204): a drone switched off on its pad.** It comes second at
 `R_COMM` 50 (5725 drone-seconds at 1500 s, 3973 at 500 s) and is one of the four roles an evaluator can pick on the
 panel. Cause: `TurnKeeper.update` changes a turn's owner only if its take-off is at least `T_eff` (360 s) away (07 D99:
 the old owner may still launch on an old roster). A drone switched off on its pad has its next turn less than a period
@@ -145,8 +145,8 @@ events in all 26 flights.
 
 Two ways the spare is gone (`run_step3.sh`, `fly_switchoff.py`): **(a)** a second drone is switched off at 900 s after the
 spare is used: the first is the gate link drone at 500 s (the spare bridges it from 766 s) or a pad drone at 500 s (07
-D201: the spare flies its turn). **(b)** The spare is switched off on its pad at 5 s ("grounded"), then one drone by role at
-500 / 1000 / 1500 s. Before: `302ea8a` (with 07 D201), seeds 1–3 at `R_COMM` 50 and seed 1 at 100 (84 flights,
+D204: the spare flies its turn). **(b)** The spare is switched off on its pad at 5 s ("grounded"), then one drone by role at
+500 / 1000 / 1500 s. Before: `302ea8a` (with 07 D204), seeds 1–3 at `R_COMM` 50 and seed 1 at 100 (84 flights,
 `step3_302ea8a/`, `step3_before_table.md`). The seeds again gave identical recovery, and connectivity within 0.0005.
 
 **The chain stays cut.** At `R_COMM` 50 a no-spare loss costs 2737–14170 drone-seconds of downtime (connectivity
@@ -157,8 +157,8 @@ D201: the spare flies its turn). **(b)** The spare is switched off on its pad at
    from the gate and cuts every drone beyond it. With the spare grounded, a pad switch-off at 500 s left 2 of 37 steps
    empty (14170 drone-seconds, connectivity 0.538).
 
-**Built for cause 2 (07 D202): the line holds at a turn nobody can fly, and re-forms one slot shorter, unbroken.** When a
-switched-off drone's turn has no taker (07 D201 found none), the GCS makes that step a pause step
+**Built for cause 2 (07 D205): the line holds at a turn nobody can fly, and re-forms one slot shorter, unbroken.** When a
+switched-off drone's turn has no taker (07 D204 found none), the GCS makes that step a pause step
 (`Schedule.with_skip`). Nobody launches and nobody slides. The drone due to leave leaves, taking that step's landing
 window as on the end rule's pause steps. Every drone on the line then holds a slot one nearer the mast, the far slot stays
 empty (search reach shrinks by one slot), and each drone leaves at the step and landing window it would have had. The
@@ -199,8 +199,9 @@ At `R_COMM` 100 the same pattern holds at smaller sizes: the pad and search case
 connectivity at the undisturbed 0.980 (`step3_compare.md`). 0 hard-constraint events in all 126 step-3 flights (and the first try's 42). One
 late hearing of a skip, by the drone *leaving* at that step (`uav_14`, cut off, heard on its way home 54.7 s later):
 its exit and landing are the same with or without the skip, which is why the guard does not wait for it. 07 D121's
-recovery stays *never* where the skip acts: the far slot is empty by design until the held drones are out, and D121
-counts it.
+recovery is *unchanged by the skip* in all 23 flights it acts in (*never* in 17; finite for at least one loss in 6, the
+same before and after): the far slot is empty by design until the held drones are out, and D121 counts it. *(Corrected
+by the reviewer; the text said "stays never". `review_d121_skip.txt`.)*
 
 **Missed, and why (the cases above).** (1) *A drone lost on station with no spare*: its own hole rides out. The drones
 beyond it are cut off from the GCS, so no order can reach them to close up, and any order they cannot hear must not
@@ -230,26 +231,28 @@ of uav_17 not skipped" (`newtests_d202_on_302ea8a.txt`).
 - *Case:* B05's switch-off case, so B05's undisturbed flight on `9907dca` is the baseline in the same world. Fleet 20 (the
   analyser's 19 + 1 spare), `R_COMM` 50, `R_SAFE` 20, `T_MAX_BATTERY` 20 min, `--seed 1734979148`, full mission, the
   schedule check as in `b05flight1.sh` (15 slots, `fleet_needed` 19, split chain).
-- *Code:* the branch head with 07 D201 and D202 after B05 has merged it into `main`, on the frozen line.
+- *Code:* the branch head with 07 D204 and D205 after B05 has merged it into `main`, on the frozen line.
 - *Injections, through the panel's own path* (`inject.py` `fail_uav`, as B05's switch-off flights):
   1. at mission time 500 s, the drone on its pad whose turn takes off next. In the twin (seed 1) that is entry 18,
-     take-off 539.3 s. 07 D201: the GCS hands that turn to the spare at once, and the spare launches in the turn's own
+     take-off 539.3 s. 07 D204: the GCS hands that turn to the spare at once, and the spare launches in the turn's own
      scheduled apron window.
   2. at 900 s, the drone on its pad whose turn takes off next. In the twin that is entry 24, take-off 956.1 s, while the
-     spare is still out on entry 18 (back about 1700 s). 07 D202: no drone can take the turn, so the GCS skips it, every
+     spare is still out on entry 18 (back about 1700 s). 07 D205: no drone can take the turn, so the GCS skips it, every
      drone on the line holds one slot, and drones leave from slot 14.
 
   The `uavsim` drone names come from a twin dry run of that same inject file (B05's `fly_twin_flight1.py` maps a drone to
   the entry it flies).
-- *Twin prediction* (`step3_e6d9d0b/pad_second-padat900_t500_s1_r50.json`): hand-over of step 18 to the spare at 500.8 s,
-  skip of step 24 sent at 971.0 s (12.4 s before the step), route to the mast 0.932 against 0.933 undisturbed (0.749
-  with 07 D201 alone), closest pair 25.01 m, every drone not
+- *Twin prediction* (`step3_e6d9d0b/pad_second-padat900_t500_s1_r50.json`): hand-over of steps 18 and 37 to the spare
+  (`uav_19`) at 500.8 s, skip of step 24 sent at 955.0 s (28.4 s before the step at 983.44 s; heard at once by every
+  drone on the line but `uav_7`, at 969.4 s) *(corrected by the reviewer from the raw log, `review_step4_events.txt`; the
+  text said "step 18" only and "971.0 s (12.4 s before the step)")*, route to the mast 0.932 against 0.933 undisturbed (0.749
+  with 07 D204 alone), closest pair 25.01 m, every drone not
   switched off home, 10 of 10 sites, all inside 10 s. In twin flights the same two switch-offs cost −64 drone-seconds
-  with both fixes and 6787 with D201 alone.
+  with both fixes and 6787 with D204 alone.
 
 **Why this flight must be the one.** It is the only part of this work that moves drones in a new way: a pause step in the
 middle of the line, then exits from an inner slot, with ArduCopter following the setpoints. Separation and flight times
-are proven only in `uavsim` (CLAUDE.md §3.1, 07 D72). The hand-over (D201) also has to show in `uavsim` that the spare's
+are proven only in `uavsim` (CLAUDE.md §3.1, 07 D72). The hand-over (D204) also has to show in `uavsim` that the spare's
 take-off in another drone's apron window is clear. The worst case (a link drone lost late, a structural miss) would show
 only that the miss is real, and B05's Flight 1 already flew a link loss.
 
@@ -263,3 +266,49 @@ only that the miss is real, and B05's Flight 1 already flew a link loss.
 - Route to the mast against B05's undisturbed 93.3 % on `9907dca` (twin: 93.2 % against 93.3 %), reports inside 10 s, and
   sites found.
 - A miss on any of these is written down, not re-flown.
+
+## Review
+
+**Reviewed 2026-11-22 by a fresh session (CLAUDE.md §8), twin only. Verdict: accepted with follow-ups.** Rebased by the
+reviewer onto `main` at `cd7c265` (the commits between are docs and evidence only). The flown code is unchanged by the
+rebase: `git diff ed014cd 28ca0b4 -- cdawn tests` and `git diff 75e2b3e 68cf2d6 -- cdawn tests` are empty (`28ca0b4` and
+`68cf2d6` are the two code commits on `main`); the review commit changes only comments there.
+
+**Decision numbers renamed by the reviewer.** `main` took 07 D201 (`e4f1c63`), D202 and D203 (`71a6a76`, `cd7c265`)
+while this branch waited, so the branch's own D201 (hand-over of a switched-off drone's turns) is now **07 D204** and its
+own D202 (pause step) is **07 D205**, in the code comments, tests, docs/06, docs/07, STATUS and this page. The branch's
+commit messages and the committed evidence outputs keep the branch's numbers: in `*_d201*` files and in "07 D201" on
+their first lines read D204, in `*_d202*` files and "07 D202" read D205 (eval_results/ is append-only).
+
+**Checks re-run or recomputed by the reviewer:**
+
+| Check | Result | Evidence |
+|---|---|---|
+| B04's gate set (`fly_b05gate.sh`, 50 flights, fleet + 1) re-flown on the base `a727c86` (code = `e4f1c63`) and the head `1b4ef2e` (code = the merged branch), every result field compared | **PASS.** 45 identical; the 5 that differ are exactly the 5 head flights with a `conveyor_skip` event (`combined` s2, s4, s5 at 100; s4, s5 at 50), with the values of step 3's table (one site lost in s4 at 100); 0 hard-constraint events on the head; `sortie_duration.py` 0 over the limit, 46 tolerated, both | `review_gate_compare.txt`, `review_cmp.py` |
+| B02's check set (`check_set.sh`, 17 flights) re-flown the same way | **PASS.** 13 identical; the 4 that differ are exactly the 4 with a skip (`fail1` 50 and 100, `fail3` 100, `combined` 100: connectivity 0.750 → 0.936, 0.958 → 0.982, 0.830 → 0.864, 0.928 → 0.971); 0 hard-constraint events | `review_check_compare.txt` |
+| `python -m pytest -q` on the head; the audits and both new test files on the renamed tree | 577 passed, 1 skipped; 22 passed | `review_pytest.txt` |
+| New tests fail on the code before | as the page says (6 + 1 on `302ea8a`, 2 on `19ff025`) | `newtests_d202_on_302ea8a.txt`, `newtests_d201_on_19ff025.txt` |
+| Hard constraints over every committed flight `.json` (230), no project code | 0 events, every drone not switched off home, closest pair 23.22 m (`R_SAFE` 20), longest sortie 1174.6 s (limit 1200) | `review_recompute.txt` |
+| 15 headline downtime rows recomputed from the raw `events.jsonl` with an independent integration | all within 2 drone-s of the page (14170 → 14168, −279 → −281, 6787 → 6785, −64 → −66) | `review_recompute.txt` |
+| Fair play (CLAUDE.md §3.2), from the diff | the diff of `agent.py`, `conveyor.py`, `gcs.py` adds no import; nothing under `cdawn/autonomy`, `cdawn/comms`, `cdawn/backends` imports `cdawn.twin`; the GCS uses its own switched-off set and telemetry; the skips reach the drones in `RosterMsg` over the radio | diff `e4f1c63..a1df502 -- cdawn` |
+| No hardcoding (CLAUDE.md §3.3), from the diff | values from `T_eff`, `bridge_order_lead_s`, `sweep_turn_lead_s`, `n_slots`, `plan_period`; the only literals are structural: the window slack (`n - 4`), a margin of two planning periods (`2.0 * plan_period`) and 1e-6; the hardcode audit passes | same |
+
+**Two corrections made by the reviewer on this page** (marked in place):
+1. Step 4, twin prediction: the skip of step 24 was sent at **955.0 s, 28.4 s before the step** (983.44 s), not 971.0 s and
+   12.4 s; and the hand-over at 500.8 s gave the spare steps 18 **and 37** (`review_step4_events.txt`, from the raw log).
+2. Step 3: 07 D121's recovery is **unchanged by the skip** in all 23 flights it acts in, not "*never*": it is finite for
+   at least one loss in 6 of them (`pad` at 500 s with the spare grounded at 50 and 100, `link_mast` at 500 s grounded at
+   100, `link_far` at 1000 s grounded at 50, and the far link drone's loss at 900 s after a pad or gate loss at 50, 625.2 s)
+   (`review_d121_skip.txt`).
+
+**Follow-ups:**
+- **F1 (B05): the `uavsim` proof flight of step 4 is owed** and nothing here is proven in `uavsim` until it flies
+  (CLAUDE.md §3.1: separation through the pause step and the inner exits, the spare's take-off in another drone's apron
+  window). Fleet 20, `R_COMM` 50, `R_SAFE` 20, `T_MAX_BATTERY` 20 min, `--seed 1734979148`, on `main` with this merge;
+  pad drones switched off at 500 s and 900 s through `inject.py`, the drone names from a twin dry run of the same inject
+  file. Fly it before the freeze (Wed 2026-11-25) in a free slot: the simulator machine is booked for B06's proof flight
+  on 23–24 Nov, and B05 may re-fly the airborne bridge on Monday night, so B05 picks the slot. A miss is written down,
+  not re-flown.
+- **F2 (B06 / Known Limitations):** the three misses on this page stay misses: the gate drone switched off late at
+  `R_COMM` 50 (no clear take-off for the spare 1268–2067 s), an on-station loss's own hole with no spare, and a skip
+  while the spare's bridge flies (refused).

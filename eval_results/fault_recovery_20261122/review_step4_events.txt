@@ -1,0 +1,25 @@
+# Reviewer check: switch-offs, hand-overs and skips in the step-4 prediction flight (twin, e6d9d0b, seed 1, R_COMM 50)
+# source: <worktree e6d9d0b>/runs/fr_logs/step3_e6d9d0b/pad_second-padat900_t500_s1_r50/*/events.jsonl (gitignored; json: step3_e6d9d0b/pad_second-padat900_t500_s1_r50.json)
+{"t": 500.0, "ev": "disturbance", "kind": "uav_failure", "drone": "uav_17", "mode": "switch_off"}
+{"t": 500.8, "ev": "turn_handover", "tag": 27.337, "step": 18, "from": "uav_17", "to": "uav_19"}
+{"t": 500.8, "ev": "turn_handover", "tag": 27.337, "step": 37, "from": "uav_17", "to": "uav_19"}
+{"t": 900.0, "ev": "disturbance", "kind": "uav_failure", "drone": "uav_4", "mode": "switch_off", "phase": "pad"}
+{"t": 955.0, "ev": "conveyor_skip", "step": 24, "owner": "uav_4", "t_step": 983.44, "leaver": 9, "n_line": 14}
+{"t": 955.00864, "ev": "conveyor_skip_heard", "drone": "uav_0", "step": 24, "late_s": 0.0}
+{"t": 955.00648, "ev": "conveyor_skip_heard", "drone": "uav_1", "step": 24, "late_s": 0.0}
+{"t": 955.00432, "ev": "conveyor_skip_heard", "drone": "uav_2", "step": 24, "late_s": 0.0}
+{"t": 955.00216, "ev": "conveyor_skip_heard", "drone": "uav_3", "step": 24, "late_s": 0.0}
+{"t": 955.00216, "ev": "conveyor_skip_heard", "drone": "uav_5", "step": 24, "late_s": 0.0}
+{"t": 955.00216, "ev": "conveyor_skip_heard", "drone": "uav_6", "step": 24, "late_s": 0.0}
+{"t": 955.0324, "ev": "conveyor_skip_heard", "drone": "uav_8", "step": 24, "late_s": 0.0}
+{"t": 955.03024, "ev": "conveyor_skip_heard", "drone": "uav_9", "step": 24, "late_s": 0.0}
+{"t": 955.02808, "ev": "conveyor_skip_heard", "drone": "uav_10", "step": 24, "late_s": 0.0}
+{"t": 955.02592, "ev": "conveyor_skip_heard", "drone": "uav_11", "step": 24, "late_s": 0.0}
+{"t": 955.02376, "ev": "conveyor_skip_heard", "drone": "uav_12", "step": 24, "late_s": 0.0}
+{"t": 955.0216, "ev": "conveyor_skip_heard", "drone": "uav_13", "step": 24, "late_s": 0.0}
+{"t": 955.01944, "ev": "conveyor_skip_heard", "drone": "uav_14", "step": 24, "late_s": 0.0}
+{"t": 955.01728, "ev": "conveyor_skip_heard", "drone": "uav_15", "step": 24, "late_s": 0.0}
+{"t": 955.01512, "ev": "conveyor_skip_heard", "drone": "uav_16", "step": 24, "late_s": 0.0}
+{"t": 955.0108, "ev": "conveyor_skip_heard", "drone": "uav_18", "step": 24, "late_s": 0.0}
+{"t": 955.01296, "ev": "conveyor_skip_heard", "drone": "uav_19", "step": 24, "late_s": 0.0}
+{"t": 969.40432, "ev": "conveyor_skip_heard", "drone": "uav_7", "step": 24, "late_s": 0.0}

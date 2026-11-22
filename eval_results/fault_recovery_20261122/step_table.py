@@ -55,7 +55,7 @@ def main():
     base_ev = {}
     rows, agg = [], {}
     lines = ["| role | t (s) | R_COMM | seed | drone (slot) | recovery D121 (s) | extra down (drone-s) | longest outage after (s) "
-             "| steps flown / hand-overs | bridge for it | connectivity (undisturbed) | sites (undisturbed) | hard | skipped (07 D202) |",
+             "| steps flown / hand-overs | bridge for it | connectivity (undisturbed) | sites (undisturbed) | hard | skipped (07 D205) |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for k, j in sorted(J.items(), key=lambda kv: (kv[1]["role"], kv[1]["t_req"], kv[1]["r_comm"], kv[1]["seed"])):
         if j["role"] == "none":

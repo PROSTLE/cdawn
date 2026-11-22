@@ -812,7 +812,7 @@ class GCSBrain:
         if self.turn_marks:
             self._turn_marks(t)
         roster = self._conveyor_turns(t)
-        if roster is not None and self._conveyor_skips(t):            # 07 D202: the roster carries the new skip
+        if roster is not None and self._conveyor_skips(t):            # 07 D205: the roster carries the new skip
             roster = self.turns.message(t)
         if self._switch_pending:
             self._conveyor_switch_off(t)
@@ -922,7 +922,7 @@ class GCSBrain:
                     continue
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
-        gone = {f.sysid for f in self.fleet.values() if f.name in self._switched}    # 07 D201
+        gone = {f.sysid for f in self.fleet.values() if f.name in self._switched}    # 07 D204
         for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable,
                                              ready=busy, gone=gone, lead_s=self.bridge_lead):
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
@@ -930,8 +930,8 @@ class GCSBrain:
         return k.message(t)
 
     def _conveyor_skips(self, t: float) -> bool:
-        """Fault recovery step 3 (07 D202): a turn of a drone switched off from the panel that no drone could take
-        (07 D201 found none free by its take-off) would take off empty, and its hole would ride out from the gate,
+        """Fault recovery step 3 (07 D205): a turn of a drone switched off from the panel that no drone could take
+        (07 D204 found none free by its take-off) would take off empty, and its hole would ride out from the gate,
         cutting every drone beyond it off the mast until it left the far end. The line holds at that step instead
         (`Schedule.with_skip`): the drones on it move one slot nearer the mast, the far slot stays empty until they
         are out, and nobody's sortie or landing window changes. Decided once no hand-over can still reach a pad
@@ -958,7 +958,7 @@ class GCSBrain:
             if t_step - t < self.turn_lead:
                 continue
             if t < s.takeoff_at(j) - self.bridge_lead and t_step - t > self.turn_lead + 2.0 * self.plan_period:
-                break                                    # a hand-over may still take it (07 D201); later steps too
+                break                                    # a hand-over may still take it (07 D204); later steps too
             o = view.owner(j)
             if o not in gone or not s.launches_on(j):
                 continue

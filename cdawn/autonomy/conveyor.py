@@ -148,7 +148,7 @@ class RosterMsg:
     changes: tuple[tuple[float, float, float, float], ...] = ()
     # B04 step 5 (07 D154): the line's turns toward an emergency region, (tag, t_c); every roster repeats them
     turns: tuple[tuple[float, float], ...] = ()
-    # 07 D202: steps of a switched-off drone's turns nobody could take, (tag, step); the line holds at each
+    # 07 D205: steps of a switched-off drone's turns nobody could take, (tag, step); the line holds at each
     skips: tuple[tuple[float, int], ...] = ()
 
 
@@ -195,7 +195,7 @@ class Schedule:
         self.zs, self.zr = inp.search_agl_m, inp.return_agl_m
         self._w_t = None
         self.sweep_turns: tuple[float, ...] = ()        # B04 step 5: times the line turns (an emergency region)
-        self.skips: tuple[int, ...] = ()                # 07 D202: steps nobody launches on and the line holds at
+        self.skips: tuple[int, ...] = ()                # 07 D205: steps nobody launches on and the line holds at
         self._turn_at: tuple = ()                       # (t_c, t_s, w_stop, direction) for each turn
         self._arm = None
         # live changes (brief B02 fifth session, step 1; 07 D111). `line`: (from step, slots in force);
@@ -326,7 +326,7 @@ class Schedule:
         return new
 
     def with_skip(self, j: int) -> "Schedule":
-        """This schedule with nobody launching on step j and the line holding at it (fault recovery step 3, 07 D202);
+        """This schedule with nobody launching on step j and the line holding at it (fault recovery step 3, 07 D205);
         itself if it may not. Step j's owner was switched off from the panel and no drone could take its turn, so
         it would take off empty and its hole would ride out from the gate, cutting every drone beyond it off the
         mast. Instead step j is a pause step: no launch, no slide, and the drone whose turn it is to leave leaves on
@@ -972,7 +972,7 @@ class ClockPilot:
             if tag == self.s.tag and (t_a, tag) not in self._changes:
                 self._changes.add((t_a, tag))
                 self.on_change(t_a, replace(self.s.inp, r_comm_m=rc, r_safe_m=rs), self.s.t_eff, self.s.fleet_sysids)
-        for (tag, j) in getattr(msg, "skips", ()):      # 07 D202: the line holds at a step nobody launches on
+        for (tag, j) in getattr(msg, "skips", ()):      # 07 D205: the line holds at a step nobody launches on
             if tag == self.s.tag and j not in self.s.skips:
                 self.s = self.s.with_skip(j)
         new = False
@@ -1136,7 +1136,7 @@ class TurnKeeper:
         drone busy off the schedule (a bridge or a rejoin, 07 D198) is on its pad and charged again, so it gets
         no turn before then and keeps only its own. `gone`: drones the GCS itself switched off (the panel, 07 D145):
         they never launch again, so their turns inside T_eff are handed over too, to a drone that can still hear the
-        roster `lead_s` before the take-off (07 D201). Returns the changes made (also in `log`)."""
+        roster `lead_s` before the take-off (07 D204). Returns the changes made (also in `log`)."""
         if t < self.silent_until:
             return []
         made = []
@@ -1153,7 +1153,7 @@ class TurnKeeper:
                     o = view.owner(j)
                     tk = s.takeoff_at(j)
                     if o in gone and tk >= t + lead_s:
-                        # 07 D201: D99's T_eff keeps a turn with an owner that may still launch on an old roster. A
+                        # 07 D204: D99's T_eff keeps a turn with an owner that may still launch on an old roster. A
                         # drone switched off by the GCS's own command never launches, so only the new owner's side of
                         # D99 remains: it launches on j only on a roster sent less than T_eff before the take-off
                         # (`Schedule.may_launch`), which this one is. Left with it, the turn took off empty and its hole

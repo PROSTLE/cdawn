@@ -1,0 +1,15 @@
+Reviewer's re-run, twin, 2026-11-22: run_gates.sh <worktree> 4 both runs/rv2 in a worktree of a727c86 (base, main before the branch; code = e4f1c63) and of 1b4ef2e (head; code = the rebased branch).
+Compared with review_cmp.py <base>/runs/rv2_gate <head>/runs/rv2_gate (every result .json, all fields but wall time, paths, commit):
+
+DIFF combined_s2_r100.json (8 fields): connectivity 0.9338 -> 0.9644
+DIFF combined_s4_r100.json (22 fields): connectivity 0.9501 -> 0.9721; in_deadline 10 -> 9; sites_found 10 -> 9
+DIFF combined_s4_r50.json (16 fields): connectivity 0.6842 -> 0.8721; in_deadline 6 -> 9
+DIFF combined_s5_r100.json (15 fields): connectivity 0.9081 -> 0.9605
+DIFF combined_s5_r50.json (15 fields): connectivity 0.6583 -> 0.8505; in_deadline 7 -> 9
+base files 50, head files 50, identical 45, differ 5, head flights with hard-constraint counts > 0: 0 []
+
+Head flights whose events.jsonl has a conveyor_skip event:
+Base flights with a conveyor_skip event: 0
+
+sortie_duration.py, base: 50 runs · longest sortie 19.59 min · over the limit 0 · tolerated 46
+sortie_duration.py, head: 50 runs · longest sortie 19.59 min · over the limit 0 · tolerated 46

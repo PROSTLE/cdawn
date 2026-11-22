@@ -1,0 +1,3 @@
+Reviewer's run: python -m pytest -q on 1b4ef2e (branch head; code and tests identical to the rebased branch), macOS arm64, .venv, 2026-11-22, under load (16 gate flights alongside)
+577 passed, 1 skipped, 1 warning in 1683.13s (0:28:03)
+After the rebase onto e4f1c63 and the D-number rename (comments only), on the renamed tree: python -m pytest -q tests/test_fairplay.py tests/test_no_hardcode.py tests/test_conveyor_skip.py tests/test_gcs_switched_off_turns.py -> 22 passed
