@@ -1085,12 +1085,15 @@ class TurnKeeper:
         return self.view(s).owner(j)
 
     def update(self, t: float, pool, fit: set[int], movable: dict[float, set[int]],
-               ready: dict[int, float] | None = None) -> list[tuple]:
+               ready: dict[int, float] | None = None, gone: set[int] | frozenset = frozenset(),
+               lead_s: float = 0.0) -> list[tuple]:
         """Re-plan the turns from the first step whose take-off is at least T_eff away. `pool`: every
         drone the GCS may give a turn to; `fit`: those it expects to fly one (alive, heard, hearing the
         GCS, no fault); `movable[tag]`: those that have shown a roster for that schedule; `ready`: when a fit
         drone busy off the schedule (a bridge or a rejoin, 07 D198) is on its pad and charged again, so it gets
-        no turn before then and keeps only its own. Returns the changes made (also in `log`)."""
+        no turn before then and keeps only its own. `gone`: drones the GCS itself switched off (the panel, 07 D145):
+        they never launch again, so their turns inside T_eff are handed over too, to a drone that can still hear the
+        roster `lead_s` before the take-off (07 D201). Returns the changes made (also in `log`)."""
         if t < self.silent_until:
             return []
         made = []
@@ -1105,6 +1108,25 @@ class TurnKeeper:
             for j in range(max(1, J0 - 4 * n - 4), J0):           # turns it can no longer change
                 if s.launches_on(j) and (s.last_entry is None or j <= s.last_entry):
                     o = view.owner(j)
+                    tk = s.takeoff_at(j)
+                    if o in gone and tk >= t + lead_s:
+                        # 07 D201: D99's T_eff keeps a turn with an owner that may still launch on an old roster. A
+                        # drone switched off by the GCS's own command never launches, so only the new owner's side of
+                        # D99 remains: it launches on j only on a roster sent less than T_eff before the take-off
+                        # (`Schedule.may_launch`), which this one is. Left with it, the turn took off empty and its hole
+                        # rode out from the gate, cutting every drone beyond it off the mast (twin, a drone switched
+                        # off on its pad: 3338-5725 drone-seconds with no route, `fault_recovery_20261122`)
+                        busy_until = s.ready_at(j)
+                        ok = [x for x in free if x in fit and x not in gone and free[x] <= tk + 1e-6
+                              and x not in ready
+                              and not any(s.launches_on(j2) and view.owner(j2) == x
+                                          and s.takeoff_at(j2) < busy_until for j2 in range(j + 1, J0))]
+                        if ok:
+                            pick = min(ok, key=lambda x: (free[x], x))
+                            made.append((round(t, 3), s.tag, j, o, pick))
+                            ov[j] = pick
+                            free[pick] = s.ready_at(j)
+                        continue
                     if o in free and o in fit:
                         free[o] = max(free[o], s.ready_at(j))
             top = J0 + self.HORIZON_ROUNDS * len(s.roster.sysids)
