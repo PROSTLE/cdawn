@@ -170,6 +170,11 @@ without B12 on the same seeds.
   two pieces in one cycle. Fixed (`Planner._order` adds each spot to the taken list as it orders). The test now
   checks the end rule on the line's own sorties, and that each excursion lands on its pad or on a spot of its own,
   one separation apart, inside `T_MAX` (it fails without the fix). The five flights re-flown; `verify_all` re-run.
+- 2026-11-23 · G3's re-run on the organisers' site placement (the user agreed to fetch upstream; the clone
+  `tools/check_upstream.py` keeps was already on the machine, so a local copy at the pinned `a09359a` was used, nothing
+  downloaded): `eval_results/b12_residual_20261122/reach_b12.py`, 500 layouts. Sites in reach at `R_COMM` 50 8.68 →
+  9.82 of 10; `T_MAX` 900 s 5.63 → 9.47; `R_COMM` 40 and 30 (rows the brief asks for after B11's merge) 8.59, unchanged:
+  no report point is in range there.
 
 ## Result
 
@@ -192,7 +197,7 @@ switch-off routes and the other piece, inside `T_MAX_BATTERY` less the reserve, 
 |---|---|---|
 | G1 | **PASS**: 0 collisions, separation violations, fence exits, flat batteries and overtime sorties in all 170 flights; closest pair 25.00 m (30.04 m at `R_SAFE` 25); every drone on its pad or on a checked spot of its own (after the shared-spot fix, Progress 2026-11-22) | not flown |
 | G2 | **PASS**: `R_COMM` 100, seeds 1–20: 20 of 20 flights event-for-event identical (area empty; no B12 event logged) | not flown |
-| G3 | `R_COMM` 50, seeds 1–20: sites delivered before mission end **9.25 → 10.00** undisturbed, **9.25 → 9.95** with `fail1`; no seed fewer. Sites outside the start plan's reach: 18 spawned, delivered 3 → 18 (`fail1` 3 → 17). `reach_settings.py` with the organisers' placement **not re-run** (no upstream clone here) | not flown |
+| G3 | `R_COMM` 50, seeds 1–20: sites delivered before mission end **9.25 → 10.00** undisturbed, **9.25 → 9.95** with `fail1`; no seed fewer. Sites outside the start plan's reach: 18 spawned, delivered 3 → 18 (`fail1` 3 → 17). On the organisers' placement (`reach_b12.py`, 500 layouts, estimate): sites in reach **8.68 → 9.82** at `R_COMM` 50, 5.63 → 9.47 at `T_MAX` 900 s, 9.75 → 10.00 at 75, 9.57 → 9.87 at 60; unchanged at `R_SAFE` 25 (9.44) and at `R_COMM` 40 and 30 (8.59): no report point in range | not flown |
 | G4 | **PASS**: connectivity 93.73 → 92.03 % (**−1.70**), `fail1` 87.74 → 86.18 % (**−1.56**); reports inside 10 s unchanged (9.25, 8.75) | not flown |
 | G5 | G1 holds. `R_COMM` 75: 9.80 → 10.00 sites, 96.60 → 95.90 %. `T_MAX` 900 s: 6.20 → 8.20, 92.90 → 91.56 %. `R_SAFE` 25: 10.00 → 10.00, 89.33 → 89.33 % (no piece fits; none flown) | not flown |
 | G6 | G1 holds; the area is recomputed at both changes. `R_COMM` 100 → 50 at 600 s: 9.00 → 9.00 (no order while the successor line waits). `T_MAX` 1200 → 900 at 600 s: 7.40 → 9.60 sites, connectivity 95.19 → 92.30 % (−2.89: above G4's limit, which is for the G3 flights; reported) | not flown |
@@ -201,16 +206,15 @@ switch-off routes and the other piece, inside `T_MAX_BATTERY` less the reserve, 
 
 **Kill criterion:** met with margin (+0.75 sites against +0.3), G1 and G4 pass.
 
-**Evidence:** `eval_results/b12_residual_20261122/` (`README.md`, `summary.md`, `records/`, `verify_all.txt`,
+**Evidence:** `eval_results/b12_residual_20261122/` (`README.md`, `summary.md`, `records/`, `verify_all.txt`, `reach_b12.py`/`.txt`,
 `fly_b12.py`, `run_set.sh`, `jobs.txt`); tests `tests/test_residual.py` (9 tests, 10 cases), `tests/test_uavsim_runner_end_rule.py`.
 
 **Not done / limits:**
-- G8 (`uavsim`) not flown; G3's `reach_settings.py` re-run with the organisers' `place_rois` not done (the pinned
-  upstream clone is not on this machine).
+- G8 (`uavsim`) not flown.
 - The excursion's sites arrive late (spawn → detect 166 → 253 s at the defaults): they count for completion, not for
   reports inside 10 s.
-- At `R_COMM` 40 and below no report point is in range of the GCS clear of the pads, so nothing is planned there;
-  `R_SAFE` 25 leaves no piece that fits. A T_MAX drop mid-excursion sends it home without its report point.
+- At `R_COMM` 40 and below no report point is in range of the GCS clear of the pads, and at `R_SAFE` 25 none is a
+  separation (30 m) from them, so nothing is planned there (organiser placement: 8.59 and 9.44 of 10 stay as they are). A T_MAX drop mid-excursion sends it home without its report point.
 - Report range 0.85 `R_COMM` and the 12.5 m hover are judgement calls (D211); the twin's link has 1.5 dB over its
   edge there, `uavsim`'s is unmeasured.
 - Built on `prostle-main`, not `origin/main` as the brief says, on the user's instruction.

@@ -1,0 +1,9 @@
+500 layouts, seeds from random.Random(20261122); manifest 19 vehicles; uavsim place_rois
+R_COMM 100 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 1.000; sites in reach mean before 10.00, after 10.00 of 10; 10/10 in 100.0 % -> 100.0 %; uncovered 0 m2; nothing uncovered
+R_COMM  75 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.962; sites in reach mean before 9.75, after 10.00 of 10; 10/10 in 76.2 % -> 100.0 %; uncovered 11628 m2; 1 of 1 pieces ordered, 1 of 1 lanes in pieces
+R_COMM  60 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.945; sites in reach mean before 9.57, after 9.87 of 10; 10/10 in 64.4 % -> 88.4 %; uncovered 8924 m2; 1 of 1 pieces ordered, 4 of 4 lanes in pieces
+R_COMM  50 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.870; sites in reach mean before 8.68, after 9.82 of 10; 10/10 in 21.6 % -> 83.6 %; uncovered 29205 m2; 1 of 1 pieces ordered, 6 of 6 lanes in pieces
+R_COMM  50 R_SAFE 20 T_MAX  900 fleet 19: covered_fraction 0.552; sites in reach mean before 5.63, after 9.47 of 10; 10/10 in 0.2 % -> 57.0 %; uncovered 108572 m2; 2 of 2 pieces ordered, 4 of 6 lanes in pieces
+R_COMM  50 R_SAFE 25 T_MAX 1200 fleet 19: covered_fraction 0.936; sites in reach mean before 9.44, after 9.44 of 10; 10/10 in 55.6 % -> 55.6 %; uncovered 10817 m2; no report point in range
+R_COMM  40 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.860; sites in reach mean before 8.59, after 8.59 of 10; 10/10 in 19.8 % -> 19.8 %; uncovered 31368 m2; no report point in range
+R_COMM  30 R_SAFE 20 T_MAX 1200 fleet 19: covered_fraction 0.860; sites in reach mean before 8.59, after 8.59 of 10; 10/10 in 19.8 % -> 19.8 %; uncovered 31368 m2; no report point in range
