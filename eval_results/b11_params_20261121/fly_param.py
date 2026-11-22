@@ -40,6 +40,12 @@ CASES = {   # start params (R_COMM m, R_SAFE m, T_MAX min), mid-run changes [(t 
     "C3_rc30_then_rc50":  ((50, 20, 20), [(300, "r_comm", 30), (900, "r_comm", 50)]),
     "C4_tmax15_at1500":   ((50, 20, 20), [(1500, "t_max_battery_min", 15)]),
     "C5_rsafe15_then_rc30": ((50, 20, 20), [(300, "r_safe", 15), (900, "r_comm", 30)]),
+    # Part 2.5 round 4 (B11 worker): starts the console refused before 07 D201 (no line at the start's R_COMM)
+    "A11_rc40":           ((40, 20, 20), []),
+    "A12_rc30":           ((30, 20, 20), []),
+    "A13_rc30_rsafe15":   ((30, 15, 20), []),
+    "A14_rc40_tmax10":    ((40, 20, 10), []),
+    "A15_tmax8":          ((50, 20, 8), []),
 }
 
 (rc, rs, tm), changes = CASES[CASE]

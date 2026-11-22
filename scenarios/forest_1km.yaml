@@ -218,6 +218,7 @@ policy:                          # defaults; models/policy_theta.json (M10) over
   relay_spacing_fraction: 0.8    # A: relay spacing as a fraction of R_COMM
   relay_spacing_fraction_max: 0.95   # A (07 D200): when no conveyor line fits, the hop may stretch up to this (below 1: in range)
   relay_spacing_fraction_step: 0.02  # A (07 D200): ... in steps of this
+  start_range_fallback_step_m: 5.0   # A (07 D201): no line at the start's R_COMM: try R_COMM + k x this (to the ceiling)
   hysteresis: 0.25               # A
   energy_weight: 0.5             # A: lambda in the bid
   k_safety: 1.15                 # A: return-energy factor (S20 allows 1.0)

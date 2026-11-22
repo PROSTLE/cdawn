@@ -1375,6 +1375,26 @@ def design_fit(inp: ChainInputs) -> tuple[ChainInputs, Chain]:
     return inp, ch
 
 
+def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None) -> tuple[ChainInputs, Chain]:
+    """The line a run starts with (07 D201): `design_fit(inp)`, or, when no line fits at the live R_COMM, the line
+    `design_fit` gives at the smallest R_COMM' = R_COMM + k x `step_m` (up to the ceiling) at which one fits. That line
+    is flown at the live R_COMM: its separation, apron and battery timing do not depend on R_COMM (only the hop does),
+    so it is as safe as at R_COMM'; a hop longer than the live range is a broken link, and a find on the far side
+    reaches the GCS when its drone comes in range (07 D194), as after a live drop with no line (07 D198). The returned
+    inputs carry R_COMM' (what the line was built for); the GCS sees the live value differ and keeps the line (D198).
+    If nothing fits up to the ceiling, `inp` and its infeasible line."""
+    inp2, ch = design_fit(inp)
+    if ch.feasible or not step_m or step_m <= 0.0:
+        return inp2, ch
+    k = 1
+    while inp.r_comm_m + k * step_m <= r_comm_ceiling_m + 1e-9:
+        inp3, ch3 = design_fit(replace(inp, r_comm_m=inp.r_comm_m + k * step_m))
+        if ch3.feasible:
+            return inp3, ch3
+        k += 1
+    return inp2, ch
+
+
 @functools.lru_cache(maxsize=64)
 def _design_memo(impl, key: str, inp: ChainInputs) -> Chain:
     ch = impl(inp)
