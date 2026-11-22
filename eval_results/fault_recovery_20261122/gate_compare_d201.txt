@@ -1,0 +1,8 @@
+07 D201 identity, twin: B04's gate set (fly_b05gate.sh, 50 flights) on 19ff025 (before) and 302ea8a (after), J=3; compare_i35.py on the result .json
+identical 50, differ 0, missing after 0, hard-constraint counts > 0 after: 0
+
+
+sortie_duration.py, before:
+50 runs · longest sortie 19.59 min · over the limit 0 · tolerated 46
+after:
+50 runs · longest sortie 19.59 min · over the limit 0 · tolerated 46

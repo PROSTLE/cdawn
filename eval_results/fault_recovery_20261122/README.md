@@ -84,4 +84,55 @@ all within one separation (25 m) of the spare's pad: the pads are 6 m apart, and
 
 ## Step 2: the worst single failure
 
-(below, when done)
+**The worst case** is the gate link drone (slot 1) switched off late, 1500 s, at `R_COMM` 50: 6019 drone-seconds of extra
+downtime, connectivity 0.774 against 0.933, never recovered by 07 D121. **Its cause is the apron, not a bug in the
+code:** the hole rides out from slot 1 and cuts every drone beyond it off the mast, and the spare cannot take off
+between 1268 and 2067 s. Each 69.5 s period has a take-off column, a 36.5 s landing column and returning drones at
+45 m within 25 m of its pad (`takeoff_block_r50.txt`: 614 of 790 launch seconds blocked by an apron column, 135 by a
+returning drone), so `bridge.plan` finds its first clear 35 s climb at 2067 s and the bridge relays only from 2134 s.
+
+**Missed, with numbers.** Neither attempt could pass its gates, so neither was built:
+1. *Bridge from any idle pad drone, not only the spare* (acts only after a loss). The schedule shows its best case
+   (`idle_pads.py`, `idle_pads_r50.txt`): from 1500 s every drone but the spare is airborne or launches again about
+   50 s after it is charged. The only extra clear take-off is drone 19's at 1998 s against the spare's 2067 s, a gain of
+   69 s on 567. Not worth a second bridge search per drone, each about 2 s per GCS step (the stall 07 D178 removed).
+2. *An airborne standby spare* (launch it in a clear window before a long gap, keep it at the cruise layer). It acts in
+   every flight with a spare, so B04's gate set cannot stay identical where the fix does not act. And after the spare's
+   1252 s launch it must land before 1252 + 1200 s, while no landing over its pad is clear from 1268 to 2067 s. Recorded
+   for B05 / B06 (estimate, not flown): it would cut the late gate loss's outage from about 630 s to about 60 s at 50.
+
+**The worst case whose cause is in the code, fixed (07 D201): a drone switched off on its pad.** It comes second at
+`R_COMM` 50 (5725 drone-seconds at 1500 s, 3973 at 500 s) and is one of the four roles an evaluator can pick on the
+panel. Cause: `TurnKeeper.update` changes a turn's owner only if its take-off is at least `T_eff` (360 s) away (07 D99:
+the old owner may still launch on an old roster). A drone switched off on its pad has its next turn less than a period
+ahead, so the turn took off empty and its hole rode out from the gate. A drone the GCS itself switched off never
+launches again, so only the new owner's half of D99 is needed, and the new owner launches only on a fresh roster
+(`Schedule.may_launch`). Fix: the GCS hands a switched-off drone's turns inside `T_eff` to a fit drone free by the take-off
+that holds no turn of its own before it is ready again, until `bridge_order_lead_s` before the take-off
+(`conveyor.TurnKeeper.update(gone=, lead_s=)`, `gcs._conveyor_turns`; no new constant).
+
+Re-flown on the fix (`302ea8a`, seed 1: the three seeds gave identical results in step 1; `step2_302ea8a/`,
+`step2_table.md`), twin:
+
+| pad drone switched off at | `R_COMM` | extra downtime (drone-s) before → after | connectivity before → after (undisturbed) | 07 D121 recovery before → after | steps flown |
+|---|---|---|---|---|---|
+| 500 s | 50 | 3973 → **58** | 0.827 → **0.932** (0.933) | 1111.5 s → **0** | 36 → 37 (37) |
+| 1000 s | 50 | 3338 → **132** | 0.845 → **0.930** (0.933) | never → **0** | 36 → 37 (37) |
+| 1500 s | 50 | 5725 → **0** | 0.781 → **0.933** (0.933) | never → **0** | 36 → 37 (37) |
+| 500 s | 100 | 177 → **1** | 0.975 → **0.980** (0.980) | 1038.2 s → **0** | 34 → 35 (35) |
+| 1000 s | 100 | 267 → **−21** | 0.972 → **0.980** (0.980) | never → **0** | 34 → 35 (35) |
+| 1500 s | 100 | 683 → **0** | 0.961 → **0.980** (0.980) | never → **0** | 34 → 35 (35) |
+
+The spare flies the switched-off drone's turn as a normal entry, so the line is never short. The 20 link and search
+flights are identical in every result field to their seed-1 flights on `19ff025` (the fix does not act there). 0 hard-constraint
+events in all 26 flights.
+
+**Gates (all pass, twin):**
+- 0 hard-constraint events in every flight above and in both sets below.
+- B04's gate set (`fly_b05gate.sh`, 50 flights, fleet + 1): **identical** on `19ff025` and `302ea8a`, 50 of 50 result
+  files; `sortie_duration.py` 0 over the limit, 46 tolerated, both (`gate_compare_d201.txt`).
+- B02's check set (`check_set.sh`, 17 flights): **identical**, 17 of 17, and its `table.md` with timestamps stripped
+  (`check_compare_d201.txt`; the base is the D199 session's run on `19ff025`, `../cdawn_rsafe_start/runs/check`).
+- `python -m pytest -q`: 570 passed, 1 skipped (`pytest_fix.txt`).
+- New test `tests/test_gcs_switched_off_turns.py` (2 tests): both fail on `19ff025`, one on the behaviour ("uav_8 switched
+  off on its pad at 150 s: its turn 9 (take-off 189.1 s) was flown by nobody"; `newtests_d201_on_19ff025.txt`).

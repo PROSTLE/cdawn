@@ -1,0 +1,4 @@
+07 D201 identity, twin: B02's check set (check_set.sh, 17 flights) on 19ff025 (before, ../cdawn_rsafe_start/runs/check, flown by the D199 session) and 302ea8a (after), J=3
+identical 17, differ 0, missing after 0, hard-constraint counts > 0 after: 0
+
+table.md identical (timestamps stripped)

@@ -186,7 +186,12 @@ def main() -> int:
            "turns_missed": [e.get("entry") for e in ev if e.get("ev") == "conveyor_turn_missed"],
            "switch_routes": [{k: e.get(k) for k in ("t", "drone", "t0", "t_land")} for e in ev
                              if e.get("ev") in ("switch_off_route", "switch_off_home")],
-           "cut_off": sorted({e["drone"] for e in ev if e.get("ev") == "lost_cut_off"})}
+           "cut_off": sorted({e["drone"] for e in ev if e.get("ev") == "lost_cut_off"}),
+           # 07 D202: steps skipped by the GCS and late hearings of a skip by any drone (heard after its step began)
+           "skips": [{k: e.get(k) for k in ("t", "step", "owner", "t_step", "leaver")} for e in ev
+                     if e.get("ev") == "conveyor_skip"],
+           "skip_heard_late": [{k: e.get(k) for k in ("t", "drone", "step", "late_s")} for e in ev
+                               if e.get("ev") == "conveyor_skip_heard" and (e.get("late_s") or 0) > 0]}
     (out / f"{name}.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
     print(json.dumps({k: res[k] for k in ("picked", "connectivity", "conveyor_losses", "downtime_after_s",
                                           "sites_found", "bridges", *HARD)}, default=str))

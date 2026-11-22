@@ -1,0 +1,5 @@
+tests/test_gcs_switched_off_turns.py (07 D201) run on 19ff025, the code before (macOS arm64, .venv):
+E       TypeError: TurnKeeper.update() got an unexpected keyword argument 'gone'
+E       AssertionError: uav_8 switched off on its pad at 150 s: its turn 9 (take-off 189.1 s) was flown by nobody
+E       assert ([])
+2 failed in 22.74s
