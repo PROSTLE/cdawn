@@ -1,0 +1,157 @@
+{
+ "case": "D100",
+ "profile": "baseline",
+ "seed": 6,
+ "mode": "base",
+ "tag": "D100_baseline_s6_base",
+ "start": {
+  "R_COMM": 100,
+  "R_SAFE": 20,
+  "T_MAX_BATTERY": 20
+ },
+ "changes": [],
+ "fleet": 19,
+ "schedule_flown": [],
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 10,
+  "priority_score": 0.7535,
+  "spawn_to_detect_mean_s": 173.3,
+  "detect_to_gcs_p50_s": 0.43,
+  "detect_to_gcs_p95_s": 0.64,
+  "geoloc_err_mean_m": 1.03,
+  "connectivity": 0.9784,
+  "downtime_s": 722.2,
+  "outages": 23,
+  "longest_outage_s": 37.0,
+  "relay_reallocations": 35,
+  "planned_reallocations": 35,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [],
+  "conveyor_losses": [],
+  "conveyor_steps": {
+   "flown": 35,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 0,
+  "safety_interventions_acting": 0,
+  "all_home": false
+ },
+ "min_sep_m": 25.0,
+ "event_sha256": "07805d189201f53fc6d8f5211c0280485067e3b6d7ea3a004d79d1e0d7a42dea",
+ "n_events": 6493,
+ "residual_events": [],
+ "sites": [
+  {
+   "index": 0,
+   "xy": [
+    -146.13,
+    30.54
+   ],
+   "spawn_t": 0.2,
+   "found": true
+  },
+  {
+   "index": 1,
+   "xy": [
+    21.62,
+    -66.34
+   ],
+   "spawn_t": 1054.6,
+   "found": true
+  },
+  {
+   "index": 2,
+   "xy": [
+    -161.02,
+    -39.95
+   ],
+   "spawn_t": 82.4,
+   "found": true
+  },
+  {
+   "index": 3,
+   "xy": [
+    194.79,
+    -6.92
+   ],
+   "spawn_t": 0.2,
+   "found": true
+  },
+  {
+   "index": 4,
+   "xy": [
+    -157.26,
+    -81.64
+   ],
+   "spawn_t": 1588.0,
+   "found": true
+  },
+  {
+   "index": 5,
+   "xy": [
+    -85.73,
+    -238.49
+   ],
+   "spawn_t": 0.2,
+   "found": true
+  },
+  {
+   "index": 6,
+   "xy": [
+    212.35,
+    102.5
+   ],
+   "spawn_t": 1800.0,
+   "found": true
+  },
+  {
+   "index": 7,
+   "xy": [
+    -97.95,
+    -203.02
+   ],
+   "spawn_t": 631.0,
+   "found": true
+  },
+  {
+   "index": 8,
+   "xy": [
+    -167.81,
+    -124.51
+   ],
+   "spawn_t": 1665.0,
+   "found": true
+  },
+  {
+   "index": 9,
+   "xy": [
+    102.11,
+    -220.46
+   ],
+   "spawn_t": 322.8,
+   "found": true
+  }
+ ],
+ "landed_out": [],
+ "wall_s": 242.0
+}

@@ -58,14 +58,29 @@ def test_run_ends_home_after_the_line_end(b08_params, tmp_path):
     r.finish("test")
     assert r.all_home() and r.t > last_down
     ev = r.rec.events
-    arms = [e for e in ev if e.get("ev") == "pilot_arming"]
+    # brief B12 (07 D211): the GCS may send drones over the area the line never covers; their launches are not the
+    # line's and may come after its end, so the end rule is checked on the line's own sorties
+    exc = {(e["drone"], round(e["t"], 3)) for e in ev if e.get("ev") == "excursion_launch"}
+    arms_all = [e for e in ev if e.get("ev") == "pilot_arming"]
+    arms = [e for e in arms_all if (e["drone"], round(e["t"], 3)) not in exc]
+    assert len(arms_all) - len(arms) == len(exc)
     assert 0 < len(arms) <= s.last_entry
     assert all(e["t"] <= s.takeoff_at(s.last_entry) + 1.5 * r.dt for e in arms)   # nobody after the end
-    ends = [e for e in ev if e.get("ev") == "sortie_end"]
+    exc_drones = {d for d, _ in exc}
+    ends_all = [e for e in ev if e.get("ev") == "sortie_end"]
+    ends = [e for e in ends_all if e["drone"] not in exc_drones]
     assert len(ends) == len(arms) and all(e["how"] == "landed" for e in ends)
+    # an excursion lands on its pad or on an open-ground spot of its own, inside its battery limit
+    out = [e for e in ends_all if e["drone"] in exc_drones]
+    assert len(out) == len(exc) and all(e["how"] in ("landed", "landed_out") for e in out)
+    spots = [tuple(e["spot"]) for e in out if e["how"] == "landed_out"]
+    assert all(math.dist(a, b) >= s.inp.min_sep_m for i, a in enumerate(spots) for b in spots[i + 1:])
+    assert all(e["duration_s"] <= 600.0 for e in out)
     assert all(e["duration_s"] <= 600.0 for e in ends)                            # T_MAX_BATTERY 10 min
     for c in copters.values():
         assert ML.MAV_CMD_NAV_RETURN_TO_LAUNCH not in c.commands
+    on_spot = {e["drone"]: tuple(e["spot"]) for e in out if e["how"] == "landed_out"}
     for name, c in copters.items():
         if c.landed_at:
-            assert math.dist(c.landed_at[-1], m.vehicle(name).spawn_enu[:2]) < 0.5
+            home = on_spot.get(name, m.vehicle(name).spawn_enu[:2])
+            assert math.dist(c.landed_at[-1], home) < 0.5

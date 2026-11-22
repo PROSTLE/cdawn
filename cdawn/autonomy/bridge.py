@@ -314,6 +314,10 @@ class _Check:
                 return True
         t = k * CHECK_DT_S
         for r2 in self.others:
+            if hasattr(r2, "dist_to"):                   # B12 (07 D211): an excursion (residual.Excursion)
+                if r2.dist_to(s, t, p, col, pad) < m - 1e-6:
+                    return True
+                continue
             if not isinstance(r2, Route):                # a switched-off drone's landing (land_out.Route, 07 D145)
                 from .land_out import route_pos as lo_pos
                 q = lo_pos(s, r2, t) if t >= r2.t0 else None

@@ -31,7 +31,7 @@ from .safety import Airspace, SafeSetpoint, SafetyLayer, horizon_speed, stop_spe
 from .tasks import Plan, Task
 
 AIRBORNE_STATES = {"TAKEOFF", "ENROUTE", "WORKING", "CONFIRM", "MULE", "RETURNING", "HOLDING", "LANDING",
-                   "LANDING_OUT", "BRIDGE"}
+                   "LANDING_OUT", "BRIDGE", "EXCURSION"}
 # vertical layers, in units of sep = R_SAFE + buffer above the local search height (docs/01 M8)
 BAND_LAYER = {"search": 0.0, "hold": 0.0, "inbound": 1.0, "relay": 2.0, "outbound": 3.0}
 
@@ -163,6 +163,7 @@ class Agent:
         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
         self.conv_out = None                     # 07 D142: its landing on open ground after a T_MAX_BATTERY drop
         self.conv_bridge = None                  # 07 D144: the bridge it flies over a lost drone's hole (bridge.Route)
+        self.conv_excursion = None               # B12 (07 D211): its flight over the area the line never reaches
         self.conv_missed: list[tuple[float, int]] = []   # 07 D195: (schedule tag, entry) of turns it did not fly
         self.switched_off = False                # 07 D145: switched off from the panel: silent, it lands and stays down
         self._heard_t: dict[int, float] = {}     # sysid -> when its beacon last reached this drone (07 D146)
@@ -279,6 +280,9 @@ class Agent:
         if self.conv is not None:            # conveyor mode: the GCS sends no task; the drone labels its own (07 D121)
             if plan.bridge is not None:
                 self._on_bridge(plan.bridge, t)
+            if plan.excursion is not None:               # B12 (07 D211)
+                from .residual import on_order
+                on_order(self, plan.excursion, t)
             if "r_safe_m" in self.params and "buffer_m" in self.params:
                 self.sep = self.params["r_safe_m"] + self.params["buffer_m"]
                 # 07 D197: the safety layer never deconflicts at more than the spacing the line this drone flies
@@ -317,6 +321,7 @@ class Agent:
         never launches again."""
         self.switched_off = True
         self.conv_bridge = None if self.state in ("PAD_READY", "CHARGING") else self.conv_bridge
+        self.conv_excursion = None if self.state in ("PAD_READY", "CHARGING") else self.conv_excursion
         self.events.append({"t": t, "ev": "switched_off", "drone": self.name, "state": self.state})
 
     def switch_route(self, r, t: float) -> None:
@@ -731,6 +736,9 @@ class Agent:
             return self._conv_land_out(t, own, pos, beacons)
         if self.conv_bridge is not None and t >= self.conv_bridge.t0:                       # 07 D144
             return self._conv_bridge(t, own, pos, beacons)
+        if self.conv_excursion is not None and t >= self.conv_excursion.t0:                 # B12 (07 D211)
+            from .residual import fly
+            return fly(self, t, own, pos, beacons)
         if own.on_ground:
             if self.state in ("LANDING", "RETURNING", "TAKEOFF", "ENROUTE", "WORKING"):
                 if self.state != "TAKEOFF":
@@ -1062,6 +1070,9 @@ class Agent:
                 from .land_out import Route as OutRoute
                 self.conv_out = OutRoute(r2.entry, r2.t_leave, r2.pad, 0.0, r2.leave_xy, r2.spot, r2.home_s, r2.z,
                                          r2.descent_s)
+        if self.conv_excursion is not None:                  # B12 (07 D211): the same recall as the GCS's
+            from .residual import on_tmax
+            on_tmax(self, new, t_c, t)
         if overrun and not own.on_ground and self.conv_out is None:
             # 07 D142: given up by the unwind; every given-up drone's route comes from the shared schedule alone
             from .land_out import plan
@@ -1315,6 +1326,7 @@ class Agent:
                                            "roster_h": self.roster_h(),
                                            "conv_entry": self.conv_entry,
                                            "conv_bridge": None if self.conv_bridge is None else self.conv_bridge.entry,
+                                           "conv_excursion": None if self.conv_excursion is None else self.conv_excursion.part,
                                            # 07 D195: its missed turns whose slot is still in the line (empty)
                                            "conv_missed": self._missed_open(t),
                                            # 07 D146: the drones it heard within the heartbeat timeout

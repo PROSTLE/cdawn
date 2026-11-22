@@ -1,0 +1,904 @@
+{
+ "case": "D50",
+ "profile": "fail1",
+ "seed": 11,
+ "mode": "on",
+ "tag": "D50_fail1_s11_on",
+ "start": {
+  "R_COMM": 50,
+  "R_SAFE": 20,
+  "T_MAX_BATTERY": 20
+ },
+ "changes": [],
+ "fleet": 20,
+ "schedule_flown": [
+  {
+   "t": 728.58,
+   "cmd": "fail",
+   "role": "any",
+   "pick_u": 0.9548359449604952
+  }
+ ],
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 9,
+  "completion_rate": 0.9,
+  "false_reports": 0,
+  "in_deadline": 7,
+  "priority_score": 0.5655,
+  "spawn_to_detect_mean_s": 194.2,
+  "detect_to_gcs_p50_s": 0.88,
+  "detect_to_gcs_p95_s": 240.05,
+  "geoloc_err_mean_m": 1.09,
+  "connectivity": 0.7643,
+  "downtime_s": 8399.4,
+  "outages": 182,
+  "longest_outage_s": 494.0,
+  "relay_reallocations": 37,
+  "planned_reallocations": 37,
+  "recovery_mean_s": 972.6,
+  "recoveries": 1,
+  "conveyor_recovery_s": [
+   972.6
+  ],
+  "conveyor_losses": [
+   {
+    "t": 728.6,
+    "drone": "uav_18",
+    "phase": "station",
+    "slot": 1.61,
+    "slot_kind": "link",
+    "recovery_s": 972.6,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 37,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 2
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.2,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 0,
+  "safety_interventions_acting": 0,
+  "all_home": false
+ },
+ "min_sep_m": 25.0,
+ "event_sha256": "fb291c683db0243ae4b1dca125af39a0387373895908ae873087e95a6672107b",
+ "n_events": 6603,
+ "residual_events": [
+  {
+   "t": 0.2,
+   "ev": "residual_area",
+   "tag": 27.337,
+   "r_comm_m": 50.0,
+   "r_safe_m": 20.0,
+   "t_max_s": 1200.0,
+   "area_m2": 29205.0,
+   "left_out_m2": 0.0,
+   "patches": 2,
+   "lanes": 6,
+   "search_m": 769.5,
+   "parts": 1,
+   "lanes_flown": 6
+  },
+  {
+   "t": 1651.0,
+   "ev": "residual_resized",
+   "first_launch": 1928.0,
+   "budget_s": 436.1,
+   "parts": 2,
+   "lanes_flown": 6
+  },
+  {
+   "t": 1651.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1651.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1661.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1661.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1671.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1671.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1681.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1681.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1691.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1691.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1701.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1701.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1711.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1711.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1721.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1721.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1731.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1731.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1741.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1741.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1751.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1751.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1761.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1761.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1771.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1771.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1781.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1781.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1791.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1791.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1801.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1801.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1811.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1811.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1821.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1821.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1831.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1831.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1841.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1841.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1851.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 1
+  },
+  {
+   "t": 1851.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 1861.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1861.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1871.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1871.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1881.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1881.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1891.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1891.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1901.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1901.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1911.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1911.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1921.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1921.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1931.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1931.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1941.0,
+   "ev": "excursion_none",
+   "part": 0,
+   "candidates": 0
+  },
+  {
+   "t": 1941.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1951.0,
+   "ev": "residual_resized",
+   "first_launch": 1998.0,
+   "budget_s": 366.1,
+   "parts": 2,
+   "lanes_flown": 6
+  },
+  {
+   "t": 1951.0,
+   "ev": "excursion_ordered",
+   "drone": "uav_0",
+   "part": 0,
+   "sysid": 1,
+   "t0": 1998.0,
+   "t_home": 2363.07,
+   "t_land": 2398.95,
+   "search_s": 77.5,
+   "z": 70.0,
+   "spot": [
+    -374.0,
+    100.0
+   ],
+   "report": {
+    "xy": [
+     -365.0,
+     40.6
+    ],
+    "t": 2317.1
+   }
+  },
+  {
+   "t": 1951.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1951.00216,
+   "ev": "excursion_taken",
+   "drone": "uav_0",
+   "part": 0,
+   "sysid": 1,
+   "t0": 1998.0,
+   "t_home": 2363.07,
+   "t_land": 2398.95,
+   "search_s": 77.5,
+   "z": 70.0,
+   "spot": [
+    -374.0,
+    100.0
+   ],
+   "report": {
+    "xy": [
+     -365.0,
+     40.6
+    ],
+    "t": 2317.1
+   }
+  },
+  {
+   "t": 1961.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1971.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1981.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1991.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 1998.0,
+   "ev": "excursion_launch",
+   "drone": "uav_0",
+   "part": 0
+  },
+  {
+   "t": 2001.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 2011.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 0
+  },
+  {
+   "t": 2021.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 2031.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 2041.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 2051.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 2061.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 2071.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 2081.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 1
+  },
+  {
+   "t": 2091.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 2
+  },
+  {
+   "t": 2101.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 2
+  },
+  {
+   "t": 2111.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 2
+  },
+  {
+   "t": 2121.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 2
+  },
+  {
+   "t": 2131.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 2
+  },
+  {
+   "t": 2141.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 2
+  },
+  {
+   "t": 2151.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 2
+  },
+  {
+   "t": 2161.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 3
+  },
+  {
+   "t": 2171.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 3
+  },
+  {
+   "t": 2181.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 3
+  },
+  {
+   "t": 2191.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 3
+  },
+  {
+   "t": 2201.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 3
+  },
+  {
+   "t": 2211.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 3
+  },
+  {
+   "t": 2221.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 3
+  },
+  {
+   "t": 2231.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 4
+  },
+  {
+   "t": 2241.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 4
+  },
+  {
+   "t": 2251.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 5
+  },
+  {
+   "t": 2261.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 5
+  },
+  {
+   "t": 2271.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 5
+  },
+  {
+   "t": 2281.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 5
+  },
+  {
+   "t": 2291.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 5
+  },
+  {
+   "t": 2301.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 6
+  },
+  {
+   "t": 2311.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 6
+  },
+  {
+   "t": 2321.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 6
+  },
+  {
+   "t": 2331.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 6
+  },
+  {
+   "t": 2341.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 6
+  },
+  {
+   "t": 2351.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 6
+  },
+  {
+   "t": 2352.2,
+   "ev": "excursion_to_spot",
+   "drone": "uav_0",
+   "part": 0,
+   "spot": [
+    -374.0,
+    100.0
+   ]
+  },
+  {
+   "t": 2361.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 7
+  },
+  {
+   "t": 2371.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 7
+  },
+  {
+   "t": 2381.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 7
+  },
+  {
+   "t": 2391.0,
+   "ev": "excursion_none",
+   "part": 1,
+   "candidates": 7
+  }
+ ],
+ "sites": [
+  {
+   "index": 0,
+   "xy": [
+    -91.37,
+    -119.24
+   ],
+   "spawn_t": 210.4,
+   "found": true
+  },
+  {
+   "index": 1,
+   "xy": [
+    224.39,
+    157.47
+   ],
+   "spawn_t": 0.2,
+   "found": false
+  },
+  {
+   "index": 2,
+   "xy": [
+    98.94,
+    76.08
+   ],
+   "spawn_t": 1572.8,
+   "found": true
+  },
+  {
+   "index": 3,
+   "xy": [
+    211.25,
+    -215.67
+   ],
+   "spawn_t": 1800.0,
+   "found": true
+  },
+  {
+   "index": 4,
+   "xy": [
+    -180.77,
+    241.32
+   ],
+   "spawn_t": 466.2,
+   "found": true
+  },
+  {
+   "index": 5,
+   "xy": [
+    90.74,
+    126.2
+   ],
+   "spawn_t": 128.2,
+   "found": true
+  },
+  {
+   "index": 6,
+   "xy": [
+    201.14,
+    -61.87
+   ],
+   "spawn_t": 1663.0,
+   "found": true
+  },
+  {
+   "index": 7,
+   "xy": [
+    134.08,
+    -111.22
+   ],
+   "spawn_t": 0.2,
+   "found": true
+  },
+  {
+   "index": 8,
+   "xy": [
+    -11.54,
+    27.43
+   ],
+   "spawn_t": 1222.0,
+   "found": true
+  },
+  {
+   "index": 9,
+   "xy": [
+    -20.97,
+    183.11
+   ],
+   "spawn_t": 810.4,
+   "found": true
+  }
+ ],
+ "landed_out": [
+  "uav_18",
+  "uav_0"
+ ],
+ "wall_s": 217.8
+}

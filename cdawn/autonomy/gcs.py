@@ -190,6 +190,9 @@ class GCSBrain:
         # 07 D198: spare sysid -> the bridge it was ordered before an order over a newer hole inboard replaced it; kept
         # in every separation check until the spare's telemetry shows it holds the new one
         self._replaced: dict[int, tuple] = {}    # sysid -> (old bridge, when replaced)
+        # B12 (07 D211): drones sent over the area the line never reaches (residual.py); None when the policy is off
+        from .residual import Planner
+        self.residual = Planner.from_scenario(sc) if sc.opt("policy.mode", "frontier") == "conveyor" else None
         if sc.opt("policy.mode", "frontier") == "conveyor":
             from .conveyor import schedule_from_scenario
             try:
@@ -838,6 +841,8 @@ class GCSBrain:
             self._conveyor_switch_off(t)
         if self.bridge_on and self.turns is not None:
             self._conveyor_bridges(t)
+        if self.residual is not None and self.turns is not None:
+            self.residual.step(self, t)
         known = [f["xy"] for f in self.found]
         known_ids = [f["marker_id"] for f in self.found if f["marker_id"] is not None]
         img_ids, img_sites = self._imaged()
@@ -847,15 +852,17 @@ class GCSBrain:
             if f.tel is None or f.lost:
                 continue
             order = next((r for r in self.bridges.values() if r.sysid == f.sysid and t < r.t0), None)
+            exc = None if self.residual is None else self.residual.order_for(f.sysid, t)
             # the sweep turns are in the signature (07 D164, B04 review F1): a new turn goes to every drone this cycle,
             # not on its next plan refresh, which came up to 20 s after the turn had taken effect
             sig = (len(known), round(r_safe, 1), round(r_comm, 1), len(self.turns.log), len(self.turns.announced),
                    None if order is None else order.entry, self.turns.s.sweep_turns, len(img_sites),
-                   self.turns.s.skips)
-            if sig != f.sent_sig or t - f.t_sent > self.plan_refresh or (order is not None and t - f.t_sent >= 1.0):
+                   self.turns.s.skips, None if exc is None else (exc.part, exc.t0))
+            if sig != f.sent_sig or t - f.t_sent > self.plan_refresh or \
+                    ((order is not None or exc is not None) and t - f.t_sent >= 1.0):
                 f.version += 1
                 plan = Plan(f.name, f.version, None, False, False, known, known_ids, params, roster=roster,
-                            bridge=order, imaged_ids=img_ids, imaged_sites=img_sites)
+                            bridge=order, excursion=exc, imaged_ids=img_ids, imaged_sites=img_sites)
                 self.outbox.append(Packet("plan", self.id, f.name, int(self.sc.get("comms.packet_bytes.report")), t,
                                           payload=plan))
                 f.sent_sig, f.t_sent = sig, t
@@ -1198,7 +1205,8 @@ class GCSBrain:
                     land_by = min(land_by, inb.t_land)
                 others = tuple(b for b in self.bridges.values() if b is not old or not swap)
                 r = br.plan(s, e, x, t + self.bridge_lead, view.owner,
-                            others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values()),
+                            others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values())
+                            + self._excursions(),
                             spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
                             land_by=land_by)
                 if r is None:
@@ -1220,6 +1228,10 @@ class GCSBrain:
                 break
             else:
                 self.events.append({"t": t, "ev": "bridge_none", "lost": f.name, "entry": e, "slot": q})
+
+    def _excursions(self) -> tuple:
+        """B12 (07 D211): the excursions ordered or flying, for the bridge and switch-off planners to keep clear of."""
+        return () if self.residual is None else self.residual.flying()
 
     def silence_limit_s(self, t: float) -> float:
         """B04 step 3 (07 D149): how long a drone must be silent to be judged lost: the heartbeat timeout, or longer when
@@ -1285,7 +1297,8 @@ class GCSBrain:
                 self.events.append({"t": t, "ev": "switch_off_home", "drone": name, "entry": e})
                 continue
             r = plan_switch_off(s, e, pad, t + self.bridge_lead, view.owner,
-                                tuple(self.bridges.values()) + tuple(self.switch_routes.values()), spares=spares,
+                                tuple(self.bridges.values()) + tuple(self.switch_routes.values()) + self._excursions(),
+                                spares=spares,
                                 horizon_s=self.plan_period, slack_s=self.bridge_slack)
             if r is None:
                 continue
