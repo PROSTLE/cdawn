@@ -1170,7 +1170,11 @@ class GCSBrain:
                 # not steady yet; it holds the older ones back (above) until it has its bridge, so they are never refilled
                 # outboard of it first
             self._bridge_tried[e] = t
-            for x in (spares if f.lost else [f.sysid, *spares]):     # 07 D195: its owner first (a rejoin)
+            # 07 D212: a spare holding a sweep order (B12) is tried after the free spares, so a sweep is given up only
+            # when no free spare can bridge (`sorted` is stable: the spares keep their order otherwise)
+            sp = spares if self.residual is None else \
+                sorted(spares, key=lambda y: self.residual.waiting(y, t, self.bridge_lead) is not None)
+            for x in (sp if f.lost else [f.sysid, *sp]):     # 07 D195: its owner first (a rejoin)
                 g = by_sysid.get(x)
                 if g is None or g.tel is None or not g.tel["on_ground"] or g.tel.get("state") != "PAD_READY":
                     continue
