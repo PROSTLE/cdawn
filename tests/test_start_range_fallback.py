@@ -50,3 +50,15 @@ def test_the_gcs_keeps_the_line_at_the_live_r_comm():
     kept = [e for e in ev if e.get("ev") == "conveyor_change_kept"]
     assert len(kept) == 1 and kept[0]["why"] == "no line fits" and kept[0]["r_comm_m"] == 40.0
     assert [e for e in ev if e.get("ev") == "conveyor_entry"]
+
+
+def test_the_console_and_the_twin_agree_on_t_max_8():
+    """Round 4's first flight set: the console took T_MAX 8 (a line the designer called feasible) and the twin then
+    could not build its schedule (step timing). Whatever the console accepts, the twin must fly."""
+    params = {"R_COMM": 50, "R_SAFE": 20, "T_MAX_BATTERY": 8}
+    try:
+        run = console_run({"scenario": "uavsim_forest_500", "seed": 1, "params": params})
+    except ValueError:
+        return                                       # refused with a sentence for the panel: consistent
+    Simulation("uavsim_forest_500", seed=run["seed"], fleet=run["fleet"], params_override=params,
+               overrides=run["overrides"], log_dir=False)

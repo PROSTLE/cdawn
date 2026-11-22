@@ -1369,7 +1369,7 @@ def design_fit(inp: ChainInputs) -> tuple[ChainInputs, Chain]:
     while inp.spacing_fraction + k * step <= f_max + 1e-9:
         inp2 = replace(inp, spacing_fraction=round(inp.spacing_fraction + k * step, 9))
         ch2 = design(inp2)
-        if ch2.feasible:
+        if ch2.feasible and step_timing(ch2, inp2).ok:   # a line the drones can fly on the clock (Schedule.build)
             return inp2, ch2
         k += 1
     return inp, ch
@@ -1389,7 +1389,7 @@ def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None
     k = 1
     while inp.r_comm_m + k * step_m <= r_comm_ceiling_m + 1e-9:
         inp3, ch3 = design_fit(replace(inp, r_comm_m=inp.r_comm_m + k * step_m))
-        if ch3.feasible:
+        if ch3.feasible and step_timing(ch3, inp3).ok:   # as `design_fit`: only a line Schedule.build accepts
             return inp3, ch3
         k += 1
     return inp2, ch

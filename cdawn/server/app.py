@@ -85,15 +85,27 @@ def console_run(cfg: dict) -> dict:
         t_max = float(p["T_MAX_BATTERY"]) * 60.0 if "T_MAX_BATTERY" in p else ep.t_max_battery_s
         w = build_world(sc, int(seed))
         man = parse_manifest(make_manifest(sc, w, len(w.pads)), "<console>")
+        ceil, step = sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None)
+
+        def flies(n: int) -> bool:
+            # the line the twin and the uavsim runner build for a fleet of n (`schedule_from_scenario` on a manifest of
+            # n vehicles, so with their n pads), with a step timing `Schedule.build` accepts. B11 round 4: at T_MAX 8 the
+            # line designed on every pad needed 8 drones, and on the 9 pads of the fleet it gave no line at all
+            mn = parse_manifest(make_manifest(sc, w, n), "<console>")
+            i2, c2 = fm.design_start(fm.inputs_from_scenario(sc, mn, r_comm, r_safe, t_max), ceil, step)
+            return c2.feasible and fm.step_timing(c2, i2).ok
+
         if fleet is None:
-            ceil, step = sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None)
             _, ch = fm.design_start(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max), ceil, step)   # 07 D200, D201
             if not ch.feasible:
                 raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({ch.reason})")
             fleet = min(ch.fleet_needed + int(sc.num("console.spares")), len(w.pads))
+            if not flies(fleet):    # one check, not a search over fleets: that took 509 s at T_MAX 8 (B11 round 4)
+                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m on the {fleet} pads the fleet stands on")
         else:
-            ceil, step = sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None)
             _, ch = fm.design_start(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max, int(fleet)), ceil, step)
+            if ch.feasible and not flies(int(fleet)):
+                raise ValueError(f"fleet {fleet} cannot fly the conveyor line at R_COMM {r_comm:.0f} m on its own pads")
             if not ch.feasible:
                 _, need = fm.design_start(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max), ceil, step)
                 raise ValueError(f"fleet {fleet} cannot fly the conveyor line at R_COMM {r_comm:.0f} m"
