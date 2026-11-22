@@ -1,0 +1,107 @@
+{
+ "role": "link_mast",
+ "t_req": 1500.0,
+ "seed": 1,
+ "r_comm": 100.0,
+ "fleet": 19,
+ "ground_spare": [
+  "uav_18"
+ ],
+ "picked": [
+  {
+   "role": "link_mast",
+   "t_req": 1500.0,
+   "t": 1500.0,
+   "drone": "uav_10",
+   "phase": "station",
+   "slot": 1.0,
+   "slot_kind": "link",
+   "entry": 29,
+   "slots_of_kind_on_station": 4
+  }
+ ],
+ "code_version": "302ea8a-dirty",
+ "run_dir": "runs/fr_logs/step3_302ea8a/link_mast_t1500_s1_r100_grounded/uavsim_forest_500_baseline_R_COMM100_n19_vary_s1_20261122T090736",
+ "wall_s": 109.6,
+ "n_slots": 14,
+ "period_s": 74.15667819999048,
+ "line_end_s": 1878.935,
+ "last_landing_s": 3026.3235755331334,
+ "connectivity": 0.9536,
+ "downtime_s": 1638.2,
+ "outages": 76,
+ "longest_outage_s": 40.0,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "relay_reallocations": 35,
+ "planned_reallocations": 35,
+ "conveyor_steps": {
+  "flown": 35,
+  "handed_over": 0,
+  "withheld": 0,
+  "missed": 0,
+  "handovers_planned": 0
+ },
+ "conveyor_losses": [
+  {
+   "t": 5.0,
+   "drone": "uav_18",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  },
+  {
+   "t": 1500.0,
+   "drone": "uav_10",
+   "phase": "station",
+   "slot": 1.0,
+   "slot_kind": "link",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  }
+ ],
+ "conveyor_recovery_s": [
+  null,
+  null
+ ],
+ "min_sep_m": 23.91,
+ "longest_sortie_s": 1174.6,
+ "all_home": true,
+ "safety_interventions_acting": 493,
+ "collisions": 0,
+ "separation_violations": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "sortie_overtime": 0,
+ "downtime_after_s": 1257.0,
+ "longest_outage_after_s": 40.0,
+ "all_not_off_home": true,
+ "lost_detected": [
+  {
+   "t": 5.0,
+   "drone": "uav_18",
+   "why": "switched_off"
+  },
+  {
+   "t": 1500.0,
+   "drone": "uav_10",
+   "why": "switched_off"
+  }
+ ],
+ "bridges": [],
+ "handovers": [],
+ "turns_missed": [],
+ "switch_routes": [
+  {
+   "t": 1501.0,
+   "drone": "uav_10",
+   "t0": 1504,
+   "t_land": 1514.9
+  }
+ ],
+ "cut_off": [],
+ "skips": [],
+ "skip_heard_late": []
+}

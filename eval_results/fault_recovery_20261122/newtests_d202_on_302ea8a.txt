@@ -1,0 +1,9 @@
+tests/test_conveyor_skip.py (07 D202) run on 302ea8a, the code before (macOS arm64, .venv):
+E       AttributeError: 'Schedule' object has no attribute 'with_skip'
+E       AttributeError: 'Schedule' object has no attribute 'with_skip'
+E       AttributeError: 'Schedule' object has no attribute 'with_skip'
+E       AttributeError: 'Schedule' object has no attribute 'with_skip'
+E       AttributeError: 'Schedule' object has no attribute 'with_skip'
+E       AttributeError: 'Schedule' object has no attribute 'with_skip'
+E       AssertionError: turn 18 of uav_17 not skipped
+1 failed, 6 errors in 37.27s
