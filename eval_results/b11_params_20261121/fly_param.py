@@ -46,6 +46,9 @@ CASES = {   # start params (R_COMM m, R_SAFE m, T_MAX min), mid-run changes [(t 
     "A13_rc30_rsafe15":   ((30, 15, 20), []),
     "A14_rc40_tmax10":    ((40, 20, 10), []),
     "A15_tmax8":          ((50, 20, 8), []),
+    # B11 merge (07 D210): R_SAFE starts main refused (07 D200) that 07 D209 now starts on a line built for 55 / 60 m
+    "A16_rsafe27_rc50":   ((50, 27, 20), []),
+    "A17_rsafe30_rc50":   ((50, 30, 20), []),
 }
 
 (rc, rs, tm), changes = CASES[CASE]
