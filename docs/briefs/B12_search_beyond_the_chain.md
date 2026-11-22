@@ -1,6 +1,6 @@
 # B12 · Search the area the relay chain cannot reach, under whatever settings the evaluators choose
 
-Status: **open, not started** · written 2026-11-22 from a twin console run by the B06 session (07 D202; first pushed as
+Status: **done, awaiting review** (2026-11-23, branch `b12` on `prostle-main` `f6d5fe4`: code `4eabf31`, evidence `505cbcf`; twin only) · written 2026-11-22 from a twin console run by the B06 session (07 D202; first pushed as
 "B11", renumbered B12 by 07 D203 because B11 is the evaluator-parameters brief on branch `b11-params`) · plan:
 mission completion (25 %), no `W#` yet (the reviewer adds one to `docs/05_PLAN.md` when the work starts) · machine:
 **the development Mac** for the twin work, **the simulator machine** for one flight (through B05's slot).
@@ -129,3 +129,88 @@ Once B11 is merged, re-run `reach_settings.py` and add those rows to the Result.
 Keep a `## Progress` note here (dated lines, commit per step, push after each). Finish with `## Result`: what you built
 and why (`D#`), the gate table with a twin column and a separate `uavsim` column, the evidence paths, and what you
 did not do. Set Status to **done, awaiting review**. A different session reviews it (CLAUDE.md §8).
+
+## Progress
+
+All numbers twin unless marked. Flights from `eval_results/b12_residual_20261122/fly_b12.py`; before = the code
+without B12 on the same seeds.
+
+- 2026-11-22 · Started on the B11 laptop, branch `b12` off `b11-params` (`fdfe4e6`, B11 round 4), as the user asked.
+  Built `cdawn/autonomy/residual.py` (07 D211; first numbered D206) with hooks in `agent.py`, `gcs.py`, `tasks.py` and
+  one additive branch each in `bridge._Check.hits` and `land_out.plan_switch_off.other_at`. `bridge.py` is a B05 file
+  changed on 2026-11-21 (`7cf05c6`); the branch only adds a case for an excursion, B05's code is unchanged (told the
+  user). Option (c): one sweep after the last site appears. First flight (seed 1, `R_COMM` 50): ordered 1651 s,
+  launched 1928 s, down 2378 s, 0 hard-constraint events, closest pair 25.0 m.
+- 2026-11-22 · `prostle-main` gained B11 merged (`f6d5fe4`, 07 D210). On the user's instruction `b12` was moved onto
+  `prostle-main` (not `origin/main`, which this brief names) and the before column is `prostle-main` from then on.
+  Nothing was committed yet, so the work was re-applied as a three-way patch: three conflicts in `gcs.py` (B05's
+  replaced-order and skip-step code next to B12's hooks; both kept, and the excursion is also kept clear of replaced
+  orders) and one in 07 (B11's merge took D206–D210: B12 is **D211**).
+- 2026-11-22 · Flights with B12 never finished (seed 2 stuck at 1590 s for 3 h): the GCS's look-up of a candidate
+  drone's next turn scanned `RosterView.turns` without end for a drone of the line after its last launch. Fixed
+  (`residual._next_turn`, bounded by the mission's end) with a test; a second bug it showed (an order given to a drone
+  launching on its own turn that instant, refused and never dropped) fixed too: a turn whose take-off time has just
+  passed counts as ahead, and the GCS drops an order whose drone is airborne before its launch and plans it again.
+  Seed 2: 107 s wall, 1.3 s in the planner.
+- 2026-11-22 · First gate set (20 seeds, `R_COMM` 50): **+0.00 sites**. The excursions found the sites the line
+  missed (seed 19: markers 9, 1 and 4, the three it missed) and delivered none: over the uncovered area they were
+  68–437 m from the nearest connected node, then landed on open ground 230 m from the GCS. Added the **report point**:
+  on its way home the excursion hovers 15 s within 0.85 `R_COMM` of the GCS (3-D), 12.5 m up, a separation from every
+  pad, the gate and the entry point (the line's returning drones hold by the gate through the unwind), checked like the
+  rest of the route; no report point in range (`R_COMM` 40) → nothing is planned. Pieces are sized for an open-ground
+  landing (the apron is the line's until about 3000 s). Seeds 19, 2, 9: 7, 9, 9 → 10, 10, 10.
+- 2026-11-22 · Gate set flown on that code (170 flights, 85 pairs), `verify_all` run. The `R_COMM` 100 pairs were
+  flown again after the record's event hash was found to include the provenance start time (`wall_start_utc`; 1 of 20
+  matched before, 20 of 20 after).
+- 2026-11-22 · `verify_all`: 601 passed, 1 failed: `test_uavsim_runner_end_rule.py` (B09's end rule on the `uavsim`
+  runner's fake fleet) counted 8 armings for 6 line entries. The two extra were B12's excursions, and they showed a
+  real fault: **both landed on the same open-ground spot**, ordered in one planning cycle (the second order did not
+  count the first one's spot as taken, and the route check does not see a drone already down). The same happened in
+  the twin's five `T_MAX` 1200 → 900 flights (both pieces ordered at 1647 s on (-374, 100)); no other flight ordered
+  two pieces in one cycle. Fixed (`Planner._order` adds each spot to the taken list as it orders). The test now
+  checks the end rule on the line's own sorties, and that each excursion lands on its pad or on a spot of its own,
+  one separation apart, inside `T_MAX` (it fails without the fix). The five flights re-flown; `verify_all` re-run.
+
+## Result
+
+**Built** (07 D211; code `4eabf31`, branch `b12` on `prostle-main` `f6d5fe4`): `cdawn/autonomy/residual.py`, the brief's
+option (c). The GCS computes the area the line's chain never passes over from the schedule in force (recomputed when
+it changes; empty at `R_COMM` 100), lays lanes one camera lane apart over it, cuts them into at most
+`policy.residual_max_drones` (2) pieces sized for the first take-off the apron allows, and orders each piece to a
+drone (spares first, then drones with no turn left). The route: take-off to the search layer, a climb point on open
+ground, the cruise layer out, the lanes on the search layer from `sites.timing.window_s[1]` on, a **15 s hover at a
+report point in range of the GCS** (without it the drones found the missed sites and delivered none), then its pad in
+a gap on the apron or an open-ground spot of its own; checked every 0.5 s against every scheduled drone, bridges,
+switch-off routes and the other piece, inside `T_MAX_BATTERY` less the reserve, down by `mission.duration_s`. Off with
+`policy.residual: false`. Hooks: `agent.py`, `gcs.py`, `tasks.py`; one additive branch each in `bridge._Check.hits`
+(a B05 file changed 2026-11-21; B05's code unchanged) and `land_out.plan_switch_off`. Not touched: `cdawn/twin/`,
+`cdawn/backends/uavsim/runner.py`, `tools/uavsim_*`, `web/`, `cdawn/server/`.
+
+**Gates** (twin; before = `prostle-main` `f6d5fe4` on the same seeds; `eval_results/b12_residual_20261122/`):
+
+| # | Twin | `uavsim` |
+|---|---|---|
+| G1 | **PASS**: 0 collisions, separation violations, fence exits, flat batteries and overtime sorties in all 170 flights; closest pair 25.00 m (30.04 m at `R_SAFE` 25); every drone on its pad or on a checked spot of its own (after the shared-spot fix, Progress 2026-11-22) | not flown |
+| G2 | **PASS**: `R_COMM` 100, seeds 1–20: 20 of 20 flights event-for-event identical (area empty; no B12 event logged) | not flown |
+| G3 | `R_COMM` 50, seeds 1–20: sites delivered before mission end **9.25 → 10.00** undisturbed, **9.25 → 9.95** with `fail1`; no seed fewer. Sites outside the start plan's reach: 18 spawned, delivered 3 → 18 (`fail1` 3 → 17). `reach_settings.py` with the organisers' placement **not re-run** (no upstream clone here) | not flown |
+| G4 | **PASS**: connectivity 93.73 → 92.03 % (**−1.70**), `fail1` 87.74 → 86.18 % (**−1.56**); reports inside 10 s unchanged (9.25, 8.75) | not flown |
+| G5 | G1 holds. `R_COMM` 75: 9.80 → 10.00 sites, 96.60 → 95.90 %. `T_MAX` 900 s: 6.20 → 8.20, 92.90 → 91.56 %. `R_SAFE` 25: 10.00 → 10.00, 89.33 → 89.33 % (no piece fits; none flown) | not flown |
+| G6 | G1 holds; the area is recomputed at both changes. `R_COMM` 100 → 50 at 600 s: 9.00 → 9.00 (no order while the successor line waits). `T_MAX` 1200 → 900 at 600 s: 7.40 → 9.60 sites, connectivity 95.19 → 92.30 % (−2.89: above G4's limit, which is for the G3 flights; reported) | not flown |
+| G7 | **PASS**: `verify_all` 602 passed, 6 skipped; hardcode, fair-play, ledger and drift audits pass (`verify_all.txt`) | – |
+| G8 | – | **not flown**: for B05's queue; until then a twin claim only |
+
+**Kill criterion:** met with margin (+0.75 sites against +0.3), G1 and G4 pass.
+
+**Evidence:** `eval_results/b12_residual_20261122/` (`README.md`, `summary.md`, `records/`, `verify_all.txt`,
+`fly_b12.py`, `run_set.sh`, `jobs.txt`); tests `tests/test_residual.py` (9 tests, 10 cases), `tests/test_uavsim_runner_end_rule.py`.
+
+**Not done / limits:**
+- G8 (`uavsim`) not flown; G3's `reach_settings.py` re-run with the organisers' `place_rois` not done (the pinned
+  upstream clone is not on this machine).
+- The excursion's sites arrive late (spawn → detect 166 → 253 s at the defaults): they count for completion, not for
+  reports inside 10 s.
+- At `R_COMM` 40 and below no report point is in range of the GCS clear of the pads, so nothing is planned there;
+  `R_SAFE` 25 leaves no piece that fits. A T_MAX drop mid-excursion sends it home without its report point.
+- Report range 0.85 `R_COMM` and the 12.5 m hover are judgement calls (D211); the twin's link has 1.5 dB over its
+  edge there, `uavsim`'s is unmeasured.
+- Built on `prostle-main`, not `origin/main` as the brief says, on the user's instruction.
