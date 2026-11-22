@@ -268,3 +268,31 @@ def test_the_last_free_spare_is_never_ordered_on_a_sweep(free_spares):
         assert not ordered                               # the one free spare stays on its pad for a bridge
     else:
         assert ordered and ordered < set(spares[:free_spares])   # one spare flies the sweep, the other stays free
+
+
+def test_a_bridge_takes_a_drone_from_a_sweep_order_not_yet_near_its_launch():
+    # 07 D212: the bridge wins. The GCS drops the waiting sweep order (logged, the part planned again), clears its busy
+    # time, keeps the route in the checks until the drone shows it dropped it, and the drone drops it on its pad
+    s = _sched(50.0)
+    spares = _spares(s)
+    t = T_SEARCH - 300.0
+    drones = [_Drone(x, t, s.pads[x]) for x in spares[:2]]
+    g = _GCS(s, drones)
+    p = rs.Planner.from_scenario(SC)
+    p._on_schedule(g, s, t)
+    p._order(g, s, t)
+    (k, r), = p.routes.items()
+    x = r.sysid
+    lead = SC.num("policy.bridge_order_lead_s")
+    assert p.waiting(x, t, lead) == k and p.waiting(x, r.t0 - lead, lead) is None   # too near its launch: it flies
+    p.yield_to_bridge(g, x, t)
+    assert k not in p.routes and x not in g._bridge_busy
+    assert g.events[-1]["ev"] == "excursion_dropped" and g.events[-1]["why"] == "bridge"
+    assert r in p.flying() and r not in p.flying(skip_sysid=x)    # the bridge for x is not checked against it
+    ag = type("A", (), {"conv_excursion": r, "state": "PAD_READY", "name": f"uav_{x}", "events": []})()
+    rs.on_bridge(ag, t + 1.0)
+    assert ag.conv_excursion is None and ag.events[-1]["why"] == "bridge"
+    tel = next(d for d in drones if d.sysid == x).tel
+    tel.update({"t": t + 2.0, "conv_excursion": None})
+    p.step(g, t + 2.0)
+    assert r not in p.flying()                           # its drone dropped it: out of the checks
