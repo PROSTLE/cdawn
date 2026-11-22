@@ -1,0 +1,97 @@
+{
+ "role": "pad",
+ "t_req": 500.0,
+ "seed": 2,
+ "r_comm": 100.0,
+ "fleet": 19,
+ "ground_spare": null,
+ "picked": [
+  {
+   "role": "pad",
+   "t_req": 500.0,
+   "t": 500.0,
+   "drone": "uav_16",
+   "phase": "pad",
+   "entry": 17,
+   "next_takeoff_s": 511.5
+  }
+ ],
+ "code_version": "19ff025",
+ "run_dir": "runs/fr_logs/step1_19ff025/pad_t500_s2_r100/uavsim_forest_500_baseline_R_COMM100_n19_vary_s2_20261122T052343",
+ "wall_s": 128.1,
+ "n_slots": 14,
+ "period_s": 74.15667819999048,
+ "line_end_s": 1878.935,
+ "last_landing_s": 3026.3235755331334,
+ "connectivity": 0.9745,
+ "downtime_s": 912.2,
+ "outages": 35,
+ "longest_outage_s": 51.0,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "relay_reallocations": 34,
+ "planned_reallocations": 33,
+ "conveyor_steps": {
+  "flown": 34,
+  "handed_over": 1,
+  "withheld": 0,
+  "missed": 0,
+  "handovers_planned": 1
+ },
+ "conveyor_losses": [
+  {
+   "t": 500.0,
+   "drone": "uav_16",
+   "recovery_s": 1038.2,
+   "never": false,
+   "after_line_end": false
+  }
+ ],
+ "conveyor_recovery_s": [
+  1038.2
+ ],
+ "min_sep_m": 24.32,
+ "longest_sortie_s": 1174.4,
+ "all_home": true,
+ "safety_interventions_acting": 240,
+ "collisions": 0,
+ "separation_violations": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "sortie_overtime": 0,
+ "downtime_after_s": 858.0,
+ "longest_outage_after_s": 51.0,
+ "all_not_off_home": true,
+ "lost_detected": [
+  {
+   "t": 500.0,
+   "drone": "uav_16",
+   "why": "switched_off"
+  }
+ ],
+ "bridges": [
+  {
+   "t": 510.8,
+   "drone": "uav_18",
+   "lost": "uav_16",
+   "entry": 17,
+   "t0": 677.0,
+   "t_join": 728.19,
+   "t_leave": 1231.06,
+   "t_land": 1327.0,
+   "rejoin": null
+  }
+ ],
+ "handovers": [
+  {
+   "t": 500.8,
+   "step": 35,
+   "from": "uav_16",
+   "to": "uav_18"
+  }
+ ],
+ "turns_missed": [],
+ "switch_routes": [],
+ "cut_off": []
+}
