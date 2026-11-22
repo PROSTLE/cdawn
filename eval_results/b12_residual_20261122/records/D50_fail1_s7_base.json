@@ -1,0 +1,179 @@
+{
+ "case": "D50",
+ "profile": "fail1",
+ "seed": 7,
+ "mode": "base",
+ "tag": "D50_fail1_s7_base",
+ "start": {
+  "R_COMM": 50,
+  "R_SAFE": 20,
+  "T_MAX_BATTERY": 20
+ },
+ "changes": [],
+ "fleet": 20,
+ "schedule_flown": [
+  {
+   "t": 629.29,
+   "cmd": "fail",
+   "role": "any",
+   "pick_u": 0.213746302287799
+  }
+ ],
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 10,
+  "priority_score": 0.9079,
+  "spawn_to_detect_mean_s": 88.5,
+  "detect_to_gcs_p50_s": 0.88,
+  "detect_to_gcs_p95_s": 2.87,
+  "geoloc_err_mean_m": 1.01,
+  "connectivity": 0.9309,
+  "downtime_s": 2430.4,
+  "outages": 195,
+  "longest_outage_s": 90.0,
+  "relay_reallocations": 37,
+  "planned_reallocations": 36,
+  "recovery_mean_s": 138.9,
+  "recoveries": 1,
+  "conveyor_recovery_s": [
+   138.9
+  ],
+  "conveyor_losses": [
+   {
+    "t": 629.4,
+    "drone": "uav_5",
+    "phase": "station",
+    "slot": 13.0,
+    "slot_kind": "search",
+    "recovery_s": 138.9,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 37,
+   "handed_over": 1,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 3
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 0,
+  "safety_interventions_acting": 0,
+  "all_home": false
+ },
+ "min_sep_m": 25.0,
+ "event_sha256": "ddaa7a090613b55d4e4f0ae0e01befad96c042b685cb8de4bf4dbe9ca5b1ec34",
+ "n_events": 6571,
+ "residual_events": [],
+ "sites": [
+  {
+   "index": 0,
+   "xy": [
+    179.84,
+    93.73
+   ],
+   "spawn_t": 1560.8,
+   "found": true
+  },
+  {
+   "index": 1,
+   "xy": [
+    194.75,
+    24.55
+   ],
+   "spawn_t": 1035.0,
+   "found": true
+  },
+  {
+   "index": 2,
+   "xy": [
+    102.27,
+    166.76
+   ],
+   "spawn_t": 61.8,
+   "found": true
+  },
+  {
+   "index": 3,
+   "xy": [
+    -199.45,
+    -12.55
+   ],
+   "spawn_t": 0.2,
+   "found": true
+  },
+  {
+   "index": 4,
+   "xy": [
+    51.43,
+    -215.36
+   ],
+   "spawn_t": 381.0,
+   "found": true
+  },
+  {
+   "index": 5,
+   "xy": [
+    140.85,
+    104.97
+   ],
+   "spawn_t": 1800.0,
+   "found": true
+  },
+  {
+   "index": 6,
+   "xy": [
+    212.45,
+    -62.32
+   ],
+   "spawn_t": 447.0,
+   "found": true
+  },
+  {
+   "index": 7,
+   "xy": [
+    -43.1,
+    162.83
+   ],
+   "spawn_t": 1250.8,
+   "found": true
+  },
+  {
+   "index": 8,
+   "xy": [
+    -108.48,
+    -139.53
+   ],
+   "spawn_t": 567.8,
+   "found": true
+  },
+  {
+   "index": 9,
+   "xy": [
+    -33.39,
+    -164.81
+   ],
+   "spawn_t": 466.0,
+   "found": true
+  }
+ ],
+ "landed_out": [
+  "uav_5"
+ ],
+ "wall_s": 229.4
+}
