@@ -525,8 +525,7 @@ class Schedule:
         last = unwind.last_entry
         free = max((unwind.descent_start(e) + L for e in range(max(1, last - 4 * self.ch.n_slots - 4), last + 1)),
                    default=t_c)
-        inp2 = replace(self.inp, t_max_s=t_max_s)
-        ch2 = fm.design(inp2)
+        inp2, ch2 = fm.design_fit(replace(self.inp, t_max_s=t_max_s))   # 07 D200: a stretched hop if none fits
         tm2 = fm.step_timing(ch2, inp2)
         try:
             succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s, self.roster.sysids,
@@ -1144,8 +1143,7 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
     """The schedule every drone builds on board from what it holds: the scenario, the manifest and the
     evaluator parameters at the start (docs/04). Step 1's take-off is at mission time 0. Parameters
     are fixed for the run (brief B02 steps 1-3; a live change is an open point for step 4)."""
-    inp = fm.inputs_from_scenario(sc, manifest, r_comm_m, r_safe_m, t_max_s, fleet)
-    ch = fm.design(inp)
+    inp, ch = fm.design_fit(fm.inputs_from_scenario(sc, manifest, r_comm_m, r_safe_m, t_max_s, fleet))   # 07 D200
     tm = fm.step_timing(ch, inp)
     sysids = [v.sysid for v in manifest.vehicles]
     s = Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),

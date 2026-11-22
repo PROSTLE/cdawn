@@ -86,14 +86,14 @@ def console_run(cfg: dict) -> dict:
         w = build_world(sc, int(seed))
         man = parse_manifest(make_manifest(sc, w, len(w.pads)), "<console>")
         if fleet is None:
-            ch = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max))
+            _, ch = fm.design_fit(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max))   # 07 D200
             if not ch.feasible:
                 raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({ch.reason})")
             fleet = min(ch.fleet_needed + int(sc.num("console.spares")), len(w.pads))
         else:
-            ch = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max, int(fleet)))
+            _, ch = fm.design_fit(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max, int(fleet)))
             if not ch.feasible:
-                need = fm.design(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max))
+                _, need = fm.design_fit(fm.inputs_from_scenario(sc, man, r_comm, r_safe, t_max))
                 raise ValueError(f"fleet {fleet} cannot fly the conveyor line at R_COMM {r_comm:.0f} m"
                                  + (f": it needs {need.fleet_needed}" if need.feasible else f" ({ch.reason})"))
     return {"seed": int(seed), "fleet": fleet,

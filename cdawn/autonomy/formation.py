@@ -112,6 +112,10 @@ class ChainInputs:
     arm_to_air_s: float = 0.0                      # vehicle.takeoff.arm_to_air_s: launch command -> velocity control (07 D106)
     takeoff_handoff_m: float = 0.0                 # vehicle.takeoff.handoff_m: the autopilot's own climb ends here
     descent_mps: float = math.inf                  # vehicle.descent_max_mps: a lander leaves the return layer at it (07 D128)
+    # 07 D200: when no line fits at `spacing_fraction`, `design_fit` stretches the hop up to this fraction of R_COMM, in
+    # steps of `spacing_fraction_step` (policy.relay_spacing_fraction_max, _step). None: no stretch
+    spacing_fraction_max: float | None = None
+    spacing_fraction_step: float | None = None
 
     @property
     def min_sep_m(self) -> float:
@@ -1350,6 +1354,27 @@ def design(inp: ChainInputs) -> Chain:
     return _design_memo(_design, repr(inp), inp)
 
 
+def design_fit(inp: ChainInputs) -> tuple[ChainInputs, Chain]:
+    """`design(inp)`, or, when no line fits, the line at the smallest stretched hop that fits (07 D200): the hop
+    `spacing_fraction x R_COMM` grows by `spacing_fraction_step` up to `spacing_fraction_max x R_COMM`. Every hop stays
+    inside R_COMM (the maximum is below 1), and separation only grows with the hop (`min_sep_m` is unchanged), so the
+    stretched line keeps the chain linked and the separation proof; it is shorter-margined for the radio only. Returns
+    the inputs the line was designed with (fly and time it with those) and the line; if nothing fits, `inp` and its
+    infeasible line, with the unstretched reason."""
+    ch = design(inp)
+    f_max, step = inp.spacing_fraction_max, inp.spacing_fraction_step
+    if ch.feasible or f_max is None or not step or step <= 0.0:
+        return inp, ch
+    k = 1
+    while inp.spacing_fraction + k * step <= f_max + 1e-9:
+        inp2 = replace(inp, spacing_fraction=round(inp.spacing_fraction + k * step, 9))
+        ch2 = design(inp2)
+        if ch2.feasible:
+            return inp2, ch2
+        k += 1
+    return inp, ch
+
+
 @functools.lru_cache(maxsize=64)
 def _design_memo(impl, key: str, inp: ChainInputs) -> Chain:
     ch = impl(inp)
@@ -1572,4 +1597,6 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         swap_s=sc.num("vehicle.battery_swap_s"), landing_budget_s=sc.num("apron.landing_budget_s"),
         takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"),
         a_max_mps2=sc.num("vehicle.a_max_mps2"), arm_to_air_s=float(tk.get("arm_to_air_s", 0.0)),
-        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps"))
+        takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps"),
+        spacing_fraction_max=sc.opt("policy.relay_spacing_fraction_max", None),
+        spacing_fraction_step=sc.opt("policy.relay_spacing_fraction_step", None))
