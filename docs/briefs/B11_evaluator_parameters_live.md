@@ -270,6 +270,15 @@ on the B11 laptop (not in the repo).
   flown 960–1169 s, more than the new 900 s, and the fifth 891 s with 9 s of battery left against 146 s to get home
   (`sortie_limit_drop` in the judge log). No plan can land them inside the new limit; the twin counts them as tolerated
   (05 W3.2, D50). Reported, not a fix.
+- 2026-11-22 · Round 4 (07 D201): a start whose R_COMM has no line (R_COMM 40 and 30 at R_SAFE 20, refused on `666948b`:
+  `check_set/console_starts_r4.txt`) now flies the line of the next range that has one, at the
+  live R_COMM. First flight set (`ff13d3f`): the console accepted T_MAX 8 (designed on all 24 pads) and the twin then
+  raised "step" on the fleet's 9 pads; fixed in `6dcfd9f` (the console checks the start on the fleet's own pads; a
+  fallback needs a valid step timing). A search over fleet sizes was too slow (over 8 min at T_MAX 8 in a scratch run, not kept), so it is one check.
+  Gates on `6dcfd9f` (`results/round4_6dcfd9f/`): 63 flights, 0 hard-constraint events (overtime included), the 48
+  earlier flights identical to `666948b`, check set 23 of 23 identical. Before and after each start:
+  `check_set/console_starts_r4.txt`. At R_COMM 30 the sites are found but no report reaches the GCS inside 10 s
+  (median delay 196–415 s): the line's hops are longer than the live range, so reports wait for a drone to carry them.
 
 ## Result
 
@@ -323,6 +332,22 @@ Fix 2's target (a line that flies at T_MAX 10 and R_COMM 50 with 0 hard events) 
 at R_COMM 50 at the start) are in your area; they start here only because the same fallback applies to any start with no
 line. Keep, replace or gate it as your R_SAFE work needs.
 
+### Round 4: no line at the start's R_COMM (A11–A14): built, 07 D201; T_MAX 8 (A15) a limit
+
+| case · seed | before (`666948b`) | after (`6dcfd9f`): sites, connectivity, reports inside 10 s | hard events | uavsim needed? |
+|---|---|---|---|---|
+| A11 R_COMM 40, R_SAFE 20, T_MAX 20 · 1 / 2 / 3 | refused | 10, 9, 10 · 0.525 · 7, 6, 7 | 0 | yes |
+| A12 R_COMM 30, R_SAFE 20, T_MAX 20 · 1 / 2 / 3 | refused | 10, 9, 10 · 0.043 · 0, 0, 0 | 0 | yes |
+| A13 R_COMM 30, R_SAFE 15, T_MAX 20 · 1 / 2 / 3 | refused | 8, 7, 8 · 0.052 · 0, 0, 0 | 0 | yes |
+| A14 R_COMM 40, R_SAFE 20, T_MAX 10 · 1 / 2 / 3 | refused | 2, 1, 5 · 0.249 · 0, 0, 0 | 0 | yes |
+| A15 R_COMM 50, R_SAFE 20, T_MAX 8 · 1 / 2 / 3 | refused (4.6 s) | refused (55.5 s) | – | – |
+
+Twin only. At R_COMM 30 the drones find the sites but the GCS hears of them 196–415 s later (median), carried home, not
+relayed: a run instead of a refusal, not a working chain. The console now takes 25.9 s to start R_COMM 40 (2.2–5.2 s for
+a start with a line) and 55.5 s to refuse T_MAX 8 (wall times measured while the test suite ran beside them).
+**For B05:** D201 changes only starts that were refused; a start with a line at its R_COMM is unchanged (48 flights
+identical). R_SAFE work stays yours.
+
 ### Fix 3, R_COMM lowered with a line that fits (B7): not built; proposal
 
 Cause: the old 100-m line's hops near the GCS (GCS -> gate 80 m, arm 58.5 / 50.1 m) break at once at 50 m; its search
@@ -332,5 +357,5 @@ the middle of each over-long link hop, one separation above, planned with B05's 
 the apron's traffic. More than half a day and a `uavsim` question: B05's call.
 
 Check set: B04's set from worktrees of `5eec52d` (code `7cf05c6`) and `859ed22`: 23 of 23 result files identical
-(`check_set/`); round 2, `859ed22` against `666948b`: 23 of 23 identical. Tests: 529 passed, 6 skipped on `666948b`. Branch
-`b11-params`; commits `98782b9` (Part 1), `859ed22` (fixes 3, 4), `666948b` (round 2).
+(`check_set/`); round 2, `859ed22` against `666948b`: 23 of 23 identical; round 4, `666948b` against `6dcfd9f`: 23 of 23 identical. Tests: 529 passed, 6 skipped on `666948b`; 535 passed, 6 skipped on `6dcfd9f`. Branch
+`b11-params`; commits `98782b9` (Part 1), `859ed22` (fixes 3, 4), `666948b` (round 2), `ff13d3f` and `6dcfd9f` (round 4).
