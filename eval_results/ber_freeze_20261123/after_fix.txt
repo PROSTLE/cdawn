@@ -1,0 +1,22 @@
+step over 1 s wall at t=647.0: 2.18 s
+mission time 2400.0 s, slowest step 2.18 s wall at t=647.0
+collisions 0
+geofence_exits 0
+out_of_charge 0
+separation_violations 0
+sortie_overtime 0
+longest_sortie_s 1174.2
+sites_spawned 10
+sites_found 9
+connectivity 0.8153
+drones with a route to the GCS (topology records):
+  t=420 airborne 16 connected 16 queued 0
+  t=500 airborne 17 connected 15 queued 611
+  t=600 airborne 16 connected 1 queued 1805
+  t=640 airborne 15 connected 1 queued 1900
+  t=700 airborne 16 connected 3 queued 2166
+  t=800 airborne 16 connected 4 queued 2254
+  t=900 airborne 16 connected 5 queued 1906
+  t=1000 airborne 17 connected 16 queued 0
+  t=1200 airborne 17 connected 16 queued 0
+  t=2000 airborne 15 connected 14 queued 0

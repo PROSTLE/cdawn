@@ -1183,7 +1183,9 @@ class GCSBrain:
                 if rh is None or rh < t - self.t_eff / 2.0:
                     continue                             # it does not hear the GCS
                 end = s.last_landing_s()
-                nxt = next((j for j in view.turns(x, 0) if s.launches_on(j) and s.takeoff_at(j) >= t - 1e-9), None)
+                # the schedule's own search, which stops at the line's last launch: the open scan never ended for a
+                # drone with no launch turn left (the console froze after a bit-error rate of 1 ended, twin 2026-11-23)
+                nxt = s.next_entry(x, t, 0, roster=view)
                 # 08 I35: the planner is told when the spare must be down (the two checks below), so it can find a
                 # shorter bridge that lands in time for the spare's next turn instead of one that is always refused
                 land_by = min(math.inf if end is None else end - s.landing_budget,
