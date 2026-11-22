@@ -1,0 +1,9 @@
+mech on late:1700:RLY:0.3+late:1750:RLY:0.7 1 1
+after2 on late:1700:RLY:0.3+late:1750:RLY:0.7 1 1
+base base baseline 1 0
+after2 on baseline 1 0
+after2 on late:1700:RLY:0.5 1 0
+after2 on late:2000:RLY:0.5 1 0
+after2 on late:1700:SCT:0.5 1 0
+after2 on late:2000:SCT:0.5 1 0
+base base late:1700:RLY:0.3+late:1750:RLY:0.7 1 1

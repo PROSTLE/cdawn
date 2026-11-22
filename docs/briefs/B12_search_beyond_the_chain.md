@@ -180,6 +180,8 @@ without B12 on the same seeds.
   over a waiting sweep order. Twin, 42 flights: the same bridge as `origin/main` in 3 of 3 late failures, late connectivity
   within 1.49–1.69 points of it, sites 10.00, 0 hard-constraint events (`eval_results/b12_sparefix_20261123/`). Report range
   and hover now from the scenario.
+- 2026-11-23 · D212 follow-up: free spares are tried before a sweep-holding spare for a bridge; the bridge-wins path
+  flown in the twin at fleet 21 (same bridges as `origin/main`, 0 hard-constraint events; README "Checks").
 
 ## Result
 

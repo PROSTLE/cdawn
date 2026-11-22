@@ -55,7 +55,7 @@ event for event to these (same `event_sha256`).
   `fail1` seeds 2–5 are event-identical before and after: the spare was already bridging there, so the old code also
   sent line drones. Seed 1 has the same events in number and drones, but differs in content.
 
-**Not shown in flight:** the bridge-wins path (2) never fired here. At fleet 20 the only spare is never ordered on a
+**Not shown in these 42 flights** (flown since: fleet 21, see Checks below): the bridge-wins path (2) never fired here. At fleet 20 the only spare is never ordered on a
 sweep now, and line drones are not bridge candidates unless they rejoin their own missed entry. It is covered by
 `tests/test_residual.py::test_a_bridge_takes_a_drone_from_a_sweep_order_not_yet_near_its_launch` only.
 
@@ -66,3 +66,25 @@ flights, `base` included.
 `verify_all.txt`: `python tools/verify_all.py` on `090cd5f`. All pass: ledger, hardcode and fair-play audits; 608 unit tests passed,
 3 skipped; no upstream drift. The bridge-wins test came in the next commit; `tests/test_residual.py` with the hardcode and fair-play
 audits, 26 passed.
+
+## Checks after the first write-up (2026-11-23, twin)
+
+`fly_check.py` is `fly_late.py` with three additions: spares beyond the console's fleet, several `late:` items joined by
+`+`, and the end-of-mission `home` list kept. Jobs in `jobs_check.txt`, records in `records/check/<label>/`. Labels:
+`after2` is `f9a527d` plus the `gcs.py` sort below (identical to the commit that carries this section); `mech` is the
+same with spares sorted first in `Planner._order`, to force a spare onto the sweep; `base` is `b03d590`.
+
+**A flaw found and fixed while setting this up.** The bridge planner tried spares in sysid order, so it would take a
+spare off its waiting sweep even when the other spare was free. `gcs._conveyor_bridges` now tries free spares first and
+spares holding a sweep order last (a stable sort; the owner still goes first for a rejoin).
+
+| Flight | Result |
+|---|---|
+| The 4 late cases and `baseline` seed 1 on `after2` | **event-identical** to `records/after/` (`event_sha256`): the sort changes nothing there |
+| Fleet 21 (spares `uav_19`, `uav_20`), relay drones off at 1700 and 1750 s, on `after2` | **The bridge-wins path flown end to end.** At 1651 s no line drone with no turn left was on its pad, so the shipped code ordered spare `uav_19` on the sweep (`uav_20` free). At 1711 s `uav_20` had no clear bridge, so the GCS dropped `uav_19`'s order (`excursion_dropped`, why `bridge`) and ordered it the bridge for entry 30 (launch 2067 s); the drone dropped the order and took the bridge. The part was planned again and flown by `uav_18` and `uav_0`. At 1750 s D198 moved `uav_19` inboard to entry 33; entry 30 then had no bridge. Connectivity 79.19 %, sites 10, 0 hard-constraint events |
+| The same on `mech` | event-identical to `after2` (same `event_sha256`): the forcing was not needed |
+| The same on `base` (no B12) | **the same bridges**: `uav_19` on entry 30 at 1711 s, moved to entry 33 at 1761 s, `uav_20` never bridges, entry 30 without a bridge. Connectivity 80.65 % (B12 costs 1.46 points here), sites 10, 0 hard-constraint events |
+| `home` at 2400 s, `baseline` seed 1, `base` and `after2` | `base`: `uav_8`–`uav_17` not home (the line still flies: it lands drones until about 3000 s, and the twin stops at `mission.duration_s`); `after2`: the same plus `uav_0` and `uav_18` (down on their open-ground spots). `metrics.all_home` is false in every flight for that reason, not because of B12 |
+
+Not B12's (found here, for B05): at fleet 21, seed 1, `uav_17` is judged lost at 593 s ("chain_neighbours_lost_it")
+with no failure injected, on `base` too. `uav_20` found no clear bridge at 1711 or 1761 s on either code.
