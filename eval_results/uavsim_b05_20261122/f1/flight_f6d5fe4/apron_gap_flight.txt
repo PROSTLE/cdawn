@@ -1,0 +1,46 @@
+radius 25 m (R_SAFE + buffer), tripwire 34.5 s, 36 landings
+descent start -> disarm max 27.94 s; over the tripwire: 0
+landings followed by a take-off from a pad within 25 m: 20; gap disarm -> arming: {'min': 9.6, 'median': 10.24, 'max': 218.85}
+negative gaps: 0; climbs overlapping a descent: 0
+
+drone entry ds->disarm  next  pad_m  gap_arm  gap_cmd  gap_lift
+    0     1       27.27    19  18.97    10.47    10.67    15.29
+    0    20       27.42    19  18.97    10.24    12.54    17.19
+    1     2        27.8    18  18.97     9.84    10.47    14.65
+    1    21        27.9     -      -        -        -        -
+   10    11       27.69     8   12.0      9.8    12.55    16.77
+   10    30       27.61     -      -        -        -        -
+   11    12       27.22     9   12.0    10.39    12.69    17.32
+   11    31       27.31     -      -        -        -        -
+   12    13       26.92    10  24.74     10.7    13.84     17.7
+   12    32       27.01     -      -        -        -        -
+   13    14       27.53    11  24.74    10.02    12.74    16.97
+   13    33       27.75     -      -        -        -        -
+   14    15       27.35    12   12.0    10.22    12.72    17.15
+   14    34       27.43     -      -        -        -        -
+   15    16       26.91    13   12.0    10.69     13.8    17.59
+   15    35       27.13     -      -        -        -        -
+   16    17       27.79    14   12.0     9.79    12.54     16.8
+   16    36       27.88     -      -        -        -        -
+   18    19       27.17    16  24.74    10.44    13.57    17.33
+   19    18       27.94    15  13.42      9.6     12.1    16.55
+   19    37       26.94     -      -        -        -        -
+    2     3       27.54     0   12.0     10.0     12.7    16.97
+    2    22       27.55     -      -        -        -        -
+    3     4       27.11     1   12.0    10.42     12.7     17.3
+    3    23       27.08     -      -        -        -        -
+    4     5       27.77     2   12.0     9.82    12.74    16.73
+    5     6       27.29     3   12.0    10.24    12.94    17.17
+    5    25       27.39     -      -        -        -        -
+    6     7       27.12     7    6.0   218.85   221.97   225.76
+    6    26       26.95     -      -        -        -        -
+    7     8       27.57     5  24.74    10.04    12.94    16.93
+    7    27        27.7     -      -        -        -        -
+    8     9       27.35     6   12.0    10.19    12.69    17.09
+    8    28        27.4     -      -        -        -        -
+    9    10       26.88     7   12.0    10.64    13.77    17.56
+    9    29       27.08     -      -        -        -        -
+
+bridge landings (07 D180: disarm at least 2 s before the end of the window the route reserved, from its scheduled descent start): 0, over their window: 0, not timed: 0
+drone entry source           t_desc   t_land  hold   disarm  ds->disarm  limit  before_end  spot
+H5 (conveyor landings <= 34.5 s, bridge landings <= their hold - 2 s): PASS

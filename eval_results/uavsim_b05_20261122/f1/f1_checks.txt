@@ -1,0 +1,81 @@
+events 8367; conveyor t_start (runner) 21.366; mission = runner - t_start
+
+== inject schedule, disturbances, switch-offs {'inject_schedule': 1, 'disturbance': 2, 'switched_off': 2}
+  runner 21.37 (mission 0.0) inject_schedule {"commands": [{"t": 500.0, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_17"}, {"t": 900.0, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_4"}]}
+  runner 521.50 (mission 500.14) disturbance {"kind": "uav_failure", "drone": "ardupilot_iris_gimbal_17", "mode": "switch_off", "mission_t": 500.139}
+  runner 521.50 (mission 500.14) switched_off {"drone": "ardupilot_iris_gimbal_17", "state": "PAD_READY"}
+  runner 921.37 (mission 900.0) disturbance {"kind": "uav_failure", "drone": "ardupilot_iris_gimbal_4", "mode": "switch_off", "phase": "pad", "mission_t": 900.001}
+  runner 921.37 (mission 900.0) switched_off {"drone": "ardupilot_iris_gimbal_4", "state": "PAD_READY"}
+  switched off: ['ardupilot_iris_gimbal_17', 'ardupilot_iris_gimbal_4']
+
+== turn_handover 2
+  runner 522.33 (mission 500.97) step 18 ardupilot_iris_gimbal_17 -> ardupilot_iris_gimbal_19
+  runner 522.33 (mission 500.97) step 37 ardupilot_iris_gimbal_17 -> ardupilot_iris_gimbal_19
+
+== conveyor_entry by the drones handed a turn ['ardupilot_iris_gimbal_19']
+  runner 560.83 (mission 539.47) ardupilot_iris_gimbal_19 entry 18
+  runner 1880.71 (mission 1859.34) ardupilot_iris_gimbal_19 entry 37
+
+== conveyor_skip 1
+  runner 975.41 (mission 954.04) {"step": 24, "owner": "ardupilot_iris_gimbal_4", "t_step": 1004.81, "leaver": 9, "n_line": 14} step at mission 983.44
+
+== conveyor_skip_heard for step 24: 18 drones, runner 975.41-990.87 (mission 954.05-969.51)
+  runner 975.41 (mission 954.05) ardupilot_iris_gimbal_3
+  runner 975.41 (mission 954.05) ardupilot_iris_gimbal_5
+  runner 975.41 (mission 954.05) ardupilot_iris_gimbal_6
+  runner 975.42 (mission 954.05) ardupilot_iris_gimbal_2
+  runner 975.42 (mission 954.05) ardupilot_iris_gimbal_1
+  runner 975.42 (mission 954.05) ardupilot_iris_gimbal_0
+  runner 975.42 (mission 954.06) ardupilot_iris_gimbal_18
+  runner 975.42 (mission 954.06) ardupilot_iris_gimbal_19
+  runner 975.43 (mission 954.06) ardupilot_iris_gimbal_16
+  runner 975.43 (mission 954.06) ardupilot_iris_gimbal_15
+  runner 975.43 (mission 954.06) ardupilot_iris_gimbal_14
+  runner 975.43 (mission 954.07) ardupilot_iris_gimbal_13
+  runner 975.43 (mission 954.07) ardupilot_iris_gimbal_12
+  runner 975.44 (mission 954.07) ardupilot_iris_gimbal_11
+  runner 975.44 (mission 954.07) ardupilot_iris_gimbal_10
+  runner 975.44 (mission 954.08) ardupilot_iris_gimbal_9
+  runner 975.44 (mission 954.08) ardupilot_iris_gimbal_8
+  runner 990.87 (mission 969.51) ardupilot_iris_gimbal_7
+  airborne at runner 1003.8 (step 24 at 1004.81): 16; not heard before the step: []
+  on the ground then: ['ardupilot_iris_gimbal_17', 'ardupilot_iris_gimbal_4', 'ardupilot_iris_gimbal_5', 'ardupilot_iris_gimbal_6']; of them heard: ['ardupilot_iris_gimbal_5', 'ardupilot_iris_gimbal_6']
+
+== conveyor_entry for steps [18, 24, 37]
+  entry 18: [('ardupilot_iris_gimbal_19', 560.83, 539.47)]
+  entry 24: none
+  entry 37: [('ardupilot_iris_gimbal_19', 1880.71, 1859.34)]
+conveyor_turn_missed 0
+conveyor_turn_withheld 0
+conveyor_launch_held 1
+conveyor_early_exit 0
+conveyor_landed_out 0
+bridge_ordered 0
+bridge_none 5
+bridge_launch 0
+lost_cut_off 0
+battery_fault_detected 0
+runner_error 0
+   {"t": 45.115, "ev": "conveyor_launch_held", "drone": "ardupilot_iris_gimbal_1", "entry": 2}
+  bridge_none by (lost, entry): {('ardupilot_iris_gimbal_4', 24): 5} first 931.333 last 973.333
+
+== loss judgements
+  runner 521.50 (mission 500.14) {"drone": "ardupilot_iris_gimbal_17", "why": "switched_off", "silence_s": 0.2, "last_task": null}
+  runner 921.37 (mission 900.0) {"drone": "ardupilot_iris_gimbal_4", "why": "switched_off", "silence_s": 0.4, "last_task": null}
+  false loss alarms (not a switched-off drone): 0
+
+== runner: 3162 state records 21.6-3060.6; gaps over 1.5 s: 0; largest [(1.14, 2099.9), (1.13, 811.2), (1.12, 515.9), (1.12, 501.2), (1.1, 2129.1)]
+
+== reports: 10 markers [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; inside 10 s: 10
+  marker 0: first report runner 617.3 (mission 595.93) latency 0.181 s
+  marker 1: first report runner 924.4 (mission 903.03) latency 0.128 s
+  marker 2: first report runner 1771.9 (mission 1750.53) latency 0.043 s
+  marker 3: first report runner 1982.5 (mission 1961.13) latency 0.09 s
+  marker 4: first report runner 532.1 (mission 510.73) latency 0.0 s
+  marker 5: first report runner 1764.2 (mission 1742.83) latency 0.029 s
+  marker 6: first report runner 1590.9 (mission 1569.53) latency -0.009 s
+  marker 7: first report runner 1452.1 (mission 1430.73) latency 0.039 s
+  marker 8: first report runner 524.3 (mission 502.93) latency -0.028 s
+  marker 9: first report runner 1260.4 (mission 1239.03) latency 0.022 s
+
+mission_end {"t": 3060.617, "why": "all_home_after_line_end"}

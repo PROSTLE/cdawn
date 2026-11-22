@@ -1,0 +1,162 @@
+{
+ "victims": [
+  {
+   "t": 500.0,
+   "uavsim": "ardupilot_iris_gimbal_17",
+   "entry": 18,
+   "twin": "uav_17",
+   "sysid": 18,
+   "base_owner_sysid": 18
+  },
+  {
+   "t": 900.0,
+   "uavsim": "ardupilot_iris_gimbal_4",
+   "entry": 24,
+   "twin": "uav_4",
+   "sysid": 5,
+   "base_owner_sysid": 5
+  }
+ ],
+ "run_dir": "twin_logs/uavsim_forest_500_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n20_s1_20261122T185905",
+ "connectivity": 0.934,
+ "sites_found": 10,
+ "in_deadline": 10,
+ "detect_to_gcs_p95_s": 0.89,
+ "min_sep_m": 25.01,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "all_home": true,
+ "turn_handover": [
+  {
+   "t": 500.8,
+   "ev": "turn_handover",
+   "tag": 27.337,
+   "step": 18,
+   "from": "uav_17",
+   "to": "uav_19"
+  },
+  {
+   "t": 500.8,
+   "ev": "turn_handover",
+   "tag": 27.337,
+   "step": 37,
+   "from": "uav_17",
+   "to": "uav_19"
+  }
+ ],
+ "conveyor_skip": [
+  {
+   "t": 955.0,
+   "ev": "conveyor_skip",
+   "step": 24,
+   "owner": "uav_4",
+   "t_step": 983.44,
+   "leaver": 9,
+   "n_line": 14
+  }
+ ],
+ "conveyor_skip_heard": [
+  {
+   "t": 955.00864,
+   "drone": "uav_0",
+   "step": 24
+  },
+  {
+   "t": 955.00648,
+   "drone": "uav_1",
+   "step": 24
+  },
+  {
+   "t": 955.00432,
+   "drone": "uav_2",
+   "step": 24
+  },
+  {
+   "t": 955.00216,
+   "drone": "uav_3",
+   "step": 24
+  },
+  {
+   "t": 955.00216,
+   "drone": "uav_5",
+   "step": 24
+  },
+  {
+   "t": 955.00216,
+   "drone": "uav_6",
+   "step": 24
+  },
+  {
+   "t": 955.0324,
+   "drone": "uav_8",
+   "step": 24
+  },
+  {
+   "t": 955.03024,
+   "drone": "uav_9",
+   "step": 24
+  },
+  {
+   "t": 955.02808,
+   "drone": "uav_10",
+   "step": 24
+  },
+  {
+   "t": 955.02592,
+   "drone": "uav_11",
+   "step": 24
+  },
+  {
+   "t": 955.02376,
+   "drone": "uav_12",
+   "step": 24
+  },
+  {
+   "t": 955.0216,
+   "drone": "uav_13",
+   "step": 24
+  },
+  {
+   "t": 955.01944,
+   "drone": "uav_14",
+   "step": 24
+  },
+  {
+   "t": 955.01728,
+   "drone": "uav_15",
+   "step": 24
+  },
+  {
+   "t": 955.01512,
+   "drone": "uav_16",
+   "step": 24
+  },
+  {
+   "t": 955.0108,
+   "drone": "uav_18",
+   "step": 24
+  },
+  {
+   "t": 955.01296,
+   "drone": "uav_19",
+   "step": 24
+  },
+  {
+   "t": 969.40432,
+   "drone": "uav_7",
+   "step": 24
+  }
+ ],
+ "conveyor_entry_18_24": [
+  {
+   "t": 539.4,
+   "drone": "uav_19",
+   "entry": 18
+  }
+ ],
+ "turns_missed": []
+}

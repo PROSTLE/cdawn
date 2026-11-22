@@ -1,0 +1,6 @@
+# F1 fault recovery (07 D204, D205; FLIGHTS_PENDING row 1): fleet 20, R_COMM 50, R_SAFE 20, T_MAX_BATTERY 20 min,
+# --seed 1734979148. Two pad drones switched off: at 500 s the drone whose turn takes off next (entry 18, take-off
+# 539.3 s), at 900 s likewise (entry 24, take-off 956.1 s) while the spare is out on entry 18. Names from the run's
+# schedule (roster: step j -> roster[(j-1) % 19]). Times are mission seconds.
+{"t": 500.0, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_17"}
+{"t": 900.0, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_4"}

@@ -1,0 +1,921 @@
+{
+ "schedule_rebuilt_with": "formation.design",
+ "split": true,
+ "n_slots": 15,
+ "w_lo": -226.64,
+ "w_hi": 226.64,
+ "sweep_t0_mission_s": 368.12,
+ "line_end_mission_s": 1897.67,
+ "design_wall_s": 0.001,
+ "layers_agl_m": [
+  20.0,
+  45.0
+ ],
+ "r_comm_m": 50.0,
+ "same_layer_closest": {
+  "search": 26.36
+ },
+ "same_layer_pairs": [
+  {
+   "m": 26.36,
+   "layer": "search",
+   "t_pose": 719.3,
+   "mission_t": 697.9,
+   "sweep": "middle",
+   "w": -169.0,
+   "a": {
+    "drone": "ardupilot_iris_gimbal_0",
+    "entry": 20,
+    "phase": "takeoff"
+   },
+   "b": {
+    "drone": "ardupilot_iris_gimbal_18",
+    "entry": 19,
+    "phase": "station",
+    "q": 1.0,
+    "role": "link"
+   }
+  },
+  {
+   "m": 26.82,
+   "layer": "search",
+   "t_pose": 826.5,
+   "mission_t": 805.2,
+   "sweep": "end",
+   "w": 215.0,
+   "a": {
+    "drone": "ardupilot_iris_gimbal_0",
+    "entry": 20,
+    "phase": "station",
+    "q": 1.94,
+    "role": "link"
+   },
+   "b": {
+    "drone": "ardupilot_iris_gimbal_1",
+    "entry": 21,
+    "phase": "enter"
+   }
+  },
+  {
+   "m": 27.04,
+   "layer": "search",
+   "t_pose": 1098.3,
+   "mission_t": 1077.0,
+   "sweep": "middle",
+   "w": -113.2,
+   "a": {
+    "drone": "ardupilot_iris_gimbal_3",
+    "entry": 23,
+    "phase": "station",
+    "q": 2.64,
+    "role": "link"
+   },
+   "b": {
+    "drone": "ardupilot_iris_gimbal_5",
+    "entry": 25,
+    "phase": "enter"
+   }
+  },
+  {
+   "m": 27.14,
+   "layer": "search",
+   "t_pose": 542.6,
+   "mission_t": 521.2,
+   "sweep": "end",
+   "w": -210.5,
+   "a": {
+    "drone": "ardupilot_iris_gimbal_15",
+    "entry": 16,
+    "phase": "station",
+    "q": 1.64,
+    "role": "link"
+   },
+   "b": {
+    "drone": "ardupilot_iris_gimbal_16",
+    "entry": 17,
+    "phase": "enter"
+   }
+  },
+  {
+   "m": 27.18,
+   "layer": "search",
+   "t_pose": 959.4,
+   "mission_t": 938.0,
+   "sweep": "middle",
+   "w": -85.0,
+   "a": {
+    "drone": "ardupilot_iris_gimbal_2",
+    "entry": 22,
+    "phase": "station",
+    "q": 1.64,
+    "role": "link"
+   },
+   "b": {
+    "drone": "ardupilot_iris_gimbal_3",
+    "entry": 23,
+    "phase": "enter"
+   }
+  },
+  {
+   "m": 27.18,
+   "layer": "search",
+   "t_pose": 1932.1,
+   "mission_t": 1910.7,
+   "sweep": "middle",
+   "w": -103.9,
+   "a": {
+    "drone": "ardupilot_iris_gimbal_16",
+    "entry": 36,
+    "phase": "station",
+    "q": 1.65,
+    "role": "link"
+   },
+   "b": {
+    "drone": "ardupilot_iris_gimbal_19",
+    "entry": 37,
+    "phase": "enter"
+   }
+  },
+  {
+   "m": 27.25,
+   "layer": "search",
+   "t_pose": 1306.8,
+   "mission_t": 1285.5,
+   "sweep": "middle",
+   "w": -176.4,
+   "a": {
+    "drone": "ardupilot_iris_gimbal_7",
+    "entry": 27,
+    "phase": "station",
+    "q": 1.65,
+    "role": "link"
+   },
+   "b": {
+    "drone": "ardupilot_iris_gimbal_8",
+    "entry": 28,
+    "phase": "enter"
+   }
+  },
+  {
+   "m": 27.31,
+   "layer": "search",
+   "t_pose": 1723.7,
+   "mission_t": 1702.3,
+   "sweep": "middle",
+   "w": -166.6,
+   "a": {
+    "drone": "ardupilot_iris_gimbal_13",
+    "entry": 33,
+    "phase": "station",
+    "q": 1.65,
+    "role": "link"
+   },
+   "b": {
+    "drone": "ardupilot_iris_gimbal_14",
+    "entry": 34,
+    "phase": "enter"
+   }
+  }
+ ],
+ "tracking_station_m": {
+  "on_slot": {
+   "n": 47946,
+   "median": 0.18,
+   "p95": 40.06,
+   "max": 42.05,
+   "worst": {
+    "drone": "ardupilot_iris_gimbal_19",
+    "mission_t": 1109.5,
+    "q": 8.0,
+    "role": "search",
+    "sweep": "middle"
+   }
+  },
+  "role_link": {
+   "n": 23598,
+   "median": 0.09,
+   "p95": 35.65,
+   "max": 40.08,
+   "worst": {
+    "drone": "ardupilot_iris_gimbal_3",
+    "mission_t": 1295.0,
+    "q": 6.0,
+    "role": "link",
+    "sweep": "end"
+   }
+  },
+  "role_search": {
+   "n": 40305,
+   "median": 0.26,
+   "p95": 40.1,
+   "max": 44.78,
+   "worst": {
+    "drone": "ardupilot_iris_gimbal_0",
+    "mission_t": 1213.5,
+    "q": 7.49,
+    "role": "search",
+    "sweep": "middle"
+   }
+  },
+  "slide": {
+   "n": 15957,
+   "median": 0.23,
+   "p95": 40.07,
+   "max": 44.78,
+   "worst": {
+    "drone": "ardupilot_iris_gimbal_0",
+    "mission_t": 1213.5,
+    "q": 7.49,
+    "role": "search",
+    "sweep": "middle"
+   }
+  },
+  "station_all": {
+   "n": 63903,
+   "median": 0.19,
+   "p95": 40.06,
+   "max": 44.78,
+   "worst": {
+    "drone": "ardupilot_iris_gimbal_0",
+    "mission_t": 1213.5,
+    "q": 7.49,
+    "role": "search",
+    "sweep": "middle"
+   }
+  },
+  "sweep_end": {
+   "n": 8234,
+   "median": 0.2,
+   "p95": 40.02,
+   "max": 43.7,
+   "worst": {
+    "drone": "ardupilot_iris_gimbal_18",
+    "mission_t": 1206.5,
+    "q": 8.11,
+    "role": "search",
+    "sweep": "end"
+   }
+  },
+  "sweep_fill": {
+   "n": 4966,
+   "median": 0.05,
+   "p95": 0.49,
+   "max": 19.63,
+   "worst": {
+    "drone": "ardupilot_iris_gimbal_0",
+    "mission_t": 37.5,
+    "q": 1.0,
+    "role": "link",
+    "sweep": "fill (sweep held)"
+   }
+  },
+  "sweep_middle": {
+   "n": 50703,
+   "median": 0.2,
+   "p95": 40.08,
+   "max": 44.78,
+   "worst": {
+    "drone": "ardupilot_iris_gimbal_0",
+    "mission_t": 1213.5,
+    "q": 7.49,
+    "role": "search",
+    "sweep": "middle"
+   }
+  }
+ },
+ "hops": {
+  "between_drones_on_station_m": {
+   "n": 5597,
+   "median": 40.08,
+   "p95": 41.4,
+   "max": 47.83,
+   "worst": {
+    "mission_t": 521.0,
+    "sweep": "end",
+    "from": "ardupilot_iris_gimbal_9",
+    "to": "ardupilot_iris_gimbal_8",
+    "q": [
+     7.63,
+     8.63
+    ],
+    "roles": [
+     "search",
+     "search"
+    ]
+   }
+  },
+  "station_hop_over_r_comm_s": 0.0,
+  "longest_span_over_r_comm_s": 0.0,
+  "spans_over_r_comm": [],
+  "mast_to_waiting_entrant_m": {
+   "n": 1498,
+   "median": 59.0,
+   "p95": 59.03,
+   "max": 59.19
+  },
+  "mast_to_first_on_station_m": {
+   "n": 5783,
+   "median": 41.29,
+   "p95": 63.12,
+   "max": 79.01
+  }
+ },
+ "safety": {
+  "logged": true,
+  "count": 16,
+  "acting": 15,
+  "count_in_mission_end": 16,
+  "acting_in_mission_end": 15,
+  "by_tag": {
+   "station": 12,
+   "home": 4
+  },
+  "acting_by_tag": {
+   "station": 11,
+   "home": 4
+  },
+  "acting_by_sweep": {
+   "end": 4,
+   "middle": 11
+  },
+  "acting_scheduled_under_25m": 0,
+  "acting_list": [
+   {
+    "mission_t": 519.0,
+    "drone": "ardupilot_iris_gimbal_10",
+    "tag": "station",
+    "dv": [
+     -0.49,
+     0.41,
+     0.0
+    ],
+    "min_cpa_m": 28.92,
+    "other": "ardupilot_iris_gimbal_9",
+    "pose_distance_m": 36.15,
+    "scheduled_points_m": 35.78,
+    "sweep": "end",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_10",
+     "entry": 11,
+     "phase": "station",
+     "q": 6.51,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_9",
+     "entry": 10,
+     "phase": "station",
+     "q": 7.51,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 519.2,
+    "drone": "ardupilot_iris_gimbal_10",
+    "tag": "station",
+    "dv": [
+     -0.58,
+     0.19,
+     0.0
+    ],
+    "min_cpa_m": 25.75,
+    "other": "ardupilot_iris_gimbal_9",
+    "pose_distance_m": 35.39,
+    "scheduled_points_m": 35.15,
+    "sweep": "end",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_10",
+     "entry": 11,
+     "phase": "station",
+     "q": 6.52,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_9",
+     "entry": 10,
+     "phase": "station",
+     "q": 7.52,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 519.4,
+    "drone": "ardupilot_iris_gimbal_10",
+    "tag": "station",
+    "dv": [
+     -0.56,
+     0.17,
+     0.0
+    ],
+    "min_cpa_m": 27.74,
+    "other": "ardupilot_iris_gimbal_9",
+    "pose_distance_m": 34.71,
+    "scheduled_points_m": 34.61,
+    "sweep": "end",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_10",
+     "entry": 11,
+     "phase": "station",
+     "q": 6.53,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_9",
+     "entry": 10,
+     "phase": "station",
+     "q": 7.53,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 524.8,
+    "drone": "ardupilot_iris_gimbal_11",
+    "tag": "station",
+    "dv": [
+     -0.56,
+     0.26,
+     0.0
+    ],
+    "min_cpa_m": 29.34,
+    "other": "ardupilot_iris_gimbal_10",
+    "pose_distance_m": 37.7,
+    "scheduled_points_m": 36.37,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_11",
+     "entry": 12,
+     "phase": "station",
+     "q": 5.84,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_10",
+     "entry": 11,
+     "phase": "station",
+     "q": 6.84,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 525.0,
+    "drone": "ardupilot_iris_gimbal_11",
+    "tag": "station",
+    "dv": [
+     -0.55,
+     0.24,
+     0.0
+    ],
+    "min_cpa_m": 29.95,
+    "other": "ardupilot_iris_gimbal_10",
+    "pose_distance_m": 37.07,
+    "scheduled_points_m": 35.84,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_11",
+     "entry": 12,
+     "phase": "station",
+     "q": 5.85,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_10",
+     "entry": 11,
+     "phase": "station",
+     "q": 6.85,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 724.9,
+    "drone": "ardupilot_iris_gimbal_14",
+    "tag": "station",
+    "dv": [
+     -0.31,
+     0.43,
+     0.0
+    ],
+    "min_cpa_m": 26.71,
+    "other": "ardupilot_iris_gimbal_13",
+    "pose_distance_m": 37.01,
+    "scheduled_points_m": 36.22,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_14",
+     "entry": 15,
+     "phase": "station",
+     "q": 5.35,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_13",
+     "entry": 14,
+     "phase": "station",
+     "q": 6.35,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 731.0,
+    "drone": "ardupilot_iris_gimbal_15",
+    "tag": "station",
+    "dv": [
+     -0.65,
+     -0.16,
+     0.0
+    ],
+    "min_cpa_m": 29.12,
+    "other": "ardupilot_iris_gimbal_14",
+    "pose_distance_m": 36.89,
+    "scheduled_points_m": 36.6,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_15",
+     "entry": 16,
+     "phase": "station",
+     "q": 4.72,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_14",
+     "entry": 15,
+     "phase": "station",
+     "q": 5.72,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 763.3,
+    "drone": "ardupilot_iris_gimbal_4",
+    "tag": "home",
+    "dv": [
+     0.0,
+     0.0,
+     1.5
+    ],
+    "min_cpa_m": 34.61,
+    "other": "ardupilot_iris_gimbal_0",
+    "pose_distance_m": 28.62,
+    "scheduled_points_m": 28.32,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_4",
+     "entry": 5,
+     "phase": "home"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_0",
+     "entry": 20,
+     "phase": "station",
+     "q": 1.0,
+     "role": "link"
+    }
+   },
+   {
+    "mission_t": 763.5,
+    "drone": "ardupilot_iris_gimbal_4",
+    "tag": "home",
+    "dv": [
+     0.0,
+     0.0,
+     1.51
+    ],
+    "min_cpa_m": 34.24,
+    "other": "ardupilot_iris_gimbal_0",
+    "pose_distance_m": 27.68,
+    "scheduled_points_m": 27.42,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_4",
+     "entry": 5,
+     "phase": "home"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_0",
+     "entry": 20,
+     "phase": "station",
+     "q": 1.0,
+     "role": "link"
+    }
+   },
+   {
+    "mission_t": 1117.0,
+    "drone": "ardupilot_iris_gimbal_9",
+    "tag": "home",
+    "dv": [
+     -0.04,
+     -0.85,
+     0.0
+    ],
+    "min_cpa_m": 26.08,
+    "other": "ardupilot_iris_gimbal_3",
+    "pose_distance_m": 46.98,
+    "scheduled_points_m": 79.33,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_9",
+     "entry": 10,
+     "phase": "home"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_3",
+     "entry": 23,
+     "phase": "station",
+     "q": 3.0,
+     "role": "link"
+    }
+   },
+   {
+    "mission_t": 1118.3,
+    "drone": "ardupilot_iris_gimbal_5",
+    "tag": "station",
+    "dv": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "min_cpa_m": 30.36,
+    "other": "ardupilot_iris_gimbal_9",
+    "pose_distance_m": 38.05,
+    "scheduled_points_m": 28.83,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_5",
+     "entry": 25,
+     "phase": "station",
+     "q": 1.0,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_9",
+     "entry": 10,
+     "phase": "home"
+    }
+   },
+   {
+    "mission_t": 1119.5,
+    "drone": "ardupilot_iris_gimbal_9",
+    "tag": "home",
+    "dv": [
+     -0.04,
+     -0.86,
+     0.0
+    ],
+    "min_cpa_m": 25.18,
+    "other": "ardupilot_iris_gimbal_5",
+    "pose_distance_m": 29.87,
+    "scheduled_points_m": 25.22,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_9",
+     "entry": 10,
+     "phase": "home"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_5",
+     "entry": 25,
+     "phase": "station",
+     "q": 1.0,
+     "role": "link"
+    }
+   },
+   {
+    "mission_t": 1694.2,
+    "drone": "ardupilot_iris_gimbal_8",
+    "tag": "station",
+    "dv": [
+     -0.31,
+     -0.48,
+     0.0
+    ],
+    "min_cpa_m": 26.0,
+    "other": "ardupilot_iris_gimbal_7",
+    "pose_distance_m": 36.07,
+    "scheduled_points_m": 35.46,
+    "sweep": "end",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_8",
+     "entry": 28,
+     "phase": "station",
+     "q": 6.17,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_7",
+     "entry": 27,
+     "phase": "station",
+     "q": 7.17,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 1700.1,
+    "drone": "ardupilot_iris_gimbal_9",
+    "tag": "station",
+    "dv": [
+     -0.03,
+     0.39,
+     0.0
+    ],
+    "min_cpa_m": 26.69,
+    "other": "ardupilot_iris_gimbal_8",
+    "pose_distance_m": 37.03,
+    "scheduled_points_m": 36.07,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_9",
+     "entry": 29,
+     "phase": "station",
+     "q": 5.51,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_8",
+     "entry": 28,
+     "phase": "station",
+     "q": 6.51,
+     "role": "search"
+    }
+   },
+   {
+    "mission_t": 1700.3,
+    "drone": "ardupilot_iris_gimbal_9",
+    "tag": "station",
+    "dv": [
+     -0.69,
+     0.39,
+     0.0
+    ],
+    "min_cpa_m": 29.56,
+    "other": "ardupilot_iris_gimbal_8",
+    "pose_distance_m": 36.29,
+    "scheduled_points_m": 35.57,
+    "sweep": "middle",
+    "a": {
+     "drone": "ardupilot_iris_gimbal_9",
+     "entry": 29,
+     "phase": "station",
+     "q": 5.52,
+     "role": "link"
+    },
+    "b": {
+     "drone": "ardupilot_iris_gimbal_8",
+     "entry": 28,
+     "phase": "station",
+     "q": 6.52,
+     "role": "search"
+    }
+   }
+  ]
+ },
+ "fence": {
+  "box": [
+   -399.0,
+   250.0,
+   -250.0,
+   250.0
+  ],
+  "poses_x": [
+   -375.04,
+   223.65
+  ],
+  "poses_y": [
+   -226.57,
+   226.46
+  ],
+  "margin_m": {
+   "west": 23.96,
+   "east": 26.35,
+   "south": 23.43,
+   "north": 23.54
+  },
+  "exit": false
+ },
+ "landings_ardupilot": {
+  "landings": 36,
+  "with_disarm": 36,
+  "n": 36,
+  "median": 26.72,
+  "p95": 26.81,
+  "max": 26.83,
+  "min": 26.56,
+  "over_tripwire": [],
+  "tripwire_s": 34.5,
+  "without_disarm": []
+ },
+ "footprint_at_search_m": {
+  "half_across_hfov": 31.15,
+  "half_short_side_4x3": 23.36
+ },
+ "markers": {
+  "0": {
+   "xy": [
+    35.6,
+    173.4
+   ],
+   "appear_s": 460.7,
+   "closest_search_pose_m": 0.89,
+   "drone": "ardupilot_iris_gimbal_2",
+   "mission_t": 1773.2,
+   "q": 13.73
+  },
+  "1": {
+   "xy": [
+    -198.6,
+    -238.6
+   ],
+   "appear_s": 914.5,
+   "closest_search_pose_m": 12.48,
+   "drone": "ardupilot_iris_gimbal_0",
+   "mission_t": 1297.5,
+   "q": 9.0
+  },
+  "2": {
+   "xy": [
+    19.8,
+    55.1
+   ],
+   "appear_s": 1771.8,
+   "closest_search_pose_m": 3.06,
+   "drone": "ardupilot_iris_gimbal_8",
+   "mission_t": 1943.6,
+   "q": 10.0
+  },
+  "3": {
+   "xy": [
+    165.5,
+    157.1
+   ],
+   "appear_s": 1800.0,
+   "closest_search_pose_m": 48.52,
+   "drone": "ardupilot_iris_gimbal_1",
+   "mission_t": 1808.3,
+   "q": 15.0
+  },
+  "4": {
+   "xy": [
+    -177.8,
+    -236.2
+   ],
+   "appear_s": 0.0,
+   "closest_search_pose_m": 9.77,
+   "drone": "ardupilot_iris_gimbal_2",
+   "mission_t": 1492.8,
+   "q": 9.58
+  },
+  "5": {
+   "xy": [
+    -18.1,
+    49.4
+   ],
+   "appear_s": 1719.3,
+   "closest_search_pose_m": 2.6,
+   "drone": "ardupilot_iris_gimbal_7",
+   "mission_t": 1824.7,
+   "q": 9.0
+  },
+  "6": {
+   "xy": [
+    12.8,
+    166.9
+   ],
+   "appear_s": 1509.0,
+   "closest_search_pose_m": 0.39,
+   "drone": "ardupilot_iris_gimbal_6",
+   "mission_t": 2162.6,
+   "q": 12.0
+  },
+  "7": {
+   "xy": [
+    5.2,
+    34.5
+   ],
+   "appear_s": 1383.1,
+   "closest_search_pose_m": 2.36,
+   "drone": "ardupilot_iris_gimbal_3",
+   "mission_t": 1631.9,
+   "q": 10.59
+  },
+  "8": {
+   "xy": [
+    -135.4,
+    -198.5
+   ],
+   "appear_s": 424.4,
+   "closest_search_pose_m": 0.11,
+   "drone": "ardupilot_iris_gimbal_15",
+   "mission_t": 1109.7,
+   "q": 10.0
+  },
+  "9": {
+   "xy": [
+    -182.4,
+    23.3
+   ],
+   "appear_s": 1234.7,
+   "closest_search_pose_m": 3.92,
+   "drone": "ardupilot_iris_gimbal_9",
+   "mission_t": 1634.7,
+   "q": 4.75
+  }
+ }
+}

@@ -1,0 +1,7 @@
+conveyor_losses [{"t": 500.139, "drone": "ardupilot_iris_gimbal_17", "recovery_s": null, "never": true, "after_line_end": false}, {"t": 900.001, "drone": "ardupilot_iris_gimbal_4", "phase": "pad", "recovery_s": null, "never": true, "after_line_end": false}]
+sites_found 0
+connectivity 0.9337
+recovery_mean_s null
+recoveries 0
+conveyor_recovery_s [null, null]
+conveyor_losses [{"t": 500.139, "drone": "ardupilot_iris_gimbal_17", "recovery_s": null, "never": true, "after_line_end": false}, {"t": 900.001, "drone": "ardupilot_iris_gimbal_4", "phase": "pad", "recovery_s": null, "never": true, "after_line_end": false}]
