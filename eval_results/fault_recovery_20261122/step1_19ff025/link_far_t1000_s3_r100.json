@@ -1,0 +1,102 @@
+{
+ "role": "link_far",
+ "t_req": 1000.0,
+ "seed": 3,
+ "r_comm": 100.0,
+ "fleet": 19,
+ "ground_spare": null,
+ "picked": [
+  {
+   "role": "link_far",
+   "t_req": 1000.0,
+   "t": 1000.0,
+   "drone": "uav_0",
+   "phase": "station",
+   "slot": 4.09,
+   "slot_kind": "link",
+   "entry": 19,
+   "slots_of_kind_on_station": 4
+  }
+ ],
+ "code_version": "19ff025",
+ "run_dir": "runs/fr_logs/step1_19ff025/link_far_t1000_s3_r100/uavsim_forest_500_baseline_R_COMM100_n19_vary_s3_20261122T053423",
+ "wall_s": 126.9,
+ "n_slots": 14,
+ "period_s": 74.15667819999048,
+ "line_end_s": 1878.935,
+ "last_landing_s": 3026.3235755331334,
+ "connectivity": 0.979,
+ "downtime_s": 758.2,
+ "outages": 34,
+ "longest_outage_s": 48.0,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "relay_reallocations": 35,
+ "planned_reallocations": 35,
+ "conveyor_steps": {
+  "flown": 35,
+  "handed_over": 0,
+  "withheld": 0,
+  "missed": 0,
+  "handovers_planned": 0
+ },
+ "conveyor_losses": [
+  {
+   "t": 1000.0,
+   "drone": "uav_0",
+   "phase": "station",
+   "slot": 4.09,
+   "slot_kind": "link",
+   "recovery_s": 741.6,
+   "never": false,
+   "after_line_end": false
+  }
+ ],
+ "conveyor_recovery_s": [
+  741.6
+ ],
+ "min_sep_m": 24.13,
+ "longest_sortie_s": 1174.6,
+ "all_home": true,
+ "safety_interventions_acting": 211,
+ "collisions": 0,
+ "separation_violations": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "sortie_overtime": 0,
+ "downtime_after_s": 539.0,
+ "longest_outage_after_s": 48.0,
+ "all_not_off_home": true,
+ "lost_detected": [
+  {
+   "t": 1000.0,
+   "drone": "uav_0",
+   "why": "switched_off"
+  }
+ ],
+ "bridges": [
+  {
+   "t": 1011.0,
+   "drone": "uav_18",
+   "lost": "uav_0",
+   "entry": 19,
+   "t0": 1197.0,
+   "t_join": 1266.47,
+   "t_leave": 1650.6,
+   "t_land": 1766.0,
+   "rejoin": null
+  }
+ ],
+ "handovers": [],
+ "turns_missed": [],
+ "switch_routes": [
+  {
+   "t": 1001.0,
+   "drone": "uav_0",
+   "t0": 1004,
+   "t_land": 1046.2
+  }
+ ],
+ "cut_off": []
+}

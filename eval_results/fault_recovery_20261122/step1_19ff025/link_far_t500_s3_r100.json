@@ -1,0 +1,109 @@
+{
+ "role": "link_far",
+ "t_req": 500.0,
+ "seed": 3,
+ "r_comm": 100.0,
+ "fleet": 19,
+ "ground_spare": null,
+ "picked": [
+  {
+   "role": "link_far",
+   "t_req": 500.0,
+   "t": 500.0,
+   "drone": "uav_11",
+   "phase": "station",
+   "slot": 4.69,
+   "slot_kind": "link",
+   "entry": 12,
+   "slots_of_kind_on_station": 5
+  }
+ ],
+ "code_version": "19ff025",
+ "run_dir": "runs/fr_logs/step1_19ff025/link_far_t500_s3_r100/uavsim_forest_500_baseline_R_COMM100_n19_vary_s3_20261122T053011",
+ "wall_s": 130.7,
+ "n_slots": 14,
+ "period_s": 74.15667819999048,
+ "line_end_s": 1878.935,
+ "last_landing_s": 3026.3235755331334,
+ "connectivity": 0.9735,
+ "downtime_s": 956.0,
+ "outages": 42,
+ "longest_outage_s": 38.0,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "relay_reallocations": 35,
+ "planned_reallocations": 34,
+ "conveyor_steps": {
+  "flown": 35,
+  "handed_over": 1,
+  "withheld": 0,
+  "missed": 0,
+  "handovers_planned": 1
+ },
+ "conveyor_losses": [
+  {
+   "t": 500.0,
+   "drone": "uav_11",
+   "phase": "station",
+   "slot": 4.69,
+   "slot_kind": "link",
+   "recovery_s": 667.4,
+   "never": false,
+   "after_line_end": false
+  }
+ ],
+ "conveyor_recovery_s": [
+  667.4
+ ],
+ "min_sep_m": 24.13,
+ "longest_sortie_s": 1174.6,
+ "all_home": true,
+ "safety_interventions_acting": 229,
+ "collisions": 0,
+ "separation_violations": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "sortie_overtime": 0,
+ "downtime_after_s": 901.8,
+ "longest_outage_after_s": 38.0,
+ "all_not_off_home": true,
+ "lost_detected": [
+  {
+   "t": 500.0,
+   "drone": "uav_11",
+   "why": "switched_off"
+  }
+ ],
+ "bridges": [
+  {
+   "t": 510.8,
+   "drone": "uav_18",
+   "lost": "uav_11",
+   "entry": 12,
+   "t0": 677.0,
+   "t_join": 750.87,
+   "t_leave": 1131.5,
+   "t_land": 1247.0,
+   "rejoin": null
+  }
+ ],
+ "handovers": [
+  {
+   "t": 500.8,
+   "step": 30,
+   "from": "uav_11",
+   "to": "uav_18"
+  }
+ ],
+ "turns_missed": [],
+ "switch_routes": [
+  {
+   "t": 500.8,
+   "drone": "uav_11",
+   "t0": 504,
+   "t_land": 549.0
+  }
+ ],
+ "cut_off": []
+}
