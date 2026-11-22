@@ -1,0 +1,21 @@
+   R_COMM 30 R_SAFE 15 T_MAX 10: main R' 40 @ 0.94 hop 37.6 HOP>R cov 0.354 fleet 14 | friend R' 40 @ 0.94 hop 37.6 HOP>R cov 0.354 fleet 14
+   R_COMM 30 R_SAFE 20 T_MAX 10: main R' 50 @ 0.86 hop 43.0 HOP>R cov 0.270 fleet 11 | friend R' 50 @ 0.86 hop 43.0 HOP>R cov 0.270 fleet 11
+   R_COMM 30 R_SAFE 20 T_MAX 20: main R' 45 @ 0.88 hop 39.6 HOP>R cov 0.860 fleet 19 | friend R' 45 @ 0.88 hop 39.6 HOP>R cov 0.860 fleet 19
+   R_COMM 30 R_SAFE 25 T_MAX 10: main R' 55 @ 0.94 hop 51.7 HOP>R cov 0.311 fleet 11 | friend R' 55 @ 0.94 hop 51.7 HOP>R cov 0.311 fleet 11
+   R_COMM 30 R_SAFE 25 T_MAX 20: main R' 50 @ 0.92 hop 46.0 HOP>R cov 0.904 fleet 18 | friend R' 50 @ 0.92 hop 46.0 HOP>R cov 0.904 fleet 18
+   R_COMM 35 R_SAFE 15 T_MAX 10: main R' 40 @ 0.94 hop 37.6 HOP>R cov 0.354 fleet 14 | friend R' 40 @ 0.94 hop 37.6 HOP>R cov 0.354 fleet 14
+   R_COMM 35 R_SAFE 20 T_MAX 10: main R' 50 @ 0.86 hop 43.0 HOP>R cov 0.270 fleet 11 | friend R' 50 @ 0.86 hop 43.0 HOP>R cov 0.270 fleet 11
+   R_COMM 35 R_SAFE 20 T_MAX 20: main R' 45 @ 0.88 hop 39.6 HOP>R cov 0.860 fleet 19 | friend R' 45 @ 0.88 hop 39.6 HOP>R cov 0.860 fleet 19
+   R_COMM 35 R_SAFE 25 T_MAX 10: main R' 55 @ 0.94 hop 51.7 HOP>R cov 0.311 fleet 11 | friend R' 55 @ 0.94 hop 51.7 HOP>R cov 0.311 fleet 11
+   R_COMM 35 R_SAFE 25 T_MAX 20: main R' 50 @ 0.92 hop 46.0 HOP>R cov 0.904 fleet 18 | friend R' 50 @ 0.92 hop 46.0 HOP>R cov 0.904 fleet 18
+   R_COMM 40 R_SAFE 20 T_MAX 10: main R' 50 @ 0.86 hop 43.0 HOP>R cov 0.270 fleet 11 | friend R' 50 @ 0.86 hop 43.0 HOP>R cov 0.270 fleet 11
+   R_COMM 40 R_SAFE 20 T_MAX 20: main R' 45 @ 0.88 hop 39.6 cov 0.860 fleet 19 | friend R' 45 @ 0.88 hop 39.6 cov 0.860 fleet 19
+   R_COMM 40 R_SAFE 25 T_MAX 10: main R' 55 @ 0.94 hop 51.7 HOP>R cov 0.311 fleet 11 | friend R' 55 @ 0.94 hop 51.7 HOP>R cov 0.311 fleet 11
+   R_COMM 40 R_SAFE 25 T_MAX 20: main R' 50 @ 0.92 hop 46.0 HOP>R cov 0.904 fleet 18 | friend R' 50 @ 0.92 hop 46.0 HOP>R cov 0.904 fleet 18
+   R_COMM 45 R_SAFE 20 T_MAX 10: main R' 50 @ 0.86 hop 43.0 cov 0.270 fleet 11 | friend R' 50 @ 0.86 hop 43.0 cov 0.270 fleet 11
+   R_COMM 45 R_SAFE 25 T_MAX 10: main R' 55 @ 0.94 hop 51.7 HOP>R cov 0.311 fleet 11 | friend R' 55 @ 0.94 hop 51.7 HOP>R cov 0.311 fleet 11
+   R_COMM 45 R_SAFE 25 T_MAX 20: main R' 50 @ 0.92 hop 46.0 HOP>R cov 0.904 fleet 18 | friend R' 50 @ 0.92 hop 46.0 HOP>R cov 0.904 fleet 18
+   R_COMM 50 R_SAFE 27 T_MAX 20: main R' 55 @ 0.92 hop 50.6 HOP>R cov 0.902 fleet 16 | friend R' 55 @ 0.92 hop 50.6 HOP>R cov 0.902 fleet 16
+   R_COMM 50 R_SAFE 30 T_MAX 20: main R' 60 @ 0.88 hop 52.8 HOP>R cov 0.960 fleet 18 | friend R' 60 @ 0.88 hop 52.8 HOP>R cov 0.960 fleet 18
+   R_COMM 50 R_SAFE 35 T_MAX 20: main refused | friend refused
+** R_COMM 30 R_SAFE 15 T_MAX 20: main R' 40 @ 0.84 hop 33.6 HOP>R cov 0.758 fleet 20 | friend R' 35 @ 0.95 hop 33.3 HOP>R cov 0.746 fleet 20

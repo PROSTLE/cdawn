@@ -34,6 +34,16 @@ def test_r_comm_40_flies_the_line_built_for_the_next_range_that_fits(world):
     assert s.ch.max_hop_m <= 40.0                    # here every hop is still inside the live range
 
 
+def test_r_comm_40_takes_the_nearest_range_at_a_finer_spacing(world):
+    """B11's 5198c88 (its D205, on its own branch): with 07 D199's three spacings alone R_COMM 40 skipped to the R_COMM
+    50 line (hops of 40.0 m, at the edge of the live range; twin: connectivity 0.314 against 0.525). On main 07 D210's
+    finer grid gives the line one step up with every hop inside 40 m (eval_results/b11_followup_20261122/)."""
+    sc, man = world
+    s = schedule_from_scenario(sc, man, 40.0, 20.0, 1200.0)
+    assert s.inp.r_comm_m == 40.0 + sc.num("policy.start_range_fallback_step_m")
+    assert s.ch.max_hop_m < 40.0
+
+
 def test_a_start_with_a_line_is_unchanged(world):
     sc, man = world
     s = schedule_from_scenario(sc, man, 50.0, 20.0, 1200.0)
