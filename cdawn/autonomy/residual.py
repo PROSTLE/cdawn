@@ -901,7 +901,10 @@ class Planner:
         taken = list(br.taken_spots(self._others(g)))
         taken += [tuple(f.tel["pos"][:2]) for f in g.fleet.values()
                   if f.tel is not None and f.tel.get("state") in ("LANDING_OUT", "LANDED_OUT")]
-        drops = [c for c in s.changes if c[0] != "geometry"]          # (kind, t_c, t_max_s, J, ...): a drop
+        # (kind, t_c, t_max_s, J, ...): a drop. Not a geometry change, nor a skip (07 D205: ("skip", j, leaver), three
+        # long): read as a drop, a skip's missing J crashed the GCS (twin, R_COMM 50 seed 1, a pad drone switched off at
+        # 60 s and the gate link drone at 180 s: IndexError once the sweep was ordered)
+        drops = [c for c in s.changes if c[0] not in ("geometry", "skip")]
         if drops:
             taken += [tuple(r.spot) for r in lo.plan(s, drops[-1][3], lambda j: s.pads.get(view.owner(j)),
                                                        drops[-1][1]).values()]

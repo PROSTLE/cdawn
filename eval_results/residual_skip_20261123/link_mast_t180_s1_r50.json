@@ -1,0 +1,116 @@
+{
+ "role": "link_mast",
+ "t_req": 180.0,
+ "seed": 1,
+ "r_comm": 50.0,
+ "fleet": 20,
+ "ground_spare": null,
+ "picked": [
+  {
+   "role": "link_mast",
+   "t_req": 180.0,
+   "t": 180.0,
+   "drone": "uav_6",
+   "phase": "station",
+   "slot": 1.0,
+   "slot_kind": "link",
+   "entry": 7,
+   "slots_of_kind_on_station": 3
+  }
+ ],
+ "code_version": "e96027d",
+ "run_dir": "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/gap/logs/out/link_mast_t180_s1_r50/uavsim_forest_500_baseline_R_COMM50_n20_vary_s1_20261123T225924",
+ "wall_s": 346.0,
+ "n_slots": 15,
+ "period_s": 69.4711340688489,
+ "line_end_s": 1897.666,
+ "last_landing_s": 3039.2316161813424,
+ "connectivity": 0.8752,
+ "downtime_s": 4889.4,
+ "outages": 202,
+ "longest_outage_s": 279.0,
+ "sites_found": 10,
+ "sites_spawned": 10,
+ "in_deadline": 10,
+ "relay_reallocations": 37,
+ "planned_reallocations": 36,
+ "conveyor_steps": {
+  "flown": 37,
+  "handed_over": 1,
+  "withheld": 0,
+  "missed": 0,
+  "handovers_planned": 1
+ },
+ "conveyor_losses": [
+  {
+   "t": 180.0,
+   "drone": "uav_6",
+   "phase": "station",
+   "slot": 1.0,
+   "slot_kind": "link",
+   "recovery_s": 625.2,
+   "never": false,
+   "after_line_end": false
+  }
+ ],
+ "conveyor_recovery_s": [
+  625.2
+ ],
+ "min_sep_m": 25.0,
+ "longest_sortie_s": 1174.6,
+ "all_home": false,
+ "safety_interventions_acting": 18,
+ "collisions": 0,
+ "separation_violations": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "sortie_overtime": 0,
+ "downtime_after_s": 4885.2,
+ "longest_outage_after_s": 279.0,
+ "all_not_off_home": false,
+ "lost_detected": [
+  {
+   "t": 180.0,
+   "drone": "uav_6",
+   "why": "switched_off"
+  },
+  {
+   "t": 593.0,
+   "drone": "uav_17",
+   "why": "chain_neighbours_lost_it"
+  }
+ ],
+ "bridges": [
+  {
+   "t": 190.8,
+   "drone": "uav_19",
+   "lost": "uav_6",
+   "entry": 7,
+   "t0": 350.0,
+   "t_join": 421.11,
+   "t_leave": 775.03,
+   "t_land": 885.0,
+   "rejoin": null
+  }
+ ],
+ "handovers": [
+  {
+   "t": 180.8,
+   "step": 26,
+   "from": "uav_6",
+   "to": "uav_19"
+  }
+ ],
+ "turns_missed": [],
+ "switch_routes": [
+  {
+   "t": 180.8,
+   "drone": "uav_6",
+   "t0": 184,
+   "t_land": 194.9
+  }
+ ],
+ "cut_off": [],
+ "skips": [],
+ "skip_heard_late": []
+}

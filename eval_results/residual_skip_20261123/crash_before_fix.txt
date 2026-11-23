@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/eval_results/fault_recovery_20261122/fly_switchoff.py", line 202, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/eval_results/fault_recovery_20261122/fly_switchoff.py", line 159, in main
+    r = batch.run_one(job)
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/cdawn/eval/batch.py", line 145, in run_one
+    sim.step()
+    ~~~~~~~~^^
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/eval_results/fault_recovery_20261122/fly_switchoff.py", line 154, in step
+    return step0(*args, **kw)
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/cdawn/twin/sim.py", line 491, in step
+    for p in self.gcs.step(t):
+             ~~~~~~~~~~~~~^^^
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/cdawn/autonomy/gcs.py", line 514, in step
+    return self._conveyor_plan(t)
+           ~~~~~~~~~~~~~~~~~~~^^^
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/cdawn/autonomy/gcs.py", line 845, in _conveyor_plan
+    self.residual.step(self, t)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/cdawn/autonomy/residual.py", line 819, in step
+    self._order(g, s, t)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "/private/tmp/claude-501/-Users-aryankalra--claude-spares-spare-DkjSOf/46af106c-35fc-4631-b366-6cefaa186ed6/scratchpad/site_wt/cdawn/autonomy/residual.py", line 906, in _order
+    taken += [tuple(r.spot) for r in lo.plan(s, drops[-1][3], lambda j: s.pads.get(view.owner(j)),
+                                                ~~~~~~~~~^^^
+IndexError: tuple index out of range
