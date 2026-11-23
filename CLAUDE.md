@@ -45,7 +45,7 @@ or that it does not.
 
 ## 3. Rules that are never broken
 
-1. **The organisers' world is the scored world.** 500 m × 500 m, flat, RGB gimbal camera only, run
+1. **The organisers' world is the scored world.** 1000 m × 1000 m since 2026-11-23 (`S68`, `S69`; was 500 m), flat, RGB gimbal camera only, run
    from a Docker container on their machine and judged from logs with their scripts (`S1`, `S8`,
    `S29`, `S49`, `S59`). Their Gazebo + ArduPilot stack is the primary path; our twin, Dockerised,
    is the fallback (`S37`). A result in the twin is a claim about the twin until the same
@@ -90,8 +90,8 @@ or that it does not.
 6. **Hard constraints are zero-tolerance:** collisions, separation below `R_SAFE`, geofence exits,
    flat batteries, any sortie longer than `T_MAX_BATTERY`. A change that raises any of these is
    rejected whatever else it improves.
-7. **Scope is frozen** on the items in `docs/00_STRATEGY.md` §6 (1 km world, hill terrain,
-   thermal/LiDAR sensing, console cosmetics). Do not extend them. Bug fixes only.
+7. **Scope is frozen** on the items in `docs/00_STRATEGY.md` §6 (hill terrain,
+   thermal/LiDAR sensing, console cosmetics; the 1 km world left the list on 2026-11-24, `C13`). Do not extend them. Bug fixes only.
 8. **Never edit** the organisers' repos, their world, site placement or logging code (`S17`).
 9. **The repo is public.** Never commit secrets, API keys, personal e-mail addresses, or the
    organisers' PDFs and e-mails.
