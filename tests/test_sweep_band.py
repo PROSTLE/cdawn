@@ -1,4 +1,4 @@
-"""07 D220 (branch forest-1km): the sweep band. A line sweeps a strip centred on the GCS only where no line flies over the
+"""07 D221 (branch forest-1km): the sweep band. A line sweeps a strip centred on the GCS only where no line flies over the
 whole area (the organisers' 1 km forest, uavsim d7e9ca8); on the 500 m world the key changes nothing."""
 from dataclasses import replace
 
@@ -40,7 +40,7 @@ def test_1km_at_rcomm_100_flies_a_band_centred_on_the_mast_inside_the_whole_fenc
 
 
 def test_an_intermediate_area_gets_a_line_or_a_named_refusal_from_the_same_rule():
-    """No size cutoff (07 D220): a 750 m forest with the organisers' 100 m stand-off (the GCS 115 m from the edge, as
+    """No size cutoff (07 D221): a 750 m forest with the organisers' 100 m stand-off (the GCS 115 m from the edge, as
     in both of their worlds) goes through the same `design_start`; it returns a line that flies, with or without a
     band, or a refusal that names the check. Analyser only."""
     sc = load_scenario("uavsim_forest_1000").with_overrides({"world": {"extent_enu": [-375, 375, -375, 375],
