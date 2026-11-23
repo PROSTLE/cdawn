@@ -43,7 +43,7 @@ sweep's ends): ×4.3–10.3, against ×2.4–3.9 on 500 m.
 1. **Mirror** `scenarios/uavsim_forest_1000.yaml`: extends `uavsim_forest_500.yaml`, overrides only what `d7e9ca8`
    changed (extent ±500, GCS −615, 14.52 stems/ha = 1452 / 100 ha, oak 871 / pine 581); the twin's pads come out at
    x −624 … −606 as their `site.py` says. Not in the console's New run list until the organisers answer.
-2. **Sweep band, 07 D220** (`cdawn/autonomy/formation.py`: `ChainInputs.sweep_band`, `fit_band`, the last step of
+2. **Sweep band, 07 D221** (`cdawn/autonomy/formation.py`: `ChainInputs.sweep_band`, `fit_band`, the last step of
    `design_start`): when no line flies over the whole area at the live range nor at any higher range (07 D209), the
    line sweeps only a strip of the sweep axis centred on the mast, the width (of `SWEEP_BAND_FRACTIONS` × the span) whose
    line covers most of the area. The geofence stays the whole area and the apron. No size constant, no scenario key:
@@ -51,7 +51,7 @@ sweep's ends): ×4.3–10.3, against ×2.4–3.9 on 500 m.
 3. **Residual sweep beyond the band** (`cdawn/autonomy/residual.py` `lanes`): B12's lanes were clamped to the line's
    sweep limits, so the area north and south of a band was never laned; they now reach the area's edge (identical
    with no band).
-4. **Earlier rounds of the residual sweep, 07 D221** (`residual.Planner._order_early`): where B12's final round (after
+4. **Earlier rounds of the residual sweep, 07 D222** (`residual.Planner._order_early`): where B12's final round (after
    the last site appears, down by the mission's end) cannot fly every uncovered lane, the same lanes are cut into
    full-battery pieces flown from the start by drones idle on their pads, round after round, each searching what has
    appeared by then; 07 D213's last free spare stays for a bridge. 1 km, R_COMM 100: 19 lanes in 5 pieces (the final
@@ -90,7 +90,7 @@ fence margin, landings) and the residual excursions' take-offs from a busy apron
 - **Not flown in `uavsim`.** Separation, timing, take-off and landing are proven only there (CLAUDE.md §3 rule 1).
 - **Most of the forest is searched once, late.** The line holds 27–28 % of the area with reports inside 10 s; the rest
   waits for two early full-battery pieces and B12's final round, reported by store-and-forward. More spares cannot fly
-  while the line rotates (D221, above). Next step if 1 km is confirmed: let an excursion take a launch slot the line
+  while the line rotates (D222, above). Next step if 1 km is confirmed: let an excursion take a launch slot the line
   hands it (the GCS knows which spare it keeps for a moved turn), or a second band line flown in turn.
 - **750 m**: a thin whole-area line (32 % at R_COMM 100) wins over a band, which might cover more; the band is tried only
   where no whole-area line flies (kept so 500 m stays identical).
@@ -105,7 +105,7 @@ fence margin, landings) and the residual excursions' take-offs from a busy apron
    S1's area; CLAUDE.md §3 rule 1 and §3 rule 7 (the 1 km world leaves the frozen list).
 2. `tools/upstream_pins.json`: pin `uavsim` to `d7e9ca8` / `bad46f6` (or later), so `check_upstream.py` stops reporting
    drift.
-3. Rebase on `origin/main`; renumber 07 D220 to the next free `D#` everywhere it appears (code comments, tests, this
+3. Rebase on `origin/main`; renumber 07 D221 to the next free `D#` everywhere it appears (code comments, tests, this
    brief, 07); B13 to the next free brief number if taken.
 4. Re-run B04's check set on `main` and on the merge (event-identical expected, as here).
 5. Default scenario: point `DEFAULT_SCENARIO` / runner `--scenario` defaults at `uavsim_forest_1000` and set its
@@ -115,7 +115,7 @@ fence margin, landings) and the residual excursions' take-offs from a busy apron
 ## Progress
 
 - 2026-11-24: 500 m identity for the band (B04's check set, `main` `55bf9c0` against it merged with `c6f75d8`: 17 of 17
-  result files, B04's table and gate item 2 at 50 / 75 / 100 identical; `check_set_band/`). D221 built (`e8cb84b`);
+  result files, B04's table and gate item 2 at 50 / 75 / 100 identical; `check_set_band/`). D222 built (`e8cb84b`);
   check set and the 40-flight batch on `d470922` flying.
-- 2026-11-23: mirror, refusal analysis, band (07 D220), lanes fix; full suite 623 passed, 1 skipped on `4fed035`
+- 2026-11-23: mirror, refusal analysis, band (07 D221), lanes fix; full suite 623 passed, 1 skipped on `4fed035`
   (`eval_results/km1000_20261123/pytest_4fed035.txt`); frontier fallback batch (40 flights).
