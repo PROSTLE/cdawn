@@ -45,7 +45,7 @@ with units; nothing about the world is typed in `web/` (04).
 
 | Group | Control | What it does | Asked for by | Status |
 |---|---|---|---|---|
-| **Selected UAV** | click a UAV on the map or its row | selects it; card shows name, role, hops to GCS, height, battery time left, current task | `[S25]` | Have |
+| **Selected UAV** | click a UAV on the map or its row | selects it; card shows name, role, hops to GCS, height, battery time left, current task | `[S25]` | Have (07 D218: role in words, a pill only for switched off / radio off, time left under the charge, Task cell) |
 | | **Switch off** | the UAV fails now (falls or lands dead); logged | `[S25]` "select and switch off" | Have (renamed "Switch off", 07 D165) |
 | | **Radio off / on** | its radio stops; the aircraft keeps flying | `[S51]` communication outage | Have |
 | | **Battery fault** | drain multiplied by the scenario's factor | not asked: S20 is a changed limit, covered by `T_MAX_BATTERY` below | Removed from the panel (07 D189): the runner does not take it, and a drain early in a sortie ran the drone flat in the twin; the twin's command stays for scripts |

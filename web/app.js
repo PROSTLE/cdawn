@@ -411,7 +411,8 @@ function renderSwarm(st) {
   }
 }
 const onStation = (d, kind) => d.slot?.slot != null && d.slot.slot_kind === kind;      // holding a slot of the line now
-const cell = (k, v, title = '') => `<div${title ? ` title="${title}"` : ''}><small>${k}</small><b>${v}</b></div>`;
+const cell = (k, v, title = '', sub = '') => `<div${title ? ` title="${title}"` : ''}><small>${k}</small><b>${v}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
+const words = (s) => String(s).replace(/_/g, ' ').toLowerCase();
 function renderSel(st) {
   const d = st.drones.find((x) => x.name === S.sel);
   $('selcard').hidden = !d; $('sel-empty').hidden = !!d; $('sel-status').hidden = !d;
@@ -425,14 +426,21 @@ function renderSel(st) {
     return;
   }
   $('sel-name').textContent = uavName(d.name);
-  const rc = $('sel-role'); rc.textContent = d.role; rc.style.background = hex(ROLE_COLOR[d.role] ?? ROLE_COLOR.IDL);
-  const sp = $('sel-status'); sp.textContent = d.status !== 'ok' ? d.status.replace('_', ' ').toUpperCase() : (d.state || '').replace('_', ' '); sp.className = `pill ${d.status !== 'ok' ? 'bad' : 'ok'}`;
+  // 07 D218: the role in words beside the name (the codes are the swarm list's); the pill only for trouble
+  const rc = $('sel-role'); rc.textContent = ROLE_NAME[d.role] ?? d.role; rc.style.background = hex(ROLE_COLOR[d.role] ?? ROLE_COLOR.IDL);
+  const trouble = d.status !== 'ok' ? words(d.status) : d.radio === false ? 'radio off' : '';
+  const sp = $('sel-status'); sp.hidden = !trouble; sp.textContent = trouble.toUpperCase(); sp.className = `pill ${d.status !== 'ok' ? 'bad' : 'warn'}`;
   const tmax = st.params.t_max_battery_s, sl = d.slot;
-  const where = sl?.slot != null ? `${sl.slot_kind} slot` : sl?.phase ? String(sl.phase).replace(/_/g, ' ').toLowerCase() : '–';
-  $('sel-meta').innerHTML = cell('Battery', d.batt == null ? '–' : `${Math.round(d.batt * 100)}%`) + cell('Height', d.agl == null ? '–' : `${d.agl.toFixed(0)} m`)
+  // Task: what it is doing now, in words: a slot on the line, else the line's phase for it, else its own state
+  const task = d.status !== 'ok' ? 'off' : sl?.slot != null ? words(sl.slot_kind) : sl?.phase ? words(sl.phase)
+    : d.state ? words(d.state).replace('pad ready', 'on pad') : (ROLE_NAME[d.role] ?? '–');
+  // time left: what T_MAX_BATTERY allows this sortie (the organisers' limit, S20), beside the battery model's charge
+  const left = d.status !== 'ok' ? null : Math.max(0, tmax - (d.sortie_s ?? 0));
+  $('sel-meta').innerHTML = cell('Battery', d.batt == null ? '–' : `${Math.round(d.batt * 100)}%`, 'charge in the battery model; time left = T_MAX_BATTERY minus this sortie',
+      left == null ? '' : `${fmtT(left)} left`) + cell('Height', d.agl == null ? '–' : `${d.agl.toFixed(0)} m`)
     + cell('Speed', d.speed == null ? '–' : `${d.speed} m/s`) + cell('Radio', d.radio === false ? 'off' : d.hops != null ? `${d.hops} hop${d.hops === 1 ? '' : 's'}` : 'no route', 'hops to the GCS')
-    + cell('Sortie', d.sortie_s == null ? '–' : `${fmtT(d.sortie_s)} / ${fmtT(tmax)}`, 'this flight so far, against T_MAX_BATTERY')
-    + cell('On the line', where, sl?.slot != null ? `slot at ${sl.slot} m along the line` : '');
+    + cell('Sortie', d.sortie_s == null ? '–' : fmtT(d.sortie_s), 'this flight so far, against T_MAX_BATTERY', `of ${fmtT(tmax)}`)
+    + cell('Task', task, task, d.status === 'ok' && sl?.slot != null ? `slot at ${Math.round(sl.slot)} m` : '');
   $('sel-radio').textContent = d.radio === false ? 'Radio on' : 'Radio off';
 }
 function kv(label, sub, val) { return `<dt>${label}${sub ? `<small>${sub}</small>` : ''}</dt><dd>${val}</dd>`; }
