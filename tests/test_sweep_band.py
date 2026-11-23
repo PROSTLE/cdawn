@@ -19,15 +19,14 @@ def _inputs(name, r_comm, fleet, overrides=None):
 
 def test_band_changes_nothing_where_the_whole_area_flies():
     for r in (50.0, 100.0):
-        _sc, plain = _inputs("uavsim_forest_500", r, 20)
-        _sc, banded = _inputs("uavsim_forest_500", r, 20, {"policy": {"sweep_band_fractions": [0.3, 0.5]}})
-        assert banded == plain and banded.sweep_band is None
-        assert fm.design(banded) == fm.design(plain)
+        sc, inp = _inputs("uavsim_forest_500", r, 20)
+        got, ch = fm.design_start(inp, sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None))
+        assert got.sweep_band is None and ch.feasible             # today's line, chosen from the numbers
 
 
 def test_1km_at_rcomm_100_flies_a_band_centred_on_the_mast_inside_the_whole_fence():
-    sc, inp = _inputs("uavsim_forest_1000", 100.0, 24)
-    whole = replace(inp, sweep_band=None, spacing_fraction=sc.num("policy.relay_spacing_fraction"))
+    sc, whole = _inputs("uavsim_forest_1000", 100.0, 24)
+    inp, _ch = fm.design_start(whole, sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None))
     assert not fm.flies(whole)                                  # why the band exists (why_refused.txt)
     assert inp.sweep_band is not None and fm.flies(inp)
     lo, hi = inp.sweep_band

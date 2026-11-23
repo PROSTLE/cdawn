@@ -1418,6 +1418,11 @@ def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None
             if flies(cand):                              # a line Schedule.build accepts (design and step timing)
                 return cand, design(cand)
         k += 1
+    # 07 D220: no line over the whole area at any range: the line sweeps the band centred on the mast that covers most,
+    # at the live R_COMM (one rule for every area: chosen from the numbers, never from the area's size)
+    banded = fit_band(inp2)
+    if banded is not inp2:
+        return banded, design(banded)
     return inp2, ch
 
 
@@ -1660,7 +1665,11 @@ def fit_spacing(inp: ChainInputs, wider: tuple[float, ...]) -> ChainInputs:
     return inp if best is None else best[1]
 
 
-def fit_band(inp: ChainInputs, fractions: tuple[float, ...]) -> ChainInputs:
+SWEEP_BAND_FRACTIONS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)   # sweep band widths `fit_band` tries, as fractions of the
+#                                                    area's sweep span (a search grid, not a world value; 07 D220)
+
+
+def fit_band(inp: ChainInputs, fractions: tuple[float, ...] = SWEEP_BAND_FRACTIONS) -> ChainInputs:
     """Branch forest-1km (07 D220): `inp` itself if a line flies over the whole area or `fractions` is empty; otherwise
     `inp` with the sweep band, of the bands of `fractions` x the area's sweep span centred on the GCS's sweep coordinate
     (moved inside the area where it would stick out), in which a line flies at a spacing `fit_spacing` takes, the one
@@ -1690,12 +1699,6 @@ def fit_band(inp: ChainInputs, fractions: tuple[float, ...]) -> ChainInputs:
             if best is None or cov > best[0] + TOL_M:
                 best = (cov, cand)
     return inp if best is None else best[1]
-
-
-def band_fractions(sc) -> tuple[float, ...]:
-    """`policy.sweep_band_fractions` (07 D220): the sweep band widths `fit_band` tries, as fractions of the area's sweep
-    span; () when absent (every world before the 1 km forest)."""
-    return tuple(float(f) for f in (sc.opt("policy.sweep_band_fractions", None) or ()))
 
 
 def spacing_fallback(sc) -> tuple[float, ...]:
@@ -1738,7 +1741,7 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
     pads = tuple((v.spawn_enu[0], v.spawn_enu[1]) for v in manifest.vehicles)
     tk = sc.opt("vehicle.takeoff", None) or {}                # absent: the autopilot climbs on our first setpoint
     wider = spacing_fallback(sc)
-    return fit_band(fit_spacing(ChainInputs(
+    return fit_spacing(ChainInputs(
         extent=tuple(manifest.extent_enu), gcs_xy=tuple(manifest.gcs_pose_enu[:2]), pads_xy=pads,
         r_comm_m=r_comm_m, r_safe_m=r_safe_m, t_max_s=t_max_s,
         fleet=len(manifest.vehicles) if fleet is None else fleet,
@@ -1750,5 +1753,4 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"),
         a_max_mps2=sc.num("vehicle.a_max_mps2"), arm_to_air_s=float(tk.get("arm_to_air_s", 0.0)),
         takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps"),
-        spacing_fallback=wider, spacing_step=sc.opt("policy.relay_spacing_fraction_step", None)), wider),
-        band_fractions(sc))
+        spacing_fallback=wider, spacing_step=sc.opt("policy.relay_spacing_fraction_step", None)), wider)
