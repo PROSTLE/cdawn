@@ -159,7 +159,12 @@ def lanes(area: Area, ch: fm.Chain, inp: fm.ChainInputs) -> list[list[tuple[tupl
                 u -= lane
                 continue
             if ws:
-                a, b = min(max(min(ws), ch.w_lo), ch.w_hi), min(max(max(ws), ch.w_lo), ch.w_hi)
+                # clamped to where the footprint reaches the area's edge (07 D220: not to the line's sweep limits, which
+                # with a sweep band stop short of the area; with no band the two are the same)
+                w_a, w_b = area.w_min + inp.footprint_along_m / 2.0, area.w_max - inp.footprint_along_m / 2.0
+                if w_b < w_a:
+                    w_a, w_b = ch.w_lo, ch.w_hi
+                a, b = min(max(min(ws), w_a), w_b), min(max(max(ws), w_a), w_b)
                 uu = min(max(u, lane / 2.0), area.width - lane / 2.0)
                 k_lanes.append((uu, a, b))
             u -= lane

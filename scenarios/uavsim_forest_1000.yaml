@@ -37,8 +37,3 @@ forest:
 console:
   in_panel: false                             # not the scored world until the organisers answer the 1 km query
 
-policy:
-  # 07 D220 (branch forest-1km): no conveyor line flies over the whole 1 km area (eval_results/km1000_20261123/
-  # why_refused.txt); the line sweeps a band of these fractions of the sweep span centred on the GCS, the one whose
-  # line covers most of the area (formation.fit_band). A: chosen from the analyser's sweep in band_sweep.txt
-  sweep_band_fractions: [0.3, 0.4, 0.5, 0.6, 0.7]
