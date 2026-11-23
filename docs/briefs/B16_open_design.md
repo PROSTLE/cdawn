@@ -10,6 +10,15 @@ fails, write down why and try the next. Two other workers have other directions,
 **B14** (a relay line that pivots about the GCS, branch `b14-pivot-line`) and **B15** (making the outer-search
 excursions find more, branch `b15-outer-search`).
 
+## Goal: win
+
+We are competing to win: top 10 at the Stage 2 hand-in on 2026-12-02, top 5 at the finale. Good enough is not the aim;
+the best result you can measure is. The project's targets (`docs/02_GOALS_AND_METRICS.md`): **at least 9 of 10 sites
+found** (G1) and **at least 95 % of reports inside 10 s** (G2), with **0 hard-constraint events**. Today's twin numbers
+on 1 km are 5.6 of 10 sites and about 3 reports inside 10 s, so there is a lot to gain. Aim high, go for the idea with
+the biggest expected gain first, and keep a change only if it moves these numbers on the twin table. Report misses
+honestly: a target missed is written down as missed.
+
 ## Read first
 
 `CLAUDE.md` (§3 rules, §6 git), `docs/briefs/B13_forest_1km.md` (where the 1 km work stands and why),
