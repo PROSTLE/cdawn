@@ -27,8 +27,8 @@ time); D195, D196, D198 (flown in B05's Flight 1, `eval_results/uavsim_b05_20261
 flight); B06's console proof flight (the user, 2026-11-22: not until the UI is finished; add it as a row then).
 
 **If time runs out, drop from the bottom:** 5 first (lowest weight, and the drop path already flew in
-`uavsim_b05_20261120/drop_f2/`), then 4 (a wider line only spaces drones further); if row 3 cannot fly before the code
-freeze, B12 is handed in with `policy.residual: false` and its result stays a twin claim. Never drop 1 (fault recovery,
+`uavsim_b05_20261120/drop_f2/`), then 4 (a wider line only spaces drones further); if row 3 cannot fly before the hand-in
+(no code freeze since 07 D221), B12 is handed in with `policy.residual: false` and its result stays a twin claim. Never drop 1 (fault recovery,
 15 %, never flown).
 
 **Wall time** (measured, full missions, fleet 19–20, `R_COMM` 50): 6.0–8.2 h (B09 flight 3 6.3 h, `9907dca` about 6 h,
@@ -69,5 +69,5 @@ Check the last archive on the Mac while the next one flies.
   × the chance the flight changes something (new drone motion ranks above logic the twin already carries over).
 - **When the code under a flown row changes** (its `cdawn/autonomy/`, `cdawn/comms/` or the runner), set it back to
   **waiting** if the change touches what that flight proved; otherwise write "still holds on `<commit>`".
-- **After the autonomy freeze** (Wed 2026-11-25, 05 §2) this list becomes B05 step 5: the hand-in flights on the frozen
+- ~~**After the autonomy freeze** (Wed 2026-11-25, 05 §2)~~ **No freeze since 2026-11-24 (07 D221); 1 km flights go first.** Before the hand-in this list becomes B05 step 5: the hand-in flights on the frozen
   commit. A row still waiting then is flown as a proof on the frozen commit or written into Known Limitations.
