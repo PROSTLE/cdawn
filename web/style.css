@@ -85,7 +85,6 @@ p { margin: 0; }
 .seg button { flex: 1; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); padding: 6px 4px; font-size: 12px; white-space: nowrap; }
 .seg button:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }
 .seg button.on { background: var(--panel-3); color: var(--ink); font-weight: 600; }
-.seg button[data-mode="emergency"].on { background: var(--bad); color: #fff; }
 .seg.sm button { padding: 4px; font-size: 11.5px; }
 
 /* ---------------------------------------------------------------- shell */
@@ -291,6 +290,15 @@ body.uavsim .transport, body.uavsim .runwrap { display: none; }
 
 /* 07 D175: text pass */
 .lbl { font-size: 11px; color: var(--mute); margin-bottom: -4px; }
+/* Disturb card (07 D217): a labelled group per disturbance, separated by a hairline */
+.card-disturb { gap: 0; }
+.card-disturb .card-head { margin-bottom: 10px; }
+.dgroup { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.dgroup:last-child { padding-bottom: 0; }
+.dlbl { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-2); font-weight: 600; }
+.dlbl small { font-size: 11px; color: var(--mute); font-weight: 400; }
+.dgroup > .btn { width: 100%; }
+#btn-emergency.on { background: rgba(255, 90, 82, .18); border-color: var(--bad); color: #fff; }
 .grid2 .sel-wide { grid-column: 1 / -1; min-height: 32px; }
 #sel-empty { display: flex; flex-direction: column; gap: 8px; }
 .light span sub { font-size: .8em; }

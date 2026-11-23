@@ -51,7 +51,7 @@ with units; nothing about the world is typed in `web/` (04).
 | | **Battery fault** | drain multiplied by the scenario's factor | not asked: S20 is a changed limit, covered by `T_MAX_BATTERY` below | Removed from the panel (07 D189): the runner does not take it, and a drain early in a sortie ran the drone flat in the twin; the twin's command stays for scripts |
 | | **Return to service** | a failed or parked UAV becomes available again | — | Removed from the panel (07 D189): twin only, not asked; the twin's command stays for scripts |
 | | **Recall** | this UAV returns to its pad and lands | `[S58]` return for recharging | Add |
-| **Failures** | **Switch off a line UAV / a link relay** | fails the first airborne UAV in that role | `[S51]` | Have ("Switch off a link relay / a line UAV", the conveyor's roles) |
+| **Failures** | **Switch off a line UAV / a link relay** | fails the first airborne UAV in that role | `[S51]` | Have (group "Switch off a UAV": Link relay, Searcher; 07 D217) |
 | | **Switch off N at once** (2, 3) | simultaneous failures | `[S30]` performance after failures | Add |
 | | **Switch off in every row** | a small button on each swarm-list row, so no selection step is needed | `[S25]` | Have (07 D165) |
 | **Communication** | **Bit error rate** slider, 0 to 1, logarithmic, with a number box and presets 0, 1e-5, 1e-4, 1e-3, 1e-2, 1 | changes the link model live; beside it, the resulting loss rate for a report packet and an image chunk | `[S25]` | Have, both simulators: the logarithmic slider (back since 07 D187, bounds from `console.ber_slider`), number box, presets and the loss read-out per attempt from `LinkModel.per` (B06, 07 D173) |
@@ -59,7 +59,7 @@ with units; nothing about the world is typed in `web/` (04).
 | | **Cut a link** | click a link on the map to cut it; click again to restore | `[S51]`, QA Q28 | Add |
 | | **GCS outage** on / off | the GCS radio is silent | `[S51]` | Have, both simulators (`uavsim` since 07 D186: the runner's GCS node off the radio, its step waits) |
 | | **Interference zone** | click the map to place a zone; radius and strength from the scenario; clear all | not asked: S58 names communication outages and packet loss, which GCS outage, Radio off, packet loss and the bit-error slider cover | Removed from the panel and the twin (07 D216, the user's decision 2026-11-23): twin only, a dead grey button in `uavsim`; the `interference` batch profile went with it |
-| **Tasks** | **New emergency** | click the map to mark a high-priority region; the swarm must reprioritise | `[S58]` | Have ("+ Emergency") |
+| **Tasks** | **New emergency** | click the map to mark a high-priority region; the swarm must reprioritise | `[S58]` | Have ("Add emergency" under "New task": one toggle, armed for one click, Esc cancels; 07 D217) |
 | | **Add UAV** ("Launch a spare") | launches the next parked UAV | — | Removed from the panel 2026-11-20 (as 07 D189): not asked, twin only, and the swarm launches its own spares (D144); the twin's command stays for scripts |
 | | **End mission** | every UAV returns to its own pad and lands | `[S58]` finish safely in time | Add |
 | **Evaluator parameters** | **`R_COMM`** slider, never above the 100 m ceiling | live | `[S21][S22]` | Have |

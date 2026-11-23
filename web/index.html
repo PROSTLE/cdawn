@@ -65,18 +65,24 @@
       </div>
     </section>
 
-    <section class="card">
-      <div class="card-head"><h2>Disturb</h2></div>
-      <small class="lbl">A click on the map will</small>
-      <div class="seg" id="modes">
-        <button data-mode="select" class="on">Select</button>
-        <button data-mode="emergency" title="Report a new emergency where you click">Add emergency</button>
+    <!-- Disturb (07 D217): one group per disturbance the organisers name (S58). Clicking an aircraft always selects it. -->
+    <section class="card card-disturb">
+      <div class="card-head"><h2>Disturb</h2><small>logged with its time</small></div>
+      <div class="dgroup">
+        <div class="dlbl"><span>Switch off a UAV</span><small>first airborne</small></div>
+        <div class="grid2">
+          <button class="btn danger" data-act="fail_role" data-role="RLY" title="Switches off the first airborne link relay. Any single aircraft: the power button on its swarm row, or Switch off above">Link relay</button>
+          <button class="btn danger" data-act="fail_role" data-role="SCT" title="Switches off the first airborne searcher on the line. Any single aircraft: the power button on its swarm row, or Switch off above">Searcher</button>
+        </div>
       </div>
-      <p class="hint" id="mode-hint"></p>
-      <div class="grid2">
-        <button class="btn" data-act="fail_role" data-role="RLY" title="Switches off the first airborne link relay">Switch off a link relay</button>
-        <button class="btn" data-act="fail_role" data-role="SCT" title="Switches off the first airborne searcher on the line">Switch off a line searcher</button>
-        <button class="btn" data-act="gcs_outage" id="btn-gcs" title="The ground station stops receiving and sending">GCS outage</button>
+      <div class="dgroup">
+        <div class="dlbl"><span>Comms outage</span></div>
+        <button class="btn" data-act="gcs_outage" id="btn-gcs" title="The ground station stops receiving and sending; the aircraft keep flying. Click again to restore it">GCS outage</button>
+      </div>
+      <div class="dgroup">
+        <div class="dlbl"><span>New task</span></div>
+        <button class="btn" id="btn-emergency" title="Then click the map where the new emergency was reported (Esc cancels)">Add emergency</button>
+        <p class="hint" id="mode-hint"></p>
       </div>
     </section>
 

@@ -658,7 +658,7 @@ function gateControls(init) {
   };
   for (const [id, cmd] of Object.entries(CONTROL_CMD)) gate($(id), cmd);
   document.querySelectorAll('[data-act]').forEach((b) => gate(b, ACT_CMD[b.dataset.act]));
-  document.querySelectorAll('#modes button').forEach((b) => { if (MODE_CMD[b.dataset.mode]) gate(b, MODE_CMD[b.dataset.mode]); });
+  gate($('btn-emergency'), MODE_CMD.emergency);
 }
 function staticUI(init) {
   const c = init.console, p = init.params, src = String(init.params_source).split(/[\\/]/).pop();
@@ -834,11 +834,11 @@ function setView(v) {
 document.querySelectorAll('#viewmode button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 function setMode(m) {
   S.mode = m; viewport.classList.toggle('aim', m !== 'select');
-  document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
-  $('mode-hint').textContent = { select: '',
-    emergency: 'Click the terrain where the new emergency was reported. It becomes the top-priority task.' }[m];
+  const em = $('btn-emergency'); em.classList.toggle('on', m === 'emergency'); em.textContent = m === 'emergency' ? 'Cancel' : 'Add emergency';
+  $('mode-hint').textContent = m === 'emergency' ? 'Click the map where the new emergency was reported. It becomes the top-priority task. Esc cancels.' : '';
 }
-document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+// one toggle (07 D217): armed for one click on the map, then back to selecting; clicking it again cancels
+$('btn-emergency').addEventListener('click', () => setMode(S.mode === 'emergency' ? 'select' : 'emergency'));
 document.querySelectorAll('#cambar button').forEach((b) => b.addEventListener('click', () => setCam(b.dataset.cam)));
 $('followbar').innerHTML = Object.entries(SHOTS).map(([k, s]) => `<button data-shot="${k}" title="Key ${s.key}">${s.label}</button>`).join('') +
   '<span class="sep"></span><button id="follow-prev" title="Previous aircraft ( [ )">‹</button><button id="follow-next" title="Next aircraft ( ] )">›</button>' +
