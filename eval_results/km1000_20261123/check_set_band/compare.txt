@@ -1,0 +1,4 @@
+B04 check set (eval_results/b04_worker1_20261118/check_set.sh, 3 jobs), twin, 2026-11-23
+A: origin/main 55bf9c0; B: 55bf9c0 merged with forest-1km c6f75d8 (the band, 07 D220; lanes fix). Each from its own worktree.
+17 of 17 result files identical (finished, log_dir, out, run_dir, started, wall_s, wall_time_s ignored)
+table_b04.md: identical (folder name aside); gate item 2 at R_COMM 50 / 75 / 100: identical but for wall times

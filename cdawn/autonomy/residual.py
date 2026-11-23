@@ -45,6 +45,8 @@ CELL_FRACTION = 0.25       # grid cell side as a fraction of the camera footprin
 SLOT_SAMPLES = 4           # chain points sampled per slot for coverage (a resolution)
 START_DT_S = 1.0           # launch and descent times tried this far apart (as bridge.START_DT_S)
 PATCH_MIN_FRAMES = 0.5     # a patch smaller than this many camera frames is left out (a speck between two samples)
+EARLY_KEY = 10_000         # 07 D221: part keys of the earlier rounds are EARLY_KEY x round + piece (the final round's are
+#                            0, 1, ...); a book-keeping offset, not a world value
 
 
 def last_drop(changes: tuple) -> tuple | None:
@@ -599,7 +601,7 @@ def _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s,
 
 def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), spares=(), slack_s: float = 3.0,
          search_from: float = 0.0, land_by: float = math.inf, sep_m: float = 0.0, taken=(), *,
-         rep: Report) -> Excursion | None:
+         rep: Report, launch_by: float = math.inf) -> Excursion | None:
     """An excursion over `patches` flown by `sysid` from its pad, launched no earlier than `t_order`, down by
     `land_by` inside its battery limit, reaching its first lane no earlier than `search_from`; clear of the schedule
     `s` and of `others`; or None. Climb points and landing spots are `land_out.candidate_spots` (a landing spot also
@@ -641,7 +643,7 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
         return None
     to_first = min(f for _, _, f in protos)
     t0 = math.ceil(max(t_order, search_from - to_first) / START_DT_S) * START_DT_S
-    while t0 + shortest <= land_by + 1e-9:
+    while t0 + shortest <= land_by + 1e-9 and t0 <= launch_by + 1e-9:     # launch_by: 07 D221's earlier rounds
         deadline = min(t0 + limit, land_by)
         for cp, proto, first in protos:
             if t0 + first < search_from - 1e-9:
@@ -764,6 +766,14 @@ class Planner:
     # FLIGHTS_PENDING row 3), so they are compared as `t_origin` + that. Before, uavsim's sweeps had to land by
     # mission 2400 - t_start and could reach their lanes t_start before the last site appears
     _origin: float = 0.0
+    # 07 D221: earlier rounds. When the final round (sized for a launch after the last site appears) cannot fly every
+    # lane, the same lanes are also cut into full-battery pieces flown before it, round after round, by drones on their
+    # pads; they search whatever has appeared by then. Empty where the final round flies every lane (every 500 m case
+    # B12 measured), so nothing changes there
+    _early: list = field(default_factory=list)
+    _round: int = 1
+    _early_until: float = -math.inf          # an earlier piece is down by then (the final round's launch, less a swap)
+    _round_t0: float = -math.inf             # when the current earlier round started
 
     @classmethod
     def from_scenario(cls, sc) -> "Planner | None":
@@ -835,9 +845,15 @@ class Planner:
                                  "why": "on its pad at the launch" if t >= r.t0 else "airborne before the launch"})
                 del self.routes[k]
                 g._bridge_busy.pop(r.sysid, None)
+        if self._early and self._area is not None and s.successor is None and t < self._t_begin:
+            if t - self._tried >= self.refresh_s:                 # 07 D221: an earlier round
+                self._tried = t
+                self._order_early(g, s, t)
+            return
         if t < self._t_begin or self._area is None or not self._parts:
             return
-        if s.successor is not None or len(self.done) + len(self.routes) >= len(self._parts):
+        final = [k for k in list(self.done) + list(self.routes) if k < EARLY_KEY]
+        if s.successor is not None or len(final) >= len(self._parts):
             return
         if t - self._tried < self.refresh_s:
             return
@@ -870,6 +886,7 @@ class Planner:
         pat = lanes(self._area, s.ch, s.inp)
         pads = list(s.pads.values())
         self._parts = []
+        self._early = []
         if pat and pads:
             tm = _timing(s, self.slack_s)
             pad = max(pads, key=lambda q: math.dist(q, self._area.xy(self._area.width, 0.0)))   # the farthest: a bound
@@ -887,6 +904,17 @@ class Planner:
             self._parts = split(s, pat, pad, self.slack_s, max(budget, 0.0), self.max_parts, rep=self.rep)
             self._t_begin = launch - self.lead_s - 2.0 * self.refresh_s
             self._sizing = (pat, pad, tail, launch, budget)
+            self._early = []
+            if sum(len(seg) for part in self._parts for seg in part) < sum(len(q) for q in pat):     # 07 D221
+                full = s.inp.t_max_s - s.inp.landing_reserve_s - tail
+                # as many pieces as cover every lane: they fly on drones idle on their pads (spares, and the line's
+                # drones between turns), one at a time per drone, and 07 D213 keeps the last free spare for a bridge;
+                # `residual_max_drones` (B12's limit on its after-the-last-site sweep) does not bound them
+                self._early = split(s, pat, pad, self.slack_s, max(full, 0.0), len(pads), rep=self.rep)
+                self._early_until = launch - s.swap
+                g.events.append({"t": t, "ev": "residual_early", "parts": len(self._early),
+                                 "lanes_flown": sum(len(seg) for part in self._early for seg in part),
+                                 "until": round(self._early_until, 1)})
         self.done = {k for k in self.done if k < 0}
         if not self._area.open and not self._logged:
             return                                       # nothing uncovered (R_COMM 100): the flight is as before
@@ -902,7 +930,22 @@ class Planner:
         return tuple(g.bridges.values()) + tuple(g.switch_routes.values()) + \
             tuple(r for k, r in self.routes.items() if k != skip) + tuple(r for _k, r, _t in self._yielded.values())
 
-    def _order(self, g, s, t: float) -> None:
+    def _order_early(self, g, s, t: float) -> None:
+        """07 D221: order the current earlier round's pieces; the next round starts once every piece of this one is
+        down (or was given up when its time ran out)."""
+        keys = [EARLY_KEY * self._round + i for i in range(len(self._early))]
+        if self._round_t0 == -math.inf:
+            self._round_t0 = t
+        # every piece down, or none flying and the round older than a battery (a piece no drone could take is tried
+        # again in the next round rather than holding the others back)
+        stale = not any(k in self.routes for k in keys) and t - self._round_t0 > s.inp.t_max_s
+        if all(k in self.done for k in keys) or stale:
+            self._round += 1
+            self._round_t0 = t
+            keys = [EARLY_KEY * self._round + i for i in range(len(self._early))]
+        self._order(g, s, t, parts=list(zip(keys, self._early)), search_from=t, land_cap=self._early_until)
+
+    def _order(self, g, s, t: float, parts=None, search_from: float | None = None, land_cap: float = math.inf) -> None:
         view = g.turns.view(s)
         spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
         by_sysid = {f.sysid: f for f in g.fleet.values()}
@@ -947,7 +990,8 @@ class Planner:
             nxts[x] = _next_turn(s, view, x, t, self._end())
         # 07 D213: drones with no turn left first, then spares, then drones that land before their next turn
         cands.sort(key=lambda x: (nxts[x] is not None, x in spares, x))
-        if cands and not self.routes and not self.done and self._sizing is not None:
+        final_any = any(k < EARLY_KEY for k in list(self.routes) + list(self.done))
+        if parts is None and cands and not final_any and self._sizing is not None:
             # the pieces were sized for a launch when the last site appears; the apron may allow one only later (the
             # line lands a drone every period until it unwinds): size them for the first launch it allows
             pat, pad, tail, launch, budget = self._sizing
@@ -961,18 +1005,24 @@ class Planner:
                     g.events.append({"t": t, "ev": "residual_resized", "first_launch": t_l, "budget_s": round(b2, 1),
                                      "parts": len(self._parts),
                                      "lanes_flown": sum(len(seg) for part in self._parts for seg in part)})
-        for k, chunk in enumerate(self._parts):
+        for k, chunk in (parts if parts is not None else enumerate(self._parts)):
             if k in self.routes or k in self.done:
                 continue
             for x in list(cands):
                 if x in spares and not free - {x}:
                     continue                             # 07 D213: another piece this cycle took the other spare
                 nxt = nxts[x]
-                land_by = self._end()
+                land_by = min(self._end(), land_cap)
                 if nxt is not None:
                     land_by = min(land_by, s.takeoff_at(nxt) - s.landing_budget - s.swap)
                 r = plan(s, k, chunk, x, t + self.lead_s, view.owner, self._others(g), spares, self.slack_s,
-                         search_from=self._search(), land_by=land_by, sep_m=sep, taken=taken, rep=self.rep)
+                         search_from=self._search() if search_from is None else search_from, land_by=land_by, sep_m=sep,
+                         taken=taken, rep=self.rep,
+                         # 07 D221: an earlier piece takes a launch before the next planning cycle or waits for it (a
+                         # search to the landing deadline cost minutes of wall time per cycle, twin). While the line
+                         # rotates no spare's take-off is clear (any later turn may move to any spare's pad, 07 D99, and
+                         # every pad is within R_SAFE + buffer of another), so in practice the pieces go before the fill
+                         launch_by=math.inf if parts is None else t + self.lead_s + self.refresh_s)
                 if r is None:
                     continue
                 if nxt is not None and s.takeoff_at(nxt) < r.ready_s(s):
