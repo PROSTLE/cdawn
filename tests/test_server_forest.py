@@ -29,7 +29,7 @@ def test_their_forest_equals_their_files():
     assert "error" not in got, got
     meta = yaml.safe_load((F.default_dir() / "roi_forest.yaml").read_text(encoding="utf-8"))
     trees = np.frombuffer(base64.b64decode(got["data"]), dtype=np.float32).reshape(-1, 4)
-    assert got["n"] == len(trees) == meta["tree_count"] == 726
+    assert got["n"] == len(trees) == meta["tree_count"] == 1452          # uavsim d7e9ca8 (03 S68): the 1 km forest
     assert got["counts"] == [meta["generator_args"]["oak"], meta["generator_args"]["pine"]]
     listed = np.array(meta["trees"], dtype=float)
     assert np.abs(trees[:, :2] - listed).max() <= F.ROUNDING_M + 1e-4      # float32 of a 3-decimal pose
@@ -87,13 +87,13 @@ def test_autonomy_never_reaches_the_console_or_the_meshes():
 def test_their_look_is_read_from_their_files_and_only_for_their_world():
     from cdawn.server import app as server
     look = F.load_look()
-    assert len(look["grass_xy"]) == 1156 and look["grass_tile_m"] == 15.0
-    assert len(look["posts"]) == 101 and {a["name"] for a in look["axes"]} == {"r", "g", "b"}
+    assert len(look["grass_xy"]) == 4624 and look["grass_tile_m"] == 15.0   # 1 km (03 S68)
+    assert len(look["posts"]) == 201 and {a["name"] for a in look["axes"]} == {"r", "g", "b"}
     assert set(look["props"]) == {"survivor", "wreckage", "tent", "crate", "signal_fire"}
     assert all(p["shape"] in ("box", "cylinder", "capsule", "cone", "sphere") for v in look["props"].values() for p in v)
     assert len(look["props"]["signal_fire"]) == 5               # flame, embers and the template's three logs
-    assert server.organiser_look([-250, 250, -250, 250]) is not None
-    assert server.organiser_look([-500, 500, -500, 500]) is None  # the 1 km twin world is not theirs
+    assert server.organiser_look([-500, 500, -500, 500]) is not None
+    assert server.organiser_look([-250, 250, -250, 250]) is None  # the old 500 m twin world is no longer theirs
 
 
 def test_no_truth_reaches_the_look():
