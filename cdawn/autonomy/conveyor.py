@@ -206,6 +206,10 @@ class Schedule:
         self.exit_by_entry: dict[int, int] = {}
         self.last_entry: int | None = None
         self.successor: "Schedule | None" = None
+        # mission time 0 on this schedule's clock: 0 in the twin, the uavsim runner's `t_start` after `shifted`
+        # (07 D220). Times given in mission seconds (the scenario's `sites.timing.window_s`, `mission.duration_s`)
+        # are on this clock at `t_origin` + that time; a successor keeps its line's origin
+        self.t_origin = 0.0
         self.changes: tuple = ()
         self._exit: dict[int, int] = {}
         self._enter: dict[int, float] = {}
@@ -571,6 +575,7 @@ class Schedule:
                                   self.descent, self.landing_budget, self.swap)
             succ.t_eff = self.t_eff
             succ.pads = self.pads
+            succ.t_origin = self.t_origin
             # B05 review F3 (07 D182): the end rule (07 D114) wants the line whole when the last site may appear and
             # for one pass over the area after it. Cut at the old line end, a successor that is whole only after it
             # never flew (combined uavsim flight: successor 2061.4 s, line end 1919.74 s), so the sites that appeared
@@ -615,6 +620,7 @@ class Schedule:
         new.__dict__.update(self.__dict__)
         ck = self.clock
         new.clock = Clock(ck.t0 + dt, ck.fill_period_s, ck.period_s, ck.n_fill, ck.runs)
+        new.t_origin = self.t_origin + dt
         new.line_end_t = None if self.line_end_t is None else self.line_end_t + dt
         new.sweep_t0 = self.sweep_t0 + dt
         new._exit = {}
@@ -648,6 +654,7 @@ class Schedule:
                                            self.descent, self.landing_budget, self.swap)
             old.successor.t_eff = self.t_eff
             old.successor.pads = self.pads
+            old.successor.t_origin = self.t_origin
             # 07 D182's rule, here too (07 D211): cut at the old line end, a successor whose first take-off is after it
             # never flew (twin, R_COMM 40 -> 100 at 300 s and R_SAFE 20 -> 21 at 900 s: successor 2439.9 s, line end
             # 1897.7 s, nobody in the air from 2408 s). It ends no earlier than one pass after it is whole, never

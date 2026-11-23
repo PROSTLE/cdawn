@@ -311,3 +311,37 @@ def test_a_skip_is_not_read_as_a_drop():
     d = rs.last_drop(dropped.changes)
     assert d is not None and d[0] != "skip" and len(d) >= 4
     assert rs.last_drop(dropped.changes + (("skip", j + 4, 3),)) == d        # a skip after a drop
+
+
+@pytest.mark.parametrize("dt", [23.0, 23.124])
+def test_a_schedule_on_the_runners_clock_plans_the_same_sweep_shifted(dt):
+    """07 D220: the uavsim runner flies the schedule on its own clock (`Schedule.shifted(t_start)`, 23.124 s in
+    FLIGHTS_PENDING row 3). The sweep's limits are mission seconds, so they move with it: the same pieces, the same
+    budget, the order launched `dt` later, down by mission 2400 s and searching from mission 1800 s. Before, the limits
+    stayed on the raw clock: in row 3 the budget was 23 s short and the second piece (down at 2398.25 s in the twin)
+    was never ordered. A successor keeps its line's origin."""
+    out = []
+    for shift in (0.0, dt):
+        s = _sched(50.0)
+        s = s.shifted(shift) if shift else s
+        assert s.t_origin == pytest.approx(shift)
+        spares = _spares(s)
+        t = 1700.0 + shift
+        g = _GCS(s, [_Drone(x, t, s.pads[x]) for x in spares])
+        p = rs.Planner.from_scenario(SC)
+        p.step(g, t)
+        assert p.routes
+        out.append((p._parts, p._sizing[4], p._sizing[3] - shift, dict(p.routes), shift))
+    (parts0, b0, l0, rr0, _), (parts1, b1, l1, rr1, sh) = out
+    # launches are tried on a 1 s grid of the runner's clock, so a launch (and the budget sized from it) may move by
+    # less than one grid step; before 07 D220 the budget was `dt` short
+    assert parts1 == parts0 and abs(b1 - b0) <= rs.START_DT_S + 1e-9 and l1 == pytest.approx(l0)
+    assert rr1.keys() == rr0.keys()
+    for k, r1 in rr1.items():
+        r0 = rr0[k]
+        assert r1.sysid == r0.sysid and abs((r1.t0 - sh) - r0.t0) <= rs.START_DT_S + 1e-9
+        assert r1.t_land - sh <= T_END + 1e-6
+        assert min(lg.t0 for lg in r1.legs if lg.search) - sh >= T_SEARCH - 1e-6
+    s = _sched(50.0).shifted(dt)
+    t_c = s.clock.step_time(s.clock.n_fill + s.ch.n_slots)
+    assert s.with_tmax(t_c, EP.t_max_battery_s * 0.75).successor.t_origin == pytest.approx(dt)

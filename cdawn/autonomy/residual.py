@@ -733,8 +733,8 @@ def _next_turn(s, view, sysid: int, t: float, t_end: float) -> int | None:
 @dataclass
 class Planner:
     """Run by the GCS each planning cycle (`gcs._conveyor_plan`). Holds the orders it gave (`routes`, by part)."""
-    t_search: float                          # the last site appears by then (sites.timing.window_s[1], S12)
-    t_end: float                             # mission.duration_s
+    t_search: float                          # the last site appears by then (sites.timing.window_s[1], S12), mission s
+    t_end: float                             # mission.duration_s, mission s
     max_parts: int                           # policy.residual_max_drones
     lead_s: float                            # policy.bridge_order_lead_s: order -> launch at the earliest
     slack_s: float                           # policy.bridge_takeoff_slack_s
@@ -754,6 +754,11 @@ class Planner:
     # 07 D213: orders a bridge took from their drone before the launch (sysid -> (part, route, when)); kept in the
     # route checks until the drone's telemetry shows it dropped the order (`on_bridge`), as 07 D198's replaced bridges
     _yielded: dict = field(default_factory=dict)
+    # 07 D220: mission time 0 on the schedule's clock (`Schedule.t_origin`). `t_search` and `t_end` are mission
+    # seconds; the GCS plans on the schedule's clock, which the uavsim runner starts at its `t_start` (23 s in
+    # FLIGHTS_PENDING row 3), so they are compared as `t_origin` + that. Before, uavsim's sweeps had to land by
+    # mission 2400 - t_start and could reach their lanes t_start before the last site appears
+    _origin: float = 0.0
 
     @classmethod
     def from_scenario(cls, sc) -> "Planner | None":
@@ -794,8 +799,15 @@ class Planner:
         g.events.append({"t": t, "ev": "excursion_dropped", "drone": None if f is None else f.name, "part": k,
                          "why": "bridge"})
 
+    def _search(self) -> float:
+        return self._origin + self.t_search
+
+    def _end(self) -> float:
+        return self._origin + self.t_end
+
     def step(self, g, t: float) -> None:
         s = g.turns.s
+        self._origin = float(getattr(s, "t_origin", 0.0))
         if s is not self._sched:
             self._on_schedule(g, s, t)
         for x, (k, r, t_y) in list(self._yielded.items()):     # 07 D213: until its drone shows it dropped the order
@@ -857,7 +869,7 @@ class Planner:
             tm = _timing(s, self.slack_s)
             pad = max(pads, key=lambda q: math.dist(q, self._area.xy(self._area.width, 0.0)))   # the farthest: a bound
             _fly, to_first = duration_s(s, pat, pad, self.slack_s, rep=self.rep)
-            launch = self.t_search - to_first                # the earliest launch that searches after the last site
+            launch = self._search() - to_first                # the earliest launch that searches after the last site
             # launch -> back over a climb point, within the battery and the mission, less the way down: onto an
             # open-ground spot straight from the cruise layer when there is one (late in the run the apron is still
             # the line's: it lands a drone every period until about 3000 s, twin R_COMM 50, so every excursion so far
@@ -866,7 +878,7 @@ class Planner:
             from .land_out import candidate_spots
             tail = tm["spot_descent_s"] if candidate_spots(s) else \
                 tm["drop_s"] + tm["pad_descent_s"] + tm["land_hold_s"] + s.ch.period_s
-            budget = min(s.inp.t_max_s - s.inp.landing_reserve_s, self.t_end - launch) - tail
+            budget = min(s.inp.t_max_s - s.inp.landing_reserve_s, self._end() - launch) - tail
             self._parts = split(s, pat, pad, self.slack_s, max(budget, 0.0), self.max_parts, rep=self.rep)
             self._t_begin = launch - self.lead_s - 2.0 * self.refresh_s
             self._sizing = (pat, pad, tail, launch, budget)
@@ -927,7 +939,7 @@ class Planner:
             if x in spares and not free - {x}:
                 continue                                 # 07 D213: the last free spare stays for a bridge
             cands.append(x)
-            nxts[x] = _next_turn(s, view, x, t, self.t_end)
+            nxts[x] = _next_turn(s, view, x, t, self._end())
         # 07 D213: drones with no turn left first, then spares, then drones that land before their next turn
         cands.sort(key=lambda x: (nxts[x] is not None, x in spares, x))
         if cands and not self.routes and not self.done and self._sizing is not None:
@@ -935,9 +947,9 @@ class Planner:
             # line lands a drone every period until it unwinds): size them for the first launch it allows
             pat, pad, tail, launch, budget = self._sizing
             t_l = earliest_launch(s, cands[0], max(t + self.lead_s, launch), view.owner, self._others(g), spares,
-                                  self.slack_s, sep, until=self.t_end)
+                                  self.slack_s, sep, until=self._end())
             if t_l is not None:
-                b2 = min(s.inp.t_max_s - s.inp.landing_reserve_s, self.t_end - t_l) - tail
+                b2 = min(s.inp.t_max_s - s.inp.landing_reserve_s, self._end() - t_l) - tail
                 if b2 < budget - 1e-6:
                     self._parts = split(s, pat, pad, self.slack_s, max(b2, 0.0), self.max_parts, rep=self.rep)
                     self._sizing = (pat, pad, tail, launch, b2)
@@ -951,11 +963,11 @@ class Planner:
                 if x in spares and not free - {x}:
                     continue                             # 07 D213: another piece this cycle took the other spare
                 nxt = nxts[x]
-                land_by = self.t_end
+                land_by = self._end()
                 if nxt is not None:
                     land_by = min(land_by, s.takeoff_at(nxt) - s.landing_budget - s.swap)
                 r = plan(s, k, chunk, x, t + self.lead_s, view.owner, self._others(g), spares, self.slack_s,
-                         search_from=self.t_search, land_by=land_by, sep_m=sep, taken=taken, rep=self.rep)
+                         search_from=self._search(), land_by=land_by, sep_m=sep, taken=taken, rep=self.rep)
                 if r is None:
                     continue
                 if nxt is not None and s.takeoff_at(nxt) < r.ready_s(s):
