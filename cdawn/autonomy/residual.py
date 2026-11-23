@@ -794,9 +794,8 @@ class Planner:
     # pads; they search whatever has appeared by then. Empty where the final round flies every lane (every 500 m case
     # B12 measured), so nothing changes there
     _early: list = field(default_factory=list)
-    _round: int = 1
-    _early_until: float = -math.inf          # an earlier piece is down by then (the final round's launch, less a swap)
-    _round_t0: float = -math.inf             # when the current earlier round started
+    _piece_round: list = field(default_factory=list)    # 07 D226: each earlier piece's flight number (from 1)
+    _early_until: float = -math.inf          # the final round's launch, less a swap (logged; 07 D226: no longer a cap)
 
     @classmethod
     def from_scenario(cls, sc) -> "Planner | None":
@@ -954,19 +953,18 @@ class Planner:
             tuple(r for k, r in self.routes.items() if k != skip) + tuple(r for _k, r, _t in self._yielded.values())
 
     def _order_early(self, g, s, t: float) -> None:
-        """07 D223: order the current earlier round's pieces; the next round starts once every piece of this one is
-        down (or was given up when its time ran out)."""
-        keys = [EARLY_KEY * self._round + i for i in range(len(self._early))]
-        if self._round_t0 == -math.inf:
-            self._round_t0 = t
-        # every piece down, or none flying and the round older than a battery (a piece no drone could take is tried
-        # again in the next round rather than holding the others back)
-        stale = not any(k in self.routes for k in keys) and t - self._round_t0 > s.inp.t_max_s
-        if all(k in self.done for k in keys) or stale:
-            self._round += 1
-            self._round_t0 = t
-            keys = [EARLY_KEY * self._round + i for i in range(len(self._early))]
-        self._order(g, s, t, parts=list(zip(keys, self._early)), search_from=t, land_cap=self._early_until)
+        """07 D223: order the earlier pieces. 07 D226: each piece flies again as soon as its last flight is down (it
+        was: the next round waited for every piece of this one), and a piece may land as late as the mission's end (it
+        was: by the final round's launch, so on 1 km no second round fitted and the area beside the line was searched
+        once, at about 60-1300 s, while sites appear until 1800 s)."""
+        if len(self._piece_round) != len(self._early):
+            self._piece_round = [1] * len(self._early)
+        parts = []
+        for i, piece in enumerate(self._early):
+            if EARLY_KEY * self._piece_round[i] + i in self.done:
+                self._piece_round[i] += 1
+            parts.append((EARLY_KEY * self._piece_round[i] + i, piece))
+        self._order(g, s, t, parts=parts, search_from=t, land_cap=self._end())
 
     def _order(self, g, s, t: float, parts=None, search_from: float | None = None, land_cap: float = math.inf) -> None:
         view = g.turns.view(s)
