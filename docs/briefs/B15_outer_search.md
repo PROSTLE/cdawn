@@ -1,6 +1,6 @@
 # B15 · Find more sites beyond the relay line on the 1 km forest
 
-Status: **open** (written 2026-11-24 for a separate worker on branch `b15-outer-search`, cut from `forest-1km` `7f72966`) ·
+Status: **open** (written 2026-11-24 for a separate worker on branch `b15-outer-search`, brought up to date with `main` `9ff166d`, where B13's 1 km work is merged) ·
 criteria: mission completion (25 %), then reports inside 10 s (25 %), on the scored 1 km world (03 S68, S69, C13) ·
 machine: any (twin; no `uavsim` needed).
 
