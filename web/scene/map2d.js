@@ -1,20 +1,32 @@
-// The 2D map (B06, 07 D177): a flat, north-up tactical view of the same state the 3D view draws: the field, the fence,
-// the GCS and its pads, the line's slots, the radio links, every aircraft as an arrow in its role colour, and the sites
-// the swarm reported. Nothing here is computed from anything the 3D view does not already receive. Positions are the
-// 3D glyphs' smoothed ones, so both views move the same way. Canvas 2D: cheap enough to draw every frame.
+// The 2D map (B06, 07 D177): a flat, north-up view of the same state the 3D view draws, fitted to its panel (no
+// zoom or pan: the 500 m area fits at about a pixel per metre). The ground is the world itself: the organisers' grass
+// texture (init.organiser_look, else a plain grass colour) and every tree in init.trees as a crown seen from above,
+// drawn once into a cached layer. Over it: ground no search camera has seen yet is dimmed, from the footprints of
+// the search drones' cameras (init.camera, the drones' own altitude and heading; the same rectangles the 3D view
+// draws), then the fence, the GCS and its pads, the line's slots, the radio links, short trails, every aircraft in
+// its role colour and the sites the swarm reported. Nothing here is computed from anything the 3D view does not
+// already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
-const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', SITE_OK = '#3fcf8e', SITE_GREY = '#a7b3c2', JUDGE = '#8b5cf6';
+const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', JUDGE = '#8b5cf6', INK = '#0c0f13';
 const NICE = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+const SEARCH_ROLES = ['SCT', 'CNF', 'MUL'];
+const TRAIL_S = 25;                      // seconds of trail behind each airborne drone
+const COV_RES = 2;                       // metres per pixel of the camera-coverage layer
+const CROWN = ['#22391c', '#2b4622', '#1d3218', '#335128', '#274020'];    // crown greens, picked by species
 
 export function createMap(host, ctx) {
-  // ctx: { S, fleet, roleColor(role) -> '#rrggbb', uavName, onSelect(name), onPlace(x, y), siteColor(f) }
+  // ctx: { S, fleet, dec(b64, Type), roleColor(role) -> '#rrggbb', uavName, onSelect(name), onPlace(x, y), siteColor(f) }
   const cv = document.createElement('canvas'); cv.className = 'map2d'; cv.hidden = true; host.appendChild(cv);
   const g = cv.getContext('2d');
-  const V = { k: 1, ox: 0, oy: 0, fitted: false, user: false, W: 0, H: 0, dpr: 1 };
-  let hover = null, drag = null, active = false;
+  const V = { k: 1, ox: 0, oy: 0, W: 0, H: 0, dpr: 1 };
+  let hover = null, active = false;
+  // cached layers: the ground (grass + trees + apron), and the camera coverage in world pixels
+  const bg = document.createElement('canvas'), bgc = bg.getContext('2d');
+  let bgKey = '', grass = null, grassFor = null;
+  let cov = null, covc = null, covInit = null, lastT = -1;
+  const trails = new Map(), prevFp = new Map();
 
   const X = (x) => V.ox + V.k * x, Y = (y) => V.oy - V.k * y;
-  const toWorld = (px, py) => [(px - V.ox) / V.k, (V.oy - py) / V.k];
 
   function bounds() {
     const I = ctx.S.init, [x0, x1, y0, y1] = I.extent, xs = [x0, x1, I.gcs[0]], ys = [y0, y1, I.gcs[1]];
@@ -23,15 +35,100 @@ export function createMap(host, ctx) {
   }
   function fit() {
     if (!ctx.S.init || !V.W) return;
-    const [x0, x1, y0, y1] = bounds(), m = 36;
+    const [x0, x1, y0, y1] = bounds(), m = 30;
     V.k = Math.min((V.W - 2 * m) / (x1 - x0), (V.H - 2 * m) / (y1 - y0));
-    V.ox = V.W / 2 - V.k * (x0 + x1) / 2; V.oy = V.H / 2 + V.k * (y0 + y1) / 2; V.fitted = true; V.user = false;
+    V.ox = V.W / 2 - V.k * (x0 + x1) / 2; V.oy = V.H / 2 + V.k * (y0 + y1) / 2;
   }
   function resize() {
     const r = host.getBoundingClientRect(); V.dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (r.width === V.W && r.height === V.H) return;
     V.W = r.width; V.H = r.height; cv.width = Math.round(V.W * V.dpr); cv.height = Math.round(V.H * V.dpr);
-    if (!V.user) fit();
+    fit();
+  }
+
+  // ------------------------------------------------------------------ the ground layer, built once per size and world
+  function loadGrass(I) {
+    if (grassFor === I) return; grassFor = I; grass = null;
+    if (!I.organiser_look?.grass_png) return;
+    const img = new Image(); img.onload = () => { if (grassFor === I) { grass = img; bgKey = ''; } }; img.src = '/organiser/grass.png';
+  }
+  function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  function buildGround() {
+    const I = ctx.S.init, key = `${V.W}x${V.H}@${V.dpr}|${V.k}|${!!grass}`;
+    if (bgKey === key && bg._init === I) return;
+    bgKey = key; bg._init = I;
+    bg.width = cv.width; bg.height = cv.height;
+    const b = bgc; b.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    // grass everywhere: their texture at their tile size, else a plain grass colour with a little mottling
+    b.fillStyle = '#4d6339'; b.fillRect(0, 0, V.W, V.H);
+    const tile = I.organiser_look?.grass_tile_m;
+    if (grass && tile) {
+      const p = b.createPattern(grass, 'repeat'), s = (tile * V.k) / grass.width;
+      p.setTransform(new DOMMatrix().translate(X(0), Y(0)).scale(s)); b.fillStyle = p; b.fillRect(0, 0, V.W, V.H);
+    } else {
+      const r = rng((I.seed ?? 1) ^ 0x2f6b1d), n = Math.round(V.W * V.H / 40);
+      for (let i = 0; i < n; i++) { b.fillStyle = r() < 0.5 ? 'rgba(255,255,230,.035)' : 'rgba(0,0,0,.06)'; b.fillRect(r() * V.W, r() * V.H, 1 + r() * 2, 1 + r() * 2); }
+    }
+    // graded darker and greyer so the overlays read (as the 3D view does, 07 D174); outside the area darker still
+    b.fillStyle = 'rgba(16,24,12,.3)'; b.fillRect(0, 0, V.W, V.H);
+    const [x0, x1, y0, y1] = I.extent;
+    b.save(); b.beginPath(); b.rect(0, 0, V.W, V.H); b.rect(X(x0), Y(y1), V.k * (x1 - x0), V.k * (y1 - y0)); b.fillStyle = 'rgba(6,9,7,.55)'; b.fill('evenodd'); b.restore();
+    // the GCS apron and its pads
+    if (I.apron_r) { b.fillStyle = 'rgba(206,204,190,.10)'; b.beginPath(); b.arc(X(I.gcs[0]), Y(I.gcs[1]), I.apron_r * V.k, 0, Math.PI * 2); b.fill(); }
+    for (const p of I.pads) {
+      b.beginPath(); b.arc(X(p[0]), Y(p[1]), Math.max(1.8, I.pad_radius * V.k), 0, Math.PI * 2);
+      b.fillStyle = 'rgba(196,198,188,.30)'; b.fill(); b.strokeStyle = 'rgba(230,232,222,.35)'; b.lineWidth = 0.8; b.stroke();
+    }
+    // trees from above: a shadow to the south-east, then the crown, lit from the north-west
+    const T = I.trees; if (!T?.n || !ctx.dec) return;
+    const d = ctx.dec(T.data, Float32Array), r = rng((I.seed ?? 1) ^ 0x51ed270b);
+    b.fillStyle = 'rgba(0,0,0,.38)';
+    for (let i = 0; i < T.n; i++) {
+      const rad = Math.max(1.4, d[i * 7 + 4] * V.k), o = rad * 0.45;
+      b.beginPath(); b.arc(X(d[i * 7]) + o, Y(d[i * 7 + 1]) + o, rad, 0, Math.PI * 2); b.fill();
+    }
+    for (let i = 0; i < T.n; i++) {
+      const x = X(d[i * 7]), y = Y(d[i * 7 + 1]), rad = Math.max(1.4, d[i * 7 + 4] * V.k), sp = d[i * 7 + 6] | 0;
+      const base = CROWN[(sp + (r() < 0.3 ? 1 : 0)) % CROWN.length];
+      if (rad < 2.5) { b.fillStyle = base; b.beginPath(); b.arc(x, y, rad, 0, Math.PI * 2); b.fill(); continue; }
+      const gr = b.createRadialGradient(x - rad * 0.35, y - rad * 0.35, rad * 0.1, x, y, rad);
+      gr.addColorStop(0, 'rgba(150,185,105,.6)'); gr.addColorStop(0.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.3)');
+      b.fillStyle = base; b.beginPath(); b.arc(x, y, rad, 0, Math.PI * 2); b.fill(); b.fillStyle = gr; b.fill();
+    }
+  }
+
+  // ------------------------------------------------------------------ fed every state: camera coverage and trails
+  function resetFeeds() { cov = null; covInit = null; trails.clear(); prevFp.clear(); lastT = -1; }
+  function stamp(cx, cy, yaw, l, w) {
+    covc.save(); covc.translate(cx, cy); covc.rotate(-yaw); covc.fillRect(-l, -w, 2 * l, 2 * w); covc.restore();
+  }
+  function feed(st) {
+    const I = ctx.S.init; if (!I || !st) return;
+    if (st.t < lastT) resetFeeds();                                        // a new run or a rewind
+    lastT = st.t;
+    const [x0, x1, y0, y1] = I.extent;
+    if (covInit !== I) {
+      covInit = I; cov = document.createElement('canvas');
+      cov.width = Math.ceil((x1 - x0) / COV_RES); cov.height = Math.ceil((y1 - y0) / COV_RES);
+      covc = cov.getContext('2d'); covc.fillStyle = 'rgba(4,7,5,.4)'; covc.fillRect(0, 0, cov.width, cov.height);
+      covc.globalCompositeOperation = 'destination-out'; covc.fillStyle = '#000';
+    }
+    const cam = I.camera;
+    for (const d of st.drones || []) {
+      const up = d.agl > 0 && d.status === 'ok' && d.state !== 'PAD_READY' && d.state !== 'CHARGING';
+      // trail
+      let tr = trails.get(d.name); if (!tr) trails.set(d.name, (tr = []));
+      if (up) { const q = tr[tr.length - 1]; if (!q || Math.hypot(q[0] - d.pos[0], q[1] - d.pos[1]) > 1) tr.push([d.pos[0], d.pos[1], st.t]); }
+      while (tr.length && (tr[0][2] < st.t - TRAIL_S || !up)) tr.shift();
+      // camera footprint, stamped along the way from the last one so a fast replay leaves no gaps
+      if (!cam || !up || !SEARCH_ROLES.includes(d.role)) { prevFp.delete(d.name); continue; }
+      const w = cam.w * d.agl / cam.fx / 2 / COV_RES, l = cam.h * d.agl / cam.fx / 2 / COV_RES, yaw = d.yaw ?? 0;
+      const cx = (d.pos[0] - x0) / COV_RES, cy = (y1 - d.pos[1]) / COV_RES, p = prevFp.get(d.name);
+      const step = Math.max(0.5, Math.min(l, w) * 0.5), dist = p ? Math.hypot(cx - p[0], cy - p[1]) : 0;
+      const n = p && dist < 60 / COV_RES ? Math.ceil(dist / step) : 0;
+      for (let i = 1; i <= n; i++) stamp(p[0] + (cx - p[0]) * i / n, p[1] + (cy - p[1]) * i / n, yaw, l, w);
+      stamp(cx, cy, yaw, l, w); prevFp.set(d.name, [cx, cy]);
+    }
   }
 
   // ------------------------------------------------------------------ drawing helpers
@@ -45,63 +142,76 @@ export function createMap(host, ctx) {
     }
     return out;
   }
-  function labelBox(text, x, y, prio, color, align, list) { list.push({ text, x, y, prio, color, align }); }
+  const label = (list, text, x, y, prio, color, align) => list.push({ text, x, y, prio, color, align });
 
   function draw() {
     if (!active) return;
     resize();
     const S = ctx.S, I = S.init, st = S.st; if (!I) return;
-    if (!V.fitted) fit();
+    if (!V.k || !isFinite(V.k)) fit();
+    loadGrass(I); buildGround();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0);
     g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
-    g.fillStyle = '#0c0f13'; g.fillRect(0, 0, V.W, V.H);
     const [x0, x1, y0, y1] = I.extent;
-    // field and grid
-    g.fillStyle = '#141a20'; g.fillRect(X(x0), Y(y1), V.k * (x1 - x0), V.k * (y1 - y0));
-    const step = V.k * 50 > 28 ? 50 : 100;
-    g.strokeStyle = 'rgba(255,255,255,.045)'; g.lineWidth = 1; g.beginPath();
-    for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) { g.moveTo(X(x), Y(y0)); g.lineTo(X(x), Y(y1)); }
-    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { g.moveTo(X(x0), Y(y)); g.lineTo(X(x1), Y(y)); }
-    g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.35)'; g.strokeRect(X(x0), Y(y1), V.k * (x1 - x0), V.k * (y1 - y0));
+    // ground no search camera has seen yet, dimmed
+    if (cov && covInit === I) { g.imageSmoothingEnabled = true; g.drawImage(cov, X(x0), Y(y1), V.k * (x1 - x0), V.k * (y1 - y0)); }
+    g.strokeStyle = 'rgba(236,240,228,.45)'; g.lineWidth = 1; g.strokeRect(X(x0), Y(y1), V.k * (x1 - x0), V.k * (y1 - y0));
     // geofence
     const [f0, f1, f2, f3] = I.fence;
-    g.strokeStyle = 'rgba(255,90,82,.7)'; dash(true); g.strokeRect(X(f0), Y(f3), V.k * (f1 - f0), V.k * (f3 - f2)); dash(false);
-    // GCS, its radio reach, its pads
+    g.strokeStyle = 'rgba(255,90,82,.75)'; dash(true); g.strokeRect(X(f0), Y(f3), V.k * (f1 - f0), V.k * (f3 - f2)); dash(false);
+    // GCS and its radio reach
     const [gx, gy] = I.gcs, rc = st?.params?.r_comm_m;
-    if (rc) { g.strokeStyle = 'rgba(230,237,243,.18)'; dash(true); circle(X(gx), Y(gy), rc * V.k); g.stroke(); dash(false); }
-    g.fillStyle = 'rgba(167,179,194,.28)';
-    for (const p of I.pads) { circle(X(p[0]), Y(p[1]), Math.max(1.5, I.pad_radius * V.k)); g.fill(); }
-    g.fillStyle = '#e6edf3'; g.fillRect(X(gx) - 5, Y(gy) - 5, 10, 10); g.strokeStyle = '#0c0f13'; g.lineWidth = 2; g.strokeRect(X(gx) - 5, Y(gy) - 5, 10, 10);
+    if (rc) { g.strokeStyle = 'rgba(236,240,228,.28)'; dash(true); circle(X(gx), Y(gy), rc * V.k); g.stroke(); dash(false); }
     const labels = [];
-    labelBox('GCS', X(gx), Y(gy) + 10, 1, '#e6edf3', null, labels);
-    if (!st) { finish(labels); return; }
+    label(labels, 'GCS', X(gx), Y(gy) + 15, 1, '#e6edf3', null);
+    if (!st) { gcsMark(gx, gy); finish(labels); return; }
     // the line's slots
-    g.strokeStyle = 'rgba(25,227,194,.45)'; g.lineWidth = 1;
+    g.strokeStyle = 'rgba(25,227,194,.6)'; g.lineWidth = 1.2;
     for (const s of st.slots || []) { circle(X(s[0]), Y(s[1]), 4); g.stroke(); }
+    g.lineWidth = 1;
     // interference zones and emergencies
-    for (const z of st.interference || []) { g.fillStyle = 'rgba(183,148,255,.12)'; g.strokeStyle = 'rgba(183,148,255,.5)'; circle(X(z.x), Y(z.y), z.r * V.k); g.fill(); g.stroke(); }
+    for (const z of st.interference || []) { g.fillStyle = 'rgba(183,148,255,.14)'; g.strokeStyle = 'rgba(183,148,255,.6)'; circle(X(z.x), Y(z.y), z.r * V.k); g.fill(); g.stroke(); }
     const beat = 0.5 + 0.5 * Math.sin(performance.now() / 300);
     for (const e of st.emergencies || []) { g.strokeStyle = `rgba(255,90,82,${0.5 + 0.4 * beat})`; g.lineWidth = 2; circle(X(e.x), Y(e.y), 8 + 4 * beat); g.stroke(); g.lineWidth = 1; }
     // radio links: the route bright, spare links faint; weak amber, failing red
     const D = drones(), at = new Map(D.map((o) => [o.d.name, o]));
     const posOf = (n) => (n === 'GCS' ? [gx, gy] : at.has(n) ? [at.get(n).x, at.get(n).y] : null);
+    g.lineCap = 'round';
     for (const pass of [false, true]) {
       for (const [a, b, pdr, route] of st.links || []) {
         if (!!route !== pass) continue;
         const pa = posOf(a), pb = posOf(b); if (!pa || !pb) continue;
         const c = pdr > 0.95 ? ROUTE_OK : pdr > 0.8 ? WEAK : BAD;
-        g.strokeStyle = c; g.globalAlpha = route ? 0.85 : 0.18; g.lineWidth = route ? 1.6 : 1;
+        g.strokeStyle = c; g.globalAlpha = route ? 0.8 : 0.16; g.lineWidth = route ? 1.6 : 1;
         g.beginPath(); g.moveTo(X(pa[0]), Y(pa[1])); g.lineTo(X(pb[0]), Y(pb[1])); g.stroke();
       }
     }
-    g.globalAlpha = 1;
+    // trails, fading with age: one path per age band, so a long trail at a fast replay is a handful of strokes
+    const BANDS = 5;
+    for (const o of D) {
+      const tr = trails.get(o.d.name); if (!tr || tr.length < 2) continue;
+      g.strokeStyle = ctx.roleColor(o.d.role); g.lineWidth = 1.6;
+      let band = -1;
+      for (let i = 1; i < tr.length; i++) {
+        const bi = Math.min(BANDS - 1, Math.floor(Math.max(0, st.t - tr[i][2]) / TRAIL_S * BANDS));
+        if (bi !== band) {
+          if (band >= 0) g.stroke();
+          band = bi; g.globalAlpha = 0.55 * (1 - (bi + 0.5) / BANDS);
+          g.beginPath(); g.moveTo(X(tr[i - 1][0]), Y(tr[i - 1][1]));
+        }
+        g.lineTo(X(tr[i][0]), Y(tr[i][1]));
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1; g.lineWidth = 1; g.lineCap = 'butt';
+    gcsMark(gx, gy);
     // sites the swarm reported (never the truth, except in judge view, drawn apart)
     for (const f of st.found || []) {
       const sx = X(f.xy[0]), sy = Y(f.xy[1]), c = ctx.siteColor(f);
-      g.fillStyle = c; g.beginPath(); g.moveTo(sx, sy - 6); g.lineTo(sx + 6, sy); g.lineTo(sx, sy + 6); g.lineTo(sx - 6, sy); g.closePath(); g.fill();
-      g.strokeStyle = '#0c0f13'; g.stroke();
+      g.fillStyle = c; g.beginPath(); g.moveTo(sx, sy - 7); g.lineTo(sx + 7, sy); g.lineTo(sx, sy + 7); g.lineTo(sx - 7, sy); g.closePath(); g.fill();
+      g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); g.lineWidth = 1;
       const what = f.marker_id != null && f.marker_id >= 0 ? `M${f.marker_id} ${(f.type ?? '').replace('_', ' ')}` : `${f.type_class ?? 'site'} (id ?)`;
-      labelBox(what, sx, sy + 9, 2, c, null, labels);
+      label(labels, what, sx, sy + 15, 2, c, null);
     }
     for (const s of st.truth || []) {
       const sx = X(s.xy[0]), sy = Y(s.xy[1]);
@@ -111,81 +221,88 @@ export function createMap(host, ctx) {
     // the selected aircraft's radio range and separation circle
     const sel = S.sel && at.get(S.sel);
     if (sel && st.params) {
-      g.strokeStyle = 'rgba(230,237,243,.55)'; dash(true); circle(X(sel.x), Y(sel.y), st.params.r_comm_m * V.k); g.stroke(); dash(false);
-      g.strokeStyle = 'rgba(255,197,61,.6)'; circle(X(sel.x), Y(sel.y), st.params.r_safe_m * V.k); g.stroke();
-      labelBox(`R_COMM ${Math.round(st.params.r_comm_m)} m`, X(sel.x), Y(sel.y) - st.params.r_comm_m * V.k - 14, 1, 'rgba(230,237,243,.8)', null, labels);
+      g.strokeStyle = 'rgba(236,240,228,.6)'; dash(true); circle(X(sel.x), Y(sel.y), st.params.r_comm_m * V.k); g.stroke(); dash(false);
+      g.strokeStyle = 'rgba(255,197,61,.7)'; circle(X(sel.x), Y(sel.y), st.params.r_safe_m * V.k); g.stroke();
+      label(labels, `R_COMM ${Math.round(st.params.r_comm_m)} m`, X(sel.x), Y(sel.y) - st.params.r_comm_m * V.k - 12, 1, 'rgba(230,237,243,.85)', null);
     }
-    // aircraft
+    // aircraft; names only for the selected, the hovered and the faulty one (the swarm list names the rest)
     for (const o of D) {
       const { d } = o, px = X(o.x), py = Y(o.y), isSel = S.sel === d.name, off = d.status !== 'ok';
       if (o.parked && !isSel && !off) continue;                              // on its pad: the pad shows it
-      const col = ctx.roleColor(d.role);
-      if (isSel) { g.strokeStyle = '#ffffff'; g.lineWidth = 2; circle(px, py, 11); g.stroke(); g.lineWidth = 1; }
+      const col = ctx.roleColor(d.role), hollow = d.radio === false;
+      if (isSel) { g.strokeStyle = '#ffffff'; g.lineWidth = 2; circle(px, py, 13); g.stroke(); g.lineWidth = 1; }
       if (off) {
-        g.strokeStyle = BAD; g.lineWidth = 2.2; g.beginPath(); g.moveTo(px - 5, py - 5); g.lineTo(px + 5, py + 5); g.moveTo(px + 5, py - 5); g.lineTo(px - 5, py + 5); g.stroke(); g.lineWidth = 1;
+        g.strokeStyle = INK; g.lineWidth = 4.5; xMark(px, py); g.strokeStyle = BAD; g.lineWidth = 2.4; xMark(px, py); g.lineWidth = 1;
       } else if (d.yaw != null && !o.parked) {
         g.save(); g.translate(px, py); g.rotate(-d.yaw);
-        g.beginPath(); g.moveTo(8, 0); g.lineTo(-5, 5); g.lineTo(-2.5, 0); g.lineTo(-5, -5); g.closePath();
-        g.fillStyle = d.radio === false ? 'transparent' : col; g.fill(); g.strokeStyle = d.radio === false ? col : '#0c0f13'; g.lineWidth = 1.2; g.stroke(); g.restore();
+        g.beginPath(); g.moveTo(10, 0); g.lineTo(-6.5, 6.5); g.lineTo(-3, 0); g.lineTo(-6.5, -6.5); g.closePath();
+        g.lineJoin = 'round'; g.lineWidth = hollow ? 1.8 : 2.4; g.strokeStyle = hollow ? col : INK; g.stroke();
+        if (!hollow) { g.fillStyle = col; g.fill(); }
+        g.restore(); g.lineWidth = 1;
       } else {
-        circle(px, py, 4.5); g.fillStyle = d.radio === false ? 'transparent' : col; g.fill(); g.strokeStyle = d.radio === false ? col : '#0c0f13'; g.stroke();
+        circle(px, py, 5); g.lineWidth = 2; g.strokeStyle = hollow ? col : INK; g.stroke(); if (!hollow) { g.fillStyle = col; g.fill(); } g.lineWidth = 1;
       }
-      const prio = isSel || hover === d.name ? 0 : off ? 1 : d.role === 'RLY' ? 3 : 4;
-      labelBox(ctx.uavName(d.name), px + 9, py - 9, prio, off ? '#ff8a84' : '#e6edf3', 'left', labels);
+      if (isSel || hover === d.name || off) label(labels, ctx.uavName(d.name), px + 12, py - 11, isSel || hover === d.name ? 0 : 1, off ? '#ff8a84' : '#e6edf3', 'left');
     }
     finish(labels);
   }
+  function xMark(px, py) { g.beginPath(); g.moveTo(px - 5, py - 5); g.lineTo(px + 5, py + 5); g.moveTo(px + 5, py - 5); g.lineTo(px - 5, py + 5); g.stroke(); }
+  function gcsMark(gx, gy) {
+    const x = X(gx), y = Y(gy);
+    g.fillStyle = INK; circle(x, y, 8); g.fill();
+    g.strokeStyle = '#e6edf3'; g.lineWidth = 1.5; circle(x, y, 8); g.stroke();
+    g.fillStyle = '#e6edf3'; circle(x, y, 3); g.fill(); g.lineWidth = 1;
+  }
 
-  // labels: every one is drawn; the most important last, so where they overlap it is on top (selected, hovered
-  // and faults); hiding overlapped ones made labels blink in and out
+  // labels: every one is drawn; the most important last, so where they overlap it is on top
   function finish(labels) {
     g.font = '600 11px Inter, "SF Pro Text", system-ui, sans-serif'; g.textBaseline = 'middle';
     labels.sort((a, b) => b.prio - a.prio);
     for (const L of labels) {
-      const w = g.measureText(L.text).width + 10, h = 16, x0 = L.x - (L.align === 'left' ? 0 : w / 2), y0 = L.y - h / 2;
-      const r = { x0, y0, x1: x0 + w, y1: y0 + h };
-      g.fillStyle = 'rgba(12,15,19,.78)'; g.beginPath(); g.roundRect(r.x0, r.y0, w, h, 4); g.fill();
-      g.fillStyle = L.color; g.fillText(L.text, r.x0 + 5, L.y + 0.5);
+      const w = g.measureText(L.text).width + 10, h = 17, x0 = L.x - (L.align === 'left' ? 0 : w / 2), y0 = L.y - h / 2;
+      g.fillStyle = 'rgba(12,15,19,.82)'; g.beginPath(); g.roundRect(x0, y0, w, h, 4); g.fill();
+      g.fillStyle = L.color; g.fillText(L.text, x0 + 5, L.y + 0.5);
     }
-    // scale bar, north arrow
-    const target = 110 / V.k, len = NICE.find((n) => n >= target * 0.6) ?? NICE[NICE.length - 1], px = len * V.k;
-    g.strokeStyle = '#e6edf3'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(16, V.H - 18); g.lineTo(16 + px, V.H - 18);
-    g.moveTo(16, V.H - 22); g.lineTo(16, V.H - 14); g.moveTo(16 + px, V.H - 22); g.lineTo(16 + px, V.H - 14); g.stroke();
-    g.fillStyle = '#b1b8c3'; g.fillText(`${len} m`, 22 + px, V.H - 18);
-    g.fillStyle = '#e6edf3'; g.textAlign = 'center'; g.beginPath(); g.moveTo(V.W - 26, 22); g.lineTo(V.W - 31, 34); g.lineTo(V.W - 21, 34); g.closePath(); g.fill();
-    g.fillText('N', V.W - 26, 44); g.textAlign = 'start'; g.lineWidth = 1;
+    // scale bar, north arrow, and what the dimmed ground means
+    const target = 110 / V.k, len = NICE.find((n) => n >= target * 0.6) ?? NICE[NICE.length - 1], px = len * V.k, by = V.H - 18;
+    g.fillStyle = 'rgba(12,15,19,.72)'; g.beginPath(); g.roundRect(8, by - 14, px + 60, 26, 5); g.fill();
+    g.strokeStyle = '#e6edf3'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(16, by); g.lineTo(16 + px, by);
+    g.moveTo(16, by - 4); g.lineTo(16, by + 4); g.moveTo(16 + px, by - 4); g.lineTo(16 + px, by + 4); g.stroke();
+    g.fillStyle = '#c9d1d9'; g.fillText(`${len} m`, 22 + px, by);
+    if (ctx.S.init?.camera) {
+      const t = 'Dimmed: not yet seen by a search camera', tw = g.measureText(t).width + 14, lx = V.W - tw - 8;
+      if (lx > px + 80) { g.fillStyle = 'rgba(12,15,19,.72)'; g.beginPath(); g.roundRect(lx, by - 13, tw, 24, 5); g.fill(); g.fillStyle = '#b1b8c3'; g.fillText(t, lx + 7, by); }
+    }
+    g.fillStyle = 'rgba(12,15,19,.72)'; circle(V.W - 26, 32, 17); g.fill();
+    g.fillStyle = '#e6edf3'; g.textAlign = 'center'; g.beginPath(); g.moveTo(V.W - 26, 18); g.lineTo(V.W - 31, 30); g.lineTo(V.W - 21, 30); g.closePath(); g.fill();
+    g.fillText('N', V.W - 26, 40); g.textAlign = 'start'; g.lineWidth = 1;
   }
 
-  // ------------------------------------------------------------------ interaction: drag to pan, wheel to zoom,
-  // double-click to fit, click to select (or to place an emergency / interference zone in those modes)
-  function nearest(px, py, within = 14) {
+  // ------------------------------------------------------------------ interaction: click to select (or to place an
+  // emergency / interference zone in those modes); the view is fixed to the panel
+  function nearest(px, py, within = 15) {
     let best = null, bd = within;
     for (const o of drones()) { if (o.parked && ctx.S.sel !== o.d.name) continue; const d = Math.hypot(X(o.x) - px, Y(o.y) - py); if (d < bd) { bd = d; best = o.d.name; } }
     return best;
   }
   const local = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  cv.addEventListener('pointerdown', (e) => { const [x, y] = local(e); drag = { x, y, ox: V.ox, oy: V.oy, moved: false }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', (e) => {
+    const [x, y] = local(e); hover = nearest(x, y);
+    cv.style.cursor = ctx.S.mode !== 'select' ? 'crosshair' : hover ? 'pointer' : 'default';
+  });
+  cv.addEventListener('pointerleave', () => { hover = null; });
+  cv.addEventListener('click', (e) => {
     const [x, y] = local(e);
-    if (drag) { if (Math.hypot(x - drag.x, y - drag.y) > 4) drag.moved = true; if (drag.moved) { V.ox = drag.ox + x - drag.x; V.oy = drag.oy + y - drag.y; V.user = true; } return; }
-    hover = nearest(x, y); cv.style.cursor = ctx.S.mode !== 'select' ? 'crosshair' : hover ? 'pointer' : 'grab';
-  });
-  cv.addEventListener('pointerup', (e) => {
-    const [x, y] = local(e), d = drag; drag = null; if (!d || d.moved) return;
     if (ctx.S.mode === 'select') ctx.onSelect(nearest(x, y));
-    else { const [wx, wy] = toWorld(x, y); ctx.onPlace(wx, wy); }
+    else ctx.onPlace((x - V.ox) / V.k, (V.oy - y) / V.k);
   });
-  cv.addEventListener('wheel', (e) => {
-    e.preventDefault(); const [x, y] = local(e), [wx, wy] = toWorld(x, y), f = e.deltaY > 0 ? 1 / 1.15 : 1.15;
-    V.k = Math.min(Math.max(V.k * f, 0.2), 40); V.ox = x - wx * V.k; V.oy = y + wy * V.k; V.user = true;
-  }, { passive: false });
-  cv.addEventListener('dblclick', () => fit());
 
   return {
     canvas: cv,
     get active() { return active; },
     setActive(on) { active = on; cv.hidden = !on; if (on) { V.W = 0; resize(); } },
-    reset() { V.fitted = false; V.user = false; },
+    reset() { V.W = 0; bgKey = ''; resetFeeds(); },
+    feed,
     draw,
   };
 }

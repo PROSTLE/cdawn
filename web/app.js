@@ -55,7 +55,7 @@ let LOOK = null; const propsDrawn = new Map();   // 08 U18: their look; their si
 let T = null, F = null, padPitch = Infinity, groundAt = () => 0, beliefTex = null, knownTex = null, canopyTop = 0, gcsNode = new THREE.Vector3();
 const fleet = new Map();      // name -> aircraft glyph
 const labels = new Map();     // key -> {el, pos, alive}
-const map = createMap(viewport, { S, fleet, uavName, roleColor: (r) => hex(ROLE_COLOR[r] ?? ROLE_COLOR.IDL),
+const map = createMap(viewport, { S, fleet, dec, uavName, roleColor: (r) => hex(ROLE_COLOR[r] ?? ROLE_COLOR.IDL),
   siteColor: (f) => hex(siteCol(f, S.init.deadline_s)), onSelect: (n) => select(n), onPlace: (x, y) => placeAt(x, y) });
 
 // ------------------------------------------------------------------ world construction
@@ -752,6 +752,7 @@ function onState(st) {
   const ph = phaseOf(st), order = ['launch', 'search', 'rotate', 'final', 'done'];
   document.querySelectorAll('#phases li').forEach((li) => { const i = order.indexOf(li.dataset.p), j = order.indexOf(ph); li.className = i === j ? 'on' : i < j ? 'done' : ''; });
   updateDrones(st); updateSlots(st); updateFootprints(st); updatePaths(st); updateSites(st); updateZones(st);
+  map.feed(st);
   $('clock-left').textContent = `${fmtT(S.init.duration - st.t)} left`;
   renderSwarm(st); renderSel(st); renderComms(st); renderReports(st); renderKPIs(st); renderLog(st); syncControls(st);
   $('judge').checked = st.judge_view;
