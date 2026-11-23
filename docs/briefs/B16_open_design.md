@@ -1,6 +1,6 @@
 # B16 · Open design: beat the band line on the 1 km forest, any way you can
 
-Status: **open** (written 2026-11-24 for a separate worker on branch `b16-open-design`, cut from `forest-1km` `7f72966`) ·
+Status: **open** (written 2026-11-24 for a separate worker on branch `b16-open-design`, brought up to date with `main` `9ff166d`, where B13's 1 km work is merged) ·
 criteria: the whole score on the scored 1 km world (03 S68, S69, C13): mission completion 25 %, communication (reports
 inside 10 s, connectivity) 25 %, relay and roles 20 %, fault recovery 15 %, safety 10 %, innovation 5 % · machine: any
 (analyser and twin; no `uavsim` needed).
