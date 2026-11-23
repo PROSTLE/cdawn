@@ -1,0 +1,59 @@
+events 10064; conveyor t_start (runner) 23.098; mission = runner - t_start
+
+== live changes and the GCS's answers
+  runner 23.098 (mission 0.0) conveyor_schedule {"t_start": 23.098, "n_slots": 15, "n_link": 7, "split": true, "covered_fraction": 0.8603, "sweep_mps": 4.8, "design_wall_s": 0.001, "period_s": 69.47, "fill_period_s": 23.63, "n_fill": 15, "takeoff_s": 27.59, "fleet_needed": 19, "relay_spacing_fraction": 0.88
+  runner 23.098 (mission 0.0) inject_schedule {"commands": [{"t": 300.0, "cmd": "set_param", "name": "r_comm", "value": 100.0}, {"t": 900.0, "cmd": "set_param", "name": "r_safe", "value": 21.0}]}
+  runner 0.000 (mission -23.1) conveyor_schedule {"n_slots": 15, "period_s": 69.465, "tag": 50.684, "line_end_s": 1920.763, "first_step_s": 50.684, "relay_spacing_fraction": 0.88}
+  runner 23.298 (mission 0.2) conveyor_change_kept {"r_comm_m": 40.0, "r_safe_m": 20.0, "built_for": [45.0, 20.0], "why": "no line fits"}
+  runner 323.304 (mission 300.21) conveyor_change_kept {"r_comm_m": 100.0, "r_safe_m": 20.0, "built_for": [45.0, 20.0], "why": "still valid"}
+  runner 923.304 (mission 900.21) conveyor_change_announced {"r_comm_m": 100.0, "r_safe_m": 21.0, "last_entry": 28, "successor_t0": 2463.0}
+
+== drones that adopted the announced change: 20, runner 924.56-924.57
+
+== take-offs: 38; first line 28 (last mission 1233.96), successor 10
+  mission 2413.95 ardupilot_iris_gimbal_0 entry 1
+  mission 2436.45 ardupilot_iris_gimbal_1 entry 2
+  mission 2458.95 ardupilot_iris_gimbal_2 entry 3
+  mission 2481.45 ardupilot_iris_gimbal_3 entry 4
+  mission 2503.7 ardupilot_iris_gimbal_4 entry 5
+  mission 2526.2 ardupilot_iris_gimbal_5 entry 6
+  mission 2548.7 ardupilot_iris_gimbal_6 entry 7
+  mission 2570.95 ardupilot_iris_gimbal_7 entry 8
+  mission 2593.45 ardupilot_iris_gimbal_8 entry 9
+  mission 2615.96 ardupilot_iris_gimbal_9 entry 10
+conveyor_turn_missed 0
+conveyor_turn_withheld 0
+conveyor_launch_held 0
+conveyor_landed_out 0
+drone_lost_detected 0
+battery_fault_detected 0
+runner_error 0
+runner_slow_step 0
+bridge_ordered 0
+
+== runner: 3850 state records; gaps over 1.5 s: 0; largest [(1.25, 3760.1), (1.25, 3641.8), (1.25, 3463.3)]
+
+== reports: 10 markers [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; inside 10 s: 5
+  marker 0: detected mission 437.9, reported mission 438.0, latency 0.067 s
+  marker 1: detected mission 903.2, reported mission 903.2, latency 0.013 s
+  marker 2: detected mission 1748.9, reported mission 2088.5, latency 339.557 s
+  marker 3: detected mission 1802.6, reported mission 1876.2, latency 73.608 s
+  marker 4: detected mission 511.0, reported mission 511.0, latency -0.037 s
+  marker 5: detected mission 1743.3, reported mission 2225.5, latency 482.157 s
+  marker 6: detected mission 1577.3, reported mission 1808.5, latency 231.156 s
+  marker 7: detected mission 1431.5, reported mission 1452.7, latency 21.219 s
+  marker 8: detected mission 505.7, reported mission 505.7, latency 0.015 s
+  marker 9: detected mission 1240.5, reported mission 1240.5, latency -0.04 s
+
+mission_end runner 3819.053 (mission 3795.95) why all_home_after_line_end
+
+== poses: 37948 samples, sim 3.3-3820.0 s; mission = pose time - 23.098 (runner clock; conveyor_check: pose - runner = -0.09 s)
+
+== closest airborne pair by window (mission time), against the live R_SAFE
+  before 300 s: 27.26 m ('ardupilot_iris_gimbal_0', 'ardupilot_iris_gimbal_1', 42.6); R_SAFE 20 m; samples below: 0
+  300-900 s: 25.00 m ('ardupilot_iris_gimbal_4', 'ardupilot_iris_gimbal_6', 723.0); R_SAFE 20 m; samples below: 0
+  after 900 s: 25.02 m ('ardupilot_iris_gimbal_11', 'ardupilot_iris_gimbal_18', 1223.1); R_SAFE 21 m; samples below: 0
+
+== landings from pose: 38; 40 m -> below 1 m: median 20.07 s, max 20.31 s (ardupilot_iris_gimbal_5)
+   successor's landings (mission after 2414 s take-offs): [('ardupilot_iris_gimbal_1', 2947.8, 20.02), ('ardupilot_iris_gimbal_2', 3049.7, 20.2), ('ardupilot_iris_gimbal_3', 3151.7, 20.0), ('ardupilot_iris_gimbal_4', 3253.7, 20.1), ('ardupilot_iris_gimbal_5', 3355.6, 20.3), ('ardupilot_iris_gimbal_6', 3457.7, 20.11), ('ardupilot_iris_gimbal_7', 3559.6, 20.01), ('ardupilot_iris_gimbal_8', 3661.5, 20.21), ('ardupilot_iris_gimbal_9', 3763.5, 20.04)]
+   climbs within 25 m overlapping a descent: 0 []

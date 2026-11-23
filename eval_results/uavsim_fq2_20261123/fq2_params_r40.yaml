@@ -1,0 +1,4 @@
+# FLIGHTS_PENDING row 2 (07 D209, D206, D197): copy of b09_params_r50.yaml with only R_COMM set to 40.
+R_SAFE: 20
+R_COMM: 40
+T_MAX_BATTERY: 20
