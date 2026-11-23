@@ -9,7 +9,7 @@
 // its role colour and the sites the swarm reported. Nothing here is computed from anything the 3D view does not
 // already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
-import { attention, droneText, dronePrio, badgeText, siteText, siteLate, placeLabels } from './labels.js';
+import { attention, droneText, dronePrio, badgeText, siteText, siteLate, placeAll } from './labels.js';
 
 const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', JUDGE = '#8b5cf6', INK = '#0c0f13';
 const NICE = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
@@ -29,7 +29,7 @@ export function createMap(host, ctx) {
   let cov = null, covc = null, covInit = null, lastT = -1;
   // held: ground seen by a drone out of radio contact, per drone, until it is back in contact (then moved into cov)
   let held = null, heldc = null, mix = null, mixc = null, mixDirty = true;
-  const trails = new Map(), prevFp = new Map(), pending = new Map(), labelMem = new Map();
+  const trails = new Map(), prevFp = new Map(), pending = new Map(), labelMem = new Map(), labelMemS = new Map();
   let labelT = performance.now();
 
   const X = (x) => V.ox + V.k * x, Y = (y) => V.oy - V.k * y;
@@ -298,7 +298,8 @@ export function createMap(host, ctx) {
     g.font = '600 11px Inter, "SF Pro Text", system-ui, sans-serif'; g.textBaseline = 'middle';
     const S = ctx.S, h = 17, items = S.labelMode === 'none' ? [] : labels.map((L) => ({ ...L, w: g.measureText(L.text).width + (L.dot ? 20 : 10), h }));
     const obstacles = D.filter((o) => !o.parked).map((o) => ({ x0: X(o.x) - 8, y0: Y(o.y) - 8, x1: X(o.x) + 8, y1: Y(o.y) + 8 }));
-    const placed = placeLabels(items, obstacles, labelMem, dt, V.W, V.H);
+    const still = (L) => L.kind === 'site';
+    const placed = placeAll(items.filter(still), items.filter((L) => !still(L)), obstacles, labelMemS, labelMem, dt, V.W, V.H);
     g.strokeStyle = 'rgba(230,237,243,.6)'; g.lineWidth = 1; g.beginPath();
     for (const { item, leader } of placed) if (leader) { g.moveTo(item.ax, item.ay); g.lineTo(leader[0], leader[1]); }
     g.stroke();

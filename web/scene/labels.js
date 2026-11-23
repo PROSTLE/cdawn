@@ -7,12 +7,20 @@
 // Tags and site labels are placed as on air-traffic displays: the most important first, each on a free spot around its
 // anchor with a thin leader line when it is not right above it. A tag leaves its spot only after the spot has been
 // taken for SLOT_HOLD_S and slides to the new one; it hides only after HOLD_S with no free spot and comes back only
-// after HOLD_S with one, so labels neither jump nor blink (07 D177).
+// after HOLD_S with one, so labels neither jump nor blink (07 D177). Labels of things that do not move (sites, the
+// GCS) are placed against each other only, so they stay put while drones fly past; drone tags give way to them.
+
+/** Places the labels of things that do not move first, then the drones' tags around them (two memories). */
+export function placeAll(statics, movers, fixedRects, memS, memM, dt, W, H) {
+  const a = placeLabels(statics, [], memS, dt, W, H);
+  const rects = a.map(({ item, x, y }) => ({ x0: x, y0: y, x1: x + item.w, y1: y + item.h }));
+  return a.concat(placeLabels(movers, rects.concat(fixedRects), memM, dt, W, H));
+}
 
 export const AWAY_GRACE_S = 5;         // sim seconds out of contact before a drone is called out (take-offs blink)
 const HOLD_S = 1.0;                    // wall seconds with no free spot before a label hides, and with one before it returns
 const SLOT_HOLD_S = 0.6;               // wall seconds a label's spot must stay taken before the label moves
-const SLIDE = 10;                      // 1/s: how fast a moved label slides to its new spot
+const SLIDE = 6;                       // 1/s: how fast a moved label slides to its new spot
 const ATTN_ROLES = { EXC: 'outer search', CNF: 'confirming', MUL: 'carrying data' };
 const GROUPS = [['RLY', 'link', 'Relay chain'], ['SCT', 'search', 'Search line']];
 const flying = (d) => d.status === 'ok' && d.agl > 0 && d.state !== 'PAD_READY' && d.state !== 'CHARGING';

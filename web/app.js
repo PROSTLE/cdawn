@@ -10,7 +10,7 @@ import { buildOrganiserWorld, updateReportedProps } from './scene/organiser.js';
 import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
 import { createMap } from './scene/map2d.js';
-import { trackAway, attention, droneText, dronePrio, badgeText, siteText, siteLate, placeLabels } from './scene/labels.js';
+import { trackAway, attention, droneText, dronePrio, badgeText, siteText, siteLate, placeAll } from './scene/labels.js';
 
 const $ = (id) => document.getElementById(id);
 // One source for role colours: the scene uses the hex, the CSS variables are set from it below.
@@ -104,7 +104,7 @@ const _v = new THREE.Vector3();
 const leaderSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 leaderSvg.setAttribute('class', 'leaders3d'); leaderSvg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
 const leaderPath = document.createElementNS('http://www.w3.org/2000/svg', 'path'); leaderSvg.appendChild(leaderPath); labelLayer.appendChild(leaderSvg);
-const labelMem = new Map();
+const labelMem = new Map(), labelMemS = new Map();
 let labelT = performance.now();
 function drawLabels() {
   const w = viewport.clientWidth, h = viewport.clientHeight, items = [], obstacles = [], now = performance.now();
@@ -121,9 +121,9 @@ function drawLabels() {
       obstacles.push({ x0: x, y0: y, x1: x + L.w, y1: y + L.h });
       continue;
     }
-    items.push({ key: L.key, L, ax: q[0], ay: q[1], w: L.w, h: L.h, prio: L.prio });
+    items.push({ key: L.key, L, ax: q[0], ay: q[1], w: L.w, h: L.h, prio: L.prio, still: !L.key.startsWith('d:') });
   }
-  for (const { item, x, y, leader } of placeLabels(items, obstacles, labelMem, dt, w, h)) {
+  for (const { item, x, y, leader } of placeAll(items.filter((i) => i.still), items.filter((i) => !i.still), obstacles, labelMemS, labelMem, dt, w, h)) {
     const L = item.L; shown.add(L);
     L.el.style.display = ''; L.el.style.zIndex = String(10 - L.prio);
     L.el.style.left = `${x}px`; L.el.style.top = `${y}px`;
@@ -739,7 +739,7 @@ function onInit(init) {
   for (const k of ['world', 'trees', 'gcs', 'slots', 'fp', 'paths', 'sites', 'cands', 'truth', 'zones', 'props']) disposeGroup(G[k]);
   propsDrawn.clear();
   for (const A of fleet.values()) A.dispose(); fleet.clear();
-  for (const L of labels.values()) L.el.remove(); labels.clear(); labelMem.clear(); S.away.clear();
+  for (const L of labels.values()) L.el.remove(); labels.clear(); labelMem.clear(); labelMemS.clear(); S.away.clear();
   $('swarm').textContent = ''; $('log').textContent = ''; renderReports.n = -1;
   T = buildTerrain(init, G.world); groundAt = T.groundAt;
   F = buildForest(init, G.trees); canopyTop = F.hMax;
