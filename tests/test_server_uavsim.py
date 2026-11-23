@@ -114,7 +114,7 @@ def test_a_runner_is_found_only_when_its_panel_port_answers(flight, tmp_path, mo
 
 @pytest.mark.parametrize("status", ["ok", "switched_off"])
 @pytest.mark.parametrize("state,kind", [("PAD_READY", None), ("CHARGING", None), ("RETURNING", None),
-                                        ("LANDING", None), ("MULE", None), ("CONFIRM", None), ("WORKING", None),
+                                        ("LANDING", None), ("MULE", None), ("EXCURSION", None), ("CONFIRM", None), ("WORKING", None),
                                         ("WORKING", "relay"), ("WORKING", "sweep"), ("WORKING", "hold")])
 def test_roles_from_the_log_equal_the_twins(status, state, kind):
     ag = SimpleNamespace(state=state, task=None if kind is None else SimpleNamespace(kind=kind))

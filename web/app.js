@@ -13,9 +13,9 @@ import { createMap } from './scene/map2d.js';
 
 const $ = (id) => document.getElementById(id);
 // One source for role colours: the scene uses the hex, the CSS variables are set from it below.
-const ROLE_COLOR = { SCT: 0x4aa8ff, RLY: 0x19e3c2, CNF: 0x9cc9ff, MUL: 0x8fa3b8, RTN: 0xa7b3c2, PAD: 0x7d8da1,
+const ROLE_COLOR = { SCT: 0x4aa8ff, EXC: 0x4aa8ff, RLY: 0x19e3c2, CNF: 0x9cc9ff, MUL: 0x8fa3b8, RTN: 0xa7b3c2, PAD: 0x7d8da1,
                      IDL: 0xa7b3c2, RSV: 0x7d8da1, FAIL: 0xff5a52 };
-const ROLE_NAME = { SCT: 'line search', RLY: 'link relay', CNF: 'confirming', MUL: 'data mule', RTN: 'returning',
+const ROLE_NAME = { SCT: 'line search', EXC: 'outer search', RLY: 'link relay', CNF: 'confirming', MUL: 'data mule', RTN: 'returning',
                     PAD: 'on pad', IDL: 'idle', RSV: 'spare', FAIL: 'off' };
 const LEGEND = [['RLY', 'Link relay'], ['SCT', 'Line search'], ['RTN', 'Returning / pad'], ['FAIL', 'Switched off']];
 const SPEEDS = [1, 2, 5, 10, 20, 40];                 // UI choice: simulation-speed buttons
@@ -171,7 +171,7 @@ function updateFootprints(st) {
   const cam = S.init.camera;
   const pool = pooled(G.fp, () => { const l = new THREE.LineLoop(new THREE.BufferGeometry(), hud(new THREE.LineBasicMaterial({ color: 0xffffff, opacity: 0.75 }))); l.renderOrder = 5; l.frustumCulled = false; return l; });
   for (const d of st.drones) {
-    if (!['SCT', 'CNF', 'MUL'].includes(d.role) || d.agl <= 0 || d.status !== 'ok' || d.state === 'PAD_READY' || d.state === 'CHARGING') continue;
+    if (!['SCT', 'EXC', 'CNF', 'MUL'].includes(d.role) || d.agl <= 0 || d.status !== 'ok' || d.state === 'PAD_READY' || d.state === 'CHARGING') continue;
     const w = cam.w * d.agl / cam.fx / 2, l = cam.h * d.agl / cam.fx / 2, yaw = d.yaw ?? 0, c = Math.cos(yaw), s = Math.sin(yaw);
     const pts = [[l, w], [l, -w], [-l, -w], [-l, w]].map(([a, b]) => { const x = d.pos[0] + a * c - b * s, y = d.pos[1] + a * s + b * c; return w2t(x, y, groundAt(x, y) + 0.6); });
     const o = pool.next(); setPts(o, pts); o.material.color.setHex(ROLE_COLOR[d.role]);
@@ -372,7 +372,7 @@ function phaseOf(st) {
   if (st.t >= S.init.duration - S.init.sim_dt) return 'done';
   if (st.t >= win) return 'final';
   if (st.drones.some((d) => d.state === 'CHARGING')) return 'rotate';
-  if (st.drones.some((d) => ['SCT', 'RLY', 'CNF', 'MUL'].includes(d.role))) return 'search';
+  if (st.drones.some((d) => ['SCT', 'EXC', 'RLY', 'CNF', 'MUL'].includes(d.role))) return 'search';
   return 'launch';
 }
 function renderStat(q) {

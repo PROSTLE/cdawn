@@ -294,6 +294,7 @@ def static_init(s) -> dict:
         "n_sites": s.manifest.roi_count, "decode_fit": {"px50": s.suite.decode.px50, "lapse": s.suite.decode.lapse},
         "llm": sitrep.llm_enabled(), "world_meta": w.meta,
         "camera": {"w": s.suite.rgb.width_px, "h": s.suite.rgb.height_px, "fx": s.suite.rgb.fx},
+        "search_agl_m": s.sc.num("policy.search_agl_m"),
         "types": types, "r_comm_ceiling": s.live.r_comm_ceiling_m,
         "priority": s.sc.section("scoring.priority"),
         "deadline_s": s.sc.num("comms.report_deadline_s"),

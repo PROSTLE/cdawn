@@ -13,6 +13,8 @@ def role_of(agent, veh) -> str:
         return "RTN"
     if st == "MULE":
         return "MUL"
+    if st == "EXCURSION":                # B12 (07 D212): searching the area the line never reaches, on its own
+        return "EXC"
     if st == "CONFIRM":
         return "CNF"
     if agent.task is None:

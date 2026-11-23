@@ -1,15 +1,16 @@
 // The 2D map (B06, 07 D177): a flat, north-up view of the same state the 3D view draws, fitted to its panel (no
 // zoom or pan: the 500 m area fits at about a pixel per metre). The ground is the world itself: the organisers' grass
 // texture (init.organiser_look, else a plain grass colour) and every tree in init.trees as a crown seen from above,
-// drawn once into a cached layer. Over it: ground no search camera has seen yet is dimmed, from the footprints of
-// the search drones' cameras (init.camera, the drones' own altitude and heading; the same rectangles the 3D view
-// draws), then the fence, the GCS and its pads, the line's slots, the radio links, short trails, every aircraft in
+// drawn once into a cached layer. Over it: ground no camera has seen yet is dimmed, from the footprints of every
+// airborne camera near the search layer (init.camera and init.search_agl_m, the drones' own altitude and heading; every
+// airborne camera decodes, relays included, 07 D212). Ground seen by a drone with no route to the GCS (an excursion
+// over the area the line never reaches, B12) is only half lit until that drone is back in radio contact: the GCS
+// does not know it yet. Then the fence, the GCS and its pads, the line's slots, the radio links, short trails, every aircraft in
 // its role colour and the sites the swarm reported. Nothing here is computed from anything the 3D view does not
 // already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
 const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', JUDGE = '#8b5cf6', INK = '#0c0f13';
 const NICE = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
-const SEARCH_ROLES = ['SCT', 'CNF', 'MUL'];
 const TRAIL_S = 25;                      // seconds of trail behind each airborne drone
 const COV_RES = 2;                       // metres per pixel of the camera-coverage layer
 const CROWN = ['#22391c', '#2b4622', '#1d3218', '#335128', '#274020'];    // crown greens, picked by species
@@ -24,7 +25,9 @@ export function createMap(host, ctx) {
   const bg = document.createElement('canvas'), bgc = bg.getContext('2d');
   let bgKey = '', grass = null, grassFor = null;
   let cov = null, covc = null, covInit = null, lastT = -1;
-  const trails = new Map(), prevFp = new Map();
+  // held: ground seen by a drone out of radio contact, per drone, until it is back in contact (then moved into cov)
+  let held = null, heldc = null, mix = null, mixc = null, mixDirty = true;
+  const trails = new Map(), prevFp = new Map(), pending = new Map();
 
   const X = (x) => V.ox + V.k * x, Y = (y) => V.oy - V.k * y;
 
@@ -98,9 +101,12 @@ export function createMap(host, ctx) {
   }
 
   // ------------------------------------------------------------------ fed every state: camera coverage and trails
-  function resetFeeds() { cov = null; covInit = null; trails.clear(); prevFp.clear(); lastT = -1; }
-  function stamp(cx, cy, yaw, l, w) {
-    covc.save(); covc.translate(cx, cy); covc.rotate(-yaw); covc.fillRect(-l, -w, 2 * l, 2 * w); covc.restore();
+  function resetFeeds() { cov = null; covInit = null; trails.clear(); prevFp.clear(); pending.clear(); lastT = -1; }
+  function stamp(c, [cx, cy, yaw, l, w]) { c.save(); c.translate(cx, cy); c.rotate(-yaw); c.fillRect(-l, -w, 2 * l, 2 * w); c.restore(); }
+  const layer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  function redrawHeld() {
+    heldc.clearRect(0, 0, held.width, held.height); heldc.fillStyle = '#000';
+    for (const list of pending.values()) for (const f of list) stamp(heldc, f);
   }
   function feed(st) {
     const I = ctx.S.init; if (!I || !st) return;
@@ -108,27 +114,49 @@ export function createMap(host, ctx) {
     lastT = st.t;
     const [x0, x1, y0, y1] = I.extent;
     if (covInit !== I) {
-      covInit = I; cov = document.createElement('canvas');
-      cov.width = Math.ceil((x1 - x0) / COV_RES); cov.height = Math.ceil((y1 - y0) / COV_RES);
-      covc = cov.getContext('2d'); covc.fillStyle = 'rgba(4,7,5,.4)'; covc.fillRect(0, 0, cov.width, cov.height);
+      covInit = I; const w = Math.ceil((x1 - x0) / COV_RES), h = Math.ceil((y1 - y0) / COV_RES);
+      [cov, covc] = layer(w, h); [held, heldc] = layer(w, h); [mix, mixc] = layer(w, h); mixDirty = true;
+      covc.fillStyle = 'rgba(4,7,5,.4)'; covc.fillRect(0, 0, w, h);
       covc.globalCompositeOperation = 'destination-out'; covc.fillStyle = '#000';
     }
-    const cam = I.camera;
+    // a camera counts near the search layer only: above it (the return and cruise layers) it reads no plate
+    const cam = I.camera, zMax = I.search_agl_m != null ? I.search_agl_m + 0.5 * (st.params?.r_safe_m ?? 0) : Infinity;
+    let heldChanged = false;
     for (const d of st.drones || []) {
       const up = d.agl > 0 && d.status === 'ok' && d.state !== 'PAD_READY' && d.state !== 'CHARGING';
+      const away = d.connected === false;                                  // no route to the GCS (uavsim: unknown = in contact)
       // trail
       let tr = trails.get(d.name); if (!tr) trails.set(d.name, (tr = []));
       if (up) { const q = tr[tr.length - 1]; if (!q || Math.hypot(q[0] - d.pos[0], q[1] - d.pos[1]) > 1) tr.push([d.pos[0], d.pos[1], st.t]); }
       while (tr.length && (tr[0][2] < st.t - TRAIL_S || !up)) tr.shift();
+      // back in contact: what it saw while away reaches the GCS now
+      if (!away && d.status === 'ok' && pending.has(d.name)) {
+        for (const f of pending.get(d.name)) stamp(covc, f);
+        pending.delete(d.name); heldChanged = true;
+      }
       // camera footprint, stamped along the way from the last one so a fast replay leaves no gaps
-      if (!cam || !up || !SEARCH_ROLES.includes(d.role)) { prevFp.delete(d.name); continue; }
+      if (!cam || !up || d.agl > zMax) { prevFp.delete(d.name); continue; }
       const w = cam.w * d.agl / cam.fx / 2 / COV_RES, l = cam.h * d.agl / cam.fx / 2 / COV_RES, yaw = d.yaw ?? 0;
       const cx = (d.pos[0] - x0) / COV_RES, cy = (y1 - d.pos[1]) / COV_RES, p = prevFp.get(d.name);
       const step = Math.max(0.5, Math.min(l, w) * 0.5), dist = p ? Math.hypot(cx - p[0], cy - p[1]) : 0;
-      const n = p && dist < 60 / COV_RES ? Math.ceil(dist / step) : 0;
-      for (let i = 1; i <= n; i++) stamp(p[0] + (cx - p[0]) * i / n, p[1] + (cy - p[1]) * i / n, yaw, l, w);
-      stamp(cx, cy, yaw, l, w); prevFp.set(d.name, [cx, cy]);
+      const n = p && dist < 60 / COV_RES ? Math.ceil(dist / step) : 0, fps = [];
+      for (let i = 1; i <= n; i++) fps.push([p[0] + (cx - p[0]) * i / n, p[1] + (cy - p[1]) * i / n, yaw, l, w]);
+      fps.push([cx, cy, yaw, l, w]); prevFp.set(d.name, [cx, cy]);
+      if (away) {
+        let list = pending.get(d.name); if (!list) pending.set(d.name, (list = []));
+        for (const f of fps) { list.push(f); heldc.fillStyle = '#000'; stamp(heldc, f); }
+      } else for (const f of fps) stamp(covc, f);
     }
+    if (heldChanged) redrawHeld();
+    mixDirty = true;
+  }
+  // the veil drawn: cov, with the held ground half cleared
+  function veil() {
+    if (!mixDirty) return mix;
+    mixc.globalCompositeOperation = 'copy'; mixc.globalAlpha = 1; mixc.drawImage(cov, 0, 0);
+    if (pending.size) { mixc.globalCompositeOperation = 'destination-out'; mixc.globalAlpha = 0.55; mixc.drawImage(held, 0, 0); }
+    mixc.globalCompositeOperation = 'source-over'; mixc.globalAlpha = 1; mixDirty = false;
+    return mix;
   }
 
   // ------------------------------------------------------------------ drawing helpers
@@ -153,8 +181,8 @@ export function createMap(host, ctx) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0);
     g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
     const [x0, x1, y0, y1] = I.extent;
-    // ground no search camera has seen yet, dimmed
-    if (cov && covInit === I) { g.imageSmoothingEnabled = true; g.drawImage(cov, X(x0), Y(y1), V.k * (x1 - x0), V.k * (y1 - y0)); }
+    // ground no camera has seen yet, dimmed; seen by a drone out of contact, half dimmed
+    if (cov && covInit === I) { g.imageSmoothingEnabled = true; g.drawImage(veil(), X(x0), Y(y1), V.k * (x1 - x0), V.k * (y1 - y0)); }
     g.strokeStyle = 'rgba(236,240,228,.45)'; g.lineWidth = 1; g.strokeRect(X(x0), Y(y1), V.k * (x1 - x0), V.k * (y1 - y0));
     // geofence
     const [f0, f1, f2, f3] = I.fence;
@@ -269,7 +297,7 @@ export function createMap(host, ctx) {
     g.moveTo(16, by - 4); g.lineTo(16, by + 4); g.moveTo(16 + px, by - 4); g.lineTo(16 + px, by + 4); g.stroke();
     g.fillStyle = '#c9d1d9'; g.fillText(`${len} m`, 22 + px, by);
     if (ctx.S.init?.camera) {
-      const t = 'Dimmed: not yet seen by a search camera', tw = g.measureText(t).width + 14, lx = V.W - tw - 8;
+      const t = pending.size ? 'Dimmed: not seen yet · half: seen out of radio contact' : 'Dimmed: not yet seen by a camera', tw = g.measureText(t).width + 14, lx = V.W - tw - 8;
       if (lx > px + 80) { g.fillStyle = 'rgba(12,15,19,.72)'; g.beginPath(); g.roundRect(lx, by - 13, tw, 24, 5); g.fill(); g.fillStyle = '#b1b8c3'; g.fillText(t, lx + 7, by); }
     }
     g.fillStyle = 'rgba(12,15,19,.72)'; circle(V.W - 26, 32, 17); g.fill();

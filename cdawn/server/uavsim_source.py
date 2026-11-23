@@ -63,6 +63,8 @@ def role_from_log(status: str, state: str | None, task_kind: str | None) -> str:
         return "RTN"
     if state == "MULE":
         return "MUL"
+    if state == "EXCURSION":
+        return "EXC"
     if state == "CONFIRM":
         return "CNF"
     if task_kind is None:
