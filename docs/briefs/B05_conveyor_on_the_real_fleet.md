@@ -147,7 +147,10 @@ not switched off or stopped on the ground within 1.0 m of its pad at the end; ev
 the end of the apron window its plan reserved, counted from its scheduled descent start: **34.5 s** for a conveyor landing
 (07 D129's tripwire), **`land_hold_s` − 2 s for a bridge spare** (47.0 s from its 70 m layer at `R_COMM` 50; restated by
 the review, 07 D180; it was "no landing over 34.5 s", which was set for the 45 m return layer). A switched-off drone counts in H1 while airborne (D145) and must end on the ground
-at its planned spot. A hard-gate breach in steps 0–3 is a result for B04. **No archive that breaks one is handed in**,
+at its planned spot. **H4 restated (07 D214):** every drone ends on the ground within 1.0 m of its pad **or** of the
+last open-ground spot its own planning events name: a switched-off drone (D145), a drone given up after a
+`T_MAX_BATTERY` drop (D142), a recalled bridge spare (D175), and a B12 sweep drone (D212, `excursion_to_spot`); a drone
+off both fails. Judged by `tools/uavsim_pad_check.py <archive> --events <events.jsonl.gz>` after the run. A hard-gate breach in steps 0–3 is a result for B04. **No archive that breaks one is handed in**,
 whatever else it shows. If no breach-free full mission exists by Fri 2026-11-27, hand in tier A (00 §7, §8 row 1).
 
 **Reported, with B10's triggers** (S1–S10; a trigger sends a twin-reproducible fault to B04): reports inside 10 s, sites

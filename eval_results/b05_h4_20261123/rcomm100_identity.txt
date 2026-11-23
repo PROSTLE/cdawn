@@ -1,0 +1,3 @@
+twin, R_COMM 100, seed 1, code 217f696 (b12-merge): policy.residual on (as shipped) against off
+baseline  on a7d93fd24cadf0b3 (6537 events)  off a7d93fd24cadf0b3 (6537)  identical True  residual events 0  sites 10  conn 0.9784  sepv 0  collisions 0
+fail1     on da163722dc4bcac0 (6588 events)  off da163722dc4bcac0 (6588)  identical True  residual events 0  sites 10  conn 0.9787  sepv 0  collisions 0

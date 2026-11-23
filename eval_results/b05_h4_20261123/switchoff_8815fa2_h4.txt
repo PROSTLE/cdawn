@@ -1,0 +1,6 @@
+--- pad only (as before 07 D214): H4 FAIL; on pads 19, on planned spots 0, failed 1
+  ardupilot_iris_gimbal_16     pad offset  110.53 m  spot None (None) offset -  on ground True  pass False
+  largest pad offset among drones on their pads: 0.066 m
+--- with the events' planned spots: H4 PASS; on pads 19, on planned spots 1, failed 0
+  ardupilot_iris_gimbal_16     pad offset  110.53 m  spot [-295.3, -74.3] (switch_route_handed) offset 0.046 m  on ground True  pass True
+  largest pad offset among drones on their pads: 0.066 m

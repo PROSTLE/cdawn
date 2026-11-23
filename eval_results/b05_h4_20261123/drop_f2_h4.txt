@@ -1,0 +1,12 @@
+--- pad only (as before 07 D214): H4 FAIL; on pads 16, on planned spots 0, failed 4
+  ardupilot_iris_gimbal_13     pad offset  114.20 m  spot None (None) offset -  on ground True  pass False
+  ardupilot_iris_gimbal_14     pad offset  140.18 m  spot None (None) offset -  on ground True  pass False
+  ardupilot_iris_gimbal_15     pad offset  167.83 m  spot None (None) offset -  on ground True  pass False
+  ardupilot_iris_gimbal_16     pad offset  196.52 m  spot None (None) offset -  on ground True  pass False
+  largest pad offset among drones on their pads: 0.052 m
+--- with the events' planned spots: H4 PASS; on pads 16, on planned spots 4, failed 0
+  ardupilot_iris_gimbal_13     pad offset  114.20 m  spot [-299.0, -100.0] (conveyor_land_out_planned) offset 0.014 m  on ground True  pass True
+  ardupilot_iris_gimbal_14     pad offset  140.18 m  spot [-299.0, -125.0] (conveyor_land_out_planned) offset 0.024 m  on ground True  pass True
+  ardupilot_iris_gimbal_15     pad offset  167.83 m  spot [-299.0, -150.0] (conveyor_land_out_planned) offset 0.006 m  on ground True  pass True
+  ardupilot_iris_gimbal_16     pad offset  196.52 m  spot [-299.0, -175.0] (conveyor_land_out_planned) offset 0.008 m  on ground True  pass True
+  largest pad offset among drones on their pads: 0.052 m
