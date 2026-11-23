@@ -600,8 +600,10 @@ class Schedule:
         return new
 
     def last_landing_s(self) -> float | None:
-        """When the last drone of this schedule is down (its landing budget over), if it has a last entry."""
-        if self.last_entry is None:
+        """When the last drone of this schedule is down (its landing budget over), if it has a last entry. None
+        when it launches nobody (`last_entry` 0: a successor cut before its first step). On `f6d5fe4` that raised
+        and ended the `uavsim` runner at a late R_SAFE rise with 18 drones in the air (07 D211)."""
+        if self.last_entry is None or self.last_entry < 1:
             return None
         lo = max(1, self.last_entry - 4 * self.ch.n_slots - 4)
         return max(self.descent_start(e) + self.landing_budget for e in range(lo, self.last_entry + 1))
@@ -646,8 +648,13 @@ class Schedule:
                                            self.descent, self.landing_budget, self.swap)
             old.successor.t_eff = self.t_eff
             old.successor.pads = self.pads
-            if self.line_end_t is not None:             # the successor ends when this one would have (07 D114)
-                old.successor = old.successor.with_line_end(self.line_end_t)
+            # 07 D182's rule, here too (07 D211): cut at the old line end, a successor whose first take-off is after it
+            # never flew (twin, R_COMM 40 -> 100 at 300 s and R_SAFE 20 -> 21 at 900 s: successor 2439.9 s, line end
+            # 1897.7 s, nobody in the air from 2408 s). It ends no earlier than one pass after it is whole, never
+            # earlier than the old line end (07 D114)
+            if self.line_end_t is not None:
+                succ = old.successor
+                old.successor = succ.with_line_end(max(self.line_end_t, succ.sweep_t0 + succ.ch.pass_s))
         except ValueError as err:                      # no line for the new values: the old one unwinds, nobody relaunches
             old.successor = None
             old.changes = self.changes + (("geometry", round(t_a, 3), inp.r_comm_m, inp.r_safe_m, J, None, str(err)),)

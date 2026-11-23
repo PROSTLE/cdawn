@@ -213,7 +213,7 @@ def plan_switch_off(s: "cv.Schedule", e: int, pad, t_off: float, owner, others=(
     taken = br.taken_spots(others)                      # 07 D175: spots other routes land on stay taken
 
     def other_at(r2, t):
-        if hasattr(r2, "item_at"):                       # B12 (07 D211): an excursion (residual.Excursion)
+        if hasattr(r2, "item_at"):                       # B12 (07 D212): an excursion (residual.Excursion)
             return r2.item_at(s, t)
         if isinstance(r2, br.Route):
             b = br.band(s, r2, t)

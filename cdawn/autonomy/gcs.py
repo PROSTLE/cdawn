@@ -190,7 +190,7 @@ class GCSBrain:
         # 07 D198: spare sysid -> the bridge it was ordered before an order over a newer hole inboard replaced it; kept
         # in every separation check until the spare's telemetry shows it holds the new one
         self._replaced: dict[int, tuple] = {}    # sysid -> (old bridge, when replaced)
-        # B12 (07 D211): drones sent over the area the line never reaches (residual.py); None when the policy is off
+        # B12 (07 D212): drones sent over the area the line never reaches (residual.py); None when the policy is off
         from .residual import Planner
         self.residual = Planner.from_scenario(sc) if sc.opt("policy.mode", "frontier") == "conveyor" else None
         if sc.opt("policy.mode", "frontier") == "conveyor":
@@ -1170,7 +1170,7 @@ class GCSBrain:
                 # not steady yet; it holds the older ones back (above) until it has its bridge, so they are never refilled
                 # outboard of it first
             self._bridge_tried[e] = t
-            # 07 D212: a spare holding a sweep order (B12) is tried after the free spares, so a sweep is given up only
+            # 07 D213: a spare holding a sweep order (B12) is tried after the free spares, so a sweep is given up only
             # when no free spare can bridge (`sorted` is stable: the spares keep their order otherwise)
             sp = spares if self.residual is None else \
                 sorted(spares, key=lambda y: self.residual.waiting(y, t, self.bridge_lead) is not None)
@@ -1188,7 +1188,7 @@ class GCSBrain:
                         and g.tel.get("conv_bridge") == old.entry and t + self.bridge_lead < old.t0 - self.bridge_lead)
                 if old is not None and not swap:
                     continue
-                # 07 D212: a sweep order (B12) not yet near its launch does not keep a drone from a bridge: the bridge wins
+                # 07 D213: a sweep order (B12) not yet near its launch does not keep a drone from a bridge: the bridge wins
                 sweep = None if self.residual is None or old is not None else self.residual.waiting(x, t, self.bridge_lead)
                 if x not in heard or (not swap and sweep is None and t < self._bridge_busy.get(x, -math.inf)) \
                         or g.battery_fault:
@@ -1197,7 +1197,9 @@ class GCSBrain:
                 if rh is None or rh < t - self.t_eff / 2.0:
                     continue                             # it does not hear the GCS
                 end = s.last_landing_s()
-                nxt = next((j for j in view.turns(x, 0) if s.launches_on(j) and s.takeoff_at(j) >= t - 1e-9), None)
+                # the schedule's own search, which stops at the line's last launch: the open scan never ended for a
+                # drone with no launch turn left (the console froze after a bit-error rate of 1 ended, twin 2026-11-23)
+                nxt = s.next_entry(x, t, 0, roster=view)
                 # 08 I35: the planner is told when the spare must be down (the two checks below), so it can find a
                 # shorter bridge that lands in time for the spare's next turn instead of one that is always refused
                 land_by = min(math.inf if end is None else end - s.landing_budget,
@@ -1239,8 +1241,8 @@ class GCSBrain:
                 self.events.append({"t": t, "ev": "bridge_none", "lost": f.name, "entry": e, "slot": q})
 
     def _excursions(self, skip_sysid: int | None = None) -> tuple:
-        """B12 (07 D211): the excursions ordered or flying, for the bridge and switch-off planners to keep clear of
-        (less `skip_sysid`'s: a bridge that takes a drone from its sweep order, 07 D212)."""
+        """B12 (07 D212): the excursions ordered or flying, for the bridge and switch-off planners to keep clear of
+        (less `skip_sysid`'s: a bridge that takes a drone from its sweep order, 07 D213)."""
         return () if self.residual is None else self.residual.flying(skip_sysid)
 
     def silence_limit_s(self, t: float) -> float:

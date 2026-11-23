@@ -136,7 +136,7 @@ All numbers twin unless marked. Flights from `eval_results/b12_residual_20261122
 without B12 on the same seeds.
 
 - 2026-11-22 · Started on the B11 laptop, branch `b12` off `b11-params` (`fdfe4e6`, B11 round 4), as the user asked.
-  Built `cdawn/autonomy/residual.py` (07 D211; first numbered D206) with hooks in `agent.py`, `gcs.py`, `tasks.py` and
+  Built `cdawn/autonomy/residual.py` (07 D212; first numbered D206) with hooks in `agent.py`, `gcs.py`, `tasks.py` and
   one additive branch each in `bridge._Check.hits` and `land_out.plan_switch_off.other_at`. `bridge.py` is a B05 file
   changed on 2026-11-21 (`7cf05c6`); the branch only adds a case for an excursion, B05's code is unchanged (told the
   user). Option (c): one sweep after the last site appears. First flight (seed 1, `R_COMM` 50): ordered 1651 s,
@@ -145,7 +145,7 @@ without B12 on the same seeds.
   `prostle-main` (not `origin/main`, which this brief names) and the before column is `prostle-main` from then on.
   Nothing was committed yet, so the work was re-applied as a three-way patch: three conflicts in `gcs.py` (B05's
   replaced-order and skip-step code next to B12's hooks; both kept, and the excursion is also kept clear of replaced
-  orders) and one in 07 (B11's merge took D206–D210: B12 is **D211**).
+  orders) and one in 07 (B11's merge took D206–D210: B12 is **D212**).
 - 2026-11-22 · Flights with B12 never finished (seed 2 stuck at 1590 s for 3 h): the GCS's look-up of a candidate
   drone's next turn scanned `RosterView.turns` without end for a drone of the line after its last launch. Fixed
   (`residual._next_turn`, bounded by the mission's end) with a test; a second bug it showed (an order given to a drone
@@ -175,17 +175,17 @@ without B12 on the same seeds.
   downloaded): `eval_results/b12_residual_20261122/reach_b12.py`, 500 layouts. Sites in reach at `R_COMM` 50 8.68 →
   9.82 of 10; `T_MAX` 900 s 5.63 → 9.47; `R_COMM` 40 and 30 (rows the brief asks for after B11's merge) 8.59, unchanged:
   no report point is in range there.
-- 2026-11-23 · Review finding fixed (07 D212, `090cd5f`, on `b12-merge`): the sweep took the only spare at 1651 s, so a drone lost
+- 2026-11-23 · Review finding fixed (07 D213, `090cd5f`, on `b12-merge`): the sweep took the only spare at 1651 s, so a drone lost
   later had no bridge. Now line drones with no turn left go first and a spare only while another stays free; a bridge wins
   over a waiting sweep order. Twin, 42 flights: the same bridge as `origin/main` in 3 of 3 late failures, late connectivity
   within 1.49–1.69 points of it, sites 10.00, 0 hard-constraint events (`eval_results/b12_sparefix_20261123/`). Report range
   and hover now from the scenario.
-- 2026-11-23 · D212 follow-up: free spares are tried before a sweep-holding spare for a bridge; the bridge-wins path
+- 2026-11-23 · D213 follow-up: free spares are tried before a sweep-holding spare for a bridge; the bridge-wins path
   flown in the twin at fleet 21 (same bridges as `origin/main`, 0 hard-constraint events; README "Checks").
 
 ## Result
 
-**Built** (07 D211; code `4eabf31`, branch `b12` on `prostle-main` `f6d5fe4`): `cdawn/autonomy/residual.py`, the brief's
+**Built** (07 D212; code `4eabf31`, branch `b12` on `prostle-main` `f6d5fe4`): `cdawn/autonomy/residual.py`, the brief's
 option (c). The GCS computes the area the line's chain never passes over from the schedule in force (recomputed when
 it changes; empty at `R_COMM` 100), lays lanes one camera lane apart over it, cuts them into at most
 `policy.residual_max_drones` (2) pieces sized for the first take-off the apron allows, and orders each piece to a
@@ -222,6 +222,6 @@ switch-off routes and the other piece, inside `T_MAX_BATTERY` less the reserve, 
   reports inside 10 s.
 - At `R_COMM` 40 and below no report point is in range of the GCS clear of the pads, and at `R_SAFE` 25 none is a
   separation (30 m) from them, so nothing is planned there (organiser placement: 8.59 and 9.44 of 10 stay as they are). A T_MAX drop mid-excursion sends it home without its report point.
-- Report range 0.85 `R_COMM` and the 12.5 m hover are judgement calls (D211); the twin's link has 1.5 dB over its
+- Report range 0.85 `R_COMM` and the 12.5 m hover are judgement calls (D212); the twin's link has 1.5 dB over its
   edge there, `uavsim`'s is unmeasured.
 - Built on `prostle-main`, not `origin/main` as the brief says, on the user's instruction.

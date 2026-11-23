@@ -163,7 +163,7 @@ class Agent:
         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
         self.conv_out = None                     # 07 D142: its landing on open ground after a T_MAX_BATTERY drop
         self.conv_bridge = None                  # 07 D144: the bridge it flies over a lost drone's hole (bridge.Route)
-        self.conv_excursion = None               # B12 (07 D211): its flight over the area the line never reaches
+        self.conv_excursion = None               # B12 (07 D212): its flight over the area the line never reaches
         self.conv_missed: list[tuple[float, int]] = []   # 07 D195: (schedule tag, entry) of turns it did not fly
         self.switched_off = False                # 07 D145: switched off from the panel: silent, it lands and stays down
         self._heard_t: dict[int, float] = {}     # sysid -> when its beacon last reached this drone (07 D146)
@@ -280,7 +280,7 @@ class Agent:
         if self.conv is not None:            # conveyor mode: the GCS sends no task; the drone labels its own (07 D121)
             if plan.bridge is not None:
                 self._on_bridge(plan.bridge, t)
-            if plan.excursion is not None:               # B12 (07 D211)
+            if plan.excursion is not None:               # B12 (07 D212)
                 from .residual import on_order
                 on_order(self, plan.excursion, t)
             if "r_safe_m" in self.params and "buffer_m" in self.params:
@@ -357,7 +357,7 @@ class Agent:
             return
         self.conv_bridge = r
         self.conv_missed = [m for m in self.conv_missed if m[1] != r.entry]     # 07 D195: flown now (a rejoin)
-        if self.conv_excursion is not None:      # 07 D212: the bridge wins over a sweep order not yet flown (B12)
+        if self.conv_excursion is not None:      # 07 D213: the bridge wins over a sweep order not yet flown (B12)
             from .residual import on_bridge
             on_bridge(self, t)
         if old is not None:
@@ -739,7 +739,7 @@ class Agent:
             return self._conv_land_out(t, own, pos, beacons)
         if self.conv_bridge is not None and t >= self.conv_bridge.t0:                       # 07 D144
             return self._conv_bridge(t, own, pos, beacons)
-        if self.conv_excursion is not None and t >= self.conv_excursion.t0:                 # B12 (07 D211)
+        if self.conv_excursion is not None and t >= self.conv_excursion.t0:                 # B12 (07 D212)
             from .residual import fly
             return fly(self, t, own, pos, beacons)
         if own.on_ground:
@@ -1073,7 +1073,7 @@ class Agent:
                 from .land_out import Route as OutRoute
                 self.conv_out = OutRoute(r2.entry, r2.t_leave, r2.pad, 0.0, r2.leave_xy, r2.spot, r2.home_s, r2.z,
                                          r2.descent_s)
-        if self.conv_excursion is not None:                  # B12 (07 D211): the same recall as the GCS's
+        if self.conv_excursion is not None:                  # B12 (07 D212): the same recall as the GCS's
             from .residual import on_tmax
             on_tmax(self, new, t_c, t)
         if overrun and not own.on_ground and self.conv_out is None:

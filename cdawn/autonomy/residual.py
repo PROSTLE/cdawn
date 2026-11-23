@@ -1,4 +1,4 @@
-"""Brief B12 (07 D211): search the part of the mission area the conveyor line never passes over.
+"""Brief B12 (07 D212): search the part of the mission area the conveyor line never passes over.
 
 The line hangs off a relay chain that starts at the GCS. Where the chain cannot stretch across the area (R_COMM 50,
 R_SAFE 25, T_MAX_BATTERY 15 min, ...) part of the area is never under any drone's camera, so a site there is never
@@ -356,7 +356,7 @@ REPORT_POINTS = 3          # report points tried, farthest from the pads, the ga
 
 @dataclass(frozen=True)
 class Report:
-    """Where and how long an excursion hovers to send its reports (docs/04: from the scenario, 07 D212)."""
+    """Where and how long an excursion hovers to send its reports (docs/04: from the scenario, 07 D213)."""
     range_fraction: float      # policy.residual_report_range_fraction: of R_COMM, 3-D from the GCS
     hold_s: float              # policy.plan_refresh_s + policy.residual_report_margin_s: one report re-send period and more
 
@@ -730,7 +730,7 @@ class Planner:
     lead_s: float                            # policy.bridge_order_lead_s: order -> launch at the earliest
     slack_s: float                           # policy.bridge_takeoff_slack_s
     refresh_s: float                         # policy.plan_refresh_s: a failed search is retried this often
-    rep: Report                              # where and how long it hovers to report (policy, 07 D212)
+    rep: Report                              # where and how long it hovers to report (policy, 07 D213)
     routes: dict[int, Excursion] = field(default_factory=dict)
     done: set = field(default_factory=set)   # parts flown (or given up)
     _key: tuple | None = None
@@ -742,7 +742,7 @@ class Planner:
     _logged: bool = False                    # an area has been logged (an empty one is logged only after that)
     _sizing: tuple | None = None             # (lanes, sizing pad, tail s, earliest useful launch, budget s)
     _seen: set = field(default_factory=set)  # parts whose drone has said in its telemetry that it holds the order
-    # 07 D212: orders a bridge took from their drone before the launch (sysid -> (part, route, when)); kept in the
+    # 07 D213: orders a bridge took from their drone before the launch (sysid -> (part, route, when)); kept in the
     # route checks until the drone's telemetry shows it dropped the order (`on_bridge`), as 07 D198's replaced bridges
     _yielded: dict = field(default_factory=dict)
 
@@ -766,13 +766,13 @@ class Planner:
         return tuple(r for r in rs_ if r.sysid != skip_sysid)
 
     def waiting(self, sysid: int, t: float, lead_s: float) -> int | None:
-        """07 D212: the part `sysid` holds an order for that a bridge may still take: its launch is far enough off that
+        """07 D213: the part `sysid` holds an order for that a bridge may still take: its launch is far enough off that
         a bridge order sent now (launch `lead_s` from now at the earliest) reaches the drone first, as 07 D198's
         swap rule. None if it holds none."""
         return next((k for k, r in self.routes.items() if r.sysid == sysid and t + lead_s < r.t0 - lead_s), None)
 
     def yield_to_bridge(self, g, sysid: int, t: float) -> None:
-        """07 D212: a bridge takes this drone. Its sweep order is dropped (the part is planned again) and its
+        """07 D213: a bridge takes this drone. Its sweep order is dropped (the part is planned again) and its
         `_bridge_busy` cleared (the bridge sets its own); the drone drops the order when it takes the bridge."""
         k = self.waiting(sysid, t, 0.0)
         if k is None:
@@ -789,7 +789,7 @@ class Planner:
         s = g.turns.s
         if s is not self._sched:
             self._on_schedule(g, s, t)
-        for x, (k, r, t_y) in list(self._yielded.items()):     # 07 D212: until its drone shows it dropped the order
+        for x, (k, r, t_y) in list(self._yielded.items()):     # 07 D213: until its drone shows it dropped the order
             f = next((y for y in g.fleet.values() if y.sysid == x), None)
             tel = None if f is None else f.tel
             if t > r.t_land or (tel is not None and tel["t"] > t_y and tel.get("conv_excursion") != k):
@@ -882,7 +882,7 @@ class Planner:
         by_sysid = {f.sysid: f for f in g.fleet.values()}
         sep = g.live.snapshot()["r_safe_m"] + g.buffer
         busy = {r.sysid for r in self.routes.values()} | set(self._yielded)
-        # 07 D212: a spare is the bridge planner's (`gcs._conveyor_bridges`): one is taken only while another stays free
+        # 07 D213: a spare is the bridge planner's (`gcs._conveyor_bridges`): one is taken only while another stays free
         # for a bridge. Free: reporting, not lost, no battery fault, no bridge or sweep order, not busy after one. Before,
         # the spares were taken first, and at fleet 20 the only spare was ordered at 1651 s for a 1928 s launch: a drone
         # lost after 1651 s had no bridge (twin, R_COMM 50 seed 1, relay switched off at 1700 s: connectivity 83.47 %
@@ -916,10 +916,10 @@ class Planner:
             if rh is None or rh < t - g.t_eff / 2.0:
                 continue                                 # it does not hear the GCS
             if x in spares and not free - {x}:
-                continue                                 # 07 D212: the last free spare stays for a bridge
+                continue                                 # 07 D213: the last free spare stays for a bridge
             cands.append(x)
             nxts[x] = _next_turn(s, view, x, t, self.t_end)
-        # 07 D212: drones with no turn left first, then spares, then drones that land before their next turn
+        # 07 D213: drones with no turn left first, then spares, then drones that land before their next turn
         cands.sort(key=lambda x: (nxts[x] is not None, x in spares, x))
         if cands and not self.routes and not self.done and self._sizing is not None:
             # the pieces were sized for a launch when the last site appears; the apron may allow one only later (the
@@ -940,7 +940,7 @@ class Planner:
                 continue
             for x in list(cands):
                 if x in spares and not free - {x}:
-                    continue                             # 07 D212: another piece this cycle took the other spare
+                    continue                             # 07 D213: another piece this cycle took the other spare
                 nxt = nxts[x]
                 land_by = self.t_end
                 if nxt is not None:
@@ -984,7 +984,7 @@ def on_order(ag, r: Excursion, t: float) -> None:
 
 
 def on_bridge(ag, t: float) -> None:
-    """07 D212: the drone took a bridge on its pad (`agent._on_bridge`): the bridge wins over a sweep order it holds
+    """07 D213: the drone took a bridge on its pad (`agent._on_bridge`): the bridge wins over a sweep order it holds
     and has not flown (the GCS dropped that order when it ordered the bridge, `Planner.yield_to_bridge`)."""
     r = ag.conv_excursion
     if r is None or ag.state != "PAD_READY":

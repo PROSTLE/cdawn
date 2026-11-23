@@ -314,7 +314,7 @@ class _Check:
                 return True
         t = k * CHECK_DT_S
         for r2 in self.others:
-            if hasattr(r2, "dist_to"):                   # B12 (07 D211): an excursion (residual.Excursion)
+            if hasattr(r2, "dist_to"):                   # B12 (07 D212): an excursion (residual.Excursion)
                 if r2.dist_to(s, t, p, col, pad) < m - 1e-6:
                     return True
                 continue

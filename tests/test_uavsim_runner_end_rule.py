@@ -58,7 +58,7 @@ def test_run_ends_home_after_the_line_end(b08_params, tmp_path):
     r.finish("test")
     assert r.all_home() and r.t > last_down
     ev = r.rec.events
-    # brief B12 (07 D211): the GCS may send drones over the area the line never covers; their launches are not the
+    # brief B12 (07 D212): the GCS may send drones over the area the line never covers; their launches are not the
     # line's and may come after its end, so the end rule is checked on the line's own sorties
     exc = {(e["drone"], round(e["t"], 3)) for e in ev if e.get("ev") == "excursion_launch"}
     arms_all = [e for e in ev if e.get("ev") == "pilot_arming"]

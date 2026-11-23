@@ -1,4 +1,4 @@
-"""Brief B12 (07 D211): the area the conveyor line never passes over, computed from the line flown, swept once by a
+"""Brief B12 (07 D212): the area the conveyor line never passes over, computed from the line flown, swept once by a
 drone on a route planned from the schedule alone: empty at R_COMM 100 (nothing changes), the far-edge corners at
 R_COMM 50; the lanes cover every uncovered cell; a route stays one separation from every scheduled drone at every
 sample (the line's take-offs and landings as columns over their pads), searches only after the last site appears,
@@ -249,7 +249,7 @@ class _GCS:
 
 @pytest.mark.parametrize("free_spares", [1, 2])
 def test_the_last_free_spare_is_never_ordered_on_a_sweep(free_spares):
-    # 07 D212: the spares are the bridge planner's. Before, the planner ordered spares first, and at fleet 20 the only
+    # 07 D213: the spares are the bridge planner's. Before, the planner ordered spares first, and at fleet 20 the only
     # spare was held from 1651 s for a 1928 s launch: a drone lost after 1651 s had no bridge (twin, R_COMM 50 seed 1).
     # Here only the spares hear the GCS on their pads; all but `free_spares` of them are lost
     s = _sched(50.0)
@@ -271,7 +271,7 @@ def test_the_last_free_spare_is_never_ordered_on_a_sweep(free_spares):
 
 
 def test_a_bridge_takes_a_drone_from_a_sweep_order_not_yet_near_its_launch():
-    # 07 D212: the bridge wins. The GCS drops the waiting sweep order (logged, the part planned again), clears its busy
+    # 07 D213: the bridge wins. The GCS drops the waiting sweep order (logged, the part planned again), clears its busy
     # time, keeps the route in the checks until the drone shows it dropped it, and the drone drops it on its pad
     s = _sched(50.0)
     spares = _spares(s)
