@@ -2,7 +2,7 @@
 """How long does coming home take in the organisers' simulator, against what the agents budget?
 (W3.2 follow-up after the W2.1 runs, where the last drone flew past T_MAX_BATTERY.)
 
-    python3 tools/uavsim_landing_times.py <events.jsonl> [<events.jsonl> ...] [--scenario uavsim_forest_500]
+    python3 tools/uavsim_landing_times.py <events.jsonl> [<events.jsonl> ...] [--scenario uavsim_forest_1000]
 
 Reads only the runner's `events.jsonl` (our own log). For every sortie that ends in a landing:
   return   RETURNING or the last MULE leg → HOLDING (transit home)
@@ -36,7 +36,7 @@ def budget_s(dz: float, d2: float, land_speed: float, descent: float) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("events", nargs="+")
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--json")
     args = ap.parse_args()
     sc = load_scenario(args.scenario)

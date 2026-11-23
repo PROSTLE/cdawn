@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """W2.2 check (B03 step 3): was each report delivered only once a radio route to the GCS existed?
 
-    python tools/uavsim_report_route.py <runner events.jsonl> [--scenario uavsim_forest_500]
+    python tools/uavsim_report_route.py <runner events.jsonl> [--scenario uavsim_forest_1000]
 
 Reads a `cdawn.backends.uavsim.runner` log (any machine). For every `gcs_report` it prints the
 detecting drone's state rows from detection to delivery: whether our radio model gave it a route
@@ -30,7 +30,7 @@ from cdawn.config import load_scenario  # noqa: E402
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("events", type=Path)
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--gcs", help="GCS pose x,y,z (default: world.gcs.pose_enu of the scenario)")
     args = ap.parse_args()
     sc = load_scenario(args.scenario)

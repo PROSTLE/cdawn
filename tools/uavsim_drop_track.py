@@ -124,7 +124,7 @@ def main() -> int:
     ap.add_argument("--conveyor-json", required=True, type=Path)
     ap.add_argument("--home-limit-m", type=float, default=10.0, help="B05 review F2's gate")
     ap.add_argument("--tripwire-s", type=float, default=34.5, help="07 D129")
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--json", type=Path)
     a = ap.parse_args()
 

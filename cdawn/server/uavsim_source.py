@@ -321,7 +321,7 @@ class UavsimController:
             return self.prov is not None and bool(self.pads)
 
     def _ensure_static(self) -> None:
-        """The twin's static world for display (terrain, trees, pads, camera: `uavsim_forest_500` mirrors the
+        """The twin's static world for display (terrain, trees, pads, camera: `uavsim_forest_1000` mirrors the
         organisers' world, CLAUDE.md §3.1), built once per runner log and never under the reader's lock: it takes
         seconds, and a browser connecting stalled the reader 2-4 s when it was (B06 step 2)."""
         from .app import static_init
@@ -337,7 +337,7 @@ class UavsimController:
             pr = p.get("params") or {}
             over = {"R_SAFE": pr.get("R_SAFE"), "R_COMM": pr.get("R_COMM"),
                     "T_MAX_BATTERY": (pr.get("T_MAX_BATTERY_s") or 0) / 60.0 or None}
-            sim = Simulation(p.get("scenario", "uavsim_forest_500"), seed=int(p.get("seed") or 0), fleet=fleet,
+            sim = Simulation(p.get("scenario", "uavsim_forest_1000"), seed=int(p.get("seed") or 0), fleet=fleet,
                              log_dir=False, params_override={k: v for k, v in over.items() if v} or None,
                              overrides={"policy": {"mode": mode}} if mode else None)
             built = (version, static_init(sim))

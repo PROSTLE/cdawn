@@ -119,7 +119,7 @@ class ChainInputs:
     # policy.relay_spacing_fraction_step: the step of the finer spacings `design_start` tries, narrowest first, up to
     # the widest fallback, for a line built for a higher R_COMM than the live one (07 D209, D210). None: not tried
     spacing_step: float | None = None
-    # The sweep band (branch forest-1km, 07 D221): the stretch of the sweep axis (w) the line sweeps, a strip of the area
+    # The sweep band (branch forest-1km, 07 D222): the stretch of the sweep axis (w) the line sweeps, a strip of the area
     # centred on the GCS, chosen by `fit_band` only when no line flies over the whole area (the organisers' 1 km forest,
     # uavsim d7e9ca8: the arm would fold x6-10 as the line swept 1 km). None: the whole area, as before. The geofence
     # (`fence`) and the area outside the band (`residual.uncovered`) stay the whole mission extent
@@ -1418,7 +1418,7 @@ def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None
             if flies(cand):                              # a line Schedule.build accepts (design and step timing)
                 return cand, design(cand)
         k += 1
-    # 07 D221: no line over the whole area at any range: the line sweeps the band centred on the mast that covers most,
+    # 07 D222: no line over the whole area at any range: the line sweeps the band centred on the mast that covers most,
     # at the live R_COMM (one rule for every area: chosen from the numbers, never from the area's size)
     banded = fit_band(inp2)
     if banded is not inp2:
@@ -1442,7 +1442,7 @@ FLEET_UNBOUNDED = 10 ** 6   # "no limit on the fleet", for `design`'s label only
 
 def _design(inp: ChainInputs) -> Chain:
     """Today's line (`_design_classic`), or a split chain (07 D133) where one covers more of the area. With a sweep band
-    (07 D221) `covered_fraction` is scaled by the band's share of the sweep span, so it stays a share of the area."""
+    (07 D222) `covered_fraction` is scaled by the band's share of the sweep span, so it stays a share of the area."""
     ch = classic = _design_classic(inp)
     if classic.feasible and classic.covered_fraction < 1.0 - SPLIT_GAIN_MIN:
         sp = _design_split(inp, classic)
@@ -1666,11 +1666,11 @@ def fit_spacing(inp: ChainInputs, wider: tuple[float, ...]) -> ChainInputs:
 
 
 SWEEP_BAND_FRACTIONS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)   # sweep band widths `fit_band` tries, as fractions of the
-#                                                    area's sweep span (a search grid, not a world value; 07 D221)
+#                                                    area's sweep span (a search grid, not a world value; 07 D222)
 
 
 def fit_band(inp: ChainInputs, fractions: tuple[float, ...] = SWEEP_BAND_FRACTIONS) -> ChainInputs:
-    """Branch forest-1km (07 D221): `inp` itself if a line flies over the whole area or `fractions` is empty; otherwise
+    """Branch forest-1km (07 D222): `inp` itself if a line flies over the whole area or `fractions` is empty; otherwise
     `inp` with the sweep band, of the bands of `fractions` x the area's sweep span centred on the GCS's sweep coordinate
     (moved inside the area where it would stick out), in which a line flies at a spacing `fit_spacing` takes, the one
     whose line covers the largest share of the area (`covered_fraction`, scaled by the band), the narrowest on a tie,

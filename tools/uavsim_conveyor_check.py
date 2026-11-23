@@ -2,7 +2,7 @@
 """Brief B08: a conveyor flight in the organisers' simulator against its own clock schedule.
 
     python tools/uavsim_conveyor_check.py <archive.tar.gz> <events.jsonl[.gz]> --manifest <manifest.json>
-           --params <params.yaml> [--scenario uavsim_forest_500] [--json out.json]
+           --params <params.yaml> [--scenario uavsim_forest_1000] [--json out.json]
 
 Reads the judges' pose log (the archive, `tools/uavsim_bag_check.py`'s reader) and our runner's event
 log, after the run (S17). Rebuilds the schedule the runner flew (`schedule_from_scenario` with the
@@ -120,7 +120,7 @@ def main() -> int:
     ap.add_argument("events", type=Path)
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--params", required=True)
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--json", type=Path)
     a = ap.parse_args()
 

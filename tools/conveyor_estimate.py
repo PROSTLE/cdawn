@@ -21,7 +21,7 @@ from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cdawn.autonomy.formation import design, inputs_from_scenario, step_timing  # noqa: E402
+from cdawn.autonomy.formation import design, fit_band, inputs_from_scenario, step_timing  # noqa: E402
 from cdawn.config import load_manifest_file, load_params, load_scenario, parse_manifest  # noqa: E402
 from cdawn.twin.sim import make_manifest  # noqa: E402
 from cdawn.twin.world import build_world  # noqa: E402
@@ -49,7 +49,7 @@ def slowest_landing(inp, widest: int) -> float | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("scenario", nargs="?", default="uavsim_forest_500")
+    ap.add_argument("scenario", nargs="?", default="uavsim_forest_1000")
     ap.add_argument("--fleet", type=int, help="fleet size (default: one drone per pad the scenario allows)")
     ap.add_argument("--t-max-min", type=float, help="T_MAX_BATTERY in minutes (default: params file)")
     ap.add_argument("--landing", type=float, help="apron.landing_budget_s override")
@@ -79,7 +79,12 @@ def main() -> None:
             inp = replace(inp, landing_budget_s=a.landing)
         if a.takeoff is not None:
             inp = replace(inp, takeoff_cycle_s=a.takeoff)
-        rows.append((r, inp, design(inp)))
+        ch = design(inp)
+        if not (ch.feasible and step_timing(ch, inp).ok):           # 07 D222: the sweep band the drones fall back to
+            banded = fit_band(inp)
+            if banded is not inp:
+                inp, ch = banded, design(banded)
+        rows.append((r, inp, ch))
     first = rows[0][1]
     print(f"scenario {sc.get('name')} · fleet {pads} · R_SAFE {ep.r_safe_m:.0f} m · T_MAX {t_max / 60:.0f} min · "
           f"landing {first.landing_budget_s:.0f} s · take-off {first.takeoff_cycle_s:.0f} s · swap {first.swap_s:.0f} s · "

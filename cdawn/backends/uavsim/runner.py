@@ -678,7 +678,7 @@ class Runner:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--manifest")
     ap.add_argument("--params", help="params.yaml (R_SAFE, R_COMM, T_MAX_BATTERY); default as in docs/04 §2")
     ap.add_argument("--duration", type=float, help="stop at this simulation time (default mission.duration_s)")

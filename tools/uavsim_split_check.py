@@ -2,7 +2,7 @@
 """Brief B10 step 2: the checks a split chain (07 D133, D135) needs, for a conveyor flight in the organisers' simulator.
 
     python tools/uavsim_split_check.py <archive.tar.gz> <events.jsonl[.gz]> --manifest <manifest.json>
-           --params <params.yaml> --conveyor-json <conveyor_check.json> [--scenario uavsim_forest_500]
+           --params <params.yaml> --conveyor-json <conveyor_check.json> [--scenario uavsim_forest_1000]
            [--markers 0,1,6,9] [--json out.json]
 
 Run `tools/uavsim_conveyor_check.py` first: this tool takes its clock origin (`t_start`) and pose-log offset, and
@@ -69,7 +69,7 @@ def main() -> int:
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--params", required=True)
     ap.add_argument("--conveyor-json", required=True, type=Path)
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--markers", default="", help="marker ids to check against the search poses, e.g. 0,1,6,9")
     ap.add_argument("--tripwire-s", type=float, default=34.5, help="07 D129")
     ap.add_argument("--json", type=Path)

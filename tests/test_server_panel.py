@@ -15,7 +15,9 @@ def _controller(tmp_path, **cfg):
     c.lock = threading.RLock()
     c.speed, c.paused, c.judge_view, c.sim, c.metrics = 4.0, True, False, None, None
     c.log, c.seq, c._ei, c._ji, c.metric_cache, c.sitrep_cache, c.t_metrics = [], 0, 0, 0, {}, {}, -1e9
-    c.cfg = {"scenario": server.os.environ.get(server.SCENARIO_ENV, server.DEFAULT_SCENARIO), "seed": 3,
+    # the panel's behaviour does not depend on the world: the 500 m regression scenario unless a test asks (the 1 km
+    # default refuses its whole area for minutes before it picks the band, 07 D222)
+    c.cfg = {"scenario": server.os.environ.get(server.SCENARIO_ENV, "uavsim_forest_500"), "seed": 3,
              "fleet": None, "params": {}, "log_dir": str(tmp_path), **cfg}
     c.reset(c.cfg)
     return c
@@ -23,9 +25,10 @@ def _controller(tmp_path, **cfg):
 
 def test_default_world_is_the_organisers_flying_the_conveyor(tmp_path, monkeypatch):
     monkeypatch.delenv(server.SCENARIO_ENV, raising=False)
-    c = _controller(tmp_path)
+    c = _controller(tmp_path, scenario=server.DEFAULT_SCENARIO)
     init = c.init_payload()
-    assert init["scenario"] == "uavsim_forest_500" and init["trees"]["n"] == 726
+    # the scored world since 2026-11-24 (03 S68, S69, C13): their 1452 trees from ../upstream/uavsim at d7e9ca8 or later
+    assert init["scenario"] == "uavsim_forest_1000" and init["trees"]["n"] == 1452
     assert init["policy_mode"] == "conveyor"
     assert init["backend"] == "twin" and init["commands"] is None and c.state_payload(0)["backend"] == "twin"
     f = init["feasibility"]
