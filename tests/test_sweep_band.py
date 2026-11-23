@@ -37,3 +37,20 @@ def test_1km_at_rcomm_100_flies_a_band_centred_on_the_mast_inside_the_whole_fenc
     assert ch.w_lo >= lo - 1e-6 and ch.w_hi <= hi + 1e-6        # the line sweeps inside the band
     assert ch.fleet_needed <= 24
     assert 0.0 < ch.covered_fraction < (hi - lo) / 1000.0 + 1e-9   # an area share, the band's at most
+
+
+def test_an_intermediate_area_gets_a_line_or_a_named_refusal_from_the_same_rule():
+    """No size cutoff (07 D220): a 750 m forest with the organisers' 100 m stand-off (the GCS 115 m from the edge, as
+    in both of their worlds) goes through the same `design_start`; it returns a line that flies, with or without a
+    band, or a refusal that names the check. Analyser only."""
+    sc = load_scenario("uavsim_forest_1000").with_overrides({"world": {"extent_enu": [-375, 375, -375, 375],
+                                                                       "gcs": {"pose_enu": [-490, 0, 0]}}})
+    ep = load_params()
+    man = parse_manifest(make_manifest(sc, build_world(sc, 1), 24), "<test>")
+    for r in (50.0, 100.0):
+        inp = fm.inputs_from_scenario(sc, man, r, ep.r_safe_m, ep.t_max_battery_s, 24)
+        got, ch = fm.design_start(inp, sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None))
+        if ch.feasible and fm.step_timing(ch, got).ok:
+            assert ch.fleet_needed <= 24 and 0.0 < ch.covered_fraction <= 1.0
+        else:
+            assert fm.refusal(got, got.spacing_fallback)           # a named check, never a silent None
