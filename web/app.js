@@ -688,7 +688,11 @@ function staticUI(init) {
   $('run-toggle').disabled = !canRun; if (!canRun) runOpen(false);
   $('run-toggle').title = canRun ? 'Start a new run with other settings' : 'In uavsim a run is started on the simulator machine (uavsim up and our runner); this panel follows that run';
   const range = (id, [lo, hi]) => { $(id).min = lo; $(id).max = hi; };
-  range('s-rcomm', c.r_comm_slider_m); range('s-rsafe', c.r_safe_slider_m); range('s-tmax', c.t_max_slider_min);
+  range('s-rcomm', c.r_comm_slider_m); range('s-tmax', c.t_max_slider_min);
+  // 07 D215: live R_SAFE only up to what the running line holds; New run (f-rsafe) keeps the full range
+  const rsTop = c.r_safe_live_max_m ?? c.r_safe_slider_m[1];
+  range('s-rsafe', [c.r_safe_slider_m[0], rsTop]);
+  $('rsafe-note').textContent = rsTop < c.r_safe_slider_m[1] ? `the running line holds up to ${rsTop} m; more needs a New run` : '';
   $('ber-presets').innerHTML = (init.ber_presets || []).map((v) => `<button data-v="${v}" title="Set the bit error rate to ${v}">${v === 0 ? '0' : v === 1 ? '1' : v.toExponential(0)}</button>`).join('');
   $('ber-presets').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => send({ cmd: 'set_param', name: 'ber', value: Number(b.dataset.v) })));
   // a server older than 07 D187 sends no bounds: the slider stays disabled instead of breaking the rest of the set-up

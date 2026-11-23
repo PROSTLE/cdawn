@@ -194,6 +194,22 @@ def describe(e: dict) -> tuple[str, str] | None:
     return None
 
 
+def r_safe_live_top(spacing_m: float, slider_top_m: float) -> float:
+    """07 D215: the highest R_SAFE the live slider offers, the largest whole metre strictly below the spacing the
+    running line was built with (`Airspace.sep` = R_SAFE + buffer at the start; 25 m for 20 + 5). The line keeps that
+    spacing to its end, so a live rise to it or above leaves pairs below the new R_SAFE (twin: 30 and 40 m left 25.0 m;
+    22-25 m held 25.0 m at R_COMM 50 and 100, 3 seeds). A higher R_SAFE is a New run, whose line is built for it."""
+    return float(min(slider_top_m, math.ceil(spacing_m - 1e-9) - 1))
+
+
+def r_safe_refusal(msg: dict, top_m: float) -> str | None:
+    """07 D215: the sentence the panel shows when a live R_SAFE is above what the running line holds, else None."""
+    if msg.get("name") == "r_safe" and float(msg.get("value", 0.0)) > top_m + 1e-9:
+        return (f"R_SAFE {float(msg['value']):.0f} m: the running line holds pairs only up to {top_m:.0f} m; "
+                "start a New run to fly a line built for it")
+    return None
+
+
 def static_init(s) -> dict:
     """The static world of a twin `Simulation` for the browser (both backends draw it: in `uavsim` mode it is the
     organisers' world as the twin mirrors it, with the runner's logged fleet, pads and parameters laid over)."""
@@ -235,6 +251,7 @@ def static_init(s) -> dict:
                     "battery_fault_multiplier": float(con["battery_fault_multiplier"]),
                     "r_comm_slider_m": [float(con["r_comm_slider_min_m"]), s.live.r_comm_ceiling_m],
                     "r_safe_slider_m": [float(v) for v in con["r_safe_slider_m"]],
+                    "r_safe_live_max_m": r_safe_live_top(s.air.sep, float(con["r_safe_slider_m"][1])),
                     "t_max_slider_min": [float(v) for v in con["t_max_slider_min"]],
                     "spares": int(s.sc.opt("console.spares", 0))},
     }
@@ -562,6 +579,8 @@ class Controller:
             elif c == "clear_interference":
                 s.clear_interference()
             elif c == "set_param":
+                if (err := r_safe_refusal(msg, r_safe_live_top(s.air.sep, float(s.sc.get("console.r_safe_slider_m")[1])))):
+                    return {"error": err}
                 return {"value": s.set_param(msg["name"], float(msg["value"]))}
             elif c == "emergency":
                 s.emergency(float(msg["x"]), float(msg["y"]), bool(msg.get("spawn_site", True)))

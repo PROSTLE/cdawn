@@ -180,8 +180,10 @@ console:                         # operator-panel defaults (M11). The browser re
   wind_gust_mps: [6.0, 3.0]      # A: east, north components applied by the "Wind gust" button
   battery_fault_multiplier: 3.0  # A: battery drain factor applied by the "Battery fault" button
   r_comm_slider_min_m: 10.0      # A: lower slider bound; the upper bound is comms.r_comm_ceiling_m (S21)
-  r_safe_slider_m: [5.0, 40.0]   # A: slider bounds around the evaluators' R_SAFE (S22)
-  t_max_slider_min: [5.0, 20.0]  # S20: endurance cannot be assumed above 20 min; lower bound A
+  r_safe_slider_m: [5.0, 40.0]   # A: New run bounds around the evaluators' R_SAFE (S22); the live slider's top is
+                                 # lower: the largest whole metre below the running line's spacing (07 D215)
+  t_max_slider_min: [10.0, 20.0] # S20: endurance cannot be assumed above 20 min. Floor 10 (07 D215): a live drop to
+                                 # 5 min put 11 sorties over the limit (twin); a start at 8 min has no line (B11)
   ber_presets: [0.0, 1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2, 1.0]   # 11 §3: the bit-error presets the panel offers (S25: 0 to 1)
   ber_slider: [1.0e-6, 1.0, 4]   # A: the bit-error slider (QA Q33, "a slider between 0 and 1"): 0 at its left end, then
                                  # logarithmic from the first to the second value, this many steps a decade

@@ -474,6 +474,12 @@ class UavsimController:
                 return {"error": f"no airborne {msg.get('role')} to switch off"}
             msg = {"cmd": "fail_uav", "name": pick[0]}
             c = "fail_uav"
+        if c == "set_param":                     # 07 D215: as the twin, from the line the runner started with
+            from .app import r_safe_refusal
+            self._ensure_static()
+            err = r_safe_refusal(msg, float(self._static[1]["console"]["r_safe_live_max_m"]))
+            if err:
+                return {"error": err}
         if c not in FORWARDED:
             return {"error": f"{c} is twin-only: the uavsim runner does not take it"}
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}/command", data=json.dumps(msg).encode(),

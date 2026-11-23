@@ -63,8 +63,8 @@ with units; nothing about the world is typed in `web/` (04).
 | | **Add UAV** ("Launch a spare") | launches the next parked UAV | — | Removed from the panel 2026-11-20 (as 07 D189): not asked, twin only, and the swarm launches its own spares (D144); the twin's command stays for scripts |
 | | **End mission** | every UAV returns to its own pad and lands | `[S58]` finish safely in time | Add |
 | **Evaluator parameters** | **`R_COMM`** slider, never above the 100 m ceiling | live | `[S21][S22]` | Have |
-| | **`R_SAFE`** slider | live | `[S22]` | Have |
-| | **`T_MAX_BATTERY`** slider, never above 20 min | live; every return is re-planned | `[S20][S22]` | Have |
+| | **`R_SAFE`** slider, live only up to the largest whole metre below the running line's spacing (24 m at 20 + 5 m); New run 5–40 m | live | `[S22]` | Have; live top since 07 D215 (a higher live value left pairs below it) |
+| | **`T_MAX_BATTERY`** slider, 10–20 min | live; every return is re-planned | `[S20][S22]` | Have; floor 10 min since 07 D215 (a live drop to 5 min put 11 sorties over it) |
 | | each shows the value in force and where it came from (`params.yaml` or the panel) | | 04 | Add (source label) |
 | **Scripted run** | **Load disturbance script** (a YAML list of timed actions, the format of `scenarios/eval_profiles.yaml`) | replays the same disturbances on any seed | `[S25]` config files for multiple runs | Add (the batch runner already reads this format) |
 | | **Download logs** | the run's event log, and in `uavsim` the path of the run archive | `[S26][S27]` they extract logs | Add (SITREP download exists) |
