@@ -1,0 +1,7 @@
+# FLIGHTS_PENDING row 2 (07 D209, D206, D197): fleet 20, R_COMM 40 at the start (no line at 40 m: the line built for
+# 45 m, hops 39.6 m), R_SAFE 20, T_MAX_BATTERY 20 min, --seed 1734979148. At 300 s R_COMM 40 -> 100: a loosening
+# change, the line in force flies on (D206, conveyor_change_kept). At 900 s R_SAFE 20 -> 21: a tightening change,
+# announced (D111), the successor line planned at 21 m; each drone deconflicts at no more than its line's spacing
+# (D197). Times are mission seconds.
+{"t": 300.0, "cmd": "set_param", "name": "r_comm", "value": 100.0}
+{"t": 900.0, "cmd": "set_param", "name": "r_safe", "value": 21.0}

@@ -1,0 +1,4 @@
+20 of 20 result files identical (finished, log_dir, out, run_dir, started, wall_s, wall_time_s ignored)
+gate2 50 md identical (wall lines ignored)
+gate2 75 md identical (wall lines ignored)
+gate2 100 md identical (wall lines ignored)

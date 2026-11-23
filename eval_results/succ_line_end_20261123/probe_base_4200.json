@@ -1,0 +1,142 @@
+{
+ "inject": "inject_fq2.jsonl",
+ "applied": [
+  {
+   "t": 300.0,
+   "name": "r_comm",
+   "value": 100.0
+  },
+  {
+   "t": 900.0,
+   "name": "r_safe",
+   "value": 21.0
+  }
+ ],
+ "run_dir": "twin_logs/probe_base_4200/uavsim_forest_500_baseline_R_COMM40_R_SAFE20_T_MAX_BATTERY20_n20_s1_20261123T022547",
+ "fleet": 20,
+ "connectivity": 0.7289,
+ "sites_found": 10,
+ "in_deadline": 9,
+ "detect_to_gcs_p95_s": 144.73,
+ "min_sep_m": 25.01,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "all_home": true,
+ "judge_kinds": [
+  "site_layout",
+  "site_spawned",
+  "sortie"
+ ],
+ "windows": {
+  "a_before_300": {
+   "min": 27.22,
+   "below_pair_ticks": 0,
+   "first_below": null,
+   "at": 42.6,
+   "pair": [
+    "uav_0",
+    "uav_1"
+   ],
+   "r_safe_live": 20.0
+  },
+  "b_300_900": {
+   "min": 25.01,
+   "below_pair_ticks": 0,
+   "first_below": null,
+   "at": 722.8,
+   "pair": [
+    "uav_4",
+    "uav_6"
+   ],
+   "r_safe_live": 20.0
+  },
+  "c_after_900": {
+   "min": 25.02,
+   "below_pair_ticks": 0,
+   "first_below": null,
+   "at": 1222.8,
+   "pair": [
+    "uav_11",
+    "uav_18"
+   ],
+   "r_safe_live": 21.0
+  }
+ },
+ "gcs_change_events": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 15,
+   "period_s": 69.465,
+   "tag": 27.586,
+   "line_end_s": 1897.665,
+   "first_step_s": 27.586,
+   "relay_spacing_fraction": 0.88
+  },
+  {
+   "t": 0.2,
+   "ev": "conveyor_change_kept",
+   "r_comm_m": 40.0,
+   "r_safe_m": 20.0,
+   "built_for": [
+    45.0,
+    20.0
+   ],
+   "why": "no line fits"
+  },
+  {
+   "t": 300.2,
+   "ev": "conveyor_change_kept",
+   "r_comm_m": 100.0,
+   "r_safe_m": 20.0,
+   "built_for": [
+    45.0,
+    20.0
+   ],
+   "why": "still valid"
+  },
+  {
+   "t": 900.2,
+   "ev": "conveyor_change_announced",
+   "r_comm_m": 100.0,
+   "r_safe_m": 21.0,
+   "last_entry": 28,
+   "successor_t0": 2439.9
+  }
+ ],
+ "drone_line_change": {
+  "n": 20,
+  "first": [
+   {
+    "t": 901.00432,
+    "ev": "conveyor_change",
+    "drone": "uav_0",
+    "t_a": 900.2,
+    "r_comm_m": 100.0,
+    "r_safe_m": 21.0,
+    "last_entry": 28,
+    "entry": 20
+   },
+   {
+    "t": 901.00216,
+    "ev": "conveyor_change",
+    "drone": "uav_1",
+    "t_a": 900.2,
+    "r_comm_m": 100.0,
+    "r_safe_m": 21.0,
+    "last_entry": 28,
+    "entry": 21
+   }
+  ],
+  "last_t": 901.00216,
+  "kinds": [
+   "conveyor_change"
+  ]
+ },
+ "entries_after_900": 5,
+ "turns_missed": []
+}
