@@ -108,10 +108,16 @@ def feasibility_of(ch, tm, inp, fleet: int) -> dict:
             # for the console's situation report (cdawn/server/sitrep.py reads these two)
             "full_area_reachable_simultaneously": bool(ch.covered_fraction >= 1.0 - 1e-9),
             "split": bool(ch.split), "sweep_mps": round(fm.sweep_speed(ch, inp), 2),
+            # 07 D220 (branch forest-1km): the strip of the sweep axis the line sweeps when no line flies over the whole
+            # area (None: the whole area); `covered_fraction` is then a share of the area, the rest left to B12's sweep
+            "sweep_band": None if inp.sweep_band is None else [round(float(x), 1) for x in inp.sweep_band],
             "note": ((f"conveyor chain of {ch.n_slots} slots, split between arm and line with the sweep (07 D133): "
                       f"{ch.n_link} link + {ch.n_search} search slots at the sweep's ends, more in between, "
                       f"{ch.covered_fraction:.0%} of the area, sweep {fm.sweep_speed(ch, inp):.1f} m/s, "
                       f"fleet needed {ch.fleet_needed}") if ch.split else
                      f"conveyor line: {ch.n_link} link + {ch.n_search} of {ch.n_search_full} search slots, "
                      f"{ch.covered_fraction:.0%} of the width, fleet needed {ch.fleet_needed}"
-                     + ("" if not ch.reason else f", limited by {ch.reason}"))}
+                     + ("" if not ch.reason else f", limited by {ch.reason}")
+                     + ("" if inp.sweep_band is None else
+                        f"; it sweeps only the band {inp.sweep_band[0]:.0f}..{inp.sweep_band[1]:.0f} m "
+                        f"({ch.covered_fraction:.0%} of the area): finds outside it are reported by store-and-forward"))}

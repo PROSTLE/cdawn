@@ -1,0 +1,44 @@
+# uavsim_forest_1000 — mirror of the organisers' 1 km forest, uavsim commit d7e9ca8 (2026-11-23, "increased forest
+# size to 1km*1km"; bad46f6 after it changes only the Gazebo GUI layout). Branch `forest-1km` only: the organisers'
+# QA Q6 of 2026-10-29 (S29) still says 500 m, and the query asking which size Stage 2 is judged on
+# (docs/drafts/organiser_query_1km.md) is unanswered. Inherits everything from uavsim_forest_500.yaml (same trees,
+# camera, airframe, apron, uavsim runner settings) and overrides only what d7e9ca8 changed. Deep-merge: dicts merge,
+# lists and scalars replace, so the species list is repeated whole.
+
+extends: uavsim_forest_500.yaml
+name: uavsim_forest_1000
+description: "Organisers' 1 km forest (uavsim d7e9ca8): 1000 m flat forest, 1452 trees, GCS 100 m short of the edge"
+
+world:
+  extent_enu: [-500, 500, -500, 500]          # d7e9ca8 worlds/fragments/roi_forest.yaml mission_extent
+  gcs:
+    pose_enu: [-615, 0, 0]                    # d7e9ca8 scenarios/forest_rescue.yaml gcs_pose (site.py: X = -615.0)
+                                              # pads: inherited 4 x 6 at 6 m (site.py SiteLayout, unchanged), so the
+                                              # pad rows sit at x = -624 .. -606 as site.py's docstring says
+
+forest:
+  stems_per_ha: 14.52                         # d7e9ca8 roi_forest.yaml: tree_count 1452 / 100 ha
+  species:
+    - name: oak
+      shape: round
+      share: 0.5999                           # 871 / 1452 (roi_forest.yaml generator_args)
+      height_weibull: {k: 40.0, lambda_m: 7.0, min_m: 6.5, max_m: 7.5}   # S1/S16: ~7 m, collision 6.5 m (unchanged)
+      crown_radius: {per_height: 0.0, min_m: 5.0, max_m: 5.0}            # MANUAL.md at d7e9ca8: oak canopy 5 m
+      crown_depth_fraction: 0.6
+      leaf_area_density: 0.6
+    - name: pine
+      shape: cone
+      share: 0.4001                           # 581 / 1452
+      height_weibull: {k: 40.0, lambda_m: 7.0, min_m: 6.5, max_m: 7.5}
+      crown_radius: {per_height: 0.0, min_m: 1.6, max_m: 1.6}            # MANUAL.md at d7e9ca8: pine canopy 1.6 m
+      crown_depth_fraction: 0.65
+      leaf_area_density: 1.0
+
+console:
+  in_panel: false                             # not the scored world until the organisers answer the 1 km query
+
+policy:
+  # 07 D220 (branch forest-1km): no conveyor line flies over the whole 1 km area (eval_results/km1000_20261123/
+  # why_refused.txt); the line sweeps a band of these fractions of the sweep span centred on the GCS, the one whose
+  # line covers most of the area (formation.fit_band). A: chosen from the analyser's sweep in band_sweep.txt
+  sweep_band_fractions: [0.3, 0.4, 0.5, 0.6, 0.7]
