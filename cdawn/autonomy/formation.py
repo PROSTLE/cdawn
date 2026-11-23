@@ -119,6 +119,11 @@ class ChainInputs:
     # policy.relay_spacing_fraction_step: the step of the finer spacings `design_start` tries, narrowest first, up to
     # the widest fallback, for a line built for a higher R_COMM than the live one (07 D209, D210). None: not tried
     spacing_step: float | None = None
+    # The sweep band (branch forest-1km, 07 D220): the stretch of the sweep axis (w) the line sweeps, a strip of the area
+    # centred on the GCS, chosen by `fit_band` only when no line flies over the whole area (the organisers' 1 km forest,
+    # uavsim d7e9ca8: the arm would fold x6-10 as the line swept 1 km). None: the whole area, as before. The geofence
+    # (`fence`) and the area outside the band (`residual.uncovered`) stay the whole mission extent
+    sweep_band: tuple[float, float] | None = None
 
     @property
     def min_sep_m(self) -> float:
@@ -218,6 +223,20 @@ def _frame(inp: ChainInputs) -> tuple[int, float, float, float, float, float, fl
     gap = max(sign * (u_near - g), 0.0)
     w_min, w_max = (y0, y1) if axis == 0 else (x0, x1)
     return axis, sign, u_near, hi - lo, gap, w_min, w_max
+
+
+def _sweep_limits(inp: ChainInputs, w_min: float, w_max: float) -> tuple[float, float]:
+    """The sweep axis's limits the line works in: the area's, cut to `inp.sweep_band` when there is one."""
+    if inp.sweep_band is None:
+        return w_min, w_max
+    return max(w_min, inp.sweep_band[0]), min(w_max, inp.sweep_band[1])
+
+
+def _band_share(inp: ChainInputs) -> float:
+    """Share of the area's sweep span inside the sweep band (1 with no band)."""
+    _a, _s, _u, _width, _gap, w_min, w_max = _frame(inp)
+    lo, hi = _sweep_limits(inp, w_min, w_max)
+    return 1.0 if w_max <= w_min else max(hi - lo, 0.0) / (w_max - w_min)
 
 
 def _xy(ch: Chain, u: float, w: float) -> tuple[float, float]:
@@ -614,6 +633,7 @@ def _check(ch: Chain, inp: ChainInputs) -> Chain | str:
 def _geometry(inp: ChainInputs, n_search: int, n_full: int, spacing: float, edge: float) -> Chain | str:
     """The chain for `n_search` search slots, with the simplest gate and arm that pass every check."""
     axis, sign, u_near, _width, _gap, w_min, w_max = _frame(inp)
+    w_min, w_max = _sweep_limits(inp, w_min, w_max)
     hop, sep = inp.hop_m, inp.min_sep_m
     half_along = inp.footprint_along_m / 2.0
     w_lo, w_hi = w_min + half_along, w_max - half_along
@@ -1416,13 +1436,16 @@ FLEET_UNBOUNDED = 10 ** 6   # "no limit on the fleet", for `design`'s label only
 
 
 def _design(inp: ChainInputs) -> Chain:
-    """Today's line (`_design_classic`), or a split chain (07 D133) where one covers more of the area."""
-    classic = _design_classic(inp)
+    """Today's line (`_design_classic`), or a split chain (07 D133) where one covers more of the area. With a sweep band
+    (07 D220) `covered_fraction` is scaled by the band's share of the sweep span, so it stays a share of the area."""
+    ch = classic = _design_classic(inp)
     if classic.feasible and classic.covered_fraction < 1.0 - SPLIT_GAIN_MIN:
         sp = _design_split(inp, classic)
         if sp is not None and sp.covered_fraction >= classic.covered_fraction + SPLIT_GAIN_MIN:
-            return sp
-    return classic
+            ch = sp
+    if inp.sweep_band is not None and ch.feasible:
+        ch = replace(ch, covered_fraction=ch.covered_fraction * _band_share(inp))
+    return ch
 
 
 SPLIT_SWEEP_FRACTIONS = (1.0, 0.9, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5)   # sweep speeds a split chain tries, as
@@ -1454,6 +1477,7 @@ def _geometry_split(inp: ChainInputs, n: int, n_full: int, spacing: float, edge:
     shorter). The reason if there is none, or if the arm would never be longer than that minimum (then it is today's
     chain, which `_geometry` builds)."""
     axis, sign, u_near, width, _gap, w_min, w_max = _frame(inp)
+    w_min, w_max = _sweep_limits(inp, w_min, w_max)
     hop, sep = inp.hop_m, inp.min_sep_m
     half_along = inp.footprint_along_m / 2.0
     w_lo, w_hi = w_min + half_along, w_max - half_along
@@ -1636,6 +1660,44 @@ def fit_spacing(inp: ChainInputs, wider: tuple[float, ...]) -> ChainInputs:
     return inp if best is None else best[1]
 
 
+def fit_band(inp: ChainInputs, fractions: tuple[float, ...]) -> ChainInputs:
+    """Branch forest-1km (07 D220): `inp` itself if a line flies over the whole area or `fractions` is empty; otherwise
+    `inp` with the sweep band, of the bands of `fractions` x the area's sweep span centred on the GCS's sweep coordinate
+    (moved inside the area where it would stick out), in which a line flies at a spacing `fit_spacing` takes, the one
+    whose line covers the largest share of the area (`covered_fraction`, scaled by the band), the narrowest on a tie,
+    as 07 D200 picks a spacing. `inp` if none flies.
+
+    Why (eval_results/km1000_20261123/why_refused.txt, analyser): over the organisers' 1 km forest the arm must reach
+    the line's near end from about 50-110 m (in front of the gate) to about 480-490 m (at the sweep's ends), x4.3-10.3.
+    At R_COMM 100 the folding arm's relays then move faster than the vehicle can fly; at R_COMM 50 two relays of the
+    folded arm come within 19.1-20.4 m (below R_SAFE + buffer) or, at 0.95, no entrant waiting point exists. A band
+    centred on the mast keeps the reach ratio of the 500 m world. The band moves nothing the line flies in a world
+    where the whole area flies (500 m: `fractions` is never reached)."""
+    if not fractions or flies(inp):
+        return inp
+    _a, _s, _u, _width, _gap, w_min, w_max = _frame(inp)
+    gw = inp.gcs_xy[1] if _a == 0 else inp.gcs_xy[0]
+    span = w_max - w_min
+    best = None
+    for f in sorted(float(x) for x in fractions):
+        if not 0.0 < f < 1.0:
+            continue
+        half = f * span / 2.0
+        lo = min(max(gw - half, w_min), w_max - 2.0 * half)
+        cand = fit_spacing(replace(inp, sweep_band=(lo, lo + 2.0 * half)), inp.spacing_fallback)
+        if flies(cand):
+            cov = design(cand).covered_fraction
+            if best is None or cov > best[0] + TOL_M:
+                best = (cov, cand)
+    return inp if best is None else best[1]
+
+
+def band_fractions(sc) -> tuple[float, ...]:
+    """`policy.sweep_band_fractions` (07 D220): the sweep band widths `fit_band` tries, as fractions of the area's sweep
+    span; () when absent (every world before the 1 km forest)."""
+    return tuple(float(f) for f in (sc.opt("policy.sweep_band_fractions", None) or ()))
+
+
 def spacing_fallback(sc) -> tuple[float, ...]:
     """`policy.relay_spacing_fallback` (07 D199): the wider relay spacings tried, narrowest first; () when absent."""
     return tuple(float(f) for f in (sc.opt("policy.relay_spacing_fallback", None) or ()))
@@ -1676,7 +1738,7 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
     pads = tuple((v.spawn_enu[0], v.spawn_enu[1]) for v in manifest.vehicles)
     tk = sc.opt("vehicle.takeoff", None) or {}                # absent: the autopilot climbs on our first setpoint
     wider = spacing_fallback(sc)
-    return fit_spacing(ChainInputs(
+    return fit_band(fit_spacing(ChainInputs(
         extent=tuple(manifest.extent_enu), gcs_xy=tuple(manifest.gcs_pose_enu[:2]), pads_xy=pads,
         r_comm_m=r_comm_m, r_safe_m=r_safe_m, t_max_s=t_max_s,
         fleet=len(manifest.vehicles) if fleet is None else fleet,
@@ -1688,4 +1750,5 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         takeoff_cycle_s=sc.num("apron.takeoff_cycle_s"), landing_reserve_s=sc.num("policy.landing_reserve_s"),
         a_max_mps2=sc.num("vehicle.a_max_mps2"), arm_to_air_s=float(tk.get("arm_to_air_s", 0.0)),
         takeoff_handoff_m=float(tk.get("handoff_m", 0.0)), descent_mps=sc.num("vehicle.descent_max_mps"),
-        spacing_fallback=wider, spacing_step=sc.opt("policy.relay_spacing_fraction_step", None)), wider)
+        spacing_fallback=wider, spacing_step=sc.opt("policy.relay_spacing_fraction_step", None)), wider),
+        band_fractions(sc))
