@@ -9,8 +9,10 @@
 // its role colour and the sites the swarm reported. Nothing here is computed from anything the 3D view does not
 // already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
-import { attention, droneText, dronePrio, badgeText, siteText, siteLate, siteParts, siteKey, SITE_ICON, placeAll } from './labels.js';
+import { attention, droneText, dronePrio, badgeText, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK, labelOrder } from './labels.js';
 const ICON = Object.fromEntries(Object.entries(SITE_ICON).map(([k, d]) => [k, new Path2D(d)]));
+const PIN = new Path2D(PIN_BODY), MARK = Object.fromEntries(Object.entries(PIN_MARK).map(([k, d]) => [k, new Path2D(d)]));
+const PIN_S = 0.75;                       // the pin at 18 x 22.5 px, its tip on the site
 
 const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', JUDGE = '#8b5cf6', INK = '#0c0f13';
 const NICE = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
@@ -23,15 +25,14 @@ export function createMap(host, ctx) {
   const cv = document.createElement('canvas'); cv.className = 'map2d'; cv.hidden = true; host.appendChild(cv);
   const g = cv.getContext('2d');
   const V = { k: 1, ox: 0, oy: 0, W: 0, H: 0, dpr: 1 };
-  let hover = null, active = false;
+  let hover = null, hoverSite = null, active = false;
   // cached layers: the ground (grass + trees + apron), and the camera coverage in world pixels
   const bg = document.createElement('canvas'), bgc = bg.getContext('2d');
   let bgKey = '', grass = null, grassFor = null;
   let cov = null, covc = null, covInit = null, lastT = -1;
   // held: ground seen by a drone out of radio contact, per drone, until it is back in contact (then moved into cov)
   let held = null, heldc = null, mix = null, mixc = null, mixDirty = true;
-  const trails = new Map(), prevFp = new Map(), pending = new Map(), labelMem = new Map(), labelMemS = new Map();
-  let labelT = performance.now();
+  const trails = new Map(), prevFp = new Map(), pending = new Map();
 
   const X = (x) => V.ox + V.k * x, Y = (y) => V.oy - V.k * y;
 
@@ -175,7 +176,7 @@ export function createMap(host, ctx) {
     return out;
   }
   // a label: key, text, its anchor on screen, priority (labels.js), text colour, kind (drone, group, site, note)
-  const label = (list, key, text, ax, ay, prio, color, kind = 'drone', dot = null, icon = null) => list.push({ key, text, ax, ay, prio, color, kind, dot, icon });
+  const label = (list, key, text, ax, ay, prio, color, kind = 'drone', dot = null, icon = null, late = '', lateColor = null) => list.push({ key, text, ax, ay, prio, color, kind, dot, icon, late, lateColor });
 
   function draw() {
     if (!active) return;
@@ -240,10 +241,14 @@ export function createMap(host, ctx) {
     // sites the swarm reported (never the truth, except in judge view, drawn apart)
     for (const f of st.found || []) {
       const sx = X(f.xy[0]), sy = Y(f.xy[1]), c = ctx.siteColor(f), p = siteParts(f, I.deadline_s, st.t);
-      g.lineWidth = 3.5; g.strokeStyle = INK; circle(sx, sy, 7); g.stroke();
-      g.lineWidth = 2; g.strokeStyle = c; circle(sx, sy, 7); g.stroke();
-      g.fillStyle = c; circle(sx, sy, 2.5); g.fill(); g.lineWidth = 1;
-      label(labels, `s:${siteKey(f)}`, siteText(f, I.deadline_s, st.t), sx, sy, p.state === 'late' ? 2 : 3, p.state === 'late' ? '#ffe3a3' : '#e6edf3', 'site', c, p.icon);
+      g.save(); g.translate(sx - 12 * PIN_S, sy - 29 * PIN_S); g.scale(PIN_S, PIN_S);
+      g.fillStyle = c; g.fill(PIN); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(PIN);
+      g.lineWidth = 2.8; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(MARK[p.state]); g.restore();
+      if (p.state === 'late') { g.fillStyle = '#ffc53d'; circle(sx + 7, sy - 20, 3.5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); }
+      g.lineWidth = 1; g.lineCap = 'butt';
+      // name, type and time only on hover (the pin itself says found / late / pending)
+      if (hoverSite === siteKey(f)) label(labels, `s:${siteKey(f)}`, `${p.name}${p.check ? ' ✓' : ''}`, sx, sy - 22 * PIN_S, 0, p.state === 'unknown' ? '#a7b3c2' : '#e6edf3', 'site', c, p.icon,
+        p.late ? ` · ${p.late}` : '', p.state === 'pending' ? '#a7b3c2' : '#ffc53d');
     }
     for (const s of st.truth || []) {
       const sx = X(s.xy[0]), sy = Y(s.xy[1]);
@@ -295,24 +300,20 @@ export function createMap(host, ctx) {
     g.fillStyle = '#e6edf3'; circle(x, y, 3); g.fill(); g.lineWidth = 1;
   }
 
-  // labels: placed by labels.js (most important first, a free spot around the anchor, a leader line when moved)
+  // labels: each right above what it names, never moved; the least important drawn first, so the most important is on top
   function finish(labels, D = []) {
-    const now = performance.now(), dt = Math.min((now - labelT) / 1000, 0.5); labelT = now;
     g.font = '600 11px Inter, "SF Pro Text", system-ui, sans-serif'; g.textBaseline = 'middle';
-    const S = ctx.S, h = 17, items = S.labelMode === 'none' ? [] : labels.map((L) => ({ ...L, w: g.measureText(L.text).width + (L.icon ? 24 : L.dot ? 20 : 10), h }));
-    const obstacles = D.filter((o) => !o.parked).map((o) => ({ x0: X(o.x) - 8, y0: Y(o.y) - 8, x1: X(o.x) + 8, y1: Y(o.y) + 8 }));
-    const still = (L) => L.kind === 'site';
-    const placed = placeAll(items.filter(still), items.filter((L) => !still(L)), obstacles, labelMemS, labelMem, dt, V.W, V.H);
-    g.strokeStyle = 'rgba(230,237,243,.6)'; g.lineWidth = 1; g.beginPath();
-    for (const { item, leader } of placed) if (leader) { g.moveTo(item.ax, item.ay); g.lineTo(leader[0], leader[1]); }
-    g.stroke();
-    for (const { item: L, x, y } of placed.slice().reverse()) {
-      g.fillStyle = 'rgba(12,15,19,.84)'; g.beginPath(); g.roundRect(x, y, L.w, h, L.kind === 'drone' || L.kind === 'group' ? h / 2 : 4); g.fill();
-      if (L.kind === 'group' || L.kind === 'site') { g.strokeStyle = L.dot ?? L.color; g.lineWidth = 1; g.stroke(); }
+    const S = ctx.S, h = 17, items = S.labelMode === 'none' ? [] : labels.slice().sort(labelOrder);
+    for (const L of items) {
+      const tw = g.measureText(L.text).width, lw = L.late ? g.measureText(L.late).width : 0;
+      const w = tw + lw + (L.icon ? 24 : L.dot ? 20 : 10), x = L.ax - w / 2, y = L.ay - h - (L.kind === 'site' ? 10 : 12);
+      g.fillStyle = 'rgba(12,15,19,.84)'; g.beginPath(); g.roundRect(x, y, w, h, L.kind === 'drone' ? h / 2 : 4); g.fill();
+      if (L.kind === 'site') { g.strokeStyle = L.dot ?? L.color; g.lineWidth = 1; g.stroke(); }
       let tx = x + 5;
       if (L.icon) { g.save(); g.translate(x + 5, y + 2.5); g.scale(0.75, 0.75); g.strokeStyle = L.dot; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(ICON[L.icon]); g.restore(); tx = x + 19; }
       else if (L.dot) { g.fillStyle = L.dot; circle(x + 9, y + h / 2, 3); g.fill(); tx = x + 15; }
       g.fillStyle = L.color; g.fillText(L.text, tx, y + h / 2 + 0.5);
+      if (L.late) { g.fillStyle = L.lateColor; g.fillText(L.late, tx + tw, y + h / 2 + 0.5); }
     }
     // scale bar, north arrow, and what the dimmed ground means
     const target = 110 / V.k, len = NICE.find((n) => n >= target * 0.6) ?? NICE[NICE.length - 1], px = len * V.k, by = V.H - 18;
@@ -336,17 +337,20 @@ export function createMap(host, ctx) {
     for (const o of drones()) { if (o.parked && ctx.S.sel !== o.d.name) continue; const d = Math.hypot(X(o.x) - px, Y(o.y) - py); if (d < bd) { bd = d; best = o.d.name; } }
     return best;
   }
+  // the pin under the cursor: its round head sits about 17 px above the site
+  const siteAt = (x, y) => (ctx.S.st?.found || []).find((f) => Math.hypot(X(f.xy[0]) - x, Y(f.xy[1]) - 17 * PIN_S - y) < 11);
   const local = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointermove', (e) => {
     const [x, y] = local(e); hover = nearest(x, y);
-    cv.style.cursor = ctx.S.mode !== 'select' ? 'crosshair' : hover ? 'pointer' : 'default';
+    const site = !hover && siteAt(x, y); hoverSite = site ? siteKey(site) : null;
+    cv.style.cursor = ctx.S.mode !== 'select' ? 'crosshair' : hover || hoverSite ? 'pointer' : 'default';
   });
-  cv.addEventListener('pointerleave', () => { hover = null; });
+  cv.addEventListener('pointerleave', () => { hover = null; hoverSite = null; });
   cv.addEventListener('click', (e) => {
     const [x, y] = local(e);
     if (ctx.S.mode === 'select') {
       const n = nearest(x, y);
-      const site = !n && (ctx.S.st?.found || []).find((f) => Math.hypot(X(f.xy[0]) - x, Y(f.xy[1]) - y) < 11);
+      const site = !n && siteAt(x, y);
       if (site && ctx.onSite) ctx.onSite(site); else ctx.onSelect(n);
     }
     else ctx.onPlace((x - V.ox) / V.k, (V.oy - y) / V.k);

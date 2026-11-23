@@ -135,11 +135,8 @@ export function buildTerrain(init, group) {
   line(drape(rect(init.extent), 1.2), 0xffffff, { opacity: 0.85, hud: true });
   const fenceGround = drape(rect(init.fence), 0.8);
   line(fenceGround, 0xff5a52, { dashed: true, opacity: 0.9 });
-  // geofence curtain: a faint wall so the fence reads from any angle
-  const wallH = (init.world_meta?.canopy_max_m ?? 0) + init.hold_ring_r, wp = [], wc = [], wi = [];
-  fenceGround.forEach((p, k) => { wp.push(p.x, p.y, p.z, p.x, p.y + wallH, p.z); wc.push(1, 0.35, 0.32, 0.20, 1, 0.35, 0.32, 0); const a = k * 2, b = ((k + 1) % fenceGround.length) * 2; wi.push(a, b, a + 1, b, b + 1, a + 1); });
-  const wgeo = new THREE.BufferGeometry(); wgeo.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wgeo.setAttribute('color', new THREE.Float32BufferAttribute(wc, 4)); wgeo.setIndex(wi);
-  const wall = new THREE.Mesh(wgeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); wall.renderOrder = 3; group.add(wall);
+  // the fence is the dashed red line on the ground only (the faint wall over it, 'geofence curtain', tinted the whole
+  // scene's edge orange and was removed on the user's request; the line and the 'Inside the geofence' light remain)
   const ringPts = []; for (let k = 0; k < 96; k++) { const a = (k / 96) * Math.PI * 2; ringPts.push([gx + init.hold_ring_r * Math.cos(a), gy + init.hold_ring_r * Math.sin(a)]); }
   line(drape(ringPts, 0.8), 0xe6edf3, { dashed: true, opacity: 0.55 });
 

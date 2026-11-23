@@ -253,13 +253,24 @@ p { margin: 0; }
   font: 700 10px/15px var(--sans); text-align: center; } .label3d.badge::before { display: none; }
 .label3d.badge.away { background: rgba(12, 15, 19, .85); color: var(--c, #a7b3c2); border-color: var(--c, #a7b3c2); }   /* out of radio contact */
 .label3d.site { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; }
+.label3d.pin { background: none; border: 0; padding: 0; width: 22px; height: 28px; pointer-events: auto; cursor: pointer; }
+.label3d.pin::before { display: none; }
+.label3d.pin .pinsvg { width: 22px; height: 28px; display: block; overflow: visible; }
+.label3d.pin .pb { fill: var(--c, #3fcf8e); stroke: rgba(12, 15, 19, .9); stroke-width: 1.6; }
+.label3d.pin .pm { fill: none; stroke: #0c0f13; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.label3d.pin .pindot { position: absolute; top: -2px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #ffc53d; border: 1.5px solid #0c0f13; }
+.label3d.pin .tip { display: none; position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); align-items: center; gap: 5px; white-space: nowrap;
+  background: rgba(14, 16, 20, .95); border: 1px solid var(--c, rgba(255, 255, 255, .3)); border-radius: 5px; padding: 2px 8px 2px 6px; font: 600 10.5px var(--sans); color: #fff; }
+.label3d.pin:hover .tip { display: inline-flex; } .label3d.pin:hover { z-index: 20 !important; }
+.label3d.pin .tip svg { width: 13px; height: 13px; fill: none; stroke: var(--c, #fff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.label3d.pin .tip em { font-style: normal; font-weight: 700; color: var(--c, #fff); } .label3d.pin .tip i { font-style: normal; color: #ffc53d; }
 .label3d.site svg { width: 13px; height: 13px; fill: none; stroke: var(--c, #fff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .label3d.site em { font-style: normal; font-weight: 700; color: var(--c, #fff); }
-.label3d.site.late { color: #ffe3a3; } .label3d.site.unknown { color: var(--ink-2); }
+.label3d.site i { font-style: normal; font-weight: 600; color: #ffc53d; } .label3d.site.pending i { color: var(--ink-2); }   /* late time, image status */
+.label3d.site.unknown { color: var(--ink-2); }
 .label3d.site:hover { background: rgba(28, 32, 39, .96); } .label3d.site:not([data-site]) { pointer-events: none; cursor: default; }
 .reports li.flash { animation: repflash 1.6s ease-out; }
 @keyframes repflash { 0%, 30% { box-shadow: inset 0 0 0 2px var(--accent); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
-.leaders3d { pointer-events: none; } .leaders3d path { fill: none; stroke: rgba(230, 237, 243, .55); stroke-width: 1; }
 .labelmode { display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
 .labelmode span { margin-right: auto; }
 .labelmode button { font: inherit; font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); cursor: pointer; }
@@ -267,7 +278,7 @@ p { margin: 0; }
 .lower3 { position: absolute; left: 5%; bottom: calc(9% + 14px); z-index: 4; display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 3px solid var(--accent); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); pointer-events: none; }
 .lower3 b { font-size: 22px; letter-spacing: .06em; } .lower3 span { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; }
 .lower3 small { color: #dbe4ee; font-size: 12px; }
-body.cinema .col-left, body.cinema .col-right, body.cinema .scorecard, body.cinema .lights, body.cinema .layers, body.cinema .scenestat, body.cinema .compass, body.cinema .label3d, body.cinema .leaders3d, body.cinema .banner { display: none !important; }
+body.cinema .col-left, body.cinema .col-right, body.cinema .scorecard, body.cinema .lights, body.cinema .layers, body.cinema .scenestat, body.cinema .compass, body.cinema .label3d, body.cinema .banner { display: none !important; }
 body.cinema .shell { grid-template-columns: minmax(0, 1fr); padding: 0; }
 body.cinema .viewport { border: 0; border-radius: 0; }
 body.cinema .viewport::before, body.cinema .viewport::after { content: ""; position: absolute; left: 0; right: 0; height: 9%; background: #000; z-index: 3; pointer-events: none; }

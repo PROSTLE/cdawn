@@ -1,31 +1,14 @@
 // Labels for the 3D view and the 2D map, one rule for both (display only).
-// "Compact" mode: every flying drone carries a small round badge with its number in its role colour, fixed above it
-// (it never moves on its own, so it cannot twitch), and a drone gets a full name tag only when it needs a look:
-// selected or hovered, failed, radio off, out of radio contact for more than a few seconds (with the time), or doing
-// something the line does not (outer search, confirming a site, carrying data home). A drone flying home out of
-// contact is routine and keeps its badge, drawn hollow like every out-of-contact badge; so do drones that lose contact
-// together (more than AWAY_FEW: a cut route shows as a row of hollow badges, not a pile of tags). "Full" is the console as it was:
-// a fixed name tag on every flying drone. "None" labels nothing.
-// Tags and site labels are placed as on air-traffic displays: the most important first, each on a free spot around its
-// anchor with a thin leader line when it is not right above it. A tag leaves its spot only after the spot has been
-// taken for SLOT_HOLD_S and slides to the new one; it hides only after HOLD_S with no free spot and comes back only
-// after HOLD_S with one, so labels neither jump nor blink (07 D177). Labels of things that do not move (sites, the
-// GCS) are placed against each other only, so they stay put while drones fly past; drone tags give way to them.
+// "Compact" mode: every flying drone carries a small round badge with its number in its role colour, fixed above it,
+// hollow while it is out of radio contact. A drone gets a full name tag only when it is selected or hovered, has
+// failed, or has its radio off; the tag then says what it is doing (outer search, confirming, carrying data,
+// returning, time out of contact). "Full" is the console as it was: a fixed name tag on every flying drone. "None"
+// labels nothing.
+// Every label sits right above what it names and never moves on its own (labels that dodged each other read as
+// glitchy); where two overlap, the more important is drawn on top (labelOrder).
 
-/** Places the labels of things that do not move first, then the drones' tags around them (two memories). */
-export function placeAll(statics, movers, fixedRects, memS, memM, dt, W, H) {
-  const a = placeLabels(statics, [], memS, dt, W, H);
-  const rects = a.map(({ item, x, y }) => ({ x0: x, y0: y, x1: x + item.w, y1: y + item.h }));
-  return a.concat(placeLabels(movers, rects.concat(fixedRects), memM, dt, W, H));
-}
-
-export const AWAY_GRACE_S = 5;         // sim seconds out of contact before a drone is called out (take-offs blink)
-const AWAY_FEW = 2;                    // more drones out of contact at once (a cut route): hollow badges only, no tags
-const HOLD_S = 1.0;                    // wall seconds with no free spot before a label hides, and with one before it returns
-const SLOT_HOLD_S = 0.6;               // wall seconds a label's spot must stay taken before the label moves
-const SLIDE = 6;                       // 1/s: how fast a moved label slides to its new spot
+export const AWAY_GRACE_S = 5;         // sim seconds out of contact before a tag counts the time (take-offs blink)
 const ATTN_ROLES = { EXC: 'outer search', CNF: 'confirming', MUL: 'carrying data' };
-const GROUPS = [['RLY', 'link', 'Relay chain'], ['SCT', 'search', 'Search line']];
 const flying = (d) => d.status === 'ok' && d.agl > 0 && d.state !== 'PAD_READY' && d.state !== 'CHARGING';
 
 /** Keeps, per drone, the sim time it lost its route to the GCS (`away`: Map name -> t). */
@@ -35,20 +18,17 @@ export function trackAway(st, away) {
     if (flying(d) && d.connected === false) { seen.add(d.name); if (!away.has(d.name)) away.set(d.name, st.t); }
   }
   for (const n of [...away.keys()]) if (!seen.has(n)) away.delete(n);
-  away.crowd = (st.drones || []).filter((d) => d.role !== 'RTN' && away.has(d.name) && st.t - away.get(d.name) >= AWAY_GRACE_S).length;
 }
 
 const awayFor = (d, st, away) => { const a = away?.get(d.name); return a != null && st.t - a >= AWAY_GRACE_S ? st.t - a : null; };
 
-/** Why a drone gets its own label in "important" mode, or null. */
+/** Why a drone gets a name tag in "compact" mode instead of its badge, or null. */
 export function attention(d, st, { sel, hover, away }) {
   if (d.name === sel) return 'selected';
   if (d.name === hover) return 'hover';
   if (d.status !== 'ok') return 'fault';
   if (!flying(d)) return null;
   if (d.radio === false) return 'radio';
-  if (awayFor(d, st, away) != null && d.role !== 'RTN' && (away?.crowd ?? 0) <= AWAY_FEW) return 'away';   // flying home out of range is routine: its badge goes hollow
-  if (ATTN_ROLES[d.role]) return 'role';
   return null;
 }
 
@@ -69,22 +49,6 @@ export function droneText(d, st, name, mode, away) {
 /** Label priority: 0 is placed first and never hidden (with 1). */
 export function dronePrio(why) { return why === 'selected' || why === 'hover' ? 0 : why === 'fault' ? 1 : 2; }
 
-/** One tag per group of the line: { key, role, text, anchor (drone name) }. Counts as the Network tab's. */
-export function groupTags(st, feasibility) {
-  const air = (st.drones || []).filter(flying), hasSlots = air.some((d) => d.slot);
-  const out = [];
-  for (const [role, kind, title] of GROUPS) {
-    const m = air.filter((d) => d.role === role); if (!m.length) continue;
-    const held = hasSlots ? air.filter((d) => d.slot?.slot != null && d.slot.slot_kind === kind).length : m.length;
-    const total = feasibility?.mode === 'conveyor' ? feasibility?.[`${kind}_slots`] : null;
-    const cx = m.reduce((s, d) => s + d.pos[0], 0) / m.length, cy = m.reduce((s, d) => s + d.pos[1], 0) / m.length;
-    let best = m[0], bd = Infinity;
-    for (const d of m) { const q = Math.hypot(d.pos[0] - cx, d.pos[1] - cy); if (q < bd) { bd = q; best = d; } }
-    out.push({ key: `g:${role}`, role, text: total ? `${title} · ${held}/${total}` : `${title} · ${held}`, anchor: best.name });
-  }
-  return out;
-}
-
 // Site markers: one style for every type (every site counts the same); a line icon per type only to tell them apart.
 // 16 x 16 SVG path data, drawn as strokes: used as inline SVG in the 3D labels and as Path2D on the 2D map.
 export const SITE_ICON = {
@@ -98,62 +62,34 @@ export const SITE_ICON = {
 export const siteKey = (f) => `${f.marker_id ?? f.type_class}:${f.xy[0]}:${f.xy[1]}`;
 
 /**
- * A site's label in parts: icon (SITE_ICON key), name ("M1 wreckage"), state ok | late | pending | unknown, and
- * tail: "✓" when the report and its image came inside the deadline (the time is on the scorecard and in Reports),
- * the time when late, "image pending" while it is on its way.
+ * A site's label in parts: icon (SITE_ICON key), name ("M1 wreckage"), state, check (reported with its image: a check
+ * mark) and late (shown in amber: the time when the report and image came after the deadline, S24, or the image's
+ * status while it is not in). States: ok (inside the deadline), late (in, after it), pending (on its way, inside it),
+ * missing (still not in after it), unknown (no marker id decoded). A late site is still found: it counts for
+ * mission completion and misses only the 10 s rule, so its marker stays green and only its time is amber.
  */
 export function siteParts(f, deadline, t) {
   const type = f.type ?? f.type_class ?? 'site', name = type.replace(/_/g, ' ');
   const icon = SITE_ICON[type] ? type : 'site';
-  if (!(f.marker_id != null && f.marker_id >= 0)) return { icon, name: `${name} (id ?)`, state: 'unknown', tail: '' };
+  if (!(f.marker_id != null && f.marker_id >= 0)) return { icon, name: `${name} (id ?)`, state: 'unknown', check: false, late: '' };
   const id = `M${f.marker_id} ${name}`;
-  if (f.img_lat != null) return f.img_lat <= deadline ? { icon, name: id, state: 'ok', tail: '✓' } : { icon, name: id, state: 'late', tail: `${f.img_lat.toFixed(1)} s` };
-  return siteLate(f, deadline, t) ? { icon, name: id, state: 'late', tail: 'image missing' } : { icon, name: id, state: 'pending', tail: 'image pending' };
+  if (f.img_lat != null) return f.img_lat <= deadline ? { icon, name: id, state: 'ok', check: true, late: '' } : { icon, name: id, state: 'late', check: true, late: `${f.img_lat.toFixed(1)} s` };
+  return siteLate(f, deadline, t) ? { icon, name: id, state: 'missing', check: false, late: 'image missing' } : { icon, name: id, state: 'pending', check: false, late: 'image pending' };
 }
-/** Plain text of a site label (2D map width, tests). */
-export function siteText(f, deadline, t) { const p = siteParts(f, deadline, t); return p.tail === '✓' ? `${p.name} ✓` : p.tail ? `${p.name} · ${p.tail}` : p.name; }
+// The site pin (24 x 30, tip at the bottom centre, on the site): green when reported (a late one keeps green and gets
+// an amber dot), white while its image is on its way, amber when the image is still missing after the deadline,
+// grey when no marker id was decoded; the mark inside says which. Details on hover, the report on a click.
+export const PIN_BODY = 'M12 29s-9-9.3-9-16.5a9 9 0 0 1 18 0C21 19.7 12 29 12 29Z';
+export const PIN_MARK = {
+  ok: 'M7.5 12.5l3 3 6-6', late: 'M7.5 12.5l3 3 6-6', pending: 'M8 12.5h.01 M12 12.5h.01 M16 12.5h.01',
+  missing: 'M12 7.5v5.5 M12 16.5h.01', unknown: 'M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6 M12 16.6h.01',
+};
+/** Plain text of a site label (change detection). */
+export function siteText(f, deadline, t) { const p = siteParts(f, deadline, t); return `${p.name}${p.check ? ' ✓' : ''}${p.late ? ` · ${p.late}` : ''}`; }
+
 /** Late: its image came after the deadline, or is still missing after it (a pending image inside it is not late). */
 export const siteLate = (f, deadline, t) => f.marker_id != null && f.marker_id >= 0 && (f.img_lat != null ? f.img_lat > deadline : f.t != null && t - f.t > deadline);
 
-// ------------------------------------------------------------------ placement
-function candidates(ax, ay, w, h) {
-  return [
-    [ax - w / 2, ay - h - 12],                 // right above: no leader line
-    [ax + 14, ay - h - 16], [ax - w - 14, ay - h - 16],
-    [ax + 16, ay - h / 2], [ax - w - 16, ay - h / 2],
-    [ax - w / 2, ay + 14],
-    [ax + 24, ay - h - 40], [ax - w - 24, ay - h - 40], [ax - w / 2, ay - h - 48],
-  ];
-}
-const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-
-/**
- * Places labels. items: [{ key, ax, ay, w, h, prio }] in screen pixels; obstacles: rects no label may cover;
- * mem: Map kept between frames; dt: wall seconds since the last call; W, H: the view.
- * Returns [{ item, x, y, leader: [x, y] | null }] for the labels shown; a label with prio <= 1 is always shown.
- */
-export function placeLabels(items, obstacles, mem, dt, W, H) {
-  const taken = obstacles.slice(), out = [], seen = new Set(), k = 1 - Math.exp(-dt * SLIDE);
-  for (const it of items.slice().sort((a, b) => a.prio - b.prio)) {
-    seen.add(it.key);
-    const C = candidates(it.ax, it.ay, it.w, it.h).map(([x, y]) => ({ x0: x, y0: y, x1: x + it.w, y1: y + it.h }));
-    const free = C.map((r) => r.x0 >= 2 && r.y0 >= 2 && r.x1 <= W - 2 && r.y1 <= H - 2 && !taken.some((t) => hit(t, r)));
-    let m = mem.get(it.key);
-    if (!m) { const i = free.indexOf(true); mem.set(it.key, (m = { slot: Math.max(i, 0), stuck: 0, none: 0, free: 0, hidden: false, ox: null, oy: null })); }
-    if (free[m.slot]) m.stuck = 0;
-    else { m.stuck += dt; if (m.stuck > SLOT_HOLD_S) { const i = free.indexOf(true); if (i >= 0) { m.slot = i; m.stuck = 0; } } }
-    const pinned = it.prio <= 1;
-    if (free.some(Boolean)) { m.none = 0; if (m.hidden) { m.free += dt; if (m.free > HOLD_S || pinned) m.hidden = false; } }
-    else { m.free = 0; m.none += dt; if (!pinned && m.none > HOLD_S) m.hidden = true; }
-    if (m.hidden) continue;
-    const r = C[m.slot]; taken.push(r);
-    const tx = r.x0 - it.ax, ty = r.y0 - it.ay;
-    if (m.ox == null) { m.ox = tx; m.oy = ty; } else { m.ox += (tx - m.ox) * k; m.oy += (ty - m.oy) * k; }
-    const x = it.ax + m.ox, y = it.ay + m.oy;
-    const lx = Math.min(Math.max(it.ax, x), x + it.w), ly = Math.min(Math.max(it.ay, y), y + it.h);
-    const above = Math.abs(m.ox + it.w / 2) < 2 && Math.abs(m.oy + it.h + 12) < 2;
-    out.push({ item: it, x, y, leader: above ? null : [lx, ly] });
-  }
-  for (const key of [...mem.keys()]) if (!seen.has(key)) mem.delete(key);
-  return out;
-}
+// ------------------------------------------------------------------ order
+/** Draw order: least important first, so the most important ends on top where labels overlap. */
+export const labelOrder = (a, b) => b.prio - a.prio;
