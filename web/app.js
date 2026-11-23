@@ -372,6 +372,11 @@ function animate() {
   if (S.st) updateLinks(S.st);
   if (S.cam === 'follow' && director.active) director.update(dt, fleet); else controls.update();
   if (T) { const floor = groundAt(camera.position.x, -camera.position.z) + 3; if (camera.position.y < floor) camera.position.y = floor; }   // never under the hills
+  // Near clip plane follows the camera's height above everything in the world (hills plus 60 m for drones and
+  // trees): a fixed 2 m left too little depth precision far out, and the grass tiles 3 cm over the terrain
+  // flickered through it when zoomed out. Low and close, it stays 2 m.
+  { const b = stage.bounds, clear = b ? camera.position.y - (b.hmax + 60) : 0, near = Math.min(Math.max(clear * 0.5, 2), 200);
+    if (Math.abs(near - camera.near) > 0.05 * camera.near) { camera.near = near; camera.updateProjectionMatrix(); } }
   stage.tick(rawDt, renderStat);
   if (map.active) { map.draw(); return; }            // 2D map: the 3D scene is not drawn meanwhile
   F?.update(camera);

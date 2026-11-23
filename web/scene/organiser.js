@@ -36,6 +36,8 @@ export function buildOrganiserWorld(init, group, groundAt) {
   const tex = L.grass_png ? new THREE.TextureLoader().load('/organiser/grass.png') : null;
   if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
   const gmat = patchMaterial(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xb4c2ae : 0x5e7444 }));   // their texture, graded darker and greyer so the overlays read (07 D174)
+  // drawn in front of the terrain under it whatever the zoom (3 cm apart is below the depth buffer's step far out)
+  gmat.polygonOffset = true; gmat.polygonOffsetFactor = -2; gmat.polygonOffsetUnits = -4;
   // Their tiles are grass_tile_m (15 m) wide but laid out at a smaller pitch (14.697 m), all at one height, so
   // neighbours overlap by about 0.3 m and the overlaps flicker (z-fighting). Each tile is drawn at their position
   // and sized to the pitch, so the tiles meet edge to edge; the texture is about 2 % smaller on screen.
