@@ -140,8 +140,10 @@ def _components(grid: np.ndarray) -> list[list[tuple[int, int]]]:
 # ------------------------------------------------------------------ the lanes
 def lanes(area: Area, ch: fm.Chain, inp: fm.ChainInputs) -> list[list[tuple[tuple[float, float], tuple[float, float]]]]:
     """Per patch, its lanes in flying order: [(start xy, end xy), ...] at the search layer. A lane covers the cells
-    within half a lane of its line; it runs between the patch's first and last cell beside it (clamped to the sweep's
-    limits, where the footprint reaches the area's edge)."""
+    within half a lane of its line; it runs over each stretch of them (clamped to the sweep's limits, where the
+    footprint reaches the area's edge). A stretch ends where the line's coverage cuts the lane for more than one camera
+    frame (07 D225); where a lane has two stretches the patch splits in two, flown one after the other through the
+    cruise layer (`_core`), so no lane crosses the line's own area on the search layer."""
     if not area.open:
         return []
     lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)
@@ -149,29 +151,50 @@ def lanes(area: Area, ch: fm.Chain, inp: fm.ChainInputs) -> list[list[tuple[tupl
     grid = np.zeros((len(area.cu), len(area.cw)), bool)
     for i, j in cells:
         grid[i, j] = True
+    # clamped to where the footprint reaches the area's edge (07 D222: not to the line's sweep limits, which with a
+    # sweep band stop short of the area; with no band the two are the same)
+    w_a, w_b = area.w_min + inp.footprint_along_m / 2.0, area.w_max - inp.footprint_along_m / 2.0
+    if w_b < w_a:
+        w_a, w_b = ch.w_lo, ch.w_hi
+    gap = inp.footprint_along_m
     out = []
     for comp in _components(grid):
         us = [area.cu[i] for i, _ in comp]
         u_hi = min(area.width - lane / 2.0, max(us))
-        k_lanes = []
+        strips, active = [], []                  # strips: [(u, a, b), ...] with one stretch per lane
         u = max(area.width - lane / 2.0, lane / 2.0)
         while u + lane / 2.0 >= min(us) - 1e-9 and u >= -lane:
-            ws = [area.cw[j] for i, j in comp if abs(area.cu[i] - u) <= lane / 2.0 + 1e-9]
+            ws = sorted({area.cw[j] for i, j in comp if abs(area.cu[i] - u) <= lane / 2.0 + 1e-9})
             if not ws and u > u_hi + lane:
                 u -= lane
                 continue
-            if ws:
-                # clamped to where the footprint reaches the area's edge (07 D222: not to the line's sweep limits, which
-                # with a sweep band stop short of the area; with no band the two are the same)
-                w_a, w_b = area.w_min + inp.footprint_along_m / 2.0, area.w_max - inp.footprint_along_m / 2.0
-                if w_b < w_a:
-                    w_a, w_b = ch.w_lo, ch.w_hi
-                a, b = min(max(min(ws), w_a), w_b), min(max(max(ws), w_a), w_b)
-                uu = min(max(u, lane / 2.0), area.width - lane / 2.0)
-                k_lanes.append((uu, a, b))
+            # 07 D225: the stretches of the lane. Before, a lane ran from the patch's first cell beside it to its last:
+            # on 1 km the area north and south of the sweep band joins round the line's far end into one patch, so
+            # every lane beside the line crossed the band on the search layer, where the line's drones search (twin,
+            # R_COMM 100 seed 1: every outer-search route from 104 s on met one 20.6-24.9 m away inside the band)
+            runs, lo = [], None
+            for k, w in enumerate(ws):
+                if lo is None:
+                    lo = w
+                if k + 1 == len(ws) or ws[k + 1] - w > gap + 1e-9:
+                    runs.append((lo, w))
+                    lo = None
+            uu = min(max(u, lane / 2.0), area.width - lane / 2.0)
+            nxt, used = [], set()
+            for r0, r1 in runs:
+                a, b = min(max(r0, w_a), w_b), min(max(r1, w_a), w_b)
+                # the stretch continues the first strip whose last stretch it overlaps along w, else starts one
+                k = next((k for k in active if k not in used and a <= strips[k][-1][2] + 1e-9
+                          and strips[k][-1][1] <= b + 1e-9), None)
+                if k is None:
+                    strips.append([])
+                    k = len(strips) - 1
+                strips[k].append((uu, a, b))
+                used.add(k)
+                nxt.append(k)
+            active = nxt
             u -= lane
-        if k_lanes:
-            out.append(k_lanes)
+        out.extend(k_lanes for k_lanes in strips if k_lanes)
     return [_serpentine(area, k) for k in out]
 
 
