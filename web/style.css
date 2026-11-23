@@ -251,7 +251,14 @@ p { margin: 0; }
 .label3d.bad { color: #ffc9c6; }
 .label3d.badge { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--c, #a7b3c2); color: #0c0f13; border: 1.5px solid rgba(12, 15, 19, .85);
   font: 700 10px/15px var(--sans); text-align: center; } .label3d.badge::before { display: none; }
-.label3d.site.late { color: #ffe3a3; }
+.label3d.badge.away { background: rgba(12, 15, 19, .85); color: var(--c, #a7b3c2); border-color: var(--c, #a7b3c2); }   /* out of radio contact */
+.label3d.site { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; }
+.label3d.site svg { width: 13px; height: 13px; fill: none; stroke: var(--c, #fff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.label3d.site em { font-style: normal; font-weight: 700; color: var(--c, #fff); }
+.label3d.site.late { color: #ffe3a3; } .label3d.site.unknown { color: var(--ink-2); }
+.label3d.site:hover { background: rgba(28, 32, 39, .96); } .label3d.site:not([data-site]) { pointer-events: none; cursor: default; }
+.reports li.flash { animation: repflash 1.6s ease-out; }
+@keyframes repflash { 0%, 30% { box-shadow: inset 0 0 0 2px var(--accent); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
 .leaders3d { pointer-events: none; } .leaders3d path { fill: none; stroke: rgba(230, 237, 243, .55); stroke-width: 1; }
 .labelmode { display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
 .labelmode span { margin-right: auto; }

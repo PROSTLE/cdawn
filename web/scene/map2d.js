@@ -9,7 +9,8 @@
 // its role colour and the sites the swarm reported. Nothing here is computed from anything the 3D view does not
 // already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
-import { attention, droneText, dronePrio, badgeText, siteText, siteLate, placeAll } from './labels.js';
+import { attention, droneText, dronePrio, badgeText, siteText, siteLate, siteParts, siteKey, SITE_ICON, placeAll } from './labels.js';
+const ICON = Object.fromEntries(Object.entries(SITE_ICON).map(([k, d]) => [k, new Path2D(d)]));
 
 const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', JUDGE = '#8b5cf6', INK = '#0c0f13';
 const NICE = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
@@ -174,7 +175,7 @@ export function createMap(host, ctx) {
     return out;
   }
   // a label: key, text, its anchor on screen, priority (labels.js), text colour, kind (drone, group, site, note)
-  const label = (list, key, text, ax, ay, prio, color, kind = 'drone', dot = null) => list.push({ key, text, ax, ay, prio, color, kind, dot });
+  const label = (list, key, text, ax, ay, prio, color, kind = 'drone', dot = null, icon = null) => list.push({ key, text, ax, ay, prio, color, kind, dot, icon });
 
   function draw() {
     if (!active) return;
@@ -238,10 +239,11 @@ export function createMap(host, ctx) {
     gcsMark(gx, gy);
     // sites the swarm reported (never the truth, except in judge view, drawn apart)
     for (const f of st.found || []) {
-      const sx = X(f.xy[0]), sy = Y(f.xy[1]), c = ctx.siteColor(f);
-      g.fillStyle = c; g.beginPath(); g.moveTo(sx, sy - 7); g.lineTo(sx + 7, sy); g.lineTo(sx, sy + 7); g.lineTo(sx - 7, sy); g.closePath(); g.fill();
-      g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); g.lineWidth = 1;
-      label(labels, `s:${f.marker_id ?? f.type_class}:${f.xy[0]}`, siteText(f, I.deadline_s), sx, sy, siteLate(f, I.deadline_s, st.t) ? 2 : 3, c, 'site');
+      const sx = X(f.xy[0]), sy = Y(f.xy[1]), c = ctx.siteColor(f), p = siteParts(f, I.deadline_s, st.t);
+      g.lineWidth = 3.5; g.strokeStyle = INK; circle(sx, sy, 7); g.stroke();
+      g.lineWidth = 2; g.strokeStyle = c; circle(sx, sy, 7); g.stroke();
+      g.fillStyle = c; circle(sx, sy, 2.5); g.fill(); g.lineWidth = 1;
+      label(labels, `s:${siteKey(f)}`, siteText(f, I.deadline_s, st.t), sx, sy, p.state === 'late' ? 2 : 3, p.state === 'late' ? '#ffe3a3' : '#e6edf3', 'site', c, p.icon);
     }
     for (const s of st.truth || []) {
       const sx = X(s.xy[0]), sy = Y(s.xy[1]);
@@ -278,8 +280,9 @@ export function createMap(host, ctx) {
       else if (S.labelMode === 'compact' && !o.parked) {          // numbered badge, fixed beside the aircraft
         g.font = '700 10px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         const t = badgeText(d.name), bw = Math.max(16, g.measureText(t).width + 8), bx = px + 9, by = py - 14;
-        g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx - bw / 2, by - 8, bw, 16, 8); g.fill(); g.stroke();
-        g.fillStyle = INK; g.fillText(t, bx, by + 0.5); g.textAlign = 'start'; g.lineWidth = 1;
+        const away = d.connected === false;                         // out of radio contact: hollow badge
+        g.fillStyle = away ? 'rgba(12,15,19,.85)' : col; g.strokeStyle = away ? col : INK; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx - bw / 2, by - 8, bw, 16, 8); g.fill(); g.stroke();
+        g.fillStyle = away ? col : INK; g.fillText(t, bx, by + 0.5); g.textAlign = 'start'; g.lineWidth = 1;
       }
     }
     finish(labels, D);
@@ -296,7 +299,7 @@ export function createMap(host, ctx) {
   function finish(labels, D = []) {
     const now = performance.now(), dt = Math.min((now - labelT) / 1000, 0.5); labelT = now;
     g.font = '600 11px Inter, "SF Pro Text", system-ui, sans-serif'; g.textBaseline = 'middle';
-    const S = ctx.S, h = 17, items = S.labelMode === 'none' ? [] : labels.map((L) => ({ ...L, w: g.measureText(L.text).width + (L.dot ? 20 : 10), h }));
+    const S = ctx.S, h = 17, items = S.labelMode === 'none' ? [] : labels.map((L) => ({ ...L, w: g.measureText(L.text).width + (L.icon ? 24 : L.dot ? 20 : 10), h }));
     const obstacles = D.filter((o) => !o.parked).map((o) => ({ x0: X(o.x) - 8, y0: Y(o.y) - 8, x1: X(o.x) + 8, y1: Y(o.y) + 8 }));
     const still = (L) => L.kind === 'site';
     const placed = placeAll(items.filter(still), items.filter((L) => !still(L)), obstacles, labelMemS, labelMem, dt, V.W, V.H);
@@ -307,7 +310,8 @@ export function createMap(host, ctx) {
       g.fillStyle = 'rgba(12,15,19,.84)'; g.beginPath(); g.roundRect(x, y, L.w, h, L.kind === 'drone' || L.kind === 'group' ? h / 2 : 4); g.fill();
       if (L.kind === 'group' || L.kind === 'site') { g.strokeStyle = L.dot ?? L.color; g.lineWidth = 1; g.stroke(); }
       let tx = x + 5;
-      if (L.dot) { g.fillStyle = L.dot; circle(x + 9, y + h / 2, 3); g.fill(); tx = x + 15; }
+      if (L.icon) { g.save(); g.translate(x + 5, y + 2.5); g.scale(0.75, 0.75); g.strokeStyle = L.dot; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(ICON[L.icon]); g.restore(); tx = x + 19; }
+      else if (L.dot) { g.fillStyle = L.dot; circle(x + 9, y + h / 2, 3); g.fill(); tx = x + 15; }
       g.fillStyle = L.color; g.fillText(L.text, tx, y + h / 2 + 0.5);
     }
     // scale bar, north arrow, and what the dimmed ground means
@@ -340,7 +344,11 @@ export function createMap(host, ctx) {
   cv.addEventListener('pointerleave', () => { hover = null; });
   cv.addEventListener('click', (e) => {
     const [x, y] = local(e);
-    if (ctx.S.mode === 'select') ctx.onSelect(nearest(x, y));
+    if (ctx.S.mode === 'select') {
+      const n = nearest(x, y);
+      const site = !n && (ctx.S.st?.found || []).find((f) => Math.hypot(X(f.xy[0]) - x, Y(f.xy[1]) - y) < 11);
+      if (site && ctx.onSite) ctx.onSite(site); else ctx.onSelect(n);
+    }
     else ctx.onPlace((x - V.ox) / V.k, (V.oy - y) / V.k);
   });
 

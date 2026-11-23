@@ -2,7 +2,9 @@
 // "Compact" mode: every flying drone carries a small round badge with its number in its role colour, fixed above it
 // (it never moves on its own, so it cannot twitch), and a drone gets a full name tag only when it needs a look:
 // selected or hovered, failed, radio off, out of radio contact for more than a few seconds (with the time), or doing
-// something the line does not (outer search, confirming a site, carrying data home). "Full" is the console as it was:
+// something the line does not (outer search, confirming a site, carrying data home). A drone flying home out of
+// contact is routine and keeps its badge, drawn hollow like every out-of-contact badge; so do drones that lose contact
+// together (more than AWAY_FEW: a cut route shows as a row of hollow badges, not a pile of tags). "Full" is the console as it was:
 // a fixed name tag on every flying drone. "None" labels nothing.
 // Tags and site labels are placed as on air-traffic displays: the most important first, each on a free spot around its
 // anchor with a thin leader line when it is not right above it. A tag leaves its spot only after the spot has been
@@ -18,6 +20,7 @@ export function placeAll(statics, movers, fixedRects, memS, memM, dt, W, H) {
 }
 
 export const AWAY_GRACE_S = 5;         // sim seconds out of contact before a drone is called out (take-offs blink)
+const AWAY_FEW = 2;                    // more drones out of contact at once (a cut route): hollow badges only, no tags
 const HOLD_S = 1.0;                    // wall seconds with no free spot before a label hides, and with one before it returns
 const SLOT_HOLD_S = 0.6;               // wall seconds a label's spot must stay taken before the label moves
 const SLIDE = 6;                       // 1/s: how fast a moved label slides to its new spot
@@ -32,6 +35,7 @@ export function trackAway(st, away) {
     if (flying(d) && d.connected === false) { seen.add(d.name); if (!away.has(d.name)) away.set(d.name, st.t); }
   }
   for (const n of [...away.keys()]) if (!seen.has(n)) away.delete(n);
+  away.crowd = (st.drones || []).filter((d) => d.role !== 'RTN' && away.has(d.name) && st.t - away.get(d.name) >= AWAY_GRACE_S).length;
 }
 
 const awayFor = (d, st, away) => { const a = away?.get(d.name); return a != null && st.t - a >= AWAY_GRACE_S ? st.t - a : null; };
@@ -43,7 +47,7 @@ export function attention(d, st, { sel, hover, away }) {
   if (d.status !== 'ok') return 'fault';
   if (!flying(d)) return null;
   if (d.radio === false) return 'radio';
-  if (awayFor(d, st, away) != null) return 'away';
+  if (awayFor(d, st, away) != null && d.role !== 'RTN' && (away?.crowd ?? 0) <= AWAY_FEW) return 'away';   // flying home out of range is routine: its badge goes hollow
   if (ATTN_ROLES[d.role]) return 'role';
   return null;
 }
@@ -81,14 +85,33 @@ export function groupTags(st, feasibility) {
   return out;
 }
 
-/** Site label text: short when on time; late and pending ones in full. */
-export function siteText(f, deadline) {
-  const type = (f.type ?? f.type_class ?? 'site').replace(/_/g, ' ');
-  const id = f.marker_id != null && f.marker_id >= 0 ? `M${f.marker_id}` : null;
-  if (!id) return `${type} (id ?)`;
-  if (f.img_lat == null) return `${id} ${type} · image pending`;
-  return `${id} ${type} · ${f.img_lat.toFixed(1)} s`;
+// Site markers: one style for every type (every site counts the same); a line icon per type only to tell them apart.
+// 16 x 16 SVG path data, drawn as strokes: used as inline SVG in the 3D labels and as Path2D on the 2D map.
+export const SITE_ICON = {
+  survivor: 'M10 4.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0Z M8 6.5v4 M4.5 8h7 M8 10.5l-2.5 4 M8 10.5l2.5 4',
+  tent: 'M1.5 13.5L8 2.5l6.5 11Z M8 7.5l-2.5 6 M8 7.5l2.5 6',
+  crate: 'M2.5 2.5h11v11h-11Z M2.5 2.5l11 11 M13.5 2.5l-11 11',
+  signal_fire: 'M8 1.8c2.6 3 4.5 5 4.5 8a4.5 4.5 0 0 1-9 0c0-1.8 1-3 2-4c0 1.6.8 2.6 1.8 2.9C7.5 6.8 7.5 4.5 8 1.8Z',
+  wreckage: 'M1.5 10.5l4-2 2 2.5 3-5 4 2.5 M3 13.5h10 M6 4.5l1.5-2 M10.5 4l2-1.5',
+  site: 'M8 14.5s-5-4.6-5-8.5a5 5 0 0 1 10 0c0 3.9-5 8.5-5 8.5Z M9.6 6a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0Z',
+};
+export const siteKey = (f) => `${f.marker_id ?? f.type_class}:${f.xy[0]}:${f.xy[1]}`;
+
+/**
+ * A site's label in parts: icon (SITE_ICON key), name ("M1 wreckage"), state ok | late | pending | unknown, and
+ * tail: "✓" when the report and its image came inside the deadline (the time is on the scorecard and in Reports),
+ * the time when late, "image pending" while it is on its way.
+ */
+export function siteParts(f, deadline, t) {
+  const type = f.type ?? f.type_class ?? 'site', name = type.replace(/_/g, ' ');
+  const icon = SITE_ICON[type] ? type : 'site';
+  if (!(f.marker_id != null && f.marker_id >= 0)) return { icon, name: `${name} (id ?)`, state: 'unknown', tail: '' };
+  const id = `M${f.marker_id} ${name}`;
+  if (f.img_lat != null) return f.img_lat <= deadline ? { icon, name: id, state: 'ok', tail: '✓' } : { icon, name: id, state: 'late', tail: `${f.img_lat.toFixed(1)} s` };
+  return siteLate(f, deadline, t) ? { icon, name: id, state: 'late', tail: 'image missing' } : { icon, name: id, state: 'pending', tail: 'image pending' };
 }
+/** Plain text of a site label (2D map width, tests). */
+export function siteText(f, deadline, t) { const p = siteParts(f, deadline, t); return p.tail === '✓' ? `${p.name} ✓` : p.tail ? `${p.name} · ${p.tail}` : p.name; }
 /** Late: its image came after the deadline, or is still missing after it (a pending image inside it is not late). */
 export const siteLate = (f, deadline, t) => f.marker_id != null && f.marker_id >= 0 && (f.img_lat != null ? f.img_lat > deadline : f.t != null && t - f.t > deadline);
 
