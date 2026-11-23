@@ -10,6 +10,7 @@ import { buildOrganiserWorld, updateReportedProps } from './scene/organiser.js';
 import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
 import { createMap } from './scene/map2d.js';
+import { trackAway, attention, droneText, dronePrio, badgeText, siteText, siteLate, placeLabels } from './scene/labels.js';
 
 const $ = (id) => document.getElementById(id);
 // One source for role colours: the scene uses the hex, the CSS variables are set from it below.
@@ -25,7 +26,8 @@ for (const [k, v] of Object.entries(ROLE_COLOR)) document.documentElement.style.
 const S = { init: null, st: null, slow: null, sel: null, mode: 'select', cam: 'auto', logCat: 'all', log: [],
             layers: { belief: false, canopy: false, contours: true, shadows: true, links: true, slots: true, footprints: true,
                       paths: true, trails: true, track: true, labels: true },
-            forest: 'full', dragging: null };
+            forest: 'full', dragging: null, labelMode: 'compact', away: new Map(), hover: null };
+try { const m = localStorage.getItem('cdawn.labelmode'); if (['compact', 'full', 'none'].includes(m)) S.labelMode = m; } catch { /* storage blocked: default */ }
 
 const fmtT = (t) => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; };
 const pct = (v, d = 1) => (v == null ? '–' : `${(v * 100).toFixed(d)}%`);
@@ -56,7 +58,7 @@ let T = null, F = null, padPitch = Infinity, groundAt = () => 0, beliefTex = nul
 const fleet = new Map();      // name -> aircraft glyph
 const labels = new Map();     // key -> {el, pos, alive}
 const map = createMap(viewport, { S, fleet, dec, uavName, roleColor: (r) => hex(ROLE_COLOR[r] ?? ROLE_COLOR.IDL),
-  siteColor: (f) => hex(siteCol(f, S.init.deadline_s)), onSelect: (n) => select(n), onPlace: (x, y) => placeAt(x, y) });
+  siteColor: (f) => hex(siteCol(f, S.init.deadline_s, S.st?.t ?? 0)), onSelect: (n) => select(n), onPlace: (x, y) => placeAt(x, y) });
 
 // ------------------------------------------------------------------ world construction
 function buildGCS(init) {
@@ -83,41 +85,52 @@ function buildGCS(init) {
     const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI / 2; ring.position.copy(w2t(p[0], p[1], z + 0.13));
     G.gcs.add(pad, ring);
   }
-  addLabel('gcs', 'GCS', w2t(gx, gy, gz + mastH + 4), 'site');
+  addLabel('gcs', 'GCS', w2t(gx, gy, gz + mastH + 4), 'site', null, 3);
 }
 
 // ------------------------------------------------------------------ labels
-function addLabel(key, text, pos, cls = '', color = null) {
+function addLabel(key, text, pos, cls = '', color = null, prio = 5) {
   let L = labels.get(key);
   if (!L) { const el = document.createElement('div'); labelLayer.appendChild(el); L = { el, pos: new THREE.Vector3() }; labels.set(key, L); }
-  if (L.text !== text || L.cls !== cls) { L.el.className = `label3d ${cls}`; L.el.textContent = text; L.text = text; L.cls = cls; }
+  if (L.text !== text || L.cls !== cls) { L.el.className = `label3d ${cls}`; L.el.textContent = text; L.text = text; L.cls = cls; L.w = 0; }
   if (color) L.el.style.setProperty('--c', color);
-  L.key = key; L.pos.copy(pos); L.alive = true; return L;
+  L.key = key; L.pos.copy(pos); L.alive = true; L.prio = prio; L.fixed = S.labelMode === 'full'; return L;
 }
 function sweepLabels(prefix) { for (const [k, L] of labels) if (k.startsWith(prefix) && !L.alive) { L.el.remove(); labels.delete(k); } }
 function markLabels(prefix) { for (const [k, L] of labels) if (k.startsWith(prefix)) L.alive = false; }
 const _v = new THREE.Vector3();
-// Every label in view is shown; where labels overlap the most important is drawn on top (the selected aircraft,
-// faults, sites, relays, searchers). Hiding the overlapped ones (07 D177) made labels blink in and out.
-function labelPrio(L) {
-  if (L.key === `d:${S.sel}`) return 0;
-  if (L.cls?.includes('bad')) return 1;
-  if (L.key.startsWith('s:') || L.key === 'gcs') return 2;
-  if (L.key.startsWith('d:')) return L.text?.includes(' RLY') ? 3 : 4;
-  return 5;
-}
+// Labels are placed by scene/labels.js: most important first, each on a free spot around its anchor with a leader line
+// when moved, hidden only after a second with no free spot (07 D177's blinking).
+const leaderSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+leaderSvg.setAttribute('class', 'leaders3d'); leaderSvg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
+const leaderPath = document.createElementNS('http://www.w3.org/2000/svg', 'path'); leaderSvg.appendChild(leaderPath); labelLayer.appendChild(leaderSvg);
+const labelMem = new Map();
+let labelT = performance.now();
 function drawLabels() {
-  const w = viewport.clientWidth, h = viewport.clientHeight, items = [];
+  const w = viewport.clientWidth, h = viewport.clientHeight, items = [], obstacles = [], now = performance.now();
+  const dt = Math.min((now - labelT) / 1000, 0.5); labelT = now;
+  const project = (p) => { _v.copy(p).project(camera); return _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05 ? [(_v.x * 0.5 + 0.5) * w, (-_v.y * 0.5 + 0.5) * h] : null; };
+  const shown = new Set(); let d = '';
   for (const L of labels.values()) {
-    _v.copy(L.pos).project(camera);
-    const vis = S.layers.labels && _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05;
-    if (!vis) { L.el.style.display = 'none'; continue; }
-    items.push({ L, x: (_v.x * 0.5 + 0.5) * w, y: (-_v.y * 0.5 + 0.5) * h, p: labelPrio(L) });
+    const q = S.labelMode !== 'none' ? project(L.pos) : null;
+    if (!q) { L.el.style.display = 'none'; continue; }
+    if (!L.w) { L.el.style.display = ''; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
+    if (L.fixed) {                                     // badges, and every label in full mode: right above, never moved
+      const x = q[0] - L.w / 2, y = q[1] - (L.cls === 'badge' ? L.h + 4 : L.h * 1.5);
+      L.el.style.display = ''; L.el.style.zIndex = String(10 - L.prio); L.el.style.left = `${x}px`; L.el.style.top = `${y}px`; shown.add(L);
+      obstacles.push({ x0: x, y0: y, x1: x + L.w, y1: y + L.h });
+      continue;
+    }
+    items.push({ key: L.key, L, ax: q[0], ay: q[1], w: L.w, h: L.h, prio: L.prio });
   }
-  for (const { L, x, y, p } of items) {
-    L.el.style.display = ''; L.el.style.zIndex = String(10 - p);
+  for (const { item, x, y, leader } of placeLabels(items, obstacles, labelMem, dt, w, h)) {
+    const L = item.L; shown.add(L);
+    L.el.style.display = ''; L.el.style.zIndex = String(10 - L.prio);
     L.el.style.left = `${x}px`; L.el.style.top = `${y}px`;
+    if (leader) d += `M${item.ax.toFixed(1)} ${item.ay.toFixed(1)}L${leader[0].toFixed(1)} ${leader[1].toFixed(1)}`;
   }
+  for (const it of items) if (!shown.has(it.L)) it.L.el.style.display = 'none';
+  leaderPath.setAttribute('d', d);
 }
 
 // ------------------------------------------------------------------ dynamic layers
@@ -190,17 +203,18 @@ function updatePaths(st) {
 }
 const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
 // green: id + image inside the deadline; amber: late; grey: type-only (no marker id decoded). One source for 3D and map.
-const siteCol = (f, deadline) => (f.marker_id == null ? 0xa7b3c2 : f.img_lat != null && f.img_lat <= deadline ? 0x3fcf8e : 0xffc53d);
+// white: image on its way, inside the deadline (it used to flash amber for the second an image is in transit)
+const siteCol = (f, deadline, t) => (f.marker_id == null ? 0xa7b3c2 : f.img_lat != null && f.img_lat <= deadline ? 0x3fcf8e : siteLate(f, deadline, t) ? 0xffc53d : 0xe6edf3);
 function updateSites(st) {
   markLabels('s:'); markLabels('t:');
   const cell = S.init.belief_grid.cell, beamH = canopyTop + cell * 2, deadline = S.init.deadline_s;
   const pool = pooled(G.sites, () => new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x3fcf8e, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })));
   for (const f of st.found) {
     const [x, y] = f.xy, z = groundAt(x, y), m = pool.next();
-    const col = siteCol(f, deadline);
+    const col = siteCol(f, deadline, st.t);
     m.scale.set(cell * 0.12, beamH, cell * 0.12); m.position.copy(w2t(x, y, z + beamH / 2)); m.material.color.setHex(col);
-    const what = f.marker_id != null && f.marker_id >= 0 ? `M${f.marker_id} ${f.type ?? ''}` : `${f.type_class} (id ?)`;
-    addLabel(`s:${what}:${x}`, `${what} · ${f.img_lat != null ? f.img_lat.toFixed(1) + ' s' : 'image pending'}`, w2t(x, y, z + beamH + 2), 'site', hex(col));
+    const late = siteLate(f, deadline, st.t);
+    addLabel(`s:${f.marker_id ?? f.type_class}:${x}`, siteText(f, deadline), w2t(x, y, z + beamH + 2), late ? 'site late' : 'site', hex(col), late ? 2 : 3);
   }
   pool.done();
   const cp = pooled(G.cands, () => { const m = new THREE.Mesh(unitTorus, hud(new THREE.MeshBasicMaterial({ color: 0xff8a3d, opacity: 0.95 }))); m.rotation.x = Math.PI / 2; m.renderOrder = 6; return m; });
@@ -212,7 +226,7 @@ function updateSites(st) {
   if (st.truth) for (const s of st.truth) {
     const [x, y] = s.xy, z = groundAt(x, y), m = tp.next(), hgt = cell * 0.9;
     m.scale.setScalar(hgt); m.position.copy(w2t(x, y, z + hgt / 2)); m.rotation.x = Math.PI; m.material.opacity = s.spawned ? 0.8 : 0.22;
-    addLabel(`t:${s.id}`, `TRUTH ${s.id >= 0 ? 'M' + s.id : 'EMG'} ${s.type}${s.under ? ' (under canopy)' : ''} · ${s.spawned ? 'out' : 'at ' + fmtT(s.appear)}`, w2t(x, y, z + hgt + 3), 'truth');
+    addLabel(`t:${s.id}`, `TRUTH ${s.id >= 0 ? 'M' + s.id : 'EMG'} ${s.type}${s.under ? ' (under canopy)' : ''} · ${s.spawned ? 'out' : 'at ' + fmtT(s.appear)}`, w2t(x, y, z + hgt + 3), 'truth', null, 4);
   }
   tp.done();
   sweepLabels('s:'); sweepLabels('t:');
@@ -238,7 +252,12 @@ function updateDrones(st) {
     A.halo.visible = S.sel === d.name;
     A.data = d; A.parked = d.state === 'PAD_READY' || d.state === 'CHARGING';
     if (A.parked && S.sel !== d.name && d.status === 'ok') { A.label = null; continue; }
-    const L = addLabel(`d:${d.name}`, `${uavName(d.name)} ${d.role}${d.connected ? '' : ' ⦸'}`, A.root.position, d.status !== 'ok' ? 'bad' : '', hex(col));
+    if (S.labelMode === 'none') { A.label = null; continue; }
+    const why = S.labelMode === 'compact' ? attention(d, st, S) : null, bad = d.status !== 'ok' ? 'bad' : '';
+    let L;
+    if (S.labelMode === 'full') { L = addLabel(`d:${d.name}`, droneText(d, st, uavName(d.name), 'full', S.away), A.root.position, bad, hex(col), d.role === 'RLY' ? 4 : 5); L.fixed = true; }
+    else if (why) L = addLabel(`d:${d.name}`, droneText(d, st, uavName(d.name), 'compact', S.away), A.root.position, bad, hex(col), dronePrio(why));
+    else { L = addLabel(`d:${d.name}`, badgeText(d.name), A.root.position, 'badge', hex(col), 6); L.fixed = true; }
     A.label = L;
   }
   for (const [n, A] of fleet) if (!seen.has(n)) { A.dispose(); fleet.delete(n); }
@@ -720,7 +739,7 @@ function onInit(init) {
   for (const k of ['world', 'trees', 'gcs', 'slots', 'fp', 'paths', 'sites', 'cands', 'truth', 'zones', 'props']) disposeGroup(G[k]);
   propsDrawn.clear();
   for (const A of fleet.values()) A.dispose(); fleet.clear();
-  for (const L of labels.values()) L.el.remove(); labels.clear();
+  for (const L of labels.values()) L.el.remove(); labels.clear(); labelMem.clear(); S.away.clear();
   $('swarm').textContent = ''; $('log').textContent = ''; renderReports.n = -1;
   T = buildTerrain(init, G.world); groundAt = T.groundAt;
   F = buildForest(init, G.trees); canopyTop = F.hMax;
@@ -762,7 +781,7 @@ function onState(st) {
   document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', Number(b.dataset.s) === st.speed));
   const ph = phaseOf(st), order = ['launch', 'search', 'rotate', 'final', 'done'];
   document.querySelectorAll('#phases li').forEach((li) => { const i = order.indexOf(li.dataset.p), j = order.indexOf(ph); li.className = i === j ? 'on' : i < j ? 'done' : ''; });
-  updateDrones(st); updateSlots(st); updateFootprints(st); updatePaths(st); updateSites(st); updateZones(st);
+  trackAway(st, S.away); updateDrones(st); updateSlots(st); updateFootprints(st); updatePaths(st); updateSites(st); updateZones(st);
   map.feed(st);
   $('clock-left').textContent = `${fmtT(S.init.duration - st.t)} left`;
   renderSwarm(st); renderSel(st); renderComms(st); renderReports(st); renderKPIs(st); renderLog(st); syncControls(st);
@@ -926,6 +945,13 @@ $('s-loss').addEventListener('input', (e) => ($('v-loss').textContent = `${e.tar
 $('judge').addEventListener('change', (e) => send({ cmd: 'judge_view', on: e.target.checked }));
 $('layers-toggle').addEventListener('click', () => { const b = document.querySelector('.layers-body'); b.hidden = !b.hidden; $('layers-toggle').textContent = `${b.hidden ? '▸' : '▾'} Layers`; });
 document.querySelectorAll('[data-layer]').forEach((c) => c.addEventListener('change', () => { S.layers[c.dataset.layer] = c.checked; applyLayers(c.dataset.layer); }));
+function setLabelMode(m) {
+  S.labelMode = m; try { localStorage.setItem('cdawn.labelmode', m); } catch { /* storage blocked */ }
+  document.querySelectorAll('#labelmode button').forEach((b) => b.classList.toggle('on', b.dataset.lm === m));
+  if (S.st) { updateDrones(S.st); updateSites(S.st); }
+}
+document.querySelectorAll('#labelmode button').forEach((b) => b.addEventListener('click', () => setLabelMode(b.dataset.lm)));
+setLabelMode(S.labelMode);
 document.querySelectorAll('#forest-mode button').forEach((b) => b.addEventListener('click', () => {
   S.forest = b.dataset.forest; document.querySelectorAll('#forest-mode button').forEach((x) => x.classList.toggle('on', x === b));
   setForestMode(G.trees, F, S.forest); stage.refreshShadows();

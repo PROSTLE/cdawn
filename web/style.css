@@ -242,17 +242,25 @@ p { margin: 0; }
 .sc.bad { border-color: rgba(255, 90, 82, .5); } .sc.bad b { color: #ff8a84; }
 
 /* ---------------------------------------------------------------- 3D labels, cinema, follow */
-.label3d { position: absolute; pointer-events: none; font: 600 10.5px var(--sans); color: #fff; white-space: nowrap; transform: translate(-50%, -150%);
+.label3d { position: absolute; pointer-events: none; font: 600 10.5px var(--sans); color: #fff; white-space: nowrap;
   background: rgba(14, 16, 20, .74); padding: 1px 7px 1px 6px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .12); }
 .label3d::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--c, #fff); margin-right: 5px; vertical-align: 1px; }
 .label3d.site, .label3d.truth { border-radius: 5px; padding: 2px 7px; } .label3d.site::before, .label3d.truth::before { display: none; }
 .label3d.site { background: rgba(14, 16, 20, .88); border-color: var(--c, rgba(255, 255, 255, .25)); }
 .label3d.truth { background: rgba(109, 40, 217, .88); border-color: transparent; }
 .label3d.bad { color: #ffc9c6; }
+.label3d.badge { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--c, #a7b3c2); color: #0c0f13; border: 1.5px solid rgba(12, 15, 19, .85);
+  font: 700 10px/15px var(--sans); text-align: center; } .label3d.badge::before { display: none; }
+.label3d.site.late { color: #ffe3a3; }
+.leaders3d { pointer-events: none; } .leaders3d path { fill: none; stroke: rgba(230, 237, 243, .55); stroke-width: 1; }
+.labelmode { display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
+.labelmode span { margin-right: auto; }
+.labelmode button { font: inherit; font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); cursor: pointer; }
+.labelmode button.on { background: var(--ink-2); color: var(--bg, #0c0f13); border-color: transparent; }
 .lower3 { position: absolute; left: 5%; bottom: calc(9% + 14px); z-index: 4; display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 3px solid var(--accent); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); pointer-events: none; }
 .lower3 b { font-size: 22px; letter-spacing: .06em; } .lower3 span { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .12em; }
 .lower3 small { color: #dbe4ee; font-size: 12px; }
-body.cinema .col-left, body.cinema .col-right, body.cinema .scorecard, body.cinema .lights, body.cinema .layers, body.cinema .scenestat, body.cinema .compass, body.cinema .label3d, body.cinema .banner { display: none !important; }
+body.cinema .col-left, body.cinema .col-right, body.cinema .scorecard, body.cinema .lights, body.cinema .layers, body.cinema .scenestat, body.cinema .compass, body.cinema .label3d, body.cinema .leaders3d, body.cinema .banner { display: none !important; }
 body.cinema .shell { grid-template-columns: minmax(0, 1fr); padding: 0; }
 body.cinema .viewport { border: 0; border-radius: 0; }
 body.cinema .viewport::before, body.cinema .viewport::after { content: ""; position: absolute; left: 0; right: 0; height: 9%; background: #000; z-index: 3; pointer-events: none; }

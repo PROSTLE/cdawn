@@ -126,7 +126,9 @@
             <label><input type="checkbox" data-layer="paths" checked> Planned paths</label>
             <label><input type="checkbox" data-layer="trails" checked> Flight trails</label>
             <label><input type="checkbox" data-layer="track" checked> Ground track</label>
-            <label><input type="checkbox" data-layer="labels" checked> Labels</label>
+            <div class="labelmode" id="labelmode" title="Compact: a numbered badge on every flying aircraft, a name tag only on one that needs a look. Full: a name tag on every flying aircraft. None: no labels">
+              <span>Labels</span><button data-lm="compact">Compact</button><button data-lm="full">Full</button><button data-lm="none">None</button>
+            </div>
             <label title="Blue: searched recently (site probability ruled out). Red: raised, for example a reported emergency."><input type="checkbox" data-layer="belief"> Search coverage <small>blue = searched</small></label>
             <div class="layers-title">Scene</div>
             <div class="seg sm" id="forest-mode"><button data-forest="full" class="on">Trees</button><button data-forest="ghost">See-through</button><button data-forest="off">Off</button></div>

@@ -9,6 +9,8 @@
 // its role colour and the sites the swarm reported. Nothing here is computed from anything the 3D view does not
 // already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
+import { attention, droneText, dronePrio, badgeText, siteText, siteLate, placeLabels } from './labels.js';
+
 const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', JUDGE = '#8b5cf6', INK = '#0c0f13';
 const NICE = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
 const TRAIL_S = 25;                      // seconds of trail behind each airborne drone
@@ -27,7 +29,8 @@ export function createMap(host, ctx) {
   let cov = null, covc = null, covInit = null, lastT = -1;
   // held: ground seen by a drone out of radio contact, per drone, until it is back in contact (then moved into cov)
   let held = null, heldc = null, mix = null, mixc = null, mixDirty = true;
-  const trails = new Map(), prevFp = new Map(), pending = new Map();
+  const trails = new Map(), prevFp = new Map(), pending = new Map(), labelMem = new Map();
+  let labelT = performance.now();
 
   const X = (x) => V.ox + V.k * x, Y = (y) => V.oy - V.k * y;
 
@@ -170,7 +173,8 @@ export function createMap(host, ctx) {
     }
     return out;
   }
-  const label = (list, text, x, y, prio, color, align) => list.push({ text, x, y, prio, color, align });
+  // a label: key, text, its anchor on screen, priority (labels.js), text colour, kind (drone, group, site, note)
+  const label = (list, key, text, ax, ay, prio, color, kind = 'drone', dot = null) => list.push({ key, text, ax, ay, prio, color, kind, dot });
 
   function draw() {
     if (!active) return;
@@ -191,7 +195,7 @@ export function createMap(host, ctx) {
     const [gx, gy] = I.gcs, rc = st?.params?.r_comm_m;
     if (rc) { g.strokeStyle = 'rgba(236,240,228,.28)'; dash(true); circle(X(gx), Y(gy), rc * V.k); g.stroke(); dash(false); }
     const labels = [];
-    label(labels, 'GCS', X(gx), Y(gy) + 15, 1, '#e6edf3', null);
+    label(labels, 'gcs', 'GCS', X(gx), Y(gy), 3, '#e6edf3', 'site');
     if (!st) { gcsMark(gx, gy); finish(labels); return; }
     // the line's slots
     g.strokeStyle = 'rgba(25,227,194,.6)'; g.lineWidth = 1.2;
@@ -237,8 +241,7 @@ export function createMap(host, ctx) {
       const sx = X(f.xy[0]), sy = Y(f.xy[1]), c = ctx.siteColor(f);
       g.fillStyle = c; g.beginPath(); g.moveTo(sx, sy - 7); g.lineTo(sx + 7, sy); g.lineTo(sx, sy + 7); g.lineTo(sx - 7, sy); g.closePath(); g.fill();
       g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); g.lineWidth = 1;
-      const what = f.marker_id != null && f.marker_id >= 0 ? `M${f.marker_id} ${(f.type ?? '').replace('_', ' ')}` : `${f.type_class ?? 'site'} (id ?)`;
-      label(labels, what, sx, sy + 15, 2, c, null);
+      label(labels, `s:${f.marker_id ?? f.type_class}:${f.xy[0]}`, siteText(f, I.deadline_s), sx, sy, siteLate(f, I.deadline_s, st.t) ? 2 : 3, c, 'site');
     }
     for (const s of st.truth || []) {
       const sx = X(s.xy[0]), sy = Y(s.xy[1]);
@@ -250,7 +253,7 @@ export function createMap(host, ctx) {
     if (sel && st.params) {
       g.strokeStyle = 'rgba(236,240,228,.6)'; dash(true); circle(X(sel.x), Y(sel.y), st.params.r_comm_m * V.k); g.stroke(); dash(false);
       g.strokeStyle = 'rgba(255,197,61,.7)'; circle(X(sel.x), Y(sel.y), st.params.r_safe_m * V.k); g.stroke();
-      label(labels, `R_COMM ${Math.round(st.params.r_comm_m)} m`, X(sel.x), Y(sel.y) - st.params.r_comm_m * V.k - 12, 1, 'rgba(230,237,243,.85)', null);
+      label(labels, 'rcomm', `R_COMM ${Math.round(st.params.r_comm_m)} m`, X(sel.x), Y(sel.y) - st.params.r_comm_m * V.k, 1, 'rgba(230,237,243,.85)', 'note');
     }
     // aircraft; names only for the selected, the hovered and the faulty one (the swarm list names the rest)
     for (const o of D) {
@@ -269,9 +272,17 @@ export function createMap(host, ctx) {
       } else {
         circle(px, py, 5); g.lineWidth = 2; g.strokeStyle = hollow ? col : INK; g.stroke(); if (!hollow) { g.fillStyle = col; g.fill(); } g.lineWidth = 1;
       }
-      if (isSel || hover === d.name || off) label(labels, ctx.uavName(d.name), px + 12, py - 11, isSel || hover === d.name ? 0 : 1, off ? '#ff8a84' : '#e6edf3', 'left');
+      const why = S.labelMode === 'compact' ? attention(d, st, { sel: S.sel, hover, away: S.away }) : null;
+      if (S.labelMode === 'full' || why) label(labels, `d:${d.name}`, droneText(d, st, ctx.uavName(d.name), S.labelMode, S.away), px, py,
+        why ? dronePrio(why) : d.role === 'RLY' ? 4 : 5, off ? '#ff8a84' : '#e6edf3', 'drone', col);
+      else if (S.labelMode === 'compact' && !o.parked) {          // numbered badge, fixed beside the aircraft
+        g.font = '700 10px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const t = badgeText(d.name), bw = Math.max(16, g.measureText(t).width + 8), bx = px + 9, by = py - 14;
+        g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx - bw / 2, by - 8, bw, 16, 8); g.fill(); g.stroke();
+        g.fillStyle = INK; g.fillText(t, bx, by + 0.5); g.textAlign = 'start'; g.lineWidth = 1;
+      }
     }
-    finish(labels);
+    finish(labels, D);
   }
   function xMark(px, py) { g.beginPath(); g.moveTo(px - 5, py - 5); g.lineTo(px + 5, py + 5); g.moveTo(px + 5, py - 5); g.lineTo(px - 5, py + 5); g.stroke(); }
   function gcsMark(gx, gy) {
@@ -281,14 +292,22 @@ export function createMap(host, ctx) {
     g.fillStyle = '#e6edf3'; circle(x, y, 3); g.fill(); g.lineWidth = 1;
   }
 
-  // labels: every one is drawn; the most important last, so where they overlap it is on top
-  function finish(labels) {
+  // labels: placed by labels.js (most important first, a free spot around the anchor, a leader line when moved)
+  function finish(labels, D = []) {
+    const now = performance.now(), dt = Math.min((now - labelT) / 1000, 0.5); labelT = now;
     g.font = '600 11px Inter, "SF Pro Text", system-ui, sans-serif'; g.textBaseline = 'middle';
-    labels.sort((a, b) => b.prio - a.prio);
-    for (const L of labels) {
-      const w = g.measureText(L.text).width + 10, h = 17, x0 = L.x - (L.align === 'left' ? 0 : w / 2), y0 = L.y - h / 2;
-      g.fillStyle = 'rgba(12,15,19,.82)'; g.beginPath(); g.roundRect(x0, y0, w, h, 4); g.fill();
-      g.fillStyle = L.color; g.fillText(L.text, x0 + 5, L.y + 0.5);
+    const S = ctx.S, h = 17, items = S.labelMode === 'none' ? [] : labels.map((L) => ({ ...L, w: g.measureText(L.text).width + (L.dot ? 20 : 10), h }));
+    const obstacles = D.filter((o) => !o.parked).map((o) => ({ x0: X(o.x) - 8, y0: Y(o.y) - 8, x1: X(o.x) + 8, y1: Y(o.y) + 8 }));
+    const placed = placeLabels(items, obstacles, labelMem, dt, V.W, V.H);
+    g.strokeStyle = 'rgba(230,237,243,.6)'; g.lineWidth = 1; g.beginPath();
+    for (const { item, leader } of placed) if (leader) { g.moveTo(item.ax, item.ay); g.lineTo(leader[0], leader[1]); }
+    g.stroke();
+    for (const { item: L, x, y } of placed.slice().reverse()) {
+      g.fillStyle = 'rgba(12,15,19,.84)'; g.beginPath(); g.roundRect(x, y, L.w, h, L.kind === 'drone' || L.kind === 'group' ? h / 2 : 4); g.fill();
+      if (L.kind === 'group' || L.kind === 'site') { g.strokeStyle = L.dot ?? L.color; g.lineWidth = 1; g.stroke(); }
+      let tx = x + 5;
+      if (L.dot) { g.fillStyle = L.dot; circle(x + 9, y + h / 2, 3); g.fill(); tx = x + 15; }
+      g.fillStyle = L.color; g.fillText(L.text, tx, y + h / 2 + 0.5);
     }
     // scale bar, north arrow, and what the dimmed ground means
     const target = 110 / V.k, len = NICE.find((n) => n >= target * 0.6) ?? NICE[NICE.length - 1], px = len * V.k, by = V.H - 18;
