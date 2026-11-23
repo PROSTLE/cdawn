@@ -223,6 +223,7 @@ p { margin: 0; }
 .chips button.on { background: var(--ink); color: #0e1014; border-color: var(--ink); font-weight: 600; }
 .log li { display: grid; grid-template-columns: 50px 1fr; gap: 8px; font-size: 12px; color: var(--ink-2); }
 .log time { font: 11px var(--mono); color: var(--mute); padding-top: 1px; }
+.btn.dl { align-self: flex-start; text-decoration: none; display: inline-block; }   /* 07 D219: the download buttons say what they download */
 .tag { font: 700 9px var(--mono); padding: 1px 5px; border-radius: 4px; margin-right: 6px; background: var(--panel-3); letter-spacing: .04em; }
 .tag { color: var(--ink-2); } .tag.disturbance { background: rgba(255, 90, 82, .16); color: #ff8a84; }
 .tag.safety { background: rgba(255, 90, 82, .22); color: #ffaaa5; } .tag.energy { background: rgba(255, 197, 61, .16); color: var(--warn); }

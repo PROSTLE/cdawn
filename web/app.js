@@ -503,6 +503,7 @@ function renderKPIs(st) {                        // scorecard, the organisers' f
   $('k-deadline').parentElement.classList.toggle('good', st.found.length > 0 && m.in_deadline === st.found.length);
 }
 function renderLog(st) {
+  if (S.heldLog) { const seen = new Set(S.log.map((x) => x.id)); for (const x of S.heldLog) if (!seen.has(x.id)) S.log.push(x); S.heldLog = null; }
   for (const x of st.log) S.log.push(x);
   if (S.log.length > 500) S.log.splice(0, S.log.length - 500);
   if (st.log.length) {
@@ -797,7 +798,9 @@ function connect() {
       try { onInit(m); } finally { S.building = false; load.done(); }
     }
     else if (m.type === 'waiting') { $('live-text').textContent = 'WAITING FOR RUNNER'; if (load.on) load.note(m.text); else toast(m.text); }
-    else if (S.building) return;
+    // a state that arrives while the scene builds is dropped, but its log lines are kept: the first state after a
+    // page load carries the run's last 80 lines, and the server will not send them again (07 D219)
+    else if (S.building) { if (m.type === 'state' && m.log?.length) (S.heldLog ||= []).push(...m.log); return; }
     else if (m.type === 'state' && S.init) onState(m);
     else if (m.type === 'slow' && S.init) onSlow(m);
     else if (m.type === 'ack' && m.error) { if (m.cmd === 'reset' && load.on) load.fail(m.error); else toast(m.error); }

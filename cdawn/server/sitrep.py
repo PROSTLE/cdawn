@@ -15,7 +15,7 @@ def _fmt_t(t: float) -> str:
 
 
 def render(t: float, status: dict, metrics: dict, live: dict, feas: dict, found: list[dict],
-           recent: list[dict], n_sites: int) -> dict:
+           recent: list[dict], n_sites: int, held: dict | None = None) -> dict:
     lines = []
     lines.append(f"SITREP {_fmt_t(t)}")
     lines.append("1. SITUATION")
@@ -23,9 +23,13 @@ def render(t: float, status: dict, metrics: dict, live: dict, feas: dict, found:
     exp = status.get("expected_spawned")
     if exp is not None:
         lines.append(f"   Expected to exist by now (published timing rule): {exp:.1f}.")
-    lines.append(f"   Airborne {status.get('airborne', 0)}; relays on station {status.get('relays_flying', 0)}"
-                 f"/{status.get('relays_needed', 0)}; tethered searchers {status.get('searchers', 0)}; "
-                 f"store-and-forward searchers {status.get('untethered_searchers', 0)}.")
+    if feas.get("mode") == "conveyor" and held is not None:     # 07 D219: the line's slots, as the Network tab counts them
+        lines.append(f"   Airborne {held.get('airborne', 0)}; link slots held {held.get('link', 0)}/{feas.get('link_slots', '–')}; "
+                     f"search slots held {held.get('search', 0)}/{feas.get('search_slots', '–')}.")
+    else:
+        lines.append(f"   Airborne {status.get('airborne', 0)}; relays on station {status.get('relays_flying', 0)}"
+                     f"/{status.get('relays_needed', 0)}; tethered searchers {status.get('searchers', 0)}; "
+                     f"store-and-forward searchers {status.get('untethered_searchers', 0)}.")
     lines.append("2. COMMUNICATIONS")
     conn = metrics.get("connectivity")
     lines.append(f"   R_COMM {live['r_comm_m']:.0f} m (ceiling {live['r_comm_ceiling_m']:.0f}), operator BER {live['ber']:.1e}.")

@@ -67,7 +67,7 @@ with units; nothing about the world is typed in `web/` (04).
 | | **`T_MAX_BATTERY`** slider, 10–20 min | live; every return is re-planned | `[S20][S22]` | Have; floor 10 min since 07 D215 (a live drop to 5 min put 11 sorties over it) |
 | | each shows the value in force and where it came from (`params.yaml` or the panel) | | 04 | Add (source label) |
 | **Scripted run** | **Load disturbance script** (a YAML list of timed actions, the format of `scenarios/eval_profiles.yaml`) | replays the same disturbances on any seed | `[S25]` config files for multiple runs | Add (the batch runner already reads this format) |
-| | **Download logs** | the run's event log, and in `uavsim` the path of the run archive | `[S26][S27]` they extract logs | Add (SITREP download exists) |
+| | **Download logs** | the run's event log, and in `uavsim` the path of the run archive | `[S26][S27]` they extract logs | Have, both simulators (07 D219): "Download run log (events.jsonl)" in the Log tab serves the run's `events.jsonl` (the twin's run folder, or the `uavsim` runner's log the console tails; never `judge.jsonl`); "Download sitrep (.txt)" in the Sitrep tab. The run archive path: add |
 
 Wind gust: removed from the panel 2026-11-20 (as 07 D189: not asked, twin only; a scripted wind change still shows in the banner).
 Remove from the first screen (keep under a "More" fold): forest see-through, sun
@@ -129,6 +129,11 @@ time and the row button.
 
 Mission clock with markers for site reports, disturbances, hand-overs and landings; drag to replay
 from the run's own log (08 U2). Log with the existing filters. **Have** the log; **add** the timeline.
+**07 D219:** the right-hand tabs are Log (first, open by default), Reports, Network, Sitrep. The log keeps the run's last
+80 lines across a page reload, names the line's reactions (a turn handed over, a bridge ordered and launched, a step
+skipped, the sweep turning or not for an emergency, a re-plan after an `R_COMM`, `R_SAFE` or `T_MAX_BATTERY` change)
+and writes the operator's actions in words; the Network tab's "Recent hand-overs" lists those re-tasking lines in both
+consoles; the sitrep counts link and search slots held on the conveyor line.
 
 ### 4.8 Top bar
 

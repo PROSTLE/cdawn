@@ -90,7 +90,7 @@ def test_switch_off_from_the_panel_arrives_at_the_runner(flight):
     assert victim in r.switched_off
     st = uc.state_payload(0)
     assert {d["name"]: d["status"] for d in st["drones"]}[victim] == "switched_off"
-    assert any("uav failure" in x["text"] and victim in x["text"] for x in st["log"])
+    assert any("switched off" in x["text"] and victim in x["text"] for x in st["log"])   # 07 D219 wording
 
 
 def test_controls_the_runner_does_not_take_are_twin_only(flight):

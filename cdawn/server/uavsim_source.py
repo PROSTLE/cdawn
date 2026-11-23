@@ -31,7 +31,7 @@ from ..config import load_scenario
 from ..eval.metrics import LiveMetrics
 from ..twin.roles import ROLE
 from . import compliance, sitrep
-from .app import ber_loss, organiser_look, recovery_payload
+from .app import ber_loss, hand_overs, organiser_look, recovery_payload, slots_held
 
 RUN_ENV = "CDAWN_UAVSIM_RUN"
 PANEL_ENV = "CDAWN_UAVSIM_PANEL"
@@ -436,10 +436,10 @@ class UavsimController:
             feas = self._feasibility()
             live = {"r_comm_m": self.params.get("r_comm_m") or 0.0, "ber": self.params.get("ber") or 0.0,
                     "r_comm_ceiling_m": self.params.get("r_comm_ceiling_m") or 0.0}
-            rep = sitrep.render(self.t_last, self.plan, m, live, feas, self.found, self.log[-12:],
-                                int(getattr(self, "n_sites", 0) or 0))
-            p = self.params
             st = self.state_payload(0)
+            rep = sitrep.render(self.t_last, self.plan, m, live, feas, self.found, self.log[-12:],
+                                int(getattr(self, "n_sites", 0) or 0), slots_held(st["drones"]))
+            p = self.params
             pos = {d["name"]: d["pos"] for d in st["drones"] if d["pos"] is not None}
             if self._static:
                 g = self._static[1]["gcs"]
@@ -457,7 +457,7 @@ class UavsimController:
                 last_img_s=self.last_img, in_deadline=self.images_in, images=self.images_n, source="our telemetry")
             return {"type": "slow", "t": self.t_last, "metrics": m, "net": topo.get("network", {}),
                     "net_logged": "network" in topo, "belief": None, "known": None, "belief_max": 0, "belief_ref": 0,
-                    "sitrep": rep, "roles": [x for x in self.log if x["cat"] == "tasking"][-8:],
+                    "sitrep": rep, "roles": hand_overs(self.log),
                     "store_forward": topo.get("queued"), "feasibility": feas, "run_dir": str(self.run_dir),
                     **recovery_payload(self.metrics), "compliance": lights,
                     "ber_loss": ber_loss(self.sc, float(p.get("ber") or 0.0)) if self.sc is not None else None}

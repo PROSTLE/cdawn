@@ -170,24 +170,26 @@
     </section>
     <section class="card card-tabs">
       <div class="tabs" id="tabs">
-        <button data-tab="network" class="on">Network</button><button data-tab="reports">Reports <span id="rep-count"></span></button><button data-tab="log">Log <span id="log-count"></span></button><button data-tab="sitrep">Sitrep</button>
+        <!-- 07 D219: the log first, open by default: an evaluator's action and the swarm's response, with times -->
+        <button data-tab="log" class="on">Log <span id="log-count"></span></button><button data-tab="reports">Reports <span id="rep-count"></span></button><button data-tab="network">Network</button><button data-tab="sitrep">Sitrep</button>
       </div>
-      <div class="tabpane" data-pane="network">
+      <div class="tabpane" data-pane="network" hidden>
         <p class="feas" id="feas"></p>
         <dl class="kv" id="comms"></dl>
         <h3 class="sub">Recent hand-overs</h3>
         <ul class="roles" id="roles"></ul>
       </div>
       <div class="tabpane" data-pane="reports" hidden><ol class="reports" id="reports"><li class="empty">No site reported yet.</li></ol></div>
-      <div class="tabpane" data-pane="log" hidden>
+      <div class="tabpane" data-pane="log">
         <div class="chips" id="logfilter">
           <button data-cat="all" class="on">All</button><button data-cat="detection">Detections</button><button data-cat="disturbance">Disturbances</button><button data-cat="tasking">Tasking</button><button data-cat="comms">Comms</button><button data-cat="safety">Safety</button><button data-cat="energy">Energy</button>
         </div>
         <ol class="log" id="log"></ol>
+        <a class="btn dl" id="log-dl" href="/download/events.jsonl" download title="The run's own event log (events.jsonl): every operator action, detection, report and re-tasking with its time; the file the evaluation scripts read">Download run log (events.jsonl)</a>
       </div>
       <div class="tabpane" data-pane="sitrep" hidden>
         <pre class="sitrep" id="sitrep">Waiting for data…</pre>
-        <button class="btn" id="sitrep-dl">Download</button>
+        <button class="btn dl" id="sitrep-dl" title="This situation report as a text file">Download sitrep (.txt)</button>
       </div>
     </section>
   </aside>

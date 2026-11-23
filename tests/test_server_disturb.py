@@ -102,7 +102,7 @@ def test_uavsim_gcs_outage_from_the_panel_reaches_the_runner(flight):
     assert r.gcs_up is True and uc.state_payload(0)["gcs_up"] is True
     kinds = [e["kind"] for e in _log(flight.run) if e.get("ev") == "disturbance"]
     assert kinds.count("gcs_restored") == 1
-    texts = [x["text"] for x in uc.state_payload(0)["log"]]
+    texts = [x["text"].lower() for x in uc.state_payload(0)["log"]]   # 07 D219: "GCS outage" in words
     assert any("gcs outage" in x for x in texts) and any("gcs restored" in x for x in texts)
 
 

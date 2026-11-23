@@ -25,6 +25,7 @@ import math
 import os
 import threading
 import time
+from pathlib import Path
 
 import secrets
 
@@ -146,14 +147,46 @@ def b64(arr: np.ndarray) -> str:
     return base64.b64encode(np.ascontiguousarray(arr).tobytes()).decode()
 
 
+def slots_held(drones: list[dict]) -> dict:
+    """07 D219: airborne drones and the line's slots held now, from the drones' own `slot` (the Network tab's rule:
+    on station = holding a slot; flying to or from it does not count). Both consoles' drone dicts carry `slot`."""
+    up = [d for d in drones if d.get("status") == "ok" and d.get("state") not in ("PAD_READY", "CHARGING")]
+    on = [(d.get("slot") or {}) for d in up]
+    return {"airborne": len(up), "link": sum(1 for s in on if s.get("slot") is not None and s.get("slot_kind") == "link"),
+            "search": sum(1 for s in on if s.get("slot") is not None and s.get("slot_kind") == "search")}
+
+
+def hand_overs(log: list[dict]) -> list[dict]:
+    """07 D219: the Network tab's "Recent hand-overs": re-tasking lines (who took whose turn, bridges, skips, re-plans),
+    not the drones' own state changes ("A → B"), in both consoles."""
+    return [x for x in log if x["cat"] == "tasking" and "→" not in x["text"]][-8:]
+
+
 def describe(e: dict) -> tuple[str, str] | None:
     """Human text + category for a log event; None = not shown in the log panel."""
     ev = e.get("ev")
     d = e.get("drone", "")
     if ev == "disturbance":
         k = e.get("kind")
-        extra = {k2: v for k2, v in e.items() if k2 not in ("t", "ev", "kind")}
-        return f"Operator: {k.replace('_', ' ')} {extra if extra else ''}".strip(), "disturbance"
+        # 07 D219: the panel's disturbances in words (the raw fields stay in events.jsonl)
+        if k == "uav_failure":
+            where = f" ({e['slot_kind']} slot at {float(e['slot']):.0f} m)" if e.get("slot") is not None and e.get("slot_kind") else ""
+            return f"Operator switched off {d}{where}", "disturbance"
+        if k in ("radio_out", "radio_on"):
+            return f"Operator turned {d}'s radio {'off' if k == 'radio_out' else 'back on'}", "disturbance"
+        if k in ("gcs_outage", "gcs_restored"):
+            return ("Operator: GCS outage (the ground station stops sending and receiving)" if k == "gcs_outage"
+                    else "Operator: GCS restored"), "disturbance"
+        if k == "emergency":
+            return f"Operator marked a new emergency at ({float(e['x']):.0f}, {float(e['y']):.0f})", "disturbance"
+        if k == "param":
+            name, v = e.get("name"), e.get("value")
+            val = (f"{float(v) * 100:.0f} %" if name == "loss" else f"{float(v):g} min" if name == "T_MAX_BATTERY"
+                   else f"{float(v):g} m" if name in ("r_comm", "r_safe") else f"{float(v):g}") if v is not None else "–"
+            label = {"ber": "bit error rate", "loss": "packet loss", "r_comm": "R_COMM", "r_safe": "R_SAFE"}.get(name, name)
+            return f"Operator set {label} to {val}", "disturbance"
+        extra = ", ".join(f"{k2} {v}" for k2, v in e.items() if k2 not in ("t", "ev", "kind"))
+        return f"Operator: {str(k).replace('_', ' ')}{' (' + extra + ')' if extra else ''}", "disturbance"
     if ev == "gcs_report":
         what = f"marker {e['marker_id']}" if e.get("marker_id") is not None else f"{e.get('type_class')} cue (id unknown)"
         return f"GCS received {what} at ({e['xy'][0]:.0f}, {e['xy'][1]:.0f}) from {e['drone']}, {e['latency_s']:.1f} s after detection", "detection"
@@ -191,6 +224,27 @@ def describe(e: dict) -> tuple[str, str] | None:
         return f"{d} confirm at ({e['xy'][0]:.0f}, {e['xy'][1]:.0f}): {e['outcome'].replace('_', ' ')}", "detection"
     if ev == "apron_timeout":
         return f"Apron timeout for {d} ({e.get('op')})", "safety"
+    # 07 D219: the conveyor line's own reactions (GCS-side events, one line each), so the log shows what the swarm did
+    # after a disturbance and not only the disturbance; the same text in the twin and the uavsim console
+    if ev == "turn_handover":
+        return f"{e.get('to')} takes over {e.get('from')}'s turn on the line (step {e.get('step')})", "tasking"
+    if ev == "bridge_ordered":
+        return f"GCS sends {d} to bridge the gap left by {e.get('lost')} (link slot at {float(e.get('slot') or 0):.0f} m)", "tasking"
+    if ev == "bridge_launch":
+        return f"{d} takes off to bridge the gap", "tasking"
+    if ev == "conveyor_skip":
+        return f"{e.get('owner')} is gone: the line holds one slot nearer the GCS for step {e.get('step')}", "tasking"
+    if ev == "sweep_turn":
+        x, y = e["xy"]
+        if e.get("turn"):
+            return f"Line turns toward the emergency at ({x:.0f}, {y:.0f}): a camera over it in {e.get('over_turned_s')} s", "tasking"
+        over = e.get("over_s")
+        when = "a camera is already over it" if over is not None and over < 1 else f"it passes over it in {over} s"
+        return f"Line keeps its sweep for the emergency at ({x:.0f}, {y:.0f}): {when}", "tasking"
+    if ev == "conveyor_change_announced":
+        return f"Line re-planned for R_COMM {float(e['r_comm_m']):.0f} m, R_SAFE {float(e['r_safe_m']):.0f} m", "tasking"
+    if ev == "conveyor_tmax_gcs":
+        return f"Line re-planned for T_MAX_BATTERY {float(e['t_max_s']) / 60:.0f} min", "energy"
     return None
 
 
@@ -519,9 +573,11 @@ class Controller:
                 sortie_events=lm.overtime, fence_exits=lm.geofence, outside_now=sum(1 for f in s.fence_flag.values() if f),
                 last_img_s=None if last is None else last["latency_s"], in_deadline=m["in_deadline"],
                 images=m["sites_found"], source="metrics.py")
+            held = slots_held([{"status": v.status, "state": s.agents[n].state, "slot": s._slot_of(n) or None}
+                               for n, v in s.vehicles.items()])
             rep = sitrep.render(s.t, s.gcs.status, m, s.live.snapshot(), feas,
-                                s.gcs.found, recent, s.manifest.roi_count)
-            roles = [x for x in self.log if x["cat"] == "tasking" and ("relay" in x["text"])][-8:]
+                                s.gcs.found, recent, s.manifest.roi_count, held)
+            roles = hand_overs(self.log)
             return {"type": "slow", "t": s.t, "metrics": m, "net": net,
                     "belief": b64(belief), "belief_max": mx, "known": b64(known),
                     # what a never-searched cell holds now: expected sites out so far / number of cells
@@ -637,6 +693,19 @@ def health():
 
 
 app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
+
+
+@app.get("/download/events.jsonl")
+def download_events():
+    """07 D219 (11 §3 "Download logs", S27): the run's own event log, the file the evaluators' scripts and ours read:
+    the twin's `runs/<run>/events.jsonl`, or in uavsim the runner's log this console tails. Never `judge.jsonl`."""
+    from fastapi import HTTPException
+    c = controller()
+    run_dir = c.run_dir if c.backend == "uavsim" else getattr(c.sim, "run_dir", None)
+    p = None if run_dir is None else Path(run_dir) / "events.jsonl"
+    if p is None or not p.is_file():
+        raise HTTPException(404, "this run writes no event log")
+    return FileResponse(p, media_type="application/x-ndjson", filename=f"{Path(run_dir).name}_events.jsonl")
 
 
 @app.get("/organiser/grass.png")
