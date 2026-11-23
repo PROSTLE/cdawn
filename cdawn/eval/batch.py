@@ -1,6 +1,6 @@
 """Batch evaluation over seeds x disturbance profiles x evaluator parameters (docs/02 §5, M12).
 
-    python -m cdawn.eval.batch --scenario uavsim_forest_500 --seeds 1-4 --profiles baseline,fail1 \
+    python -m cdawn.eval.batch --scenario uavsim_forest_1000 --seeds 1-4 --profiles baseline,fail1 \
         --rcomm 50,100 --workers 6
 
 Every number comes from metrics.from_logs over the run's own events/judge logs. Writes
@@ -197,7 +197,7 @@ def make_jobs(scenario: str, seeds: list[int], profile_names: list[str], rcomms:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--seeds", default="1-3")
     ap.add_argument("--profiles", default="baseline")
     ap.add_argument("--rcomm", default="", help="comma list of R_COMM values to sweep (default: params.yaml)")

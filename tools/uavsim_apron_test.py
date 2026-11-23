@@ -56,7 +56,7 @@ def climb_clearance(p, pad, z_top: float) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--manifest")
     ap.add_argument("--params", help="params.yaml (R_SAFE, T_MAX_BATTERY); default as in docs/04 §2")
     ap.add_argument("--out-m", type=float, default=60.0, help="hold points this far east of the front pads (B03)")

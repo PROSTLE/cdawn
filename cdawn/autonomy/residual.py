@@ -45,7 +45,7 @@ CELL_FRACTION = 0.25       # grid cell side as a fraction of the camera footprin
 SLOT_SAMPLES = 4           # chain points sampled per slot for coverage (a resolution)
 START_DT_S = 1.0           # launch and descent times tried this far apart (as bridge.START_DT_S)
 PATCH_MIN_FRAMES = 0.5     # a patch smaller than this many camera frames is left out (a speck between two samples)
-EARLY_KEY = 10_000         # 07 D222: part keys of the earlier rounds are EARLY_KEY x round + piece (the final round's are
+EARLY_KEY = 10_000         # 07 D223: part keys of the earlier rounds are EARLY_KEY x round + piece (the final round's are
 #                            0, 1, ...); a book-keeping offset, not a world value
 
 
@@ -161,7 +161,7 @@ def lanes(area: Area, ch: fm.Chain, inp: fm.ChainInputs) -> list[list[tuple[tupl
                 u -= lane
                 continue
             if ws:
-                # clamped to where the footprint reaches the area's edge (07 D221: not to the line's sweep limits, which
+                # clamped to where the footprint reaches the area's edge (07 D222: not to the line's sweep limits, which
                 # with a sweep band stop short of the area; with no band the two are the same)
                 w_a, w_b = area.w_min + inp.footprint_along_m / 2.0, area.w_max - inp.footprint_along_m / 2.0
                 if w_b < w_a:
@@ -643,7 +643,7 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
         return None
     to_first = min(f for _, _, f in protos)
     t0 = math.ceil(max(t_order, search_from - to_first) / START_DT_S) * START_DT_S
-    while t0 + shortest <= land_by + 1e-9 and t0 <= launch_by + 1e-9:     # launch_by: 07 D222's earlier rounds
+    while t0 + shortest <= land_by + 1e-9 and t0 <= launch_by + 1e-9:     # launch_by: 07 D223's earlier rounds
         deadline = min(t0 + limit, land_by)
         for cp, proto, first in protos:
             if t0 + first < search_from - 1e-9:
@@ -766,7 +766,7 @@ class Planner:
     # FLIGHTS_PENDING row 3), so they are compared as `t_origin` + that. Before, uavsim's sweeps had to land by
     # mission 2400 - t_start and could reach their lanes t_start before the last site appears
     _origin: float = 0.0
-    # 07 D222: earlier rounds. When the final round (sized for a launch after the last site appears) cannot fly every
+    # 07 D223: earlier rounds. When the final round (sized for a launch after the last site appears) cannot fly every
     # lane, the same lanes are also cut into full-battery pieces flown before it, round after round, by drones on their
     # pads; they search whatever has appeared by then. Empty where the final round flies every lane (every 500 m case
     # B12 measured), so nothing changes there
@@ -846,7 +846,7 @@ class Planner:
                 del self.routes[k]
                 g._bridge_busy.pop(r.sysid, None)
         if self._early and self._area is not None and s.successor is None and t < self._t_begin:
-            if t - self._tried >= self.refresh_s:                 # 07 D222: an earlier round
+            if t - self._tried >= self.refresh_s:                 # 07 D223: an earlier round
                 self._tried = t
                 self._order_early(g, s, t)
             return
@@ -905,7 +905,7 @@ class Planner:
             self._t_begin = launch - self.lead_s - 2.0 * self.refresh_s
             self._sizing = (pat, pad, tail, launch, budget)
             self._early = []
-            if sum(len(seg) for part in self._parts for seg in part) < sum(len(q) for q in pat):     # 07 D222
+            if sum(len(seg) for part in self._parts for seg in part) < sum(len(q) for q in pat):     # 07 D223
                 full = s.inp.t_max_s - s.inp.landing_reserve_s - tail
                 # as many pieces as cover every lane: they fly on drones idle on their pads (spares, and the line's
                 # drones between turns), one at a time per drone, and 07 D213 keeps the last free spare for a bridge;
@@ -931,7 +931,7 @@ class Planner:
             tuple(r for k, r in self.routes.items() if k != skip) + tuple(r for _k, r, _t in self._yielded.values())
 
     def _order_early(self, g, s, t: float) -> None:
-        """07 D222: order the current earlier round's pieces; the next round starts once every piece of this one is
+        """07 D223: order the current earlier round's pieces; the next round starts once every piece of this one is
         down (or was given up when its time ran out)."""
         keys = [EARLY_KEY * self._round + i for i in range(len(self._early))]
         if self._round_t0 == -math.inf:
@@ -1018,7 +1018,7 @@ class Planner:
                 r = plan(s, k, chunk, x, t + self.lead_s, view.owner, self._others(g), spares, self.slack_s,
                          search_from=self._search() if search_from is None else search_from, land_by=land_by, sep_m=sep,
                          taken=taken, rep=self.rep,
-                         # 07 D222: an earlier piece takes a launch before the next planning cycle or waits for it (a
+                         # 07 D223: an earlier piece takes a launch before the next planning cycle or waits for it (a
                          # search to the landing deadline cost minutes of wall time per cycle, twin). While the line
                          # rotates no spare's take-off is clear (any later turn may move to any spare's pad, 07 D99, and
                          # every pad is within R_SAFE + buffer of another), so in practice the pieces go before the fill

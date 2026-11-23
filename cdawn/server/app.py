@@ -11,7 +11,7 @@ The twin runs in its own thread at a selectable speed. Browsers connect over one
      emergency, add_uav, wind, judge_view
 Ground truth (sites before detection) is sent only while judge view is ON, and is labelled.
 
-The console opens on the organisers' world (`$CDAWN_SCENARIO`, default `uavsim_forest_500`; 05 W7.1). A scenario's
+The console opens on the organisers' world (`$CDAWN_SCENARIO`, default `uavsim_forest_1000`; 05 W7.1). A scenario's
 `console.policy_mode` sets the search mode the console flies (the scenario's own `policy.mode` stays the batch default)
 and, for the conveyor, a blank fleet is the analyser's `fleet_needed` plus `console.spares` (07 D144), as the batches.
 """
@@ -45,7 +45,7 @@ from . import compliance, sitrep
 WEB = PROJECT_ROOT / "web"
 TERRAIN_MESH_MAX = 320          # rendering only: longest side of the terrain mesh sent to the browser
 SCENARIO_ENV = "CDAWN_SCENARIO"
-DEFAULT_SCENARIO = "uavsim_forest_500"   # the organisers' world is the scored one (CLAUDE.md §3.1, 05 W7.1)
+DEFAULT_SCENARIO = "uavsim_forest_1000"   # the organisers' world is the scored one (CLAUDE.md §3.1, 05 W7.1)
 
 
 def feasibility_line(f: dict, r_comm_m: float) -> str:
@@ -316,7 +316,7 @@ _LOOK: dict | None = None
 
 def organiser_look(extent) -> dict | None:
     """08 U18: their ground, boundary posts, axes and site objects, for a world whose extent is theirs (both
-    backends draw it: the twin's `uavsim_forest_500` mirrors their world). Read once; None for any other world."""
+    backends draw it: the twin's `uavsim_forest_1000` mirrors their world). Read once; None for any other world."""
     global _LOOK
     from .organiser_forest import load_look
     if _LOOK is None:

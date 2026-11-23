@@ -62,7 +62,7 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--manifest")
     ap.add_argument("--vehicle")
-    ap.add_argument("--scenario", default="uavsim_forest_500", help="for the camera's declared field of view")
+    ap.add_argument("--scenario", default="uavsim_forest_1000", help="for the camera's declared field of view")
     ap.add_argument("--alt", type=float, default=20.0, help="search and hover height above the ground, m")
     ap.add_argument("--speed", type=float, default=8.0, help="search speed cap, m/s")
     ap.add_argument("--overlap", type=float, default=0.25, help="lane overlap as a fraction of the footprint width")

@@ -1,10 +1,12 @@
 # B13 · Fly the organisers' 1000 m × 1000 m forest well and safely (branch `forest-1km`)
 
-Status: **in progress** (2026-11-23, branch `forest-1km`, twin only; nothing flown in `uavsim`) · written by the session
-that does the work, from the hand-off of the session watching the organisers' repos (2026-11-23) · plan: mission
-completion (25 %) and communication (25 %) on the 1 km world; no `W#` until the organisers say which world is judged.
-Merge only if the organisers confirm 1 km (`docs/drafts/organiser_query_1km.md`, not answered); delete the branch if
-they keep 500 m. B number: the next free one on `main` on 2026-11-23 (B12 was the last); recheck at merge.
+Status: **in progress** (2026-11-24, branch `forest-1km` rebased on `main`; twin only, nothing flown in `uavsim`) ·
+**the 1 km forest is the scored world** (03 S68, S69, C13: `uavsim`'s author, 2026-11-23 23:59 IST, "the final
+evaluation will happen on the 1km by 1km forest region") · the user's top priority to the hand-in (2026-12-02) · plan:
+mission completion (25 %) and communication (25 %) on 1 km. No internal freeze or timebox any more (07 D221, the user,
+2026-11-24): only the hand-in on 2026-12-02 is fixed. Decisions on this branch were first numbered D220 / D221, then
+D221 / D222 after the first rebase; they are **07 D222 / D223** (`main` took D220 and D221). Evidence files and the
+earlier commit messages keep the old numbers.
 
 ## Why
 
@@ -43,7 +45,7 @@ sweep's ends): ×4.3–10.3, against ×2.4–3.9 on 500 m.
 1. **Mirror** `scenarios/uavsim_forest_1000.yaml`: extends `uavsim_forest_500.yaml`, overrides only what `d7e9ca8`
    changed (extent ±500, GCS −615, 14.52 stems/ha = 1452 / 100 ha, oak 871 / pine 581); the twin's pads come out at
    x −624 … −606 as their `site.py` says. Not in the console's New run list until the organisers answer.
-2. **Sweep band, 07 D221** (`cdawn/autonomy/formation.py`: `ChainInputs.sweep_band`, `fit_band`, the last step of
+2. **Sweep band, 07 D222** (`cdawn/autonomy/formation.py`: `ChainInputs.sweep_band`, `fit_band`, the last step of
    `design_start`): when no line flies over the whole area at the live range nor at any higher range (07 D209), the
    line sweeps only a strip of the sweep axis centred on the mast, the width (of `SWEEP_BAND_FRACTIONS` × the span) whose
    line covers most of the area. The geofence stays the whole area and the apron. No size constant, no scenario key:
@@ -51,7 +53,7 @@ sweep's ends): ×4.3–10.3, against ×2.4–3.9 on 500 m.
 3. **Residual sweep beyond the band** (`cdawn/autonomy/residual.py` `lanes`): B12's lanes were clamped to the line's
    sweep limits, so the area north and south of a band was never laned; they now reach the area's edge (identical
    with no band).
-4. **Earlier rounds of the residual sweep, 07 D222** (`residual.Planner._order_early`): where B12's final round (after
+4. **Earlier rounds of the residual sweep, 07 D223** (`residual.Planner._order_early`): where B12's final round (after
    the last site appears, down by the mission's end) cannot fly every uncovered lane, the same lanes are cut into
    full-battery pieces flown from the start by drones idle on their pads, round after round, each searching what has
    appeared by then; 07 D213's last free spare stays for a bridge. 1 km, R_COMM 100: 19 lanes in 5 pieces (the final
@@ -90,7 +92,7 @@ fence margin, landings) and the residual excursions' take-offs from a busy apron
 - **Not flown in `uavsim`.** Separation, timing, take-off and landing are proven only there (CLAUDE.md §3 rule 1).
 - **Most of the forest is searched once, late.** The line holds 27–28 % of the area with reports inside 10 s; the rest
   waits for two early full-battery pieces and B12's final round, reported by store-and-forward. More spares cannot fly
-  while the line rotates (D222, above). Next step if 1 km is confirmed: let an excursion take a launch slot the line
+  while the line rotates (D223, above). Next step if 1 km is confirmed: let an excursion take a launch slot the line
   hands it (the GCS knows which spare it keeps for a moved turn), or a second band line flown in turn.
 - **750 m**: a thin whole-area line (32 % at R_COMM 100) wins over a band, which might cover more; the band is tried only
   where no whole-area line flies (kept so 500 m stays identical).
@@ -99,23 +101,29 @@ fence margin, landings) and the residual excursions' take-offs from a busy apron
 - Twin drone positions are not judged for "home or on its own named spot" (07 D214's H4) in this batch: the
   `all_home` count includes drones that ended on their open-ground spot by design.
 
-## Merge steps if the organisers confirm 1 km
+## Merge steps (1 km is confirmed)
 
-1. Ledger: a new `S#` row for `d7e9ca8` (extent, trees, GCS, pads) and a `C#` row closing S29's 500 m answer; update
-   S1's area; CLAUDE.md §3 rule 1 and §3 rule 7 (the 1 km world leaves the frozen list).
-2. `tools/upstream_pins.json`: pin `uavsim` to `d7e9ca8` / `bad46f6` (or later), so `check_upstream.py` stops reporting
-   drift.
-3. Rebase on `origin/main`; renumber 07 D221 to the next free `D#` everywhere it appears (code comments, tests, this
-   brief, 07); B13 to the next free brief number if taken.
-4. Re-run B04's check set on `main` and on the merge (event-identical expected, as here).
-5. Default scenario: point `DEFAULT_SCENARIO` / runner `--scenario` defaults at `uavsim_forest_1000` and set its
-   `console.in_panel: true`.
-6. `docs/FLIGHTS_PENDING.md`: add the flight above. `docs/STATUS.md`: scoreboard rows for 1 km.
+1. Ledger: already on `main` (`97a8460`): S68 (the `d7e9ca8` geometry), S69 (the confirmation), C13, CLAUDE.md rules 1
+   and 7. Nothing to add; the scenario cites S68.
+2. `tools/upstream_pins.json`: `uavsim` pinned to `bad46f6`, the GCS pose and the forest's extent, tree count and
+   generator arguments under S68 (done on the branch; `check_upstream.py`: no drift).
+3. Rebase on `origin/main`, renumber the branch's `D#` (done once: D222, D223), recheck the B number.
+4. 1 km check set (replaces B04's 500 m set, the user's call 2026-11-24): undisturbed, `fail1` and `relay_loss` at
+   R_COMM 50 and 100 on `uavsim_forest_1000`, 0 hard-constraint events; `pytest` passes.
+5. Defaults: `uavsim_forest_1000` in the console (`DEFAULT_SCENARIO`, New run list), the runner's and the batch's
+   `--scenario`, the `uavsim` tools; the console draws their 1452 trees from `../upstream/uavsim` at `bad46f6`
+   (done on the branch). `uavsim_forest_500` stays as a regression scenario. CLAUDE.md §5's example commands still say
+   `uavsim_forest_500`: for the user to change (a session does not edit CLAUDE.md on another session's request).
+6. `docs/FLIGHTS_PENDING.md`: the 1 km flight at the top, on the organisers' new Docker image (2026-11-24), its manifest
+   checked against S68, with a real-time-factor check (1452 trees). `docs/STATUS.md`: the 1 km rows.
+
+500 m behaviour: not gated any more (the user, 2026-11-24). Measured anyway before that call: B04's check set identical
+on `main` `55bf9c0` and on the band merged (`eval_results/km1000_20261123/check_set_band/`).
 
 ## Progress
 
 - 2026-11-24: 500 m identity for the band (B04's check set, `main` `55bf9c0` against it merged with `c6f75d8`: 17 of 17
-  result files, B04's table and gate item 2 at 50 / 75 / 100 identical; `check_set_band/`). D222 built (`e8cb84b`);
+  result files, B04's table and gate item 2 at 50 / 75 / 100 identical; `check_set_band/`). D223 built (`e8cb84b`);
   check set and the 40-flight batch on `d470922` flying.
-- 2026-11-23: mirror, refusal analysis, band (07 D221), lanes fix; full suite 623 passed, 1 skipped on `4fed035`
+- 2026-11-23: mirror, refusal analysis, band (07 D222), lanes fix; full suite 623 passed, 1 skipped on `4fed035`
   (`eval_results/km1000_20261123/pytest_4fed035.txt`); frontier fallback batch (40 flights).

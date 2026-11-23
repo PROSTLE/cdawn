@@ -1,9 +1,8 @@
-# uavsim_forest_1000 — mirror of the organisers' 1 km forest, uavsim commit d7e9ca8 (2026-11-23, "increased forest
-# size to 1km*1km"; bad46f6 after it changes only the Gazebo GUI layout). Branch `forest-1km` only: the organisers'
-# QA Q6 of 2026-10-29 (S29) still says 500 m, and the query asking which size Stage 2 is judged on
-# (docs/drafts/organiser_query_1km.md) is unanswered. Inherits everything from uavsim_forest_500.yaml (same trees,
-# camera, airframe, apron, uavsim runner settings) and overrides only what d7e9ca8 changed. Deep-merge: dicts merge,
-# lists and scalars replace, so the species list is repeated whole.
+# uavsim_forest_1000 — mirror of the organisers' 1 km forest, the scored world since 2026-11-24 (03 S68, S69, C13):
+# uavsim commit d7e9ca8 (2026-11-23, "increased forest size to 1km*1km"; bad46f6 after it changes only the Gazebo GUI
+# layout). Inherits everything from uavsim_forest_500.yaml (same trees, camera, airframe, apron, uavsim runner settings),
+# which stays as a regression scenario, and overrides only what d7e9ca8 changed. Deep-merge: dicts merge, lists and
+# scalars replace, so the species list is repeated whole.
 
 extends: uavsim_forest_500.yaml
 name: uavsim_forest_1000
@@ -35,5 +34,6 @@ forest:
       leaf_area_density: 1.0
 
 console:
-  in_panel: false                             # not the scored world until the organisers answer the 1 km query
-
+  in_panel: true                              # the scored world since 2026-11-24 (03 S68, S69, C13)
+  spares: 6                                   # blank fleet = analyser fleet_needed + this, capped at the 24 pads: on 1 km
+                                              # the band line needs 18 and the outer search flies the rest (07 D223)

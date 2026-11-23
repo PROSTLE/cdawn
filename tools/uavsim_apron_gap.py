@@ -2,7 +2,7 @@
 """Brief B09 flight 3 (B02 sixth review, 07 D131): landings against take-offs from pads near them.
 
     python tools/uavsim_apron_gap.py <archive.tar.gz> <events.jsonl[.gz]> --manifest <manifest.json>
-           --params <params.yaml> --conveyor-json <conveyor_check.json> [--scenario uavsim_forest_500] [--json out]
+           --params <params.yaml> --conveyor-json <conveyor_check.json> [--scenario uavsim_forest_1000] [--json out]
 
 After the run (S17), from the judges' pose log and our runner's event log. For every conveyor landing
 (the `landings` of `tools/uavsim_conveyor_check.py`, with its clock offset):
@@ -126,7 +126,7 @@ def main() -> int:
     ap.add_argument("--params", required=True)
     ap.add_argument("--conveyor-json", required=True, type=Path)
     ap.add_argument("--tripwire-s", type=float, default=34.5, help="07 D129")
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--json", type=Path)
     a = ap.parse_args()
 

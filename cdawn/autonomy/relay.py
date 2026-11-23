@@ -86,6 +86,10 @@ def conveyor_feasibility(sc, manifest, r_comm: float, r_safe: float, t_max_s: fl
     from . import formation as fm
     inp = fm.inputs_from_scenario(sc, manifest, r_comm, r_safe, t_max_s, fleet)
     ch = fm.design(inp)
+    if not (ch.feasible and fm.step_timing(ch, inp).ok):         # 07 D222: the band the drones fall back to
+        banded = fm.fit_band(inp)
+        if banded is not inp:
+            inp, ch = banded, fm.design(banded)
     if not ch.feasible:
         return {"mode": "conveyor", "feasible": False, "reason": fm.refusal(inp, fm.spacing_fallback(sc)),
                 "search_slots_full": ch.n_search_full}
@@ -108,7 +112,7 @@ def feasibility_of(ch, tm, inp, fleet: int) -> dict:
             # for the console's situation report (cdawn/server/sitrep.py reads these two)
             "full_area_reachable_simultaneously": bool(ch.covered_fraction >= 1.0 - 1e-9),
             "split": bool(ch.split), "sweep_mps": round(fm.sweep_speed(ch, inp), 2),
-            # 07 D221 (branch forest-1km): the strip of the sweep axis the line sweeps when no line flies over the whole
+            # 07 D222 (branch forest-1km): the strip of the sweep axis the line sweeps when no line flies over the whole
             # area (None: the whole area); `covered_fraction` is then a share of the area, the rest left to B12's sweep
             "sweep_band": None if inp.sweep_band is None else [round(float(x), 1) for x in inp.sweep_band],
             "note": ((f"conveyor chain of {ch.n_slots} slots, split between arm and line with the sweep (07 D133): "

@@ -53,7 +53,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
     ap.add_argument("--manifest")
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--heights", default="15,20,25,30,35")
     ap.add_argument("--speeds", default="0,3,6,10")
     ap.add_argument("--offsets", default="0", help="across-track offsets of the pass line from the marker, m "

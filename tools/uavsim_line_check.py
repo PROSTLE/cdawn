@@ -2,7 +2,7 @@
 """Brief B09: the quantities B08 did not measure, for a conveyor flight in the organisers' simulator.
 
     python tools/uavsim_line_check.py <archive.tar.gz> <events.jsonl[.gz]> --manifest <manifest.json>
-           --params <params.yaml> --conveyor-json <conveyor_check.json> [--scenario uavsim_forest_500]
+           --params <params.yaml> --conveyor-json <conveyor_check.json> [--scenario uavsim_forest_1000]
            [--json out.json]
 
 Run `tools/uavsim_conveyor_check.py` first: this tool takes the clock origin (`t_start`) and the
@@ -63,7 +63,7 @@ def main() -> int:
     ap.add_argument("--params", required=True)
     ap.add_argument("--conveyor-json", required=True, type=Path)
     ap.add_argument("--launch-until", type=float, default=None, help="the run's launch cut-off, mission seconds")
-    ap.add_argument("--scenario", default="uavsim_forest_500")
+    ap.add_argument("--scenario", default="uavsim_forest_1000")
     ap.add_argument("--json", type=Path)
     a = ap.parse_args()
 
