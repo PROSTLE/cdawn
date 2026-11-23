@@ -16,8 +16,8 @@ from pathlib import Path
 REPO = Path(sys.argv[1]).resolve(); sys.path.insert(0, str(REPO))
 MODE, RC, SEED, PROFILE, OUT = sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), sys.argv[5], Path(sys.argv[6])
 EXTRA = json.loads(sys.argv[7]) if len(sys.argv) > 7 else {}
-SCEN, FLEET = "uavsim_forest_1000", 24
-TAG = f"{MODE}_{PROFILE}_r{RC:g}_s{SEED}" + (f"_{EXTRA['tag']}" if EXTRA.get("tag") else "")
+SCEN, FLEET = "uavsim_forest_1000", int(EXTRA.get("fleet", 24))   # fleet curve: {"fleet": N}
+TAG = f"{MODE}_{PROFILE}_r{RC:g}_s{SEED}" + (f"_n{FLEET}" if FLEET != 24 else "") + (f"_{EXTRA['tag']}" if EXTRA.get("tag") else "")
 OUT.mkdir(parents=True, exist_ok=True)
 dest = OUT / f"{TAG}.json"
 if dest.exists():
