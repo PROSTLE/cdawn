@@ -296,3 +296,18 @@ def test_a_bridge_takes_a_drone_from_a_sweep_order_not_yet_near_its_launch():
     tel.update({"t": t + 2.0, "conv_excursion": None})
     p.step(g, t + 2.0)
     assert r not in p.flying()                           # its drone dropped it: out of the checks
+
+
+def test_a_skip_is_not_read_as_a_drop():
+    """07 D205's skip, ("skip", j, leaver), is three long: read as a T_MAX_BATTERY drop, its missing J crashed the GCS
+    once a sweep was ordered (twin, `eval_results/residual_skip_20261123/`). A skip changes nothing the sweep reads:
+    the last drop (the line's own end, 07 D182, or a T_MAX_BATTERY drop) is the same with it as without it."""
+    s = _sched(50.0)
+    j = s.clock.n_fill + s.ch.n_slots + 2
+    skipped = s.with_skip(j)
+    assert skipped.changes[-1][0] == "skip" and rs.last_drop(skipped.changes) == rs.last_drop(s.changes)
+    t_c = s.clock.step_time(j - 4)
+    dropped = s.with_tmax(t_c, EP.t_max_battery_s * 0.75)
+    d = rs.last_drop(dropped.changes)
+    assert d is not None and d[0] != "skip" and len(d) >= 4
+    assert rs.last_drop(dropped.changes + (("skip", j + 4, 3),)) == d        # a skip after a drop
