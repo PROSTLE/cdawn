@@ -5,7 +5,7 @@
 * Link SNR from log-distance path loss, anchored so the budget closes at R_COMM with
   `snr_at_range_edge_db` margin:  SNR(d) = SNR_edge + 10 n log10(R_COMM / d).
 * Link BER for BPSK over AWGN: Q(sqrt(2 SNR)) = 0.5 erfc(sqrt(SNR)).
-* Operator BER (slider, S25) and interference combine independently with the link BER.
+* Operator BER (slider, S25) combines independently with the link BER.
 * Packet error: PER = 1 - (1 - BER)^(8 L)  (independent uncoded bit errors, ledger S44 — grade A).
 * Fragmentation and repetition from the link's own measurement (brief B04 step 3, W4.2, 07 D149): a radio counts its
   own acknowledged and failed attempts on each link (as a SiK radio's RADIO_STATUS or 802.11 rate control do) and

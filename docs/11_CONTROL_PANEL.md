@@ -58,7 +58,7 @@ with units; nothing about the world is typed in `web/` (04).
 | | **Packet loss** slider, 0–100 % | drops that share of packets on every link, independent of bit errors | `[S51]` packet loss | Have, both simulators (B06, 07 D185): logged as `param` `loss`, value in force beside it |
 | | **Cut a link** | click a link on the map to cut it; click again to restore | `[S51]`, QA Q28 | Add |
 | | **GCS outage** on / off | the GCS radio is silent | `[S51]` | Have, both simulators (`uavsim` since 07 D186: the runner's GCS node off the radio, its step waits) |
-| | **Interference zone** | click the map to place a zone; radius and strength from the scenario; clear all | `[S51]` | Have |
+| | **Interference zone** | click the map to place a zone; radius and strength from the scenario; clear all | not asked: S58 names communication outages and packet loss, which GCS outage, Radio off, packet loss and the bit-error slider cover | Removed from the panel and the twin (07 D216, the user's decision 2026-11-23): twin only, a dead grey button in `uavsim`; the `interference` batch profile went with it |
 | **Tasks** | **New emergency** | click the map to mark a high-priority region; the swarm must reprioritise | `[S58]` | Have ("+ Emergency") |
 | | **Add UAV** ("Launch a spare") | launches the next parked UAV | — | Removed from the panel 2026-11-20 (as 07 D189): not asked, twin only, and the swarm launches its own spares (D144); the twin's command stays for scripts |
 | | **End mission** | every UAV returns to its own pad and lands | `[S58]` finish safely in time | Add |

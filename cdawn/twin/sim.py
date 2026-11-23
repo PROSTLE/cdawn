@@ -155,7 +155,6 @@ class Simulation:
         self.dt = sc.num("mission.sim_dt_s")
         self.duration = sc.num("mission.duration_s")
         self.spawned: set[int] = set()
-        self.interference: list[dict] = []
         self.wind = np.zeros(3)
         self.gcs_up = True
         self.collision_r = sc.num("vehicle.collision_radius_m")
@@ -334,16 +333,6 @@ class Simulation:
         self.gcs_up = not on
         self._disturb("gcs_outage" if on else "gcs_restored")
 
-    def add_interference(self, x: float, y: float, radius: float | None = None, ber: float | None = None) -> None:
-        z = {"x": x, "y": y, "r": radius or self.sc.num("comms.interference_default_radius_m"),
-             "ber": ber if ber is not None else self.sc.num("comms.interference_default_ber")}
-        self.interference.append(z)
-        self._disturb("interference_on", **z)
-
-    def clear_interference(self) -> None:
-        self.interference.clear()
-        self._disturb("interference_off")
-
     def set_param(self, name: str, value: float) -> float:
         if name == "t_max_battery_min":
             got = self.live.set("t_max_battery_s", value * 60.0)
@@ -404,13 +393,6 @@ class Simulation:
     def _los(self, a, b) -> bool:
         return not self.world.terrain_blocks(a, b)
 
-    def _interf(self, a, b) -> float:
-        ber = 0.0
-        for z in self.interference:
-            if math.hypot(a[0] - z["x"], a[1] - z["y"]) < z["r"] or math.hypot(b[0] - z["x"], b[1] - z["y"]) < z["r"]:
-                ber = 1.0 - (1.0 - ber) * (1.0 - z["ber"])
-        return ber
-
     def active_sites(self) -> list[Site]:
         return [s for s in self.world.sites if s.index in self.spawned]
 
@@ -446,7 +428,7 @@ class Simulation:
             positions[n] = tuple(v.pos)
             up[n] = v.alive and v.radio_ok
         lp = self.live.snapshot()
-        self.net.rebuild(positions, up, lp["r_comm_m"], lp["ber"], self._los, self._interf)
+        self.net.rebuild(positions, up, lp["r_comm_m"], lp["ber"], self._los, lambda a, b: 0.0)   # no interference zones (07 D216)
         if self.track_rng is not None:
             self._track_step(dt)
         # agents

@@ -219,7 +219,6 @@ function updateSites(st) {
 }
 function updateZones(st) {
   const pool = pooled(G.zones, () => new THREE.Mesh(new THREE.SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a52, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })));
-  for (const z of st.interference) { const m = pool.next(); m.material.color.setHex(0xb794ff); m.material.opacity = 0.2; m.scale.setScalar(z.r); m.position.copy(w2t(z.x, z.y, groundAt(z.x, z.y))); }
   const beat = 0.5 + 0.5 * Math.sin(performance.now() / 300), cell = S.init.belief_grid.cell;
   for (const e of st.emergencies) { const m = pool.next(); m.material.color.setHex(0xff5a52); m.material.opacity = 0.2 + 0.15 * beat; m.scale.setScalar(cell * (1.2 + 0.4 * beat)); m.position.copy(w2t(e.x, e.y, groundAt(e.x, e.y))); }
   pool.done();
@@ -523,7 +522,6 @@ function syncControls(st) {
   set('s-rsafe', p.r_safe_m, 'v-rsafe', `${p.r_safe_m.toFixed(0)} m`);
   set('s-tmax', p.t_max_battery_s / 60, 'v-tmax', `${(p.t_max_battery_s / 60).toFixed(0)} min`);
   if (p.loss == null) set('s-loss', 0, 'v-loss', '–'); else set('s-loss', Math.round(p.loss * 100), 'v-loss', `${Math.round(p.loss * 100)} %`);
-  $('btn-clear-int').hidden = !(st.interference || []).length;
   $('btn-gcs').textContent = st.gcs_up === false ? 'Restore GCS' : 'GCS outage'; $('btn-gcs').classList.toggle('active', st.gcs_up === false);
   shared.uWind.value.set(st.wind[0], st.wind[1]);
 }
@@ -533,7 +531,7 @@ function syncControls(st) {
 // cdawn/eval/metrics.py gives (the server sends LiveMetrics' own records): on the conveyor 07 D121's, seconds until
 // every slot is held again, provisional until the line ends; nothing is recomputed here.
 const KIND_TEXT = { uav_failure: 'switched off', radio_out: 'radio off', radio_on: 'radio back on', battery_fault: 'battery drain',
-  gcs_outage: 'GCS outage', gcs_restored: 'GCS restored', interference: 'RF interference zone', param: 'parameter changed',
+  gcs_outage: 'GCS outage', gcs_restored: 'GCS restored', param: 'parameter changed',
   emergency: 'new emergency', wind: 'wind changed', restore: 'returned to service' };
 const banner = { key: null, hidden: null };
 const PARAM_NAME = { ber: 'Bit error rate', r_comm: 'R_COMM', r_safe: 'R_SAFE', T_MAX_BATTERY: 'T_MAX_BATTERY', loss: 'Packet loss' };
@@ -646,8 +644,8 @@ const CONTROL_CMD = { 'sel-fail': 'fail_uav', 'sel-radio': 'radio',
   judge: 'judge_view' };
 // Wind gust and Launch a spare are not on the panel (as 07 D189): not asked by the organisers, twin only; the twin's
 // commands stay for scripts, and a scripted wind change still shows in the banner.
-const ACT_CMD = { fail_role: 'fail_role', gcs_outage: 'gcs_outage', clear_interference: 'clear_interference' };
-const MODE_CMD = { emergency: 'emergency', interference: 'interference' };
+const ACT_CMD = { fail_role: 'fail_role', gcs_outage: 'gcs_outage' };
+const MODE_CMD = { emergency: 'emergency' };
 const NOT_LOGGED = 'not logged in uavsim';
 const isUavsim = () => S.init?.backend === 'uavsim';
 function gateControls(init) {
@@ -823,9 +821,8 @@ canvas.addEventListener('pointerup', (e) => {
   const hit = T && ray.intersectObject(T.mesh)[0]; if (!hit) return;
   placeAt(hit.point.x, -hit.point.z);
 });
-function placeAt(x, y) {                           // a click on the 3D terrain or the map in emergency / interference mode
+function placeAt(x, y) {                           // a click on the 3D terrain or the map in emergency mode
   if (S.mode === 'emergency') { send({ cmd: 'emergency', x, y }); toast(`Emergency reported at (${x.toFixed(0)}, ${y.toFixed(0)})`); }
-  if (S.mode === 'interference') { send({ cmd: 'interference', x, y }); toast(`RF interference zone, radius ${num(S.init.interference_radius_m)} m, at (${x.toFixed(0)}, ${y.toFixed(0)})`); }
   setMode('select');
 }
 // 3D | Map (07 D177): the same state drawn flat and north-up; the 3D view stops drawing while the map shows
@@ -839,8 +836,7 @@ function setMode(m) {
   S.mode = m; viewport.classList.toggle('aim', m !== 'select');
   document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   $('mode-hint').textContent = { select: '',
-    emergency: 'Click the terrain where the new emergency was reported. It becomes the top-priority task.',
-    interference: 'Click the terrain to open an RF interference zone: it adds bit errors to every link touching it.' }[m];
+    emergency: 'Click the terrain where the new emergency was reported. It becomes the top-priority task.' }[m];
 }
 document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 document.querySelectorAll('#cambar button').forEach((b) => b.addEventListener('click', () => setCam(b.dataset.cam)));
@@ -884,7 +880,6 @@ document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click
   const need = () => { if (!S.sel) { toast('Select an aircraft first'); return false; } return true; };
   if (a === 'fail_role') send({ cmd: 'fail_role', role: b.dataset.role });
   else if (a === 'gcs_outage') send({ cmd: 'gcs_outage', on: !!st?.gcs_up });
-  else if (a === 'clear_interference') send({ cmd: 'clear_interference' });
 }));
 const slider = (id, name, conv) => {
   const el = $(id);

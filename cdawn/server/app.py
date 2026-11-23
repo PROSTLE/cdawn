@@ -7,7 +7,7 @@ The twin runs in its own thread at a selectable speed. Browsers connect over one
   -> "state"  ~10 Hz: drones, links, relay slots, detections, candidates, new log lines
   -> "slow"   ~1 Hz: metrics, belief heatmap, measured canopy, situation report
   <- commands {"cmd": ...}: pause/resume/speed/reset, fail_uav, radio, battery_fault, restore,
-     gcs_outage, interference, clear_interference, set_param (ber/r_comm/r_safe/t_max_battery_min/loss),
+     gcs_outage, set_param (ber/r_comm/r_safe/t_max_battery_min/loss),
      emergency, add_uav, wind, judge_view
 Ground truth (sites before detection) is sent only while judge view is ON, and is labelled.
 
@@ -246,7 +246,6 @@ def static_init(s) -> dict:
         "gcs_antenna_m": s.sc.num("comms.gcs_antenna_m"),
         "fleet_max": len(w.pads), "ber_presets": [float(v) for v in con["ber_presets"]],
         "ber_slider": [float(con["ber_slider"][0]), float(con["ber_slider"][1]), int(con["ber_slider"][2])],
-        "interference_radius_m": s.sc.num("comms.interference_default_radius_m"),
         "console": {"wind_gust_mps": [float(v) for v in con["wind_gust_mps"]],
                     "battery_fault_multiplier": float(con["battery_fault_multiplier"]),
                     "r_comm_slider_m": [float(con["r_comm_slider_min_m"]), s.live.r_comm_ceiling_m],
@@ -480,7 +479,7 @@ class Controller:
                 "found": found,
                 "candidates": [[round(c["xy"][0], 1), round(c["xy"][1], 1), c["kind"]] for c in gcs.candidates],
                 "status": gcs.status, "params": {**s.live.snapshot(), "loss": s.net.loss}, "gcs_up": s.gcs_up,
-                "interference": s.interference, "wind": s.wind[:2].tolist(),
+                "wind": s.wind[:2].tolist(),
                 "emergencies": gcs.emergencies, "apron": gcs.apron,
                 "log": [x for x in self.log if x["id"] > since][-80:],
                 "judge_view": self.judge_view,
@@ -574,10 +573,6 @@ class Controller:
                 s.restore(msg["name"])
             elif c == "gcs_outage":
                 s.gcs_outage(bool(msg.get("on", True)))
-            elif c == "interference":
-                s.add_interference(float(msg["x"]), float(msg["y"]), msg.get("r"), msg.get("ber"))
-            elif c == "clear_interference":
-                s.clear_interference()
             elif c == "set_param":
                 if (err := r_safe_refusal(msg, r_safe_live_top(s.air.sep, float(s.sc.get("console.r_safe_slider_m")[1])))):
                     return {"error": err}

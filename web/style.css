@@ -86,7 +86,6 @@ p { margin: 0; }
 .seg button:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }
 .seg button.on { background: var(--panel-3); color: var(--ink); font-weight: 600; }
 .seg button[data-mode="emergency"].on { background: var(--bad); color: #fff; }
-.seg button[data-mode="interference"].on { background: var(--violet); color: #12091f; }
 .seg.sm button { padding: 4px; font-size: 11.5px; }
 
 /* ---------------------------------------------------------------- shell */

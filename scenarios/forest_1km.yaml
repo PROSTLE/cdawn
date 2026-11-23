@@ -153,8 +153,6 @@ sensors:
 comms:
   r_comm_ceiling_m: 100.0        # S21: never above this, whatever the slider says
   gcs_antenna_m: 10.0            # A: GCS mast height for line-of-sight
-  interference_default_ber: 0.01 # A: BER added inside an operator-placed interference zone
-  interference_default_radius_m: 120.0   # A
   report_deadline_s: 10.0        # S24
   carrier_ghz: 2.4               # A
   path_loss_exponent: 2.2        # A: near free-space air-to-air

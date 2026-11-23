@@ -94,7 +94,7 @@ def test_switch_off_from_the_panel_arrives_at_the_runner(flight):
 
 
 def test_controls_the_runner_does_not_take_are_twin_only(flight):
-    for cmd in ("interference", "battery_fault", "add_uav", "wind", "reset", "judge_view"):
+    for cmd in ("battery_fault", "add_uav", "wind", "reset", "judge_view"):
         res = flight.uc.command({"cmd": cmd, "name": "x"})
         assert "twin-only" in res["error"]
 

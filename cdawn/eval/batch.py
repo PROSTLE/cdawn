@@ -79,8 +79,6 @@ def _apply(sim, step: dict) -> None:
         sim.set_param(step["name"], float(step["value"]))
     elif c == "gcs_outage":
         sim.gcs_outage(bool(step["on"]))
-    elif c == "interference":
-        sim.add_interference(x0 + step["fx"] * (x1 - x0), y0 + step["fy"] * (y1 - y0))
     elif c == "emergency":
         sim.emergency(x0 + step["fx"] * (x1 - x0), y0 + step["fy"] * (y1 - y0))
 

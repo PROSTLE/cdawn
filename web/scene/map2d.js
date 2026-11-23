@@ -169,8 +169,7 @@ export function createMap(host, ctx) {
     g.strokeStyle = 'rgba(25,227,194,.6)'; g.lineWidth = 1.2;
     for (const s of st.slots || []) { circle(X(s[0]), Y(s[1]), 4); g.stroke(); }
     g.lineWidth = 1;
-    // interference zones and emergencies
-    for (const z of st.interference || []) { g.fillStyle = 'rgba(183,148,255,.14)'; g.strokeStyle = 'rgba(183,148,255,.6)'; circle(X(z.x), Y(z.y), z.r * V.k); g.fill(); g.stroke(); }
+    // emergencies
     const beat = 0.5 + 0.5 * Math.sin(performance.now() / 300);
     for (const e of st.emergencies || []) { g.strokeStyle = `rgba(255,90,82,${0.5 + 0.4 * beat})`; g.lineWidth = 2; circle(X(e.x), Y(e.y), 8 + 4 * beat); g.stroke(); g.lineWidth = 1; }
     // radio links: the route bright, spare links faint; weak amber, failing red
@@ -279,7 +278,7 @@ export function createMap(host, ctx) {
   }
 
   // ------------------------------------------------------------------ interaction: click to select (or to place an
-  // emergency / interference zone in those modes); the view is fixed to the panel
+  // emergency in that mode); the view is fixed to the panel
   function nearest(px, py, within = 15) {
     let best = null, bd = within;
     for (const o of drones()) { if (o.parked && ctx.S.sel !== o.d.name) continue; const d = Math.hypot(X(o.x) - px, Y(o.y) - py); if (d < bd) { bd = d; best = o.d.name; } }

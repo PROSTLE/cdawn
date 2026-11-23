@@ -4,7 +4,7 @@ Physical-layer simulation infrastructure. Knows nothing about sites; it carries 
 
 Per tick:
   1. Topology: an edge exists if both nodes are up, d <= R_COMM (live) and `los_fn` says the
-     terrain does not block. Edge BER = combine(link BER(d), operator BER, interference BER).
+     terrain does not block. Edge BER = combine(link BER(d), operator BER, the caller's extra BER (0 since 07 D216)).
   2. Routing: Dijkstra from the GCS with ETX = 1 / (1 - PER(reference packet)) weights.
   3. Forwarding: each node sends queued packets (priority order) along the route, within its
      byte budget (link rate x dt). Each hop tries up to 1 + max_retries times; a packet that

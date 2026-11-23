@@ -422,7 +422,7 @@ class UavsimController:
                 "links": topo.get("links", []), "links_logged": "links" in topo,
                 "slots": [], "found": found, "candidates": [],
                 "status": self.plan, "params": {**self.params}, "gcs_up": topo.get("gcs_up"),
-                "interference": [], "wind": [0.0, 0.0], "emergencies": self.emergencies, "apron": None,
+                "wind": [0.0, 0.0], "emergencies": self.emergencies, "apron": None,
                 "log": [x for x in self.log if x["id"] > since][-80:],
                 "judge_view": False, "disturbances": self.disturbances[-8:],
                 "min_sep": None if min_sep is None else round(min_sep, 2), "min_sep_source": "our telemetry",
