@@ -26,8 +26,8 @@ def test_band_changes_nothing_where_the_whole_area_flies():
 
 def test_1km_at_rcomm_100_flies_a_band_centred_on_the_mast_inside_the_whole_fence():
     sc, whole = _inputs("uavsim_forest_1000", 100.0, 24)
-    inp, _ch = fm.design_start(whole, sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None))
-    assert not fm.flies(whole)                                  # why the band exists (why_refused.txt)
+    inp = fm.fit_band(whole)              # brief B14: `design_start` now takes the band or the pivot line, whichever covers
+    assert not fm.flies(whole)            # more (tests/test_pivot.py); the band itself is tested here                                  # why the band exists (why_refused.txt)
     assert inp.sweep_band is not None and fm.flies(inp)
     lo, hi = inp.sweep_band
     assert abs((lo + hi) / 2.0 - inp.gcs_xy[1]) < 1e-6           # centred on the mast (inside the area here)

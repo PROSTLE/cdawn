@@ -93,7 +93,12 @@ def uncovered(ch: fm.Chain, inp: fm.ChainInputs) -> Area:
     hx, hw = inp.footprint_across_m / 2.0, inp.footprint_along_m / 2.0
     qs = np.arange(1.0, ch.n_slots + 1e-9, 1.0 / SLOT_SAMPLES)
     grid = np.zeros((nu, nw), bool)
-    for j, w in enumerate(cw):
+    if ch.pivot:                                     # brief B14: the pivot line's footprints, cell by cell
+        from . import pivot as pv
+        U, W = np.meshgrid(cu, cw, indexing="ij")
+        a = u_near + sign * U
+        grid = ~pv.covered_xy(ch, inp, *((a, W) if axis == 0 else (W, a)))
+    for j, w in enumerate(cw if not ch.pivot else ()):
         wc = min(max(float(w), ch.w_lo), ch.w_hi)
         pts = np.asarray(fm._points(ch, wc, list(qs)), float)
         pu = sign * (pts[:, axis] - u_near)

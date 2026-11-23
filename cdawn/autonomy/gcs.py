@@ -476,6 +476,13 @@ class GCSBrain:
         w_r = y if ch.axis == 0 else x
         horizon = 2.0 * fm.sweep_pass_s(ch, inp)
         tt = t
+        if ch.pivot:                                 # brief B14: a pivot line's footprints turn with the ray
+            from . import pivot as pv
+            while tt <= t + horizon:
+                if pv.under_footprint(ch, inp, s.w_at(tt), x, y):
+                    return tt
+                tt += 0.5
+            return None
         while tt <= t + horizon:
             w = s.w_at(tt)
             if abs(w - w_r) <= ha:
