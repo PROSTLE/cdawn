@@ -772,13 +772,18 @@ def _orders(patches):
 
 def _in_range_orders(s, rep: Report, tm, pad, cp, patches, t_order: float, search_from: float):
     """07 D230: `patches` in the order whose search seconds are most in reach of the line for a launch at the
-    earliest it could be, then the order as laid (the shortest) if it differs. Ties keep the order as laid."""
+    earliest it could be, then the order as laid if it differs. Ties keep the order as laid, and an order that takes
+    longer than the one as laid is never taken (twin R_COMM 50: with longer orders allowed, sites found fell 0.4-0.5 a
+    flight for nothing in reach; `b14_outer_20261124/inrange_c03894d`)."""
     reach = rep.range_fraction * s.inp.r_comm_m
     out = _out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"])
+    laid = _core(s, out[-1].b, out[-1].t1, patches, tm["z_hi"])
+    if not laid:
+        return [patches]
     best, best_sh = patches, -1.0
     for pats in _orders(patches):
         core = _core(s, out[-1].b, out[-1].t1, pats, tm["z_hi"])
-        if not core:
+        if not core or core[-1].t1 > laid[-1].t1 + 1e-6:
             continue
         first = next(lg.t0 for lg in core if lg.search)
         t0 = math.ceil(max(t_order, search_from - first) / START_DT_S) * START_DT_S
