@@ -1,0 +1,5 @@
+R_COMM 50 seed 1 piece 10000: search 380 s, in reach as flown 0.000, best reorder 0.053 (variant 0, launch +210 s)
+R_COMM 50 seed 1 piece 10001: search 692 s, in reach as flown 0.000, best reorder 0.000 (variant flown, launch +0 s)
+R_COMM 50 seed 1 piece 10002: search 648 s, in reach as flown 0.019, best reorder 0.067 (variant 6, launch +240 s)
+R_COMM 50 seed 1 piece 10003: search 132 s, in reach as flown 0.000, best reorder 0.182 (variant 0, launch +150 s)
+sweep half-period 281.0

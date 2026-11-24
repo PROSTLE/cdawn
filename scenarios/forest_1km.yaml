@@ -221,7 +221,10 @@ policy:                          # defaults; models/policy_theta.json (M10) over
                                  #   and hovers in reach of it for the report hold, so its finds reach the GCS sooner.
                                  #   Off: routes as before (identical flights)
   residual_rendezvous_gap_s: 120.0   # A (07 D229): seconds out of reach after which the next lane end meets the line
-  residual_rendezvous_reserve_fraction: 0.2  # A (07 D229): of an earlier piece's battery, kept for its rendezvous
+  residual_rendezvous_reserve_fraction: 0.0  # A (07 D229): of an earlier piece's battery kept for its rendezvous (0.2 cost
+                                 #   1.5 sites a flight at R_COMM 50 in 4 twin flights, b14_outer_20261124/rv_g120_r20_92d915e)
+  residual_in_range: false       # A (07 D230): fly each outer-search piece's lanes in the order (of eight, same lanes)
+                                 #   whose search time is most in reach of the line at its launch. Off: the shortest order
   search_agl_m: 20.0             # S16: 15-25 m advised for decoding
   hold_agl_m: 10.0               # A (07 D21): holding height above the apron ground. Level with the GCS antenna
                                  #   (comms.gcs_antenna_m) the hold ring is at its closest to the mast

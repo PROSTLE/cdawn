@@ -64,13 +64,18 @@ for k, r in sorted(res.routes.items()):
     start = r.legs[0].a
     first_search = next(i for i, lg in enumerate(r.legs) if lg.search)
     t_start = r.legs[0].t0
-    best = (flown, 0.0, "flown")
+    best, best0, best60 = (flown, 0.0, "flown"), (flown, 0.0, "flown"), (flown, 0.0, "flown")
     for vi, var in enumerate(variants(patches)):
         for d in range(0, int(half) + 1, 10):
             core = R._core(s, start, t_start + d, var, tm["z_hi"])
             sh, _ = share(core)
             if sh > best[0]:
                 best = (sh, d, vi)
+            if d == 0 and sh > best0[0]:
+                best0 = (sh, d, vi)
+            if d <= 60 and sh > best60[0]:
+                best60 = (sh, d, vi)
     print(f"R_COMM {RC:g} seed {SEED} piece {k}: search {secs:.0f} s, in reach as flown {flown:.3f}, best reorder "
-          f"{best[0]:.3f} (variant {best[2]}, launch +{best[1]:.0f} s)", flush=True)
+          f"{best[0]:.3f} (variant {best[2]}, launch +{best[1]:.0f} s); no delay {best0[0]:.3f} (variant {best0[2]}); "
+          f"delay <= 60 s {best60[0]:.3f} (variant {best60[2]}, +{best60[1]:.0f} s)", flush=True)
 print("sweep half-period", round(half, 1))

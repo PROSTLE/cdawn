@@ -33,6 +33,7 @@ What it finds is reported as any find (07 D194: re-sent until its image is in at
 the drone carries it home and it is delivered as it comes back in range over the apron."""
 from __future__ import annotations
 
+import functools
 import math
 import time
 from dataclasses import dataclass, field, replace
@@ -412,6 +413,7 @@ class Report:
     hold_s: float              # policy.plan_refresh_s + policy.residual_report_margin_s: one report re-send period and more
     rv_gap_s: float = 0.0      # 07 D229: policy.residual_rendezvous_gap_s when policy.residual_rendezvous is on, else 0 (off)
     rv_reserve: float = 0.0    # 07 D229: policy.residual_rendezvous_reserve_fraction of an earlier piece's battery kept for them
+    in_range: bool = False     # 07 D230: policy.residual_in_range: fly a piece's lanes in the order most in reach of the line
 
     @classmethod
     def from_scenario(cls, sc) -> "Report":
@@ -420,7 +422,8 @@ class Report:
         return cls(range_fraction=sc.num(p + "residual_report_range_fraction"),
                    hold_s=sc.num(p + "plan_refresh_s") + sc.num(p + "residual_report_margin_s"),
                    rv_gap_s=float(sc.opt(p + "residual_rendezvous_gap_s", 0.0)) if on else 0.0,
-                   rv_reserve=float(sc.opt(p + "residual_rendezvous_reserve_fraction", 0.0)) if on else 0.0)
+                   rv_reserve=float(sc.opt(p + "residual_rendezvous_reserve_fraction", 0.0)) if on else 0.0,
+                   in_range=bool(sc.opt(p + "residual_in_range", False)))
 
 
 def report_points(s, rep: Report) -> list[tuple[float, float, float]]:
@@ -672,16 +675,20 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
         return None                                      # its reports could not reach the GCS before the run ends
     chk = _RouteCheck(s, sysid, t_order, owner, others, spares, slack_s, sep_m)
     # the lanes and a report point, timed from a launch at 0 by each way out
+    orders = [patches]
+    if rep.in_range:                                     # 07 D230: the order most in reach first, then the shortest
+        orders = _in_range_orders(s, rep, tm, pad, cps[0], patches, t_order, search_from)
     protos = []
-    for low in ((True, False) if len(patches) > 1 else (False,)):
-        for cp in cps:
-            out = _out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"])
-            core = _core(s, out[-1].b, out[-1].t1, patches, tm["z_hi"], low)
-            if core:
-                first = next(lg.t0 for lg in core if lg.search)
-                for rp in rps:
-                    protos.append((cp, out + core + _report_legs(s, core[-1].b, core[-1].t1, rp, tm["z_hi"],
-                                                                rep.hold_s), first))
+    for pats in orders:
+        for low in ((True, False) if len(pats) > 1 else (False,)):
+            for cp in cps:
+                out = _out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"])
+                core = _core(s, out[-1].b, out[-1].t1, pats, tm["z_hi"], low)
+                if core:
+                    first = next(lg.t0 for lg in core if lg.search)
+                    for rp in rps:
+                        protos.append((cp, out + core + _report_legs(s, core[-1].b, core[-1].t1, rp, tm["z_hi"],
+                                                                    rep.hold_s), first))
     if not protos:
         return None
     end_xy = protos[0][1][-1].b[:2]
@@ -720,6 +727,65 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
                 return got
         t0 += START_DT_S
     return None
+
+
+# ------------------------------------------------------------------ lanes in reach of the line (07 D230, 08 I51)
+IN_RANGE_DT_S = 10.0       # the share in reach is sampled this often (a resolution; planning time)
+
+
+@functools.lru_cache(maxsize=8192)
+def _line_xy(s, t: float) -> np.ndarray:
+    """(n_slots, 2): every slot of the line at t (geometry only: a slot not yet filled counts; for ranking orders)."""
+    return np.asarray(fm._points(s.ch, s.w_at(t), [float(q) for q in range(1, s.ch.n_slots + 1)]), float)
+
+
+def _reach_share(s, legs, t0: float, reach: float) -> float:
+    """Share of the search seconds of `legs` (timed from a launch at 0, launched at `t0`) within `reach` (3-D) of a
+    slot of the line or of the GCS, sampled every IN_RANGE_DT_S."""
+    g = np.asarray(s.inp.gcs_xy, float)
+    a = s.inp.a_max_mps2
+    n = tot = 0
+    for lg in legs:
+        if not lg.search:
+            continue
+        k = math.ceil(lg.t0 / IN_RANGE_DT_S)
+        while k * IN_RANGE_DT_S <= lg.t1:
+            tt = k * IN_RANGE_DT_S
+            p = _leg_at(lg, tt, a)
+            tot += 1
+            tq = round(t0 + tt, 1)
+            d = np.hypot(np.hypot(*(_line_xy(s, tq) - p[:2]).T), p[2] - s.zs)
+            n += bool(d.min() <= reach) or math.hypot(p[0] - g[0], p[1] - g[1], p[2]) <= reach
+            k += 1
+    return n / tot if tot else 0.0
+
+
+def _orders(patches):
+    """The eight ways to fly the same lanes: patches forward or back, lanes forward or back, each lane's direction
+    as laid or reversed (`_serpentine` laid the shortest)."""
+    for pord in (patches, patches[::-1]):
+        for rev in (False, True):
+            for flip in (False, True):
+                yield [[(q, p) for p, q in (segs[::-1] if rev else segs)] if flip else list(segs[::-1] if rev else segs)
+                       for segs in pord]
+
+
+def _in_range_orders(s, rep: Report, tm, pad, cp, patches, t_order: float, search_from: float):
+    """07 D230: `patches` in the order whose search seconds are most in reach of the line for a launch at the
+    earliest it could be, then the order as laid (the shortest) if it differs. Ties keep the order as laid."""
+    reach = rep.range_fraction * s.inp.r_comm_m
+    out = _out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"])
+    best, best_sh = patches, -1.0
+    for pats in _orders(patches):
+        core = _core(s, out[-1].b, out[-1].t1, pats, tm["z_hi"])
+        if not core:
+            continue
+        first = next(lg.t0 for lg in core if lg.search)
+        t0 = math.ceil(max(t_order, search_from - first) / START_DT_S) * START_DT_S
+        sh = _reach_share(s, core, t0, reach)
+        if sh > best_sh + 1e-9:
+            best, best_sh = pats, sh
+    return [best] if best == patches else [best, patches]
 
 
 # ------------------------------------------------------------------ rendezvous with the line (07 D229, 08 I51)

@@ -1,0 +1,12 @@
+slots 11 pivot True period_s 90.9 w_lo/hi -1239.3 1239.3
+zs 20.0 R_SAFE 25.0 R_COMM 100.0 footprint across/along 62.29630898619608 46.72223173964706 lane_overlap 0.15 v_max 10.0 search v 6.0 gcs (-615.0, 0.0) t_max 1200.0
+tip dist from GCS min/max 494.3 1024.3
+sweep turns at [461, 881, 1296, 1711, 2126]
+hop 63.8 63.8
+report reach 85.0 area m2 317469 parts 2 early 6
+piece 10000 drone 18 t0 21 t_land 1041 search_s 304 in-reach share of search 0.119 lane dist from GCS [497, 350, 250, 250, 203, 348]
+piece 10001 drone 24 t0 45 t_land 1098 search_s 463 in-reach share of search 0.049 lane dist from GCS [376, 386, 537, 537, 502, 472]
+piece 10002 drone 15 t0 267 t_land 1358 search_s 551 in-reach share of search 0.028 lane dist from GCS [725, 725, 719, 719, 685, 657]
+piece 10003 drone 20 t0 83 t_land 1131 search_s 457 in-reach share of search 0.0 lane dist from GCS [756, 796, 754, 743, 707, 662]
+piece 10004 drone 16 t0 243 t_land 1201 search_s 433 in-reach share of search 0.0 lane dist from GCS [1017, 1017, 1004, 945, 941, 979]
+piece 10005 drone 19 t0 59 t_land 1166 search_s 587 in-reach share of search 0.0 lane dist from GCS [1188, 1188, 1140, 1038, 1037, 1092]

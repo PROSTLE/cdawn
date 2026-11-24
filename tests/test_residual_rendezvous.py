@@ -19,7 +19,8 @@ def test_rendezvous_off_unless_the_scenario_says_so():
 def test_rendezvous_ride_in_reach_and_clear_of_the_line():
     sim = Simulation("uavsim_forest_1000", seed=1, fleet=24, log_dir=False,
                      overrides={"policy": {"mode": "conveyor", "residual_rendezvous": True,
-                                           "residual_rendezvous_gap_s": 30.0}},
+                                           "residual_rendezvous_gap_s": 30.0,
+                                           "residual_rendezvous_reserve_fraction": 0.2}},
                      params_override={"R_COMM": 100.0})
     p = sim.gcs.residual
     while sim.t < 150.0 and not any(r.rendezvous() for r in p.routes.values()):
@@ -48,3 +49,13 @@ def test_rendezvous_ride_in_reach_and_clear_of_the_line():
         if lg.search:
             assert abs(lg.a[2] - s.zs) < 1e-9 and abs(lg.b[2] - s.zs) < 1e-9
     assert r.t_land - r.t0 <= inp.t_max_s - inp.landing_reserve_s + 1e-6
+
+
+def test_in_range_order_flies_the_same_lanes():
+    """07 D230: the in-range order is one of the eight orders of the same lanes, and the order as laid stays a fallback."""
+    p = [[((0.0, 0.0), (0.0, 10.0)), ((5.0, 10.0), (5.0, 0.0))], [((20.0, 0.0), (20.0, 10.0))]]
+    lanes = {frozenset(seg) for segs in p for seg in segs}
+    orders = list(rs._orders(p))
+    assert len(orders) == 8 and orders[0] == p
+    for o in orders:
+        assert {frozenset(seg) for segs in o for seg in segs} == lanes
