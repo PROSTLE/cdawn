@@ -216,6 +216,12 @@ policy:                          # defaults; models/policy_theta.json (M10) over
                                  #   2.2; at 0.8 no point clears the twin's pads, gate and entry at R_COMM 50)
   residual_report_margin_s: 5.0  # A (07 D213): it hovers there plan_refresh_s plus this long (one report re-send period
                                  #   and more: 15 s at the 10 s refresh)
+  residual_rendezvous: false     # A (08 I51, 07 D229): an outer-search drone that has been out of reach of the line this
+                                 #   long meets a line drone mid-piece (planned by the GCS from the schedule, route-checked)
+                                 #   and hovers in reach of it for the report hold, so its finds reach the GCS sooner.
+                                 #   Off: routes as before (identical flights)
+  residual_rendezvous_gap_s: 120.0   # A (07 D229): seconds out of reach after which the next lane end meets the line
+  residual_rendezvous_reserve_fraction: 0.2  # A (07 D229): of an earlier piece's battery, kept for its rendezvous
   search_agl_m: 20.0             # S16: 15-25 m advised for decoding
   hold_agl_m: 10.0               # A (07 D21): holding height above the apron ground. Level with the GCS antenna
                                  #   (comms.gcs_antenna_m) the hold ring is at its closest to the mast

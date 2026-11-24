@@ -34,6 +34,7 @@ the drone carries it home and it is delivered as it comes back in range over the
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -233,6 +234,7 @@ class Leg:
     b: tuple[float, float, float]
     v: float                                 # speed cap on the leg (rest to rest)
     search: bool = False                     # over the uncovered area at the search layer
+    rv: bool = False                         # 07 D229: part of a rendezvous with the line (its wait or ride)
 
 
 @dataclass(frozen=True)
@@ -285,7 +287,11 @@ class Excursion:
 
     def report_hold(self) -> Leg | None:
         """Its hover at the report point (`report_points`), if it has one."""
-        return next((lg for lg in self.legs if lg.a == lg.b and not lg.search), None)
+        return next((lg for lg in self.legs if lg.a == lg.b and not lg.search and not lg.rv), None)
+
+    def rendezvous(self) -> list[float]:
+        """07 D229: the start of each ride beside a line drone (its report hold mid-piece)."""
+        return [lg.t0 for lg in self.legs if lg.rv and lg.a != lg.b]
 
     def as_dict(self) -> dict:
         rh = self.report_hold()
@@ -293,6 +299,7 @@ class Excursion:
                 "t_land": round(self.t_land, 2), "search_s": round(self.search_s(), 1), "z": round(self.z, 1),
                 "spot": None if self.spot is None else [round(c, 1) for c in self.spot],
                 "report": None if rh is None else {"xy": [round(c, 1) for c in rh.a[:2]], "t": round(rh.t0, 1)},
+                **({"rendezvous": [round(x, 1) for x in self.rendezvous()]} if self.rendezvous() else {}),
                 **({"recalled": True} if self.recalled else {})}
 
     # ------------- where it is
@@ -403,12 +410,17 @@ class Report:
     """Where and how long an excursion hovers to send its reports (docs/04: from the scenario, 07 D213)."""
     range_fraction: float      # policy.residual_report_range_fraction: of R_COMM, 3-D from the GCS
     hold_s: float              # policy.plan_refresh_s + policy.residual_report_margin_s: one report re-send period and more
+    rv_gap_s: float = 0.0      # 07 D229: policy.residual_rendezvous_gap_s when policy.residual_rendezvous is on, else 0 (off)
+    rv_reserve: float = 0.0    # 07 D229: policy.residual_rendezvous_reserve_fraction of an earlier piece's battery kept for them
 
     @classmethod
     def from_scenario(cls, sc) -> "Report":
         p = "policy."
+        on = bool(sc.opt(p + "residual_rendezvous", False))
         return cls(range_fraction=sc.num(p + "residual_report_range_fraction"),
-                   hold_s=sc.num(p + "plan_refresh_s") + sc.num(p + "residual_report_margin_s"))
+                   hold_s=sc.num(p + "plan_refresh_s") + sc.num(p + "residual_report_margin_s"),
+                   rv_gap_s=float(sc.opt(p + "residual_rendezvous_gap_s", 0.0)) if on else 0.0,
+                   rv_reserve=float(sc.opt(p + "residual_rendezvous_reserve_fraction", 0.0)) if on else 0.0)
 
 
 def report_points(s, rep: Report) -> list[tuple[float, float, float]]:
@@ -694,9 +706,165 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
                 continue
             got = _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s, legs[-1].t1)
             if got is not None:
+                if rep.rv_gap_s > 0.0:                   # 07 D229: the same route with rendezvous, if one fits
+                    rv = _with_rendezvous(s, rep, tm, legs, deadline - got.t_land, climb_s_per_m, chk,
+                                          lambda L: _make(s, part, sysid, pad, t0, tm, L, math.inf, cp, slack_s))
+                    if rv is not None:
+                        up2 = s.zs + sum(max(0.0, lg.b[2] - lg.a[2]) for lg in rv)
+                        dl2 = min(t0 + limit - climb_s_per_m * up2, land_by)
+                        r2 = _make(s, part, sysid, pad, t0, tm, rv, math.inf, cp, slack_s)
+                        if chk.clear(r2, r2.t_top, rv[-1].t1):
+                            got2 = _land(s, chk, part, sysid, pad, t0, tm, rv, dl2, cps, spots, slack_s, rv[-1].t1)
+                            if got2 is not None:
+                                return got2
                 return got
         t0 += START_DT_S
     return None
+
+
+# ------------------------------------------------------------------ rendezvous with the line (07 D229, 08 I51)
+RV_DT_S = 2.0              # meeting times tried this far apart (a resolution)
+RV_TRIES = 2               # meetings route-checked per lane end, cheapest first (search effort)
+RV_CHECKS = 8              # meetings route-checked per route at most (planning time: each check samples the detour
+#                            against every scheduled drone and route; uncapped, one R_COMM 100 order took 91 s wall)
+REACH_DT_S = 2.0           # contact sampled this often along the route (a resolution)
+
+
+def _on_station(s, t: float) -> list[tuple[int, tuple[float, float]]]:
+    """(entry, xy) of every line drone on its slot at t, from the schedule alone (the same on every drone)."""
+    j = s.clock.last_step(t)
+    if j < 1:
+        return []
+    out = []
+    for e in range(max(1, j - s.ch.n_slots - 4), j + 1):
+        q = s.slot_q(t, e)
+        if q is not None:
+            out.append((e, s.point(t, q)))
+    return out
+
+
+def _in_reach(s, p, t: float, reach: float) -> bool:
+    """p (x, y, height) is within `reach` (3-D) of a line drone on station at t, or of the GCS."""
+    g = s.inp.gcs_xy
+    if math.hypot(p[0] - g[0], p[1] - g[1], p[2]) <= reach:
+        return True
+    dz = p[2] - s.zs
+    return any(math.hypot(xy[0] - p[0], xy[1] - p[1], dz) <= reach for _e, xy in _on_station(s, t))
+
+
+def _rv_height(s, tm, reach: float) -> float | None:
+    """The height it rides beside a line drone at: the cruise layer where that is inside `reach` of the search layer
+    with a separation of room across, else one separation above the search layer (never closer than a separation to
+    the drone it rides beside, whatever the lag across). None where neither is (no rendezvous)."""
+    m = s.inp.min_sep_m
+    for dz in (tm["z_hi"] - s.zs, m):
+        if dz < reach and math.sqrt(reach * reach - dz * dz) >= m:
+            return s.zs + dz
+    return None
+
+
+def _rv_legs(s, tm, p0, te: float, h: float, rep: Report, reach: float, budget: float):
+    """Detours from a lane end `p0` (search layer, at `te`) to ride beside a line drone for the report hold and back to
+    `p0`: up to the cruise layer, across, down to `h`, a wait over the drone's path, the ride (the drone's own path,
+    straight between its positions at the start and end of the hold), up, back, down. Cheapest first, at most
+    `RV_TRIES`, each (legs, seconds added); only meetings whose ride stays inside `reach` of that drone."""
+    inp, a = s.inp, s.inp.a_max_mps2
+    z_hi, hold = tm["z_hi"], rep.hold_s
+    up = fm.leg_time(z_hi - p0[2], inp.climb_max_mps, a)
+    down = fm.leg_time(z_hi - h, s.descent, a) if z_hi - h > 1e-9 else 0.0
+    up2 = fm.leg_time(z_hi - h, inp.climb_max_mps, a) if z_hi - h > 1e-9 else 0.0
+    last = fm.leg_time(z_hi - p0[2], s.descent, a)
+    cands = []
+    k = 0
+    while k * RV_DT_S <= budget:
+        tau = te + k * RV_DT_S
+        k += 1
+        for e, xy in _on_station(s, tau):
+            go = up + fm.leg_time(math.dist(p0[:2], xy), inp.v_max_mps, a) + down
+            if te + go > tau + 1e-9:
+                continue
+            q2 = s.slot_q(tau + hold, e)
+            if q2 is None:
+                continue
+            xy2 = s.point(tau + hold, q2)
+            back = up2 + fm.leg_time(math.dist(xy2, p0[:2]), inp.v_max_mps, a) + last
+            cost = (tau - te) + hold + back
+            if cost <= budget:
+                cands.append((cost, tau, e, xy, xy2))
+        if cands and k * RV_DT_S > min(c[0] for c in cands):
+            break
+    out = []
+    for cost, tau, e, xy, xy2 in sorted(cands)[:RV_TRIES]:
+        lb = _LegBuilder(s, p0, te)
+        lb.go((p0[0], p0[1], z_hi), inp.climb_max_mps)
+        lb.go((xy[0], xy[1], z_hi), inp.v_max_mps)
+        lb.go((xy[0], xy[1], h), s.descent)
+        n0 = len(lb.out)
+        if tau > lb.t + 1e-9:
+            lb.hold(tau - lb.t)
+        d = math.dist(xy, xy2)
+        if d > 1e-9:
+            lb.go((xy2[0], xy2[1], h), max(d / hold, 1e-3))
+        else:
+            lb.hold(hold)
+        ride = lb.out[-1]
+        lb.out[n0:] = [replace(lg, rv=True) for lg in lb.out[n0:]]
+        ok = True
+        tt = ride.t0
+        while tt <= ride.t1 + 1e-9:
+            q = s.slot_q(tt, e)
+            p = _leg_at(ride, tt, a)
+            if q is None or math.hypot(*(np.subtract(p[:2], s.point(tt, q))), p[2] - s.zs) > reach:
+                ok = False
+                break
+            tt += 1.0
+        if not ok:
+            continue
+        lb.go((xy2[0], xy2[1], z_hi), inp.climb_max_mps)
+        lb.go((p0[0], p0[1], z_hi), inp.v_max_mps)
+        lb.go(p0, s.descent)
+        out.append((tuple(lb.out), lb.t - te))
+    return out
+
+
+def _with_rendezvous(s, rep: Report, tm, legs, budget: float, climb_s_per_m: float, chk, mk):
+    """07 D229 (08 I51): `legs` with a rendezvous at each lane end where the drone has been out of reach of the line
+    (and of the GCS) for `rep.rv_gap_s` or more, while the added seconds (climbs charged, 07 D227) fit `budget`; each
+    detour checked clear of the schedule and the other routes before it is kept. None if none fits. The lanes, their
+    order and the report point are unchanged: every leg after a detour flies the same, later."""
+    reach = rep.range_fraction * s.inp.r_comm_m
+    h = _rv_height(s, tm, reach)
+    srch = [i for i, lg in enumerate(legs) if lg.search]
+    if h is None or not srch:
+        return None
+    a = s.inp.a_max_mps2
+    climb = (tm["z_hi"] - s.zs) + (tm["z_hi"] - h)
+    out, shift, spent, t_last, n_rv, checks, t_try = [], 0.0, 0.0, legs[0].t0, 0, 0, -math.inf
+    for i, lg in enumerate(legs):
+        L = replace(lg, t0=lg.t0 + shift, t1=lg.t1 + shift)
+        out.append(L)
+        tt = L.t0
+        while tt <= L.t1 + 1e-9:
+            if _in_reach(s, _leg_at(L, tt, a), tt, reach):
+                t_last = tt
+            tt += REACH_DT_S
+        if not lg.search or i >= srch[-1] or L.t1 - t_last < rep.rv_gap_s or L.t1 < t_try or checks >= RV_CHECKS:
+            continue
+        t_try = L.t1 + rep.hold_s                       # after a lane end with no clear meeting, the next try waits a hold
+        for rv, dt in _rv_legs(s, tm, L.b, L.t1, h, rep, reach, budget - spent - climb_s_per_m * climb):
+            checks += 1
+            # the detour and every leg after it, flown that much later (the shifted lanes met other routes otherwise:
+            # twin R_COMM 100 seed 1, 4 of 4 routes refused after the detour was checked alone)
+            rest = tuple(replace(x, t0=x.t0 + shift + dt, t1=x.t1 + shift + dt) for x in legs[i + 1:])
+            if chk.clear(mk(tuple(out) + rv + rest), L.t1, (rest[-1] if rest else rv[-1]).t1):
+                out.extend(rv)
+                shift += dt
+                spent += dt + climb_s_per_m * climb
+                t_last = next(x.t1 for x in rv if x.rv and x.a != x.b) if any(x.rv and x.a != x.b for x in rv) \
+                    else rv[-1].t1
+                n_rv += 1
+                break
+    return tuple(out) if n_rv else None
 
 
 def earliest_launch(s, sysid: int, t_order: float, owner, others=(), spares=(), slack_s: float = 3.0,
@@ -954,6 +1122,7 @@ class Planner:
             self._early = []
             if sum(len(seg) for part in self._parts for seg in part) < sum(len(q) for q in pat):     # 07 D223
                 full = s.inp.t_max_s - s.inp.landing_reserve_s - tail
+                full *= 1.0 - self.rep.rv_reserve      # 07 D229: battery kept for rendezvous (0 when they are off)
                 # as many pieces as cover every lane: they fly on drones idle on their pads (spares, and the line's
                 # drones between turns), one at a time per drone, and 07 D213 keeps the last free spare for a bridge;
                 # `residual_max_drones` (B12's limit on its after-the-last-site sweep) does not bound them
@@ -1063,6 +1232,7 @@ class Planner:
                 land_by = min(self._end(), land_cap)
                 if nxt is not None:
                     land_by = min(land_by, s.takeoff_at(nxt) - s.landing_budget - s.swap)
+                _w0 = time.perf_counter()
                 r = plan(s, k, chunk, x, t + self.lead_s, view.owner, self._others(g), spares, self.slack_s,
                          search_from=self._search() if search_from is None else search_from, land_by=land_by, sep_m=sep,
                          taken=taken, rep=self.rep,
@@ -1082,7 +1252,8 @@ class Planner:
                 free.discard(x)
                 if r.spot is not None:                   # the next piece ordered this cycle lands elsewhere: the
                     taken.append(tuple(r.spot))          # route check does not see a drone already down on its spot
-                g.events.append({"t": t, "ev": "excursion_ordered", "drone": by_sysid[x].name, **r.as_dict()})
+                g.events.append({"t": t, "ev": "excursion_ordered", "drone": by_sysid[x].name, **r.as_dict(),
+                                 **({"plan_wall_s": round(time.perf_counter() - _w0, 3)} if self.rep.rv_gap_s > 0 else {})})
                 break
             else:
                 g.events.append({"t": t, "ev": "excursion_none", "part": k, "candidates": len(cands)})
