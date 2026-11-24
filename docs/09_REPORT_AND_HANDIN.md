@@ -23,9 +23,11 @@ how the Docker environment should be delivered** (one line, from the team-leader
 | **Docker environment** that Team PUSHPAK runs on its own machine: source and run scripts, simulation and communication models, configuration and parameter files `[S59]` | W3.0 (twin image) and W2.5 (inside the organisers' image) | ☐ |
 | Source code | this repository at the frozen commit, plus our fork of the organisers' repository with the install script | ☐ |
 | Technical report (PDF) on the organisers' Stage 2 template, sections 1–16 `[S30]` | §2 below | ☐ |
-| Simulation logs | `uavsim` run archives (`.tar.gz`) and our `events.jsonl`; batch results in `eval_results/final_<date>/` | ☐ |
+| Simulation logs, per `uavsim` run `[S70]` | (1) the organisers' pose archive `uavsim_runs/<team>_<UTC>.tar.gz` from `uavsim down`, **unmodified**, with its SHA-256; (2) beside it, in a separate folder named after the archive (`<team>_<UTC>_mission_log/`), the runner's `<--out>/mission_log/` copied as it is: `mission.jsonl` (their JSON Lines schema: `mission`, `report`, `comms`, `command`), `images/`, `README.md` (what is logged and how to read it), checked with `tools/mission_log_check.py` first (07 D229); (3) our own `events.jsonl` as supporting evidence. Batch results in `eval_results/final_<date>/` | ☐ (writer built, twin and fake fleet only; not yet in a `uavsim` run) |
 | Reproducibility steps | `docs/10` §2 runbook + README "Run it" + the one-command script (W2.5) | ☐ |
 | Demo video | §4 below | ☐ |
+
+The mission log is written by the runner itself on every run (no manual step, S70 (e)); only copying it beside the archive is done by hand at hand-in. Every run must end with `uavsim down` so the archive is closed and checksummed `[S11][S70]`.
 
 ## 2. Report outline
 

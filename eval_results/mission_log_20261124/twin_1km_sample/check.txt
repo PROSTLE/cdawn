@@ -1,0 +1,25 @@
+{
+ "records": 117666,
+ "by_kind": {
+  "mission": 2,
+  "report": 4,
+  "comms": 117660,
+  "command": 0
+ },
+ "comms_types": {
+  "telemetry": 51398,
+  "beacon": 46202,
+  "plan": 4677,
+  "coverage": 14822,
+  "report": 33,
+  "image": 528
+ },
+ "comms_per_drone_s": 2.043,
+ "sim_time_span_s": 2400.0
+}
+start 0.0 s (twin); end 2400.0 s: twin_duration
+  report marker   8 at    497.40 s by uav_6 via ['uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14']: images/uav_6_497.2_m8.png
+  report marker   4 at    763.60 s by uav_11 via ['uav_12', 'uav_13', 'uav_14', 'uav_15', 'uav_16', 'uav_17', 'uav_0']: images/uav_11_763.4_m4.png
+  report marker   2 at   1110.80 s by uav_18 via ['uav_6']: images/uav_18_890.4_m2.png
+  report marker   0 at   2202.60 s by uav_23 via ['uav_5']: images/uav_23_1594.4_m0.png
+OK
