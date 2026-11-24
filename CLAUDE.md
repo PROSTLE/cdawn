@@ -165,7 +165,6 @@ login and the university's name never go into this repository. Run archives are 
 - **No mention of Claude or AI** in commit messages, and no `Co-Authored-By` line.
 - Never commit a failing test suite. Never commit `runs/` or scratch output.
 - Push your own branch after every commit that passes its checks; no need to ask (the user, 2026-11-21).
-  `main` changes only through a brief's merge steps.
 - The organisers' documents (PDFs, e-mails) are not in the repo; if a task needs their exact
   wording and `docs/03` does not have it, ask the user for the file.
 
