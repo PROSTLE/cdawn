@@ -1,0 +1,9 @@
+Closest airborne pair, conveyor_baseline_r50_s5 (and fail1_r50_s5, same layout), code 66f9f91, twin.
+Read from the flight's 1 s `state` snapshots (airborne = z above 1 m), pairs under 24.5 m:
+  23.53 m at 1101 s: uav_18 LANDING_OUT (-624.0, 100.0, 62.7) and uav_22 LANDING_OUT (-623.9, 77.6, 70.0)
+  23.60 m at 1102 s: uav_18 (-624.0, 100.0, 60.7) and uav_22 (-624.0, 78.1, 69.6)
+(the record's 23.35 m is the twin's per-step minimum, between these snapshots)
+Two outer-search drones land out at the same time on neighbouring open-ground spots, (-624, 100) and (-624, 75),
+25 m apart (the spot rule's separation, R_SAFE 20 + buffer 5). uav_22 is still 2.4 m short of its spot at the
+cruise layer while uav_18 descends on its own: tracking lag eats into the 5 m buffer. Above R_SAFE 20: not a
+hard-constraint event. Not seen before 07 D226 (more pieces now land out near the same time).

@@ -45,3 +45,23 @@ def test_no_lane_crosses_the_lines_own_area_on_the_search_layer():
             while w <= w1 + 1e-9:
                 assert min(abs(w - x) for x in ws) <= gap + step, (u, w)
                 w += step
+
+
+def test_every_early_piece_fits_a_battery_with_its_climbs_charged():
+    """07 D227: in the twin's battery a metre of climb costs W / (eta x P_hover) seconds beyond its flight time (about
+    0.2 s); with the early pieces flying again until the mission's end (07 D226) one ran flat 15 s before touchdown
+    (R_COMM 50, every seed). Each piece is now sized with its climbs charged, so it fits T_MAX less the reserve."""
+    from cdawn.autonomy import residual as rs
+    sim = Simulation("uavsim_forest_1000", seed=1, fleet=24, log_dir=False, overrides={"policy": {"mode": "conveyor"}},
+                     params_override={"R_COMM": 100.0})
+    for _ in range(3):
+        sim.step()
+    p, k = sim.gcs.residual, rs.climb_s_per_m(sim.gcs)
+    s = p._sched
+    pat, pad, tail = p._sizing[0], p._sizing[1], p._sizing[2]
+    full = s.inp.t_max_s - s.inp.landing_reserve_s - tail
+    assert 0.1 < k < 1.0 and p._early
+    for piece in p._early:
+        charged, _ = rs.duration_s(s, piece, pad, p.slack_s, rep=p.rep, climb_s_per_m=k)
+        plain, _ = rs.duration_s(s, piece, pad, p.slack_s, rep=p.rep)
+        assert charged <= full + 1e-6 and charged - plain >= k * s.zs
