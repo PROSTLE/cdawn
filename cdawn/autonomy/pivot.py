@@ -274,7 +274,10 @@ def build(inp, s: dict, n_ray: int, theta: float, fix_hops: int = 0):
     w_t, _th, _rho = table(*s["pivot"], s["dir"], ray, s["box"], theta, p_ok)
     c = s["stem_c"] + tuple(s["stem"] + k * s["spacing"] for k in range(1, n_ray + 1))
     n_link = len(s["stem_c"])
-    return fm.Chain(feasible=True, reason="", axis=0, sign=1.0, w_lo=float(w_t[0]), w_hi=float(w_t[-1]), w_start=0.0,
+    # the frame the GCS looks into the area along (`formation.departure_track` reads axis and sign: a take-off leaves
+    # the apron along it); B14 review: was axis 0, sign +1 for every area, right only for a GCS west of it
+    axis, sign = fm._frame(inp)[:2]
+    return fm.Chain(feasible=True, reason="", axis=axis, sign=sign, w_lo=float(w_t[0]), w_hi=float(w_t[-1]), w_start=0.0,
                     gate_xy=s["gate"], n_link=n_link, n_search=n_ray, n_search_full=n_ray, arm_hops=0,
                     pivot=True, pivot_xy=s["pivot"], pivot_dir=s["dir"], pivot_ray_m=ray, pivot_box=s["box"],
                     pivot_theta=theta, pivot_p=p_ok, pivot_stem_m=s["stem"], pivot_c=c,
