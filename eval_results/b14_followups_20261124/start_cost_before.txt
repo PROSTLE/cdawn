@@ -1,0 +1,4 @@
+R_COMM 50 fleet 24: first (the GCS, before connect): 363.77 s wall; pivot True, 1+13 slots, cover 0.502
+R_COMM 50 fleet 24: second (_attach_conveyor, after t_start): 214.98 s wall; pivot True, 1+13 slots, cover 0.502
+R_COMM 100 fleet 24: first (the GCS, before connect): 198.09 s wall; pivot True, 1+16 slots, cover 0.671
+R_COMM 100 fleet 24: second (_attach_conveyor, after t_start): 0.00 s wall; pivot True, 1+16 slots, cover 0.671

@@ -1425,10 +1425,17 @@ def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None
     widest of `spacing_fallback` (B11's stretched hop, its D200 = D208), not `fit_spacing`'s widest coverage (07 D210):
     a metre of hop above the live range is a link that cannot close. R_COMM 40: built for 45 m at 0.88, hops 39.6 m,
     all inside 40 m; `fit_spacing`'s list would give 0.9 there, hops 40.5 m, no link closing. At the live R_COMM every
-    fallback hop is inside the range, so there `fit_spacing`'s rule stands. If nothing flies, `design_fit(inp)`."""
+    fallback hop is inside the range, so there `fit_spacing`'s rule stands. If nothing flies, `design_fit(inp)`.
+    The choice of inputs is kept once per process and on disk (B14 review F3: minutes on the 1 km mirror; see
+    `fit_partial`); the line is then designed from the chosen inputs as before."""
+    got = _cached_choice("start", inp, (r_comm_ceiling_m, step_m), lambda: _design_start_search(inp, r_comm_ceiling_m, step_m))
+    return got, design(got)
+
+
+def _design_start_search(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None) -> ChainInputs:
     inp2, ch = design_fit(inp)
     if (ch.feasible and step_timing(ch, inp2).ok) or not step_m or step_m <= 0.0:
-        return inp2, ch
+        return inp2
     fracs = [inp.spacing_fraction]
     top, d = max(inp.spacing_fallback, default=inp.spacing_fraction), inp.spacing_step
     if d and d > 0.0:
@@ -1441,21 +1448,93 @@ def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None
         for f in fracs:
             cand = replace(inp, r_comm_m=inp.r_comm_m + k * step_m, spacing_fraction=f)
             if flies(cand):                              # a line Schedule.build accepts (design and step timing)
-                return cand, design(cand)
+                return cand
         k += 1
     # 07 D222: no line over the whole area at any range: the line sweeps the band centred on the mast that covers most,
     # at the live R_COMM (one rule for every area: chosen from the numbers, never from the area's size). Brief B14: or
     # the pivot line (`fit_pivot`), whichever of the two covers more of the area
     best = fit_partial(inp2)
     if best is not inp2:
-        return best, design(best)
-    return inp2, ch
+        return best
+    return inp2
 
 
 def fit_partial(inp: ChainInputs) -> ChainInputs:
     """Where no line flies over the whole area (`fit_band`'s condition): of the sweep band (07 D222) and the pivot line
     (brief B14, `fit_pivot`), the inputs of the one whose line covers the larger share of the area, the band on a tie;
-    `inp` itself if neither flies or a whole-area line does."""
+    `inp` itself if neither flies or a whole-area line does.
+
+    The search takes minutes on the 1 km mirror (B14 review F3: 570 s at R_COMM 50 on the development Mac), so its
+    answer is kept once per process and on disk (`_choice_cache_path`), keyed by the inputs and by this module's and
+    `pivot.py`'s source: the same inputs with the same code give the same choice, read back in milliseconds."""
+    return _cached_choice("partial", inp, (), lambda: _fit_partial_search(inp))
+
+
+_choice_memo: dict[str, ChainInputs] = {}
+CHOICE_FIELDS = ("r_comm_m", "spacing_fraction", "sweep_band", "pivot")   # what `design_start` / `fit_partial` change
+
+
+def _cached_choice(kind: str, inp: ChainInputs, extra: tuple, search) -> ChainInputs:
+    """`search()`'s inputs, once per process and on disk, keyed by `kind`, `inp`, `extra` and the designer's source."""
+    key = _choice_key(inp, (kind,) + tuple(extra))
+    got = _choice_memo.get(key)
+    if got is None:
+        got = _choice_read(key, inp)
+    if got is None:
+        got = search()
+        _choice_write(key, inp, got)
+    _choice_memo[key] = got
+    return got
+
+
+def _choice_key(inp: ChainInputs, extra: tuple = ()) -> str:
+    import hashlib
+    from pathlib import Path
+    h = hashlib.sha256(repr((inp, extra)).encode())
+    for f in (Path(__file__), Path(__file__).with_name("pivot.py")):
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def _choice_cache_path(key: str):
+    """`$CDAWN_DESIGN_CACHE/<key>.json`, else `runs/design_cache/` at the repository root (gitignored)."""
+    import os
+    from pathlib import Path
+    root = os.environ.get("CDAWN_DESIGN_CACHE") or str(Path(__file__).resolve().parents[2] / "runs" / "design_cache")
+    return Path(root) / f"{key}.json"
+
+
+def _tuplify(v):
+    return tuple(_tuplify(x) for x in v) if isinstance(v, list) else v
+
+
+def _choice_read(key: str, inp: ChainInputs) -> ChainInputs | None:
+    import json
+    try:
+        d = json.loads(_choice_cache_path(key).read_text())
+        if d.get("inputs") != repr(inp):
+            return None
+        return inp if d["same"] else replace(inp, **{k: _tuplify(v) for k, v in d["fields"].items()})
+    except Exception:                                   # no cache, unreadable or stale: search
+        return None
+
+
+def _choice_write(key: str, inp: ChainInputs, got: ChainInputs) -> None:
+    import json
+    try:
+        path = _choice_cache_path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fields = {k: getattr(got, k) for k in CHOICE_FIELDS}
+        if replace(inp, **fields) != got:                # a change outside CHOICE_FIELDS: do not cache it
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"inputs": repr(inp), "same": got is inp, "fields": fields}))
+        tmp.replace(path)
+    except Exception:                                   # read-only or full disk: the search still answered
+        pass
+
+
+def _fit_partial_search(inp: ChainInputs) -> ChainInputs:
     banded = fit_band(inp)
     if banded is inp and flies(inp):
         return inp

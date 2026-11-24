@@ -346,7 +346,11 @@ class Runner:
             self.agents[pkt.dst].on_plan(pkt.payload, t_rx)
 
     def connect(self) -> None:
-        """Connect every drone (system id checked), request rates, wait until each can fly, put it in GUIDED."""
+        """Connect every drone (system id checked), request rates, wait until each can fly, put it in GUIDED.
+        In conveyor mode the schedule is built first (B14 review F3): on the 1 km world its design takes minutes of wall
+        time, and built after `t_start` it would cost mission time while the simulation runs on."""
+        if self.mode == "conveyor":
+            self._build_conveyor()
         self.feed.start()
         for L in self.links.values():
             L.connect()
@@ -371,18 +375,23 @@ class Runner:
         rebuilding the schedule from its parts, as B08 did, would drop it. The GCS gets the same schedule
         (B02 review, finding 5; brief B09 flight 3): it judges a silent drone lost from where this schedule
         puts it, and its rosters carry this schedule's tag, the only one the drones keep rosters for."""
-        from cdawn.autonomy.conveyor import schedule_from_scenario
-        w0 = time.perf_counter()
-        base = schedule_from_scenario(self.sc, self.m, self.live.r_comm_m, self.live.r_safe_m,
-                                      self.live.t_max_battery_s)
-        # brief B10 S10: what `formation.design` + the schedule cost on this machine (wall seconds; each drone and
-        # the GCS run the same call at the start, and it must stay well under `policy.change_effect_s`)
-        self.design_wall_s = round(time.perf_counter() - w0, 3)
+        base = self._conveyor_base if getattr(self, "_conveyor_base", None) is not None else self._build_conveyor()
         self.conveyor = s = base.shifted(self.t_start)
         for ag in self.agents.values():
             ag.attach_conveyor(s)
         self.gcs.attach_conveyor(s)
         self.rec.event({"t": self.t, "ev": "conveyor_schedule", **self.schedule_summary()})
+
+    def _build_conveyor(self):
+        """The schedule in mission time (step 1's take-off at 0), built before any drone connects (B14 review F3)."""
+        from cdawn.autonomy.conveyor import schedule_from_scenario
+        w0 = time.perf_counter()
+        self._conveyor_base = schedule_from_scenario(self.sc, self.m, self.live.r_comm_m, self.live.r_safe_m,
+                                                     self.live.t_max_battery_s)
+        # brief B10 S10: what `formation.design` + the schedule cost on this machine (wall seconds; each drone and
+        # the GCS run the same call at the start). Since B14 review F3 it is spent before `t_start`
+        self.design_wall_s = round(time.perf_counter() - w0, 3)
+        return self._conveyor_base
 
     def schedule_summary(self, steps: int | None = None) -> dict:
         """The schedule in mission seconds: chain, timing and the first `steps` turns (default two rounds

@@ -1,0 +1,44 @@
+         29060329 function calls (28843938 primitive calls) in 139.585 seconds
+
+   Ordered by: cumulative time
+   List reduced from 411 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000  139.845  139.845 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1417(design_start)
+       86    0.000    0.000  139.841    1.626 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1392(design)
+       81    0.000    0.000  139.837    1.726 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1554(_design_memo)
+       81    0.000    0.000  139.837    1.726 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1568(_design)
+       84    0.000    0.000  135.674    1.615 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1762(flies)
+       80    0.019    0.000  135.669    1.696 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1728(_design_classic)
+     1224   10.178    0.008   69.781    0.057 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:611(_check)
+      160    0.263    0.002   69.659    0.435 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:658(_geometry)
+     1511    0.020    0.000   67.194    0.044 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1306(_sizing)
+   605586   11.015    0.000   55.098    0.000 /Users/aryankalra/Desktop/iitb/cdawn/.venv/lib/python3.13/site-packages/numpy/linalg/_linalg.py:2615(norm)
+     1395    0.011    0.000   51.587    0.037 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1075(step_timing)
+     1395    0.032    0.000   51.467    0.037 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1083(_step_timing_memo)
+     1395    0.073    0.000   51.435    0.037 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1088(_step_timing)
+     1410    0.011    0.000   49.169    0.035 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:849(entry_point)
+     1403    0.096    0.000   49.056    0.035 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:868(_entry_point_cached)
+     1403    1.906    0.001   48.959    0.035 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:873(_entry_point)
+  1774153   45.866    0.000   45.866    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+     2448   21.366    0.009   44.507    0.018 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:602(_min_pair)
+      376    0.758    0.002   42.756    0.114 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:907(_entry_search)
+     4110   18.763    0.005   38.450    0.009 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:962(clear)
+      196    6.426    0.033   13.415    0.068 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1278(_apron_reach)
+     4877    5.239    0.001    8.727    0.002 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:525(_arm_grid)
+     3737    0.429    0.000    8.368    0.002 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:567(_grid)
+        1    0.000    0.000    4.162    4.162 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/pivot.py:404(design_for)
+        1    0.000    0.000    4.162    4.162 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/pivot.py:362(longest)
+      392    0.724    0.002    2.706    0.007 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:1033(takeoff_apron_s)
+   238973    2.648    0.000    2.648    0.000 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:536(end)
+       18    0.008    0.000    2.559    0.142 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/pivot.py:351(_geometry_ok)
+   519974    0.494    0.000    2.047    0.000 /Users/aryankalra/Desktop/iitb/cdawn/.venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2245(clip)
+   584684    0.256    0.000    1.881    0.000 {method 'min' of 'numpy.ndarray' objects}
+   596523    0.314    0.000    1.871    0.000 /Users/aryankalra/Desktop/iitb/cdawn/.venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:48(_wrapfunc)
+    51936    0.822    0.000    1.674    0.000 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:840(_clear_of)
+   584684    0.164    0.000    1.625    0.000 /Users/aryankalra/Desktop/iitb/cdawn/.venv/lib/python3.13/site-packages/numpy/_core/_methods.py:43(_amin)
+       10    0.005    0.001    1.598    0.160 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/pivot.py:287(sized)
+   813140    0.793    0.000    1.426    0.000 /Users/aryankalra/Desktop/iitb/cdawn_b14/cdawn/autonomy/formation.py:758(leg_pos)
+
+
+
