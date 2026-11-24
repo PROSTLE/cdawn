@@ -198,15 +198,17 @@ PIVOT_STEMS = (0.0, 1.0)  # pivot positions the analyser tries: at the gate (0),
 #                           relays between
 SPACINGS = ("lane", "hop")   # ray spacings the analyser tries: min(hop, camera lane) (no gap between the rings), or the
 #                           radio spacing (rings with gaps between them where the hop is longer than the lane)
-# What `fit` (the designer) tries: the pivot at the gate, gapless rays. In the analyser's table on the 1 km mirror
-# (eval_results/b14_20261124/analyser/) a stem to the near edge covered more only at R_COMM 50 and spacing 0.8 (0.392
-# against 0.319: there the gate stands too near the pads for wide angles), where a wider spacing covers more anyway
-# (0.502 at 0.95); elsewhere it spends slots on relays over open ground. Gapped rays covered at most 1.6 points more
-# than gapless ones in one pass while leaving rings unseen inside the swept area, which the outer search (B12) would
-# have to fly lane by lane
+# What `fit` (the designer) tries: the pivot at the gate, gapless and gapped rays. In the analyser's table on the 1 km
+# mirror (eval_results/b14_20261124/analyser/) a stem to the near edge covered more only at R_COMM 50 and spacing 0.8
+# (0.392 against 0.319: there the gate stands too near the pads for wide angles), where a wider spacing covers more
+# anyway (0.502 at 0.95); elsewhere it spends slots on relays over open ground. A gapped ray (decision B14-2, after the
+# B14 review) exists only where the radio spacing is longer than the camera lane (R_COMM 100 on 1 km: hop 95 m, lane
+# 53 m); it leaves rings unseen inside the swept area but needs fewer drones (fleet 14 against 22), so more spares fly
+# the outer search: twin, R_COMM 100, seeds 1-5, sites 9.80 / 9.80 against the gapless line's 8.40 / 7.80
+# (eval_results/b14_20261124/twin_gap_3c8aabf/). The designer still takes the shape that covers most of the area
 DESIGN_STEMS = (0.0,)
 DESIGN_THETAS = (1.0, 0.9, 0.8, 0.7, 0.6)   # the designer's half-angle grid (start-up time: each costs seconds)
-DESIGN_SPACINGS = ("lane",)
+DESIGN_SPACINGS = ("lane", "hop")
 
 
 def _frame_dir(inp) -> tuple[float, float]:
