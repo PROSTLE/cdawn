@@ -142,6 +142,11 @@ on `main` `55bf9c0` and on the band merged (`eval_results/km1000_20261123/check_
 
 ## Progress
 
+- 2026-11-24: **07 D225 merged** (outer-search lanes stop where the line's coverage cuts them). Probe (`launch_probe/`):
+  the hand-over filter D224 changed nothing because take-off was not the limit; every early route met a line drone
+  inside the band, where B12's lanes crossed it on the search layer. 40 twin flights `lanes_c8047fa/`: sites +0.2 to
+  +1.5 per cell, route to the mast −0.01 to −0.06, 0 hard-constraint events. D224 recorded as not kept.
+
 - 2026-11-24: merged onto `main` (rebased on `f33d6fa`, 07 rows D222 / D223). Gate: full `pytest` of `7f72966` 654
   passed, 1 skipped, 2 failed (the organisers' forest tests still expected the 500 m checkout: fixed, 10 of 10 pass);
   slowest test 836.7 s (the console's 1 km start). Fleet curve records in `fleet_d470922/`.
