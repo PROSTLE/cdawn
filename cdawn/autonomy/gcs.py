@@ -1220,27 +1220,11 @@ class GCSBrain:
                 if inb is not None and inb.sysid != x:
                     land_by = min(land_by, inb.t_land)
                 others = tuple(b for b in self.bridges.values() if b is not old or not swap)
-                others = others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values()) \
-                    + self._excursions(None if sweep is None else x)
-                r = None
-                if f.lost and f.name in self._switched:
-                    # B14-3: a drone switched off from the panel is known down (it flies its own landing route,
-                    # `switch_routes`, which the check keeps clear of). Its entry is then nobody's, so the spare takes it
-                    # over and flies it as 07 D195's rejoin: out at a cruise layer, down onto the empty slot on its own
-                    # track, and on that entry's schedule (its slot, exit, home and landing window, landing on the
-                    # spare's pad) to the end, all checked. On the search layer it relays to both neighbours as the lost
-                    # drone did, where a bridge one separation above it cannot: at the pivot ray's 0.95 R hop a bridge is
-                    # hypot(0.95 R, R_SAFE + buffer) away (53.7 m at R_COMM 50, 98.2 m at 100) against a 0.95 R reach,
-                    # so no bridge ever flew there (twin, `eval_results/b14_reports_20261124/`). Only for a known
-                    # switch-off: a drone only judged lost may still fly its slot
-                    def take(j: int, x=x, e=e) -> int:
-                        return x if j == e else view.owner(j)
-                    r = br.plan(s, e, x, t + self.bridge_lead, take, others, spares=spares,
-                                reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack, land_by=land_by)
-                if r is None:
-                    r = br.plan(s, e, x, t + self.bridge_lead, view.owner, others,
-                                spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
-                                land_by=land_by)
+                r = br.plan(s, e, x, t + self.bridge_lead, view.owner,
+                            others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values())
+                            + self._excursions(None if sweep is None else x),
+                            spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
+                            land_by=land_by)
                 if r is None:
                     continue
                 if end is not None and r.t_land + s.landing_budget > end:
