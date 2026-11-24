@@ -168,25 +168,47 @@ The brief's variants, with every check and its number:
 - **Safety:** 0 hard-constraint events in 20 flights; closest pair ≥ 24.29 m.
 - **Against the first pivot batch:** D225 adds 0.4 sites at R_COMM 50 and changes nothing at 100. The route to the
   mast at R_COMM 50 falls 0.869 → 0.843 (`baseline`) and 0.775 → 0.750 (`fail1`), as more outer-search drones fly out
-  of range. It is still above the band's 0.816 and 0.754.
+  of range. Against the band (0.816 / 0.754) it is higher undisturbed and slightly lower under `fail1` (0.750); on
+  `main`'s current code (`29d5e8a` against `roll_66f9f91`, below) it is higher in both: 0.827 / 0.771 against
+  0.776 / 0.750 over seeds 1–10. (Corrected after the review: this line first said "still above the band's 0.816 and
+  0.754".)
 
 ### Recommendation
 
-**Fly the pivot instead of the band on 1 km.** In the twin it adds 1.8–2.0 sites at R_COMM 50 and 2.2–3.4 at 100, and 1.0–4.8
-reports inside 10 s, with 0 hard-constraint events. In the analyser it covers 50 % and 67 % of the area against 28 % and
-27 %. Merge `b14-pivot-line` after review, then fly it in `uavsim` (below). Next levers, by expected gain:
+(Rewritten 2026-11-24 after the review, against `main`'s current band, 07 D226/D227; follow-ups F1–F5 of `## Review`.)
 
-1. **Make the outer search fly beside the pivot.** With the pivot, the uncovered area is compact (near flanks, far
-   corners). The blocker is 07 D223's take-off check, not the pivot.
-2. **The half-spacing shift at R_COMM 100:** up to 88 % (estimate), with only 14 drones. It needs a pass-parity
-   coordinate in the schedule and its own checks.
-3. **A faster start-up search** (570 s at R_COMM 50).
+**Fly the pivot instead of the band on 1 km.** Twin, fleet 24, varied take-offs. The pivot is on `29d5e8a` (seeds 1–5)
+and `3c8aabf` (seeds 6–10; the same code). The band is `main`'s with D226/D227 (`roll_66f9f91`). Every flight is
+recomputed from its raw logs (`eval_results/b14_followups_20261124/recompute_f1_f2.txt`):
 
-The uavsim flight that would show it: one flight on the 1 km `uavsim`, fleet 24, R_COMM 50, undisturbed, the console's
-conveyor start. Judge it with `tools/uavsim_bag_check.py --r-safe 20 --t-max-s 1200` and `tools/uavsim_pad_check.py
---events`. It shows the shortening ray's separation and tracking on ArduCopter (the slides peak at exactly the
-9.09 m/s limit, and the tip turns along the edges), and the take-offs on a 74 s period. For `docs/FLIGHTS_PENDING.md`
-at merge.
+| R_COMM | seeds | profile | sites found, band → pivot | inside 10 s, band → pivot | route to the mast, band → pivot | pivot worse on a seed |
+|---|---|---|---|---|---|---|
+| 50 | 1–10 | baseline | 7.80 → **8.60** | 3.50 → **5.50** | 0.776 → 0.827 | 2 of 10 (seeds 3, 5) |
+| 50 | 1–10 | fail1 | 7.20 → **8.50** | 3.30 → **5.00** | 0.750 → 0.771 | 1 of 10 (seed 3) |
+| 100 | 1–5 | baseline | 6.20 → **8.40** | 2.80 → **7.80** | 0.874 → 0.932 | none |
+| 100 | 1–5 | fail1 | 6.00 → **7.80** | 2.40 → **6.80** | 0.817 → 0.911 | none |
+
+- **Hard constraints:** 0 events in 80 pivot flights, closest pair ≥ 24.29 m, longest sortie 1174.6 s.
+- **R_COMM 50, seeds 6–10 (F1):** never worse on a seed.
+- **The widest sweep at R_COMM 100 (F2, `twin_wide_3c8aabf/`):** ±84.4°, fleet 17, so 7 spares. Sites 8.40 / 9.00, but
+  inside 10 s 5.40 / 4.80 and route to the mast 0.873 / 0.829, against the chosen ±59° line's 7.80 / 6.80 and
+  0.932 / 0.911.
+  - The spares find more under `fail1` (+1.2 sites), but reports inside 10 s fall by 2.0–2.4 and connectivity by 6–8
+    points.
+  - Both criteria weigh 25 %, so choosing by covered area stays: no design change.
+- **Start-up (F3, built):** the `uavsim` runner now builds the schedule before `t_start`. Before that, the second build
+  after `t_start` cost 215 s wall at R_COMM 50, while the simulation ran on. The start choice is also kept on disk: a
+  warm start takes 40 s at R_COMM 50 (420 s cold) and 3.7 s at 100 (182 s cold), with the same line
+  (`eval_results/b14_followups_20261124/start_cache_v2.txt`).
+- **The `uavsim` flight (F4):** `docs/FLIGHTS_PENDING.md` row 0b, flown when B14 merges.
+
+Next levers, by expected gain:
+
+1. **Gapped rays at R_COMM 100** (`SPACINGS` "hop": 68.7 % in one pass with fleet 14, so 10 spares). This is the cheap
+   half of the half-spacing shift. **Taken (B14-2):** see `## Follow-ups after the review`.
+2. **The half-spacing shift at R_COMM 100:** up to 88 % of the area (estimate), fleet 14. It needs pass parity in the
+   schedule and its own checks.
+3. **The outer search beside the pivot:** brief B15's ground, not this brief's.
 
 ### Not done
 
@@ -307,3 +329,49 @@ before). The worker's comparisons are against older band code, so I flew the 20 
 
 **Merge:** not merged into `main`. B15 and B16 are judged on the same table first. On today's numbers the pivot is the
 line to beat: it gains at both ranges and on every criterion measured, by a wide margin at R_COMM 100.
+
+## Follow-ups after the review
+
+2026-11-24, done in a session started from the reviewer's, at the user's request ("all f have to be completed, then
+make results better"). Twin and analyser only; **`uavsim`: not flown.** Evidence: `eval_results/b14_followups_20261124/`
+(README there). Every table below is recomputed from the raw logs.
+
+- **F1 done.** R_COMM 50, seeds 6–10 on `3c8aabf`: 10 / 8 / 10 / 9 / 8 sites against the band's 9 / 7 / 10 / 7 / 7
+  undisturbed, never worse. Seeds 1–10 are in the Recommendation's table.
+- **F2 done: no design change from it.** The widest sweep at R_COMM 100 finds as many undisturbed (8.40) and more under
+  `fail1` (9.00 against 7.80). It loses 2.0–2.4 reports inside 10 s and 6–8 points of route to the mast.
+- **F3 done** (`6b996f9`, test `test_the_schedule_is_built_before_any_drone_connects`, `tests/test_design_cache.py`).
+  - Before the fix, the `uavsim` runner built the schedule once in the GCS (before `connect()`), then again in
+    `_attach_conveyor` *after* `t_start`. At R_COMM 50 the second build took 215 s wall (the memo did not hold), while
+    the simulation ran on.
+  - Now the runner builds the schedule first, before the feed starts or any drone connects. `design_start`'s choice is
+    also kept in process and on disk (`$CDAWN_DESIGN_CACHE` or `runs/design_cache/`), keyed by the inputs and the
+    designer's source, and read back only if the stored inputs match exactly.
+  - Cold → warm: 399 → 40 s at R_COMM 50 and 182 → 3.7 s at 100, with the same chain, timing and inputs.
+- **F4 done:** `docs/FLIGHTS_PENDING.md` row 0b.
+- **F5 done:** the Recommendation is rewritten and the wrong route-to-the-mast sentence corrected.
+- **Improvement, B14-2 (`c3989b1`): the designer also tries gapped rays.** Where the radio spacing is longer than the
+  camera lane (R_COMM 100 on 1 km: 95 m against 53 m) it can space ray slots a full hop apart. The rings between them
+  go unseen in one pass, but the line needs 14 drones instead of 22, so 10 spares fly the outer search. It still takes
+  the shape that covers most of the area (68.7 % against 67.1 %). R_COMM 50 is unchanged (same hash).
+  Twin, R_COMM 100, seeds 1–5, fleet 24:
+
+| R_COMM 100 | band (`main`, D226/D227) | pivot, gapless (`29d5e8a`) | **pivot, gapped (B14-2)** |
+|---|---|---|---|
+| sites found, baseline / fail1 | 6.20 / 6.00 | 8.40 / 7.80 | **9.80 / 9.80** (min 9) |
+| inside 10 s | 2.80 / 2.40 | 7.80 / 6.80 | **7.80 / 6.20** |
+| route to the mast | 0.874 / 0.817 | 0.932 / 0.911 | 0.792 / 0.740 |
+| closest pair (m) | 23.77 | 24.29 | 22.77 |
+| hard-constraint events | 0 | 0 | **0** (10 flights) |
+
+  The probe flew on `3c8aabf` with the designer limited to gapped rays. Three flights re-flown on `c3989b1` through the
+  real designer are identical to their records (`refly_c3989b1/`).
+  - The cost is route to the mast, 14–17 points lower: more drones fly outside the radio's reach. Reports inside 10 s
+    hold undisturbed.
+  - What would change it is in 07 B14-2.
+  - In `uavsim` the 95 m hops stand at 0.95 of R_COMM: row 0b flies R_COMM 50, so a gapped-ray flight at R_COMM 100
+    is owed before this is a `uavsim` claim.
+- **Next lever, not built:** the half-hop shift on alternate passes (08 I42; 88 % of the area, analyser estimate). With
+  9.80 of 10 sites already found in the twin, its gain is small; the B14 line should fly in `uavsim` first.
+- **Not merged:** `main`'s 07 D228 (landing spots two separations apart, `126428b`) came after these flights. It is
+  for the merge, with B15 and B16 judged on the same table.
