@@ -199,6 +199,8 @@ class Network:
                     if not ok:
                         break
                     at, moved = nxt, True
+                    # the nodes it has passed, for the mission log's relay order (07 D229); read by no decision
+                    pkt.meta.setdefault("route", [pkt.src]).append(nxt)
                 pkt.meta["lat"] = lat
                 if at == pkt.dst:
                     st = self.stats[pkt.kind]

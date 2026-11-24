@@ -43,6 +43,7 @@ class Frame:
     width: int
     height: int
     seq: int                      # per-vehicle count of frames received, from 0
+    rgb: np.ndarray | None = None  # H x W x 3 uint8 view of the received colour image (mission log only, 07 D229)
 
 
 def stamp_s(msg: Any) -> float:
@@ -52,6 +53,12 @@ def stamp_s(msg: Any) -> float:
 
 def gray_from_image_msg(msg: Any) -> np.ndarray:
     """sensor_msgs/Image → H x W uint8 grey, honouring `step` (row padding) and the encoding."""
+    return frame_arrays(msg)[0]
+
+
+def frame_arrays(msg: Any) -> tuple[np.ndarray, np.ndarray | None]:
+    """sensor_msgs/Image → (H x W uint8 grey, H x W x 3 RGB view or None for a mono image). The RGB array is a view
+    of the received buffer (no copy); only the mission log reads it (07 D229)."""
     enc = str(msg.encoding)
     if enc not in _ENCODINGS:
         raise CameraError(f"unsupported image encoding {enc!r}")
@@ -63,11 +70,12 @@ def gray_from_image_msg(msg: Any) -> np.ndarray:
     rows = buf[: h * step].reshape(h, step)[:, : w * ch]
     img = rows.reshape(h, w, ch) if ch > 1 else rows.reshape(h, w)
     if ch == 1:
-        return np.ascontiguousarray(img)
+        return np.ascontiguousarray(img), None
     # ITU-R BT.601 luma, the weights OpenCV's cvtColor uses
     r, g, b = (img[..., 0], img[..., 1], img[..., 2]) if order == "rgb" else (img[..., 2], img[..., 1], img[..., 0])
     y = 0.299 * r.astype(np.float32) + 0.587 * g.astype(np.float32) + 0.114 * b.astype(np.float32)
-    return np.clip(y + 0.5, 0, 255).astype(np.uint8)
+    rgb = img[..., :3] if order == "rgb" else img[..., 2::-1]
+    return np.clip(y + 0.5, 0, 255).astype(np.uint8), rgb
 
 
 @dataclass
@@ -146,8 +154,8 @@ class CameraFeed:
     def _callback(self, name: str):
         def on_image(msg: Any) -> None:
             try:
-                gray = gray_from_image_msg(msg)
-                f = Frame(name, stamp_s(msg), gray, int(msg.width), int(msg.height), self._seq[name])
+                gray, rgb = frame_arrays(msg)
+                f = Frame(name, stamp_s(msg), gray, int(msg.width), int(msg.height), self._seq[name], rgb)
                 self._seq[name] += 1
                 self.queues[name].put(f)
             except Exception as e:                                     # never kill the spin thread

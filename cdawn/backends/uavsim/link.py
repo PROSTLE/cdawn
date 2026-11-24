@@ -157,6 +157,7 @@ class MavLink:
         self._log = log or (lambda event: None)
         self._modes: dict[str, int] = {}
         self.params: dict[str, float] = {}           # autopilot parameters read so far (PARAM_VALUE)
+        self.on_setpoint: Callable[[str, tuple, float | None], None] | None = None   # mission log only (07 D229)
 
     # ------------------------------------------------------------------ connection
     def connect(self) -> None:
@@ -399,6 +400,8 @@ class MavLink:
         self.conn.mav.set_position_target_local_ned_send(
             tb, self.sysid, self.compid, ML.MAV_FRAME_LOCAL_NED, mask,
             0, 0, 0, vn, ve, vd, 0, 0, 0, yaw_ned, 0)
+        if self.on_setpoint is not None:
+            self.on_setpoint("velocity", (vx, vy, vz), yaw_enu)
 
     def position_enu(self, x: float, y: float, z: float) -> None:
         """Position setpoint in the world ENU frame (z up, relative to home elevation)."""
@@ -408,6 +411,8 @@ class MavLink:
         self.conn.mav.set_position_target_local_ned_send(
             tb, self.sysid, self.compid, ML.MAV_FRAME_LOCAL_NED, mask,
             n, e, d, 0, 0, 0, 0, 0, 0, 0, 0)
+        if self.on_setpoint is not None:
+            self.on_setpoint("position", (x, y, z), None)
 
     def gimbal_pitch(self, pitch_deg: float) -> None:
         """Point the gimbal: pitch in degrees, roll and yaw level (MAN §5.2). −90 is nadir."""

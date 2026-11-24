@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import signal
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,6 +52,7 @@ from cdawn.comms.network import Network
 from cdawn.config import LiveParams, load_manifest_file, load_params, load_scenario
 from cdawn.config.geometry import CameraModel
 from cdawn.config.manifest import Manifest
+from cdawn.eval.mission_log import BeaconTally, MissionLog, SetpointTally, mav_cmd_name, provenance_note
 from cdawn.eval.recorder import EventRecorder
 from cdawn.models.energy import Battery, RotorPowerModel
 
@@ -311,9 +313,16 @@ class Runner:
                                                            "T_MAX_BATTERY_s": ep.t_max_battery_s},
                             fleet=len(self.m.vehicles), seed=seed, intrinsics_source="declared_fov+frame_size",
                             feasibility=self.gcs.feasibility(len(self.m.vehicles)))
+        # the organisers' mission log (03 S70, 07 D229), beside events.jsonl in every run that has an output folder
+        self.mlog = (MissionLog(out, backend="uavsim", gcs_id=GCS_ID, ground_z=self.cfg.ground_z_m,
+                                clock="ardupilot_time_boot_ms") if out is not None else None)
+        self._beacons, self._setpoints = BeaconTally(), SetpointTally()
         self.links: dict[str, MavLink] = links or {
             v.name: MavLink(v, source_system=self.cfg.source_system, stall_wall_s=self.cfg.stall_wall_s,
                             log=self._link_log(v.name)) for v in self.m.vehicles}
+        if self.mlog is not None:
+            for name, L in self.links.items():
+                self._tap_link(name, L)
         self.feed = feed if feed is not None else CameraFeed(self.m.vehicles, queue_len=self.cfg.camera_queue)
         self.decoder = decoder if decoder is not None else ArucoDecoder(self.m.marker_dictionary, self.m.marker_ids)
         self.hfov = sc.num("sensors.rgb.hfov_rad")
@@ -338,12 +347,39 @@ class Runner:
                 self.rec.event({**ev, "drone": name})
         return log
 
+    def _tap_link(self, name: str, L: MavLink) -> None:
+        """Mission log only (S70 `command`): the link's COMMAND_LONG records and its setpoints, as they are sent."""
+        prev = L._log
+
+        def log(ev: dict) -> None:
+            prev(ev)
+            if ev.get("ev") == "command":
+                t = ev.get("t")
+                self.mlog.command(self.t if t is None else t, name, "COMMAND_LONG",
+                                  {"command": mav_cmd_name(ev["command"]), "command_id": int(ev["command"]),
+                                   "params": list(ev.get("params", [])), "confirmation": ev.get("attempt", 0)})
+        L._log = log
+        L.on_setpoint = lambda kind, enu, yaw, n=name: self._setpoints.add(n, kind, enu, yaw)
+
     def _delivered(self, pkt, t_rx: float) -> None:
         if pkt.dst == GCS_ID:
             if self.gcs_up:                      # the twin's rule: nothing reaches a silent GCS
+                n0 = len(self.gcs.found)
                 self.gcs.on_packet(pkt, t_rx)
+                if self.mlog is not None:
+                    self._log_delivery(pkt, t_rx, self.gcs.found[n0:])
         elif pkt.dst in self.agents and pkt.kind == "plan":
             self.agents[pkt.dst].on_plan(pkt.payload, t_rx)
+            if self.mlog is not None:
+                self._log_delivery(pkt, t_rx, ())
+
+    def _log_delivery(self, pkt, t_rx: float, claimed) -> None:
+        """Mission log (S70): the message as delivered, and the GCS's claim of a site if this report made one. The
+        report's image is the frame the reporting drone decoded the marker in (saved by `_frames`)."""
+        self.mlog.packet(pkt, self.t, t_rx)
+        for f in claimed:
+            img = self.mlog.images.get((pkt.payload or {}).get("image_id"))
+            self.mlog.report(self.t, pkt, f, img)
 
     def connect(self) -> None:
         """Connect every drone (system id checked), request rates, wait until each can fly, put it in GUIDED."""
@@ -363,6 +399,12 @@ class Runner:
         self.t_start = self.t
         if self.mode == "conveyor":
             self._attach_conveyor()
+        if self.mlog is not None:
+            ep = {"R_SAFE": self.live.r_safe_m, "R_COMM": self.live.r_comm_m,
+                  "T_MAX_BATTERY_s": self.live.t_max_battery_s}
+            self.mlog.mission(self.t_start, "start", provenance_note("uavsim", self.sc.name, len(self.m.vehicles), ep,
+                                                                     self.mode),
+                              clock=self.mlog.clock, fleet=[v.name for v in self.m.vehicles], policy=self.mode)
 
     def _attach_conveyor(self) -> None:
         """Brief B08 step 1: the twin's schedule (`schedule_from_scenario`, as `cdawn/twin/sim.py` builds
@@ -491,6 +533,8 @@ class Runner:
                         or self.rng.random() < self.net.lossy(self.linkm.per(e.ber, tel_bytes))):
                     continue
                 u = self.links[mname]
+                if self.mlog is not None:
+                    self._beacons.add(mname, n)
                 beacons.append(Beacon(mname, u.sysid, tuple(u.tel.pos), tuple(u.tel.vel or (0.0, 0.0, 0.0)), t,
                                       self.agents[mname].state, self.pilots[mname].on_ground,
                                       self.batt[mname].energy_j / max(self.power.hover, 1e-6)))
@@ -527,6 +571,9 @@ class Runner:
             self.agents[n].switch_route(r, t)
             self.rec.event({"t": t, "ev": "switch_route_handed", "drone": n, "t0": round(r.t0, 2),
                             "spot": [round(c, 1) for c in r.spot]})
+            if self.mlog is not None:
+                self.mlog.comms(t, GCS_ID, n, "switch_route", f"switched off: land at open-ground spot "
+                                f"({r.spot[0]:.1f}, {r.spot[1]:.1f}) from {r.t0:.1f} s", channel="panel")
         w0 = time.perf_counter()
         for p in self.gcs.step(t):
             self.net.send(p)
@@ -560,6 +607,8 @@ class Runner:
                 continue
             L = self.links[n]
             for fr in frames:
+                if self.mlog is not None:
+                    self.mlog.clock_sample(fr.t - t)     # S70 (c): sim time from the camera header stamps
                 cam = self.cams.get(n)
                 if cam is None or (cam.width_px, cam.height_px) != (fr.width, fr.height):
                     cam = self.cams[n] = CameraModel.from_fov(fr.width, fr.height, self.hfov)
@@ -570,6 +619,10 @@ class Runner:
                     self.decodes[n] += 1
                     obs = marker_obs(n, fr.t, d, cam, pose.pos, att.yaw, self.cfg.ground_z_m,
                                      self.cfg.px_sigma, self.cfg.pose_sigma_m)
+                    if self.mlog is not None and d.marker_id not in self.agents[n].reported_ids:
+                        # this frame is the one the drone reports the marker with (`Agent.on_obs`): keep it
+                        img = getattr(fr, "rgb", None)
+                        self.mlog.save_frame(obs.image_id, fr.gray if img is None else img, d.corners_px)
                     self.agents[n].on_obs(obs, t)
 
     def _log_state(self, t: float) -> None:
@@ -587,6 +640,9 @@ class Runner:
         self.rec.event({"t": t, "ev": "state", "drones": drones,
                         "clock_spread_s": round(max(clocks) - min(clocks), 3) if clocks else None})
         airborne = [n for n, p in self.pilots.items() if p.airborne]
+        if self.mlog is not None:
+            self._beacons.flush(self.mlog, t, self.state_period)
+            self._setpoints.flush(self.mlog, t)
         self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
                         "connected": [n for n in airborne if self.net.connected(n) and n not in self.radio_off],
                         "radio_off": sorted(self.radio_off),
@@ -665,6 +721,9 @@ class Runner:
                    "autopilot_dead": sorted(self.autopilot_dead)}
         self.rec.event(summary)
         self.rec.close()
+        if self.mlog is not None:
+            self.mlog.end(self.t, why, sites_claimed=len(self.gcs.found))
+            self.mlog.close()
         return summary
 
     def close(self) -> None:
@@ -693,6 +752,9 @@ def main() -> int:
     ap.add_argument("--panel-port", type=int, help="also take live panel commands on 127.0.0.1:PORT (POST /command)")
     args = ap.parse_args()
 
+    def _term(signum, frame):                          # a stopped container still closes both logs
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, _term)
     r = Runner(scenario=args.scenario, out=Path(args.out),
                manifest=load_manifest_file(args.manifest) if args.manifest else None,
                params_path=args.params, seed=args.seed,
@@ -741,6 +803,9 @@ def main() -> int:
                                   "phases": {n: p.phase for n, p in r.pilots.items()},
                                   "states": {n: a.state for n, a in r.agents.items()},
                                   "rtf": round((r.t - t0) / max(time.monotonic() - wall0, 1e-6), 2)}), flush=True)
+    except KeyboardInterrupt:
+        why = "interrupted (SIGINT or SIGTERM)"         # the mission log closes with `abort` (S70)
+        raise
     except Exception as e:
         why = f"error: {type(e).__name__}: {e}"
         r.rec.event({"t": r.t, "ev": "runner_error", "error": why})

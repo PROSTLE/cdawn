@@ -90,7 +90,7 @@ class Simulation:
     def __init__(self, scenario: str | Scenario = "forest_1km", seed: int | None = None,
                  params_path: str | None = None, fleet: int | None = None, log_dir: Path | None | bool = None,
                  overrides: dict | None = None, params_override: dict | None = None, use_tuned: bool = True,
-                 run_tag: str | None = None, vary: bool = False):
+                 run_tag: str | None = None, vary: bool = False, mission_log: bool = False):
         sc = scenario if isinstance(scenario, Scenario) else load_scenario(scenario)
         self.policy_sha = None
         if use_tuned:                    # M10: a tuned policy is used only if it beat the default on held-out seeds
@@ -204,6 +204,16 @@ class Simulation:
                             feasibility=self.gcs.feasibility(n),
                             blas_threads=os.environ.get("OPENBLAS_NUM_THREADS"),   # 07 D39
                             **({"vary": self.vary} if self.vary else {}))
+        # the organisers' mission log (03 S70, 07 D229), on request: the same records the uavsim runner writes, with a
+        # drawn marker for the image (the twin has no camera frames). Logging only; no draw, packet or command changes
+        self.mlog = None
+        if mission_log and run_dir is not None:
+            from ..eval.mission_log import BeaconTally, MissionLog, provenance_note
+            self.mlog = MissionLog(run_dir, backend="twin", gcs_id=GCS_ID, clock="twin")
+            self._beacons = BeaconTally()
+            self.mlog.mission(0.0, "start", provenance_note("twin", sc.name, n, {"R_SAFE": ep.r_safe_m,
+                              "R_COMM": ep.r_comm_m, "T_MAX_BATTERY_s": ep.t_max_battery_s}, self.mode),
+                              clock="twin", fleet=[v.name for v in self.manifest.vehicles], policy=self.mode)
         for s in self.world.sites:
             self.rec.truth({"ev": "site_layout", "index": s.index, "marker_id": s.marker_id, "type": s.type,
                             "xy": [s.x, s.y], "appear_s": s.appear_s, "under_canopy": s.under_canopy,
@@ -386,9 +396,23 @@ class Simulation:
     def _delivered(self, pkt, t_rx: float) -> None:
         if pkt.dst == GCS_ID:
             if self.gcs_up:
+                n0 = len(self.gcs.found)
                 self.gcs.on_packet(pkt, t_rx)
+                if self.mlog is not None:
+                    self._log_delivery(pkt, t_rx, self.gcs.found[n0:])
         elif pkt.dst in self.agents and pkt.kind == "plan":
             self.agents[pkt.dst].on_plan(pkt.payload, t_rx)
+            if self.mlog is not None:
+                self._log_delivery(pkt, t_rx, ())
+
+    def _log_delivery(self, pkt, t_rx: float, claimed) -> None:
+        self.mlog.packet(pkt, self.t, t_rx)
+        for f in claimed:
+            pl = pkt.payload or {}
+            img = (self.mlog.save_synthetic(pl["image_id"], f["marker_id"], self.manifest.marker_dictionary)
+                   if pl.get("image_id") and f.get("marker_id") is not None else None)
+            xy = f.get("xy") or (0.0, 0.0)
+            self.mlog.report(self.t, pkt, f, img, z=self.world.ground_z(float(xy[0]), float(xy[1])))
 
     def _los(self, a, b) -> bool:
         return not self.world.terrain_blocks(a, b)
@@ -451,6 +475,8 @@ class Simulation:
                     nb, k = plans.get(m) or plans.setdefault(m, self.net.beacon_plan(m, *self._beacon_cfg))
                     if e and self.rng.random() >= self.net.lossy(self.link.per(e.ber, nb)) ** k:
                         u = self.vehicles[m]
+                        if self.mlog is not None:
+                            self._beacons.add(m, n)
                         bp, bv = tuple(u.pos), tuple(u.vel)
                         if m in self.track_err and not u.on_ground:
                             x = self.track_err[m]
@@ -488,6 +514,9 @@ class Simulation:
         if self.gcs_up:
             for n, r in self.gcs.take_switch_routes():   # B04 step 2 (b): the panel's channel, not the radio
                 self.agents[n].switch_route(r, t)
+                if self.mlog is not None:
+                    self.mlog.comms(t, GCS_ID, n, "switch_route", f"switched off: land at open-ground spot "
+                                    f"({r.spot[0]:.1f}, {r.spot[1]:.1f}) from {r.t0:.1f} s", channel="panel")
             for p in self.gcs.step(t):
                 self.net.send(p)
             for e in self.gcs.take_events():
@@ -739,6 +768,8 @@ class Simulation:
                          "task_kind": ag.task.kind if ag.task else None, "radio": v.radio_ok,
                          "connected": self.net.connected(n), "hops": self.net.hops.get(n)}
         self.rec.event({"t": t, "ev": "state", "drones": drones}, keep=True)
+        if self.mlog is not None:
+            self._beacons.flush(self.mlog, t, self.state_period)
         airborne = [n for n, v in self.vehicles.items() if v.alive and not v.on_ground and v.status != "switched_off"]
         self.rec.event({"t": t, "ev": "topology", "airborne": airborne,
                         "connected": [n for n in airborne if self.net.connected(n)],
@@ -772,4 +803,8 @@ class Simulation:
                         "vehicles": {n: {"status": v.status, "dist_m": round(v.dist_m, 1),
                                          "airborne_s": round(v.airborne_s, 1)} for n, v in self.vehicles.items()}})
         self.rec.close()
+        if self.mlog is not None:
+            self.mlog.end(self.t, "twin_duration" if self.t >= self.duration - 1e-9 else "twin stopped before "
+                          "mission.duration_s", sites_claimed=len(self.gcs.found))
+            self.mlog.close()
         return {"run_dir": str(self.run_dir) if self.run_dir else None}
