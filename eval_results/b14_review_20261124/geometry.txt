@@ -1,0 +1,17 @@
+R_COMM 50: slots 1+13, ray 617.5 m, half-angle 78.8 deg, slide 23.1 s, search speed 6 m/s
+  1. fastest slot / tip speed along the sweep: 1.0003 (slot 14); tip's own 1.0003  -> PASS
+  2. tip inside the area by at least 26.47 m (half lane 26.48); every ray slot by -58.25 m -> FAIL
+  3. simulated slide peak 7.628 m/s against the limit 9.091 (formation's bound 9.091) -> PASS
+  4. closest pair at rest 36.27 m, during a slide 36.27 m (R_SAFE + buffer 25) -> PASS
+R_COMM 100: slots 1+16, ray 847.2 m, half-angle 59.1 deg, slide 25.7 s, search speed 6 m/s
+  1. fastest slot / tip speed along the sweep: 1.0002 (slot 17); tip's own 1.0002  -> PASS
+  2. tip inside the area by at least 26.48 m (half lane 26.48); every ray slot by -2.27 m -> FAIL
+  3. simulated slide peak 8.188 m/s against the limit 9.091 (formation's bound 9.091) -> PASS
+  4. closest pair at rest 34.50 m, during a slide 34.50 m (R_SAFE + buffer 25) -> PASS
+
+Reviewer's note on check 2: "every ray slot inside the area" was the wrong test. The pivot is the gate, 47.5 m (R_COMM 50)
+or 95 m (100) from the mast, west of the area's edge at x = -500, so the inner ray slots fly over the open ground between
+the GCS and the forest (58.25 m and 2.27 m outside the area at most). That ground is inside the twin's fence box
+(x >= -743.49 in every record), and the records' fence margin is >= 27.31 m. The tip check (26.47 m against a 26.48 m half
+lane, the rounding's soft minimum) passes. Check 3: the simulated slide peak is below formation's bound, which adds the
+fastest slot's speed to the slide's peak at different instants (a safe over-estimate).

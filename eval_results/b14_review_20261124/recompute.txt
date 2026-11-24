@@ -1,0 +1,58 @@
+### eval_results/b14_20261124/twin_29d5e8a
+R_COMM 50 baseline n=5 raw=5 found 8.20 inside 4.40 conn 0.827 minsep 25.00 sortie 1174.6 fence 27.36 hard 0 codes ['29d5e8a']
+    per seed found/inside: s1 8/5 s2 10/3 s3 7/5 s4 9/6 s5 7/3
+R_COMM 50 fail1    n=5 raw=5 found 8.00 inside 3.40 conn 0.723 minsep 25.00 sortie 1174.6 fence 27.36 hard 0 codes ['29d5e8a']
+    per seed found/inside: s1 8/5 s2 10/3 s3 7/3 s4 8/5 s5 7/1
+R_COMM 100 baseline n=5 raw=5 found 8.40 inside 7.80 conn 0.932 minsep 24.35 sortie 1174.6 fence 27.31 hard 0 codes ['29d5e8a']
+    per seed found/inside: s1 8/6 s2 10/10 s3 7/7 s4 9/9 s5 8/7
+R_COMM 100 fail1    n=5 raw=5 found 7.80 inside 6.80 conn 0.911 minsep 24.29 sortie 1174.6 fence 27.31 hard 0 codes ['29d5e8a']
+    per seed found/inside: s1 5/5 s2 10/9 s3 7/6 s4 9/8 s5 8/6
+### eval_results/km1000_20261123/roll_66f9f91
+R_COMM 50 baseline n=5 raw=0 found 7.60 inside 3.00 conn 0.751 minsep 23.35 sortie 1174.4 fence 27.75 hard 0 codes ['66f9f91']
+    per seed found/inside: s1 4/2 s2 9/3 s3 8/4 s4 8/4 s5 9/2
+R_COMM 50 fail1    n=5 raw=0 found 6.80 inside 2.60 conn 0.697 minsep 23.35 sortie 1174.4 fence 27.75 hard 0 codes ['66f9f91']
+    per seed found/inside: s1 4/2 s2 9/3 s3 8/2 s4 7/5 s5 6/1
+R_COMM 100 baseline n=5 raw=0 found 6.20 inside 2.80 conn 0.874 minsep 23.77 sortie 1174.6 fence 27.75 hard 0 codes ['66f9f91']
+    per seed found/inside: s1 4/1 s2 7/3 s3 7/4 s4 7/4 s5 6/2
+R_COMM 100 fail1    n=5 raw=0 found 6.00 inside 2.40 conn 0.817 minsep 23.77 sortie 1174.6 fence 27.75 hard 0 codes ['66f9f91']
+    per seed found/inside: s1 3/1 s2 7/3 s3 7/3 s4 7/4 s5 6/1
+### eval_results/b14_20261124/twin_210396a
+R_COMM 50 baseline n=5 raw=5 found 7.20 inside 4.40 conn 0.843 minsep 25.00 sortie 1174.6 fence 27.36 hard 0 codes ['210396a-dirty']
+    per seed found/inside: s1 7/5 s2 7/3 s3 7/5 s4 8/6 s5 7/3
+R_COMM 50 fail1    n=5 raw=5 found 7.20 inside 3.20 conn 0.750 minsep 25.00 sortie 1174.6 fence 27.36 hard 0 codes ['210396a-dirty']
+    per seed found/inside: s1 7/4 s2 7/3 s3 7/3 s4 8/5 s5 7/1
+R_COMM 100 baseline n=5 raw=5 found 7.80 inside 7.60 conn 0.939 minsep 24.35 sortie 1174.6 fence 27.31 hard 0 codes ['210396a-dirty']
+    per seed found/inside: s1 5/5 s2 10/10 s3 7/7 s4 9/9 s5 8/7
+R_COMM 100 fail1    n=5 raw=5 found 7.80 inside 6.80 conn 0.911 minsep 24.29 sortie 1174.6 fence 27.31 hard 0 codes ['210396a-dirty']
+    per seed found/inside: s1 5/5 s2 10/9 s3 7/6 s4 9/8 s5 8/6
+### eval_results/km1000_20261123/lanes_c8047fa
+R_COMM 50 baseline n=5 raw=0 found 5.40 inside 3.00 conn 0.816 minsep 25.01 sortie 1174.4 fence 27.76 hard 0 codes ['c8047fa']
+    per seed found/inside: s1 3/2 s2 6/3 s3 7/4 s4 6/4 s5 5/2
+R_COMM 50 fail1    n=5 raw=0 found 5.40 inside 2.40 conn 0.754 minsep 25.01 sortie 1174.4 fence 27.76 hard 0 codes ['0032851']
+    per seed found/inside: s1 3/2 s2 6/3 s3 7/2 s4 6/4 s5 5/1
+R_COMM 100 baseline n=5 raw=0 found 5.80 inside 2.80 conn 0.885 minsep 23.77 sortie 1174.6 fence 27.75 hard 0 codes ['0032851', 'c8047fa-dirty']
+    per seed found/inside: s1 4/1 s2 6/3 s3 7/4 s4 6/4 s5 6/2
+R_COMM 100 fail1    n=5 raw=0 found 5.80 inside 2.40 conn 0.816 minsep 23.77 sortie 1174.6 fence 27.75 hard 0 codes ['0032851']
+    per seed found/inside: s1 4/1 s2 6/3 s3 7/3 s4 6/4 s5 6/1
+### eval_results/b14_20261124/twin
+R_COMM 50 baseline n=5 raw=5 found 6.80 inside 4.60 conn 0.869 minsep 25.00 sortie 1174.6 fence 27.36 hard 0 codes ['8bd6c6e', '8bd6c6e-dirty']
+    per seed found/inside: s1 7/5 s2 7/4 s3 6/5 s4 8/6 s5 6/3
+R_COMM 50 fail1    n=5 raw=5 found 6.80 inside 3.40 conn 0.775 minsep 25.00 sortie 1174.6 fence 27.36 hard 0 codes ['8bd6c6e', '8bd6c6e-dirty']
+    per seed found/inside: s1 7/4 s2 7/4 s3 6/3 s4 8/5 s5 6/1
+R_COMM 100 baseline n=5 raw=5 found 7.80 inside 7.60 conn 0.939 minsep 24.35 sortie 1174.6 fence 27.31 hard 0 codes ['8bd6c6e', '8bd6c6e-dirty']
+    per seed found/inside: s1 5/5 s2 10/10 s3 7/7 s4 9/9 s5 8/7
+R_COMM 100 fail1    n=5 raw=5 found 7.80 inside 6.80 conn 0.911 minsep 24.29 sortie 1174.6 fence 27.31 hard 0 codes ['8bd6c6e', '8bd6c6e-dirty']
+    per seed found/inside: s1 5/5 s2 10/9 s3 7/6 s4 9/8 s5 8/6
+### eval_results/km1000_20261123/batch_d470922
+R_COMM 50 baseline n=5 raw=0 found 5.00 inside 3.00 conn 0.829 minsep 25.01 sortie 1174.4 fence 27.76 hard 0 codes ['d470922']
+    per seed found/inside: s1 3/2 s2 5/3 s3 6/4 s4 6/4 s5 5/2
+R_COMM 50 fail1    n=5 raw=0 found 4.80 inside 2.40 conn 0.781 minsep 25.01 sortie 1174.4 fence 27.76 hard 0 codes ['d470922']
+    per seed found/inside: s1 3/2 s2 5/3 s3 6/2 s4 6/4 s5 4/1
+R_COMM 50 relay_loss n=5 raw=0 found 4.80 inside 2.20 conn 0.762 minsep 25.01 sortie 1174.4 fence 27.76 hard 0 codes ['d470922']
+    per seed found/inside: s1 3/2 s2 5/3 s3 6/2 s4 6/3 s5 4/1
+R_COMM 100 baseline n=5 raw=0 found 5.60 inside 2.80 conn 0.908 minsep 23.77 sortie 1174.6 fence 27.76 hard 0 codes ['d470922']
+    per seed found/inside: s1 4/1 s2 5/3 s3 7/4 s4 6/4 s5 6/2
+R_COMM 100 fail1    n=5 raw=0 found 4.40 inside 2.80 conn 0.906 minsep 23.77 sortie 1174.6 fence 27.76 hard 0 codes ['d470922']
+    per seed found/inside: s1 2/1 s2 5/3 s3 5/4 s4 6/4 s5 4/2
+R_COMM 100 relay_loss n=5 raw=0 found 4.40 inside 2.80 conn 0.907 minsep 23.77 sortie 1174.6 fence 27.76 hard 0 codes ['d470922']
+    per seed found/inside: s1 2/1 s2 5/3 s3 5/4 s4 6/4 s5 4/2
