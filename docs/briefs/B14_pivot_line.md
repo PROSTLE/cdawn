@@ -1,6 +1,6 @@
 # B14 · A relay line that pivots about the GCS: find out whether it covers the 1 km forest
 
-Status: **open** (written 2026-11-24 for a separate worker on branch `b14-pivot-line`, cut from `forest-1km` `7f72966`) ·
+Status: **done, awaiting review** (2026-11-24; written that day for a separate worker on branch `b14-pivot-line`, cut from `forest-1km` `7f72966`; `main` merged in at `4335841`) ·
 criteria: mission completion (25 %) and reports inside 10 s (25 %) on the scored 1 km world (03 S68, S69, C13) · machine:
 any (analyser and twin; no `uavsim` needed).
 
@@ -61,7 +61,128 @@ shortening up to about 100 % and 48 %.
 - Don't edit `cdawn/autonomy/residual.py`, `gcs.py` or `conveyor.py` unless you must: other sessions are working
   there. If you must, keep it small and say so in the Result.
 
-## Result (fill in and push)
+## Result
 
-What you tried, the table (twin and analyser columns; `uavsim`: not flown), which checks each variant passed or failed
-with the number, what you recommend, and what is not done.
+Twin and analyser only (CLAUDE.md §3 rule 1). **`uavsim`: not flown.** Code `8bd6c6e` (flown), merged with `main` at
+`4335841` (no code change on `main` since `7f72966`). Evidence: `eval_results/b14_20261124/`.
+
+### What was built
+
+`cdawn/autonomy/pivot.py` plus small hooks (decision row B14-1 in 07). The chain is gate, then (optionally) a fixed stem,
+then a straight ray turning about a pivot (the gate itself in the chosen lines), ± a half-angle about the direction into
+the area. The tip follows a circle of the ray's full length, **cut a camera lane inside the area's edges and rounded**
+(a soft minimum, never outside either). Where the circle is cut, the whole ray shortens, every ray slot at the same
+fraction of its distance from the pivot beyond an optional unshortened first part. So every ray slot moves at most at
+the tip's speed, and the tip moves at the search speed along its path (the sweep coordinate `w` is the tip's path
+length). Rotation steps are today's. `formation` checks and sizes it as any chain: `_check` (pairs at rest and during a
+step over a whole sweep, hops, pads, fence, slot speed), `step_timing`, `_sizing` (apron with 07 D128's hold check,
+battery, fleet). Hooks:
+
+- `formation.py`: `Chain.pivot*` fields; `_points` / `_grid` dispatch; `_sizing` reads the home flight over the whole
+  sweep for a pivot; `ChainInputs.pivot` (the chosen shape, carried like `sweep_band`, so every `design(inp)` the
+  schedule makes rebuilds the same line); `fit_pivot` (memoised) and `fit_partial`, which `design_start` now calls
+  where it called `fit_band`.
+- `residual.py` (7 lines): `uncovered` asks `pivot.covered_xy` for a pivot line, so the outer search sweeps what the
+  pivot misses.
+- `gcs.py` (7 lines): `_first_over` (the emergency sweep turn, 07 D154) tests a pivot line's footprints in its own frame.
+- `relay.py`: the panel summary names a pivot.
+- Tests: `tests/test_pivot.py` (6), and `tests/test_sweep_band.py` tests `fit_band` directly. 110 passed in the
+  affected files, audits pass.
+
+**How it is chosen (one logic for every area).** Only where no line flies over the whole area (as for the band), the
+designer takes, of the band (07 D222) and the pivot, the one whose line covers the larger share of the area. For the
+pivot it searches over the relay spacings (`relay_spacing_fraction` and `relay_spacing_fallback`), gate positions
+(`GATE_FRACTIONS`) and half-angles (`DESIGN_THETAS`), and takes the longest ray that sizes at each. All values come
+from the manifest, `params.yaml` and the scenario; there is no size key. On 500 m today's line is unchanged (test).
+Fair play: it uses the manifest and the scenario only.
+
+### Analyser (1 km mirror, fleet 24, R_SAFE 20, T_MAX 20 min; `analyser/table_r*.txt`, `start_choice_*.txt`)
+
+| R_COMM | line | spacing | slots (link + ray) | fleet needed | area under the cameras | pass | period | what stops a longer one |
+|---|---|---|---|---|---|---|---|---|
+| 50 | band (07 D222) | 0.95 | 7 + 7 | 18 | 28.2 % | 119 s | 74.0 s | apron |
+| 50 | **pivot, chosen** (gate −567.5, ±78.8°) | 0.95 | 1 + 13 | 18 | **50.2 %** | 281 s | 74.0 s | apron (07 D128 hold) |
+| 50 | pivot | 0.9 / 0.85 / 0.8 | 1 + 13 / 1 + 13 / 3 + 12 | 18 / 18 / 19 | 46.2 / 39.5 / 39.2 % | 267 / 229 / 244 s | 74 / 75 / 69 s | apron |
+| 100 | band (07 D222) | 0.8 | 4 + 10 | 18 | 26.7 % | 79 s | 74.0 s | step |
+| 100 | **pivot, chosen** (gate −520, ±59.1°: 0.7 of 84.4°) | 0.95 | 1 + 16 | 22 | **67.1 %** | 305 s | 59.0 s | apron |
+| 100 | pivot, widest sweep (gate −534.25) | 0.95 | 1 + 12 | 17 | 55.3 % | 299 s | 79.3 s | apron |
+| 100 | pivot, gapped ray (80–95 m apart, 18–33 m rings unseen) | 0.95 | 1 + 10 | 14 | 68.7 % (one pass) | 416 s | 90.9 s | apron |
+
+The brief's variants, with every check and its number:
+
+1. **Fixed length** (estimate, not sized: `fixed_length.txt`). Sweeping only where the tip stays a lane inside the
+   area, the chosen lines' rays cover 36.2 % (R_COMM 50, ±50°) and 45.7 % (100, ±34°). Shortening is worth 14–21
+   points. No checks were run on it.
+2. **Shortening at wide angles: built, and chosen.** Both chosen lines pass every check.
+   - R_COMM 50: closest pair 36.3 m at rest and 36.3 m during a step (R_SAFE + buffer 25 m); longest hop 47.5 m
+     (radio spacing 47.5 m); closest to a pad 38.6 m; inside the fence; fastest slot 6.00 m/s; slide peak 9.09 m/s
+     against the 9.09 m/s limit; tip acceleration 0.51 m/s² against 2.05 m/s²; step 51.9 s.
+   - R_COMM 100: closest pair 34.5 m at rest and during a step; longest hop 95.0 m (the gate to the mast; the ray's
+     hops are 53 m); closest to a pad 86.1 m; slide peak 9.09 m/s against 9.09; tip acceleration 0.83 m/s²; step
+     55.2 s (`chosen_checks.txt`).
+   - Refused shapes, with their reasons, are in the tables: no entrant waiting point when a long ray shortens near the
+     gate; the apron's hold check (07 D128) when the tip comes near the pads at wide angles.
+   - A narrower sweep (±0.7 of the widest angle) holds 16 ray slots at R_COMM 100 against 12. Its tip never comes
+     near the apron, so the hold check lets a 59 s period through. So the designer tries every half-angle.
+3. **Half-spacing radial shift on alternate passes: not built.** Gaps open only where the hop is longer than the camera
+   lane (R_COMM 100). A gapless ray (53 m) covers 66.2–67.1 % in one pass, against 67.7–68.7 % for gapped rays. The two
+   shifted passes would cover up to **88.2 %** (estimate, `analyser/half_shift_r100_0.95.txt`: 1 + 10 slots, fleet 14,
+   pass 416 s). That is an upper bound: the shift (a 47.5 m radial slide at each sweep end) was not checked for
+   separation, timing or the fence, and the schedule has no pass parity to carry it.
+4. **A stem to the near edge** (pivot at x = −500): never better than the gate pivot at the spacing chosen. It
+   covered more only at R_COMM 50 with spacing 0.8 (39.2 % against 31.9 %).
+
+**Start-up cost:** `design_start` takes 570 s at R_COMM 50 and 237 s at 100 on this Mac, band search included
+(`start_choice_fast.txt`; B13 measured about 2.5 min for the band alone at R_COMM 50). It runs once per process (memoised); in `uavsim` that is wall time before the first take-off.
+
+### Twin (seeds 1–5, fleet 24, varied take-offs; `table_twin.md`, records `twin/`, band records B13's `batch_d470922`)
+
+| R_COMM | profile | line | sites found mean (min–max) | inside 10 s | route to the mast | closest pair (m) | longest sortie (s) | fence margin (m) | hard-constraint events |
+|---|---|---|---|---|---|---|---|---|---|
+| 50 | baseline | band | 5.00 (3–6) | 3.00 | 0.829 | 25.01 | 1174.4 | 27.76 | 0 |
+| 50 | baseline | **pivot** | **6.80 (6–8)** | **4.60** | 0.869 | 25.00 | 1174.6 | 27.36 | 0 |
+| 50 | fail1 | band | 4.80 (3–6) | 2.40 | 0.781 | 25.01 | 1174.4 | 27.76 | 0 |
+| 50 | fail1 | **pivot** | **6.80 (6–8)** | **3.40** | 0.775 | 25.00 | 1174.6 | 27.36 | 0 |
+| 100 | baseline | band | 5.60 (4–7) | 2.80 | 0.908 | 23.77 | 1174.6 | 27.76 | 0 |
+| 100 | baseline | **pivot** | **7.80 (5–10)** | **7.60** | 0.939 | 24.35 | 1174.6 | 27.31 | 0 |
+| 100 | fail1 | band | 4.40 (2–6) | 2.80 | 0.906 | 23.77 | 1174.6 | 27.76 | 0 |
+| 100 | fail1 | **pivot** | **7.80 (5–10)** | **6.80** | 0.911 | 24.29 | 1174.6 | 27.31 | 0 |
+
+- **Paired by seed**, the pivot finds more on 17 of 20 flights and the same on 3 (seed 3: R_COMM 50 both profiles,
+  R_COMM 100 undisturbed); it is never worse. Seed 1 at R_COMM 100 (`site_reach.py`): 5 sites lie under its
+  cameras, 5 were found, all inside 10 s.
+- **0 hard-constraint events in 20 flights.** The closest pair stays above R_SAFE 20 m everywhere (24.29 m at the
+  lowest). The longest sortie is 1174.6 s against the 1200 s limit. The fence margin is at least 27.31 m.
+- Every flight ends with drones on open-ground spots, as on the band (the `all_home` count is false on both; 07 D214's
+  H4 is not judged here).
+- **What it misses:** at R_COMM 100 the 0.7 sweep leaves the near flanks (x < −300, |y| > 250) and the far corners
+  uncovered. None of the 5 sites outside the line on seed 1 was found. As in B13, the outer search's spares cannot
+  launch while the line rotates (07 D223), and fleet 22 leaves only 2 spares.
+
+### Recommendation
+
+**Fly the pivot instead of the band on 1 km.** In the twin it adds 1.8–2.0 sites at R_COMM 50 and 2.2–3.4 at 100, and 1.0–4.8
+reports inside 10 s, with 0 hard-constraint events. In the analyser it covers 50 % and 67 % of the area against 28 % and
+27 %. Merge `b14-pivot-line` after review, then fly it in `uavsim` (below). Next levers, by expected gain:
+
+1. **Make the outer search fly beside the pivot.** With the pivot, the uncovered area is compact (near flanks, far
+   corners). The blocker is 07 D223's take-off check, not the pivot.
+2. **The half-spacing shift at R_COMM 100:** up to 88 % (estimate), with only 14 drones. It needs a pass-parity
+   coordinate in the schedule and its own checks.
+3. **A faster start-up search** (570 s at R_COMM 50).
+
+The uavsim flight that would show it: one flight on the 1 km `uavsim`, fleet 24, R_COMM 50, undisturbed, the console's
+conveyor start. Judge it with `tools/uavsim_bag_check.py --r-safe 20 --t-max-s 1200` and `tools/uavsim_pad_check.py
+--events`. It shows the shortening ray's separation and tracking on ArduCopter (the slides peak at exactly the
+9.09 m/s limit, and the tip turns along the edges), and the take-offs on a 74 s period. For `docs/FLIGHTS_PENDING.md`
+at merge.
+
+### Not done
+
+- **Not flown in `uavsim`.** Separation, timing, take-off and landing are proven only there.
+- `relay_loss`, `fail3`, bit errors and live parameter changes were not flown on the pivot. A live R_COMM or R_SAFE
+  change keeps the pivot shape key (`design(inp)` with the new values); not tested in a flight.
+- The emergency sweep turn (07 D154) on a pivot line: hook built (`gcs._first_over`), not flown.
+- The half-spacing shift, two lines, and a mix with the band: not built.
+- The console's map does not draw a pivot's swept area (it reads `sweep_band`); the panel summary says "pivot line".
+- Twin start-up adds 4–10 min of CPU per flight at R_COMM 50.
