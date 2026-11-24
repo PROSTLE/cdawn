@@ -159,6 +159,17 @@ The brief's variants, with every check and its number:
   uncovered. None of the 5 sites outside the line on seed 1 was found. As in B13, the outer search's spares cannot
   launch while the line rotates (07 D223), and fleet 22 leaves only 2 spares.
 
+**Re-fly on the merged tree** (`210396a`: the pivot plus `main`'s D225 lane fix; `table_twin_210396a.md`, records
+`twin_210396a/`), against `main`'s band with D225 (B13's `lanes_c8047fa`), seeds 1–5:
+
+- **R_COMM 50:** sites 5.40 → **7.20** for both `baseline` and `fail1`; inside 10 s 3.00 → 4.40 and 2.40 → 3.20.
+- **R_COMM 100:** sites 5.80 → **7.80** for both profiles; inside 10 s 2.80 → 7.60 and 2.40 → 6.80.
+- **Paired by seed:** more on 16 of 20 flights, the same on 4 (seed 3 in all four cells), never worse.
+- **Safety:** 0 hard-constraint events in 20 flights; closest pair ≥ 24.29 m.
+- **Against the first pivot batch:** D225 adds 0.4 sites at R_COMM 50 and changes nothing at 100. The route to the
+  mast at R_COMM 50 falls 0.869 → 0.843 (`baseline`) and 0.775 → 0.750 (`fail1`), as more outer-search drones fly out
+  of range. It is still above the band's 0.816 and 0.754.
+
 ### Recommendation
 
 **Fly the pivot instead of the band on 1 km.** In the twin it adds 1.8–2.0 sites at R_COMM 50 and 2.2–3.4 at 100, and 1.0–4.8
