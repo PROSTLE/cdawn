@@ -1,6 +1,6 @@
 # B14 · A relay line that pivots about the GCS: find out whether it covers the 1 km forest
 
-Status: **done, awaiting review** (2026-11-24; written that day for a separate worker on branch `b14-pivot-line`, cut from `forest-1km` `7f72966`; `main` merged in at `4335841`) ·
+Status: **reviewed 2026-11-24: accepted with follow-ups** (see `## Review`; written 2026-11-24 for a separate worker on branch `b14-pivot-line`, cut from `forest-1km` `7f72966`; `main` merged in at `4335841`) ·
 criteria: mission completion (25 %) and reports inside 10 s (25 %) on the scored 1 km world (03 S68, S69, C13) · machine:
 any (analyser and twin; no `uavsim` needed).
 
@@ -197,3 +197,113 @@ at merge.
 - The half-spacing shift, two lines, and a mix with the band: not built.
 - The console's map does not draw a pivot's swept area (it reads `sweep_band`); the panel summary says "pivot line".
 - Twin start-up adds 4–10 min of CPU per flight at R_COMM 50.
+
+## Review
+
+Reviewer: a fresh session, 2026-11-24 (CLAUDE.md §8). **Verdict: accepted with follow-ups.** Twin and analyser only:
+**nothing here has flown in `uavsim`**. Evidence: `eval_results/b14_review_20261124/` (README there).
+
+### What was re-run
+
+1. **`main` merged in** (`7385a36`, `origin/main` `a20e115`: 07 D226/D227 change the outer search in `residual.py`). One
+   conflict, in `docs/07` (main's D226/D227 kept, B14-1 after them). `pytest` on `test_pivot`, `test_sweep_band`,
+   `test_residual*`, `test_formation*`, `test_no_hardcode`, `test_fairplay`: **197 passed** on the merge.
+2. **Twin tables recomputed** from the records and from the raw `events.jsonl` / `judge.jsonl` of every pivot flight,
+   with no project code (`recompute.py`): **0 disagreements in 60 pivot flights** (3 batches × 20). The worker's tables
+   `table_twin.md` and `table_twin_210396a.md` are right digit for digit. Band rows are from B13's records only (their raw
+   logs were not on disk).
+3. **Two flights re-flown** from `210396a` in a clean worktree (R_COMM 100 `baseline` s1, R_COMM 50 `fail1` s5):
+   **every metric identical**.
+4. **Hard constraints in the records:** 0 collisions, 0 pairs below R_SAFE, 0 fence exits, 0 flat batteries, 0 sorties
+   over 1200 s in all 60 pivot flights; closest pair ≥ 24.29 m, longest sortie 1174.6 s, fence margin ≥ 27.31 m. The twin
+   logs no poses, so separation is the twin's own `min_sep` and cannot be recomputed from a pose log here: in `uavsim` it
+   can, and must be.
+5. **Geometry, sampled independently** (`geometry.py`, 20 001 sweep positions, 300 slide starts each):
+   - no slot moves faster than the tip: largest slot/tip speed ratio 1.0003 / 1.0002, which is sampling noise;
+   - the tip stays at least a half lane (26.47 m) inside the area;
+   - a slide flown on the clock peaks at **7.63 m/s (R_COMM 50) and 8.19 m/s (100)** against the 9.09 m/s limit.
+     formation's 9.09 is a bound: it adds the fastest slot's speed to the slide's peak at different instants;
+   - closest pair 36.27 / 34.50 m at rest and during a slide;
+   - the inner ray slots fly up to 58 m west of the area over the open ground by the GCS, inside the fence. That is by
+     design, not a fault.
+6. **The diff:**
+   - **No hardcoding:** the only constants in `pivot.py` are search grids and resolutions; every world value comes from
+     `ChainInputs`, and the audit passes.
+   - **Fair play:** `pivot.py` imports only `formation` and numpy, and the audit passes.
+   - **One logic for every area:** `fit_partial` is reached only where `flies(inp)` is false, and
+     `test_the_500m_world_keeps_todays_line` passes (not re-measured at 500 m: 1 km only, per the user).
+   - The hooks in `residual.py` (7 lines) and `gcs.py` (7 lines) are minimal and correct: `uncovered` inverts
+     `covered_xy` as the band path does, and `_first_over` returns before the straight-line test.
+
+### The decisive check: the batch on `main`'s current outer search
+
+`main`'s 07 D226/D227 lift the band a lot (seeds 1–5: 7.60 / 6.80 at R_COMM 50, 6.20 / 6.00 at 100, against 5.40 / 5.80
+before). The worker's comparisons are against older band code, so I flew the 20 flights on the merged tree `29d5e8a`
+(`fly_batch.sh twin_29d5e8a`). Twin, seeds 1–5, fleet 24, `uavsim_forest_1000`, against `roll_66f9f91`:
+
+| R_COMM | profile | band (D226/D227) sites / inside 10 s / route to the mast | **pivot `29d5e8a`** | sites paired by seed (pivot − band) | hard-constraint events |
+|---|---|---|---|---|---|
+| 50 | baseline | 7.60 / 3.00 / 0.751 | **8.20 / 4.40 / 0.827** | +4 +1 −1 +1 −2 (worse on 2 of 5) | 0 / 0 |
+| 50 | fail1 | 6.80 / 2.60 / 0.697 | **8.00 / 3.40 / 0.723** | +4 +1 −1 +1 +1 (worse on 1) | 0 / 0 |
+| 100 | baseline | 6.20 / 2.80 / 0.874 | **8.40 / 7.80 / 0.932** | +4 +3 0 +2 +2 | 0 / 0 |
+| 100 | fail1 | 6.00 / 2.40 / 0.817 | **7.80 / 6.80 / 0.911** | +2 +3 0 +2 +2 | 0 / 0 |
+
+- **R_COMM 100: a clear win.** +1.8 to +2.2 sites, never worse on a seed. Reports inside 10 s are +4.4 to +5.0, the
+  largest gain on any 25 % criterion this month.
+- **R_COMM 50: a win on the mean, not on every seed.** +0.6 / +1.2 sites; the paired spread (sd 2.3 / 1.8) is as large as
+  the gain. On seeds 3 and 5 the band's rolling outer search finds 1–2 more.
+- **Inside 10 s and route to the mast are better in all four cells** (inside 10 s worse on no seed). The closest pair is
+  higher too (25.00 / 24.29 m against 23.35 / 23.77 m).
+- So the worker's claim "never worse on a seed" holds against the bands it was flown against (`batch_d470922`,
+  `lanes_c8047fa`). It no longer holds against `main`'s current band at R_COMM 50 (3 of 10 flights worse).
+
+### Findings
+
+1. **(fixed by the reviewer, `29d5e8a`)** `pivot.build` set `axis=0, sign=1.0` for every area, and
+   `formation.departure_track` reads both, so take-offs leave the apron along that axis. That is right only for a GCS west
+   of the area. It now takes both from `formation._frame`. This is neutral on 1 km (`_frame` gives `(0, 1.0)` there): 19
+   tests passed, and the merged batch flew it.
+2. **The Result's comparison is out of date.** Its tables are right for the code they name, but `main`'s band has
+   moved: on the current code the gain at R_COMM 50 is +0.6 / +1.2 sites (see the table above), not +1.8.
+3. **One wrong sentence:** "still above the band's 0.816 and 0.754". The pivot's `fail1` route to the mast at
+   R_COMM 50 was 0.750, below 0.754, on `210396a`. On `29d5e8a` it is 0.723 against the band's 0.697.
+4. **The designer picks by covered area, a stand-in** (07 D90). At R_COMM 100 it takes the ±59° sweep (fleet 22: 2
+   spares) over the ±84° one (55.3 %, fleet 17: 7 spares). With D226's rolling pieces, spares now find sites: seed 1
+   at R_COMM 100 falls from 8 to 5 when `fail1` takes a drone. Nobody has flown whether the wider sweep plus 7 spares
+   finds more. This is not a reason to reject: the chosen line wins every cell at R_COMM 100.
+5. **Start-up: 570 s at R_COMM 50 and 237 s at 100** (worker's measurement, `start_choice_fast.txt`; the twin flights
+   here took 985–1323 s wall at R_COMM 50 against 393–812 s at 100). In `uavsim` this is wall time before the first
+   take-off. If the organisers' clock or the runner starts the mission first, it is lost search time. It must be measured
+   or removed before the `uavsim` flight.
+6. **Not flown on the pivot:** `relay_loss`, `fail3`, bit errors, live parameter changes, the emergency turn (07 D154).
+   The Result says so.
+
+### Judging the worker's choices
+
+- **Gapless rays only:** right. Gapped rays gain ≤ 1.6 points in one pass and leave whole rings unseen inside the swept
+  area.
+- **The pivot at the gate:** right. A stem wins only at spacing 0.8, where the designer would not choose it anyway.
+- **`DESIGN_THETAS` reduced to 1.0–0.6:** adequate. The analyser shows the 0.7 cliff (16 slots → 12 at 0.75) inside the
+  grid; a finer step between 0.70 and 0.75 could add at most about a point of coverage.
+- **Choosing by coverage:** acceptable for now, see finding 4.
+- **Gates:** none is wrong; the work met the brief.
+
+### Follow-ups
+
+- **F1 (B14 worker, before the merge decision):** fly R_COMM 50, seeds 6–10, `baseline` and `fail1`, on `29d5e8a`, against
+  `roll_66f9f91` seeds 6–10 (records exist), so that the R_COMM 50 comparison has 10 pairs. Twin only.
+- **F2 (B14 worker):** one probe at R_COMM 100 with the widest sweep (key `(0, 0, 0, 1.0)`, fleet 17) on seeds 1–5,
+  `baseline` and `fail1`. If it finds more, choose by line + outer search, not by area alone. Twin only.
+- **F3 (whoever merges B14; B05 to fly):** measure `design_start`'s wall time inside the `uavsim` runner on the
+  workstation, and make sure no mission time is spent waiting on it (cache the chosen inputs to disk keyed by the
+  manifest and parameters, or compute before the clock starts). Before the flight below.
+- **F4 (at merge, `docs/FLIGHTS_PENDING.md`):** one `uavsim` flight on the 1 km world: fleet 24, R_COMM 50,
+  undisturbed, the console's conveyor start. Judge it with `tools/uavsim_bag_check.py --r-safe 20 --t-max-s 1200` and
+  `tools/uavsim_pad_check.py --events`. It shows the shortening ray's separation and tracking on ArduCopter (slides
+  planned up to the 9.09 m/s bound, simulated peak 7.6 m/s), the tip turning along the edges, take-offs on a 74 s
+  period, and the start-up time (F3).
+- **F5 (the B14 worker, at merge):** rewrite the Result's recommendation against the table above. The console map does
+  not draw a pivot's swept area: a cosmetic item, left out (00 §6).
+
+**Merge:** not merged into `main`. B15 and B16 are judged on the same table first. On today's numbers the pivot is the
+line to beat: it gains at both ranges and on every criterion measured, by a wide margin at R_COMM 100.
