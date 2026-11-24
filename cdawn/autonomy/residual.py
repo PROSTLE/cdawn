@@ -496,9 +496,11 @@ def _out_legs(s, pad, cp, t_top: float, z_hi: float) -> tuple[Leg, ...]:
     return tuple(lb.out)
 
 
-def duration_s(s, patches, pad, slack_s: float, cp=None, *, rep: Report) -> tuple[float, float]:
+def duration_s(s, patches, pad, slack_s: float, cp=None, *, rep: Report,
+               climb_s_per_m: float = 0.0) -> tuple[float, float]:
     """(launch -> back over a climb point at the cruise layer, launch -> first lane) for one drone flying `patches`
-    from `pad` by the climb point `cp` (default: its pad: a bound for sizing)."""
+    from `pad` by the climb point `cp` (default: its pad: a bound for sizing). The first also counts
+    `climb_s_per_m` per metre climbed (07 D227, as `plan` charges it)."""
     tm = _timing(s, slack_s)
     cp = cp or pad
     out = _out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"])
@@ -507,20 +509,24 @@ def duration_s(s, patches, pad, slack_s: float, cp=None, *, rep: Report) -> tupl
     end = core[-1] if core else out[-1]
     first = next((lg.t0 for lg in core if lg.search), end.t1)
     rps = report_points(s, rep)
+    rl = ()
     if rps:                                              # by its report point (the first tried), as `plan` flies it
-        end = _report_legs(s, end.b, end.t1, rps[0], tm["z_hi"], rep.hold_s)[-1]
+        rl = _report_legs(s, end.b, end.t1, rps[0], tm["z_hi"], rep.hold_s)
+        end = rl[-1]
     back = fm.leg_time(math.dist(end.b[:2], cp), s.inp.v_max_mps, s.inp.a_max_mps2)
-    return end.t1 + back, first
+    up = s.zs + sum(max(0.0, lg.b[2] - lg.a[2]) for lg in tuple(out) + tuple(core) + tuple(rl))
+    return end.t1 + back + climb_s_per_m * up, first
 
 
-def split(s, patches, pad, slack_s: float, budget_s: float, max_parts: int, *, rep: Report):
+def split(s, patches, pad, slack_s: float, budget_s: float, max_parts: int, *, rep: Report,
+          climb_s_per_m: float = 0.0):
     """The path cut into contiguous pieces at lane boundaries, each as many lanes as fit `budget_s` (launch -> back
     over a climb point), in flying order: the fewest pieces for that order. At most `max_parts` are kept; a lane that
     fits no piece on its own, and the lanes beyond the last piece kept, are left out (the GCS logs how many it flies)."""
     lanes_ = [(pi, seg) for pi, segs in enumerate(patches) for seg in segs]
 
     def fits(chunk) -> bool:
-        return duration_s(s, _regroup(chunk), pad, slack_s, rep=rep)[0] <= budget_s + 1e-9
+        return duration_s(s, _regroup(chunk), pad, slack_s, rep=rep, climb_s_per_m=climb_s_per_m)[0] <= budget_s + 1e-9
 
     parts, cur = [], []
     for item in lanes_:
@@ -624,11 +630,14 @@ def _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s,
 
 def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), spares=(), slack_s: float = 3.0,
          search_from: float = 0.0, land_by: float = math.inf, sep_m: float = 0.0, taken=(), *,
-         rep: Report, launch_by: float = math.inf) -> Excursion | None:
+         rep: Report, launch_by: float = math.inf, climb_s_per_m: float = 0.0) -> Excursion | None:
     """An excursion over `patches` flown by `sysid` from its pad, launched no earlier than `t_order`, down by
     `land_by` inside its battery limit, reaching its first lane no earlier than `search_from`; clear of the schedule
     `s` and of `others`; or None. Climb points and landing spots are `land_out.candidate_spots` (a landing spot also
-    one separation from every spot in `taken`). A pure function of its inputs."""
+    one separation from every spot in `taken`). `climb_s_per_m` (07 D227): battery seconds a metre of climb costs
+    beyond its flight time (W / (eta x P_hover), `models.energy`); the route is down that much earlier per metre it
+    climbs, so its battery, not only its clock, stays inside T_MAX_BATTERY less the landing reserve. A pure function
+    of its inputs."""
     from .land_out import candidate_spots
     inp = s.inp
     pad = s.pads.get(sysid)
@@ -667,8 +676,11 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
     to_first = min(f for _, _, f in protos)
     t0 = math.ceil(max(t_order, search_from - to_first) / START_DT_S) * START_DT_S
     while t0 + shortest <= land_by + 1e-9 and t0 <= launch_by + 1e-9:     # launch_by: 07 D223's earlier rounds
-        deadline = min(t0 + limit, land_by)
         for cp, proto, first in protos:
+            # 07 D227: the take-off from the ground and every climb of the way out, the lanes and the report (the
+            # way home and the landing only descend or stay on the cruise layer)
+            up = s.zs + sum(max(0.0, lg.b[2] - lg.a[2]) for lg in proto)
+            deadline = min(t0 + limit - climb_s_per_m * up, land_by)
             if t0 + first < search_from - 1e-9:
                 continue
             legs = tuple(replace(lg, t0=lg.t0 + t0, t1=lg.t1 + t0) for lg in proto)
@@ -757,6 +769,13 @@ def _next_turn(s, view, sysid: int, t: float, t_end: float) -> int | None:
         if s.clock.step_time(j) >= t - 1e-9 and s.launches_on(j):
             return j
     return None
+
+
+def climb_s_per_m(g) -> float:
+    """07 D227: battery seconds a metre of climb costs beyond its flight time, from the GCS's power model
+    (`models.energy.power`: climbing adds W v_z / eta on top of at least hover; level flight and descent cost hover)."""
+    p = getattr(g, "power", None)
+    return 0.0 if p is None else p.weight_n / p.climb_eff / p.hover
 
 
 # ------------------------------------------------------------------ the GCS's planner
@@ -923,7 +942,8 @@ class Planner:
             tail = tm["spot_descent_s"] if candidate_spots(s) else \
                 tm["drop_s"] + tm["pad_descent_s"] + tm["land_hold_s"] + s.ch.period_s
             budget = min(s.inp.t_max_s - s.inp.landing_reserve_s, self._end() - launch) - tail
-            self._parts = split(s, pat, pad, self.slack_s, max(budget, 0.0), self.max_parts, rep=self.rep)
+            self._parts = split(s, pat, pad, self.slack_s, max(budget, 0.0), self.max_parts, rep=self.rep,
+                                climb_s_per_m=climb_s_per_m(g))
             self._t_begin = launch - self.lead_s - 2.0 * self.refresh_s
             self._sizing = (pat, pad, tail, launch, budget)
             self._early = []
@@ -932,7 +952,8 @@ class Planner:
                 # as many pieces as cover every lane: they fly on drones idle on their pads (spares, and the line's
                 # drones between turns), one at a time per drone, and 07 D213 keeps the last free spare for a bridge;
                 # `residual_max_drones` (B12's limit on its after-the-last-site sweep) does not bound them
-                self._early = split(s, pat, pad, self.slack_s, max(full, 0.0), len(pads), rep=self.rep)
+                self._early = split(s, pat, pad, self.slack_s, max(full, 0.0), len(pads), rep=self.rep,
+                                    climb_s_per_m=climb_s_per_m(g))
                 self._early_until = launch - s.swap
                 g.events.append({"t": t, "ev": "residual_early", "parts": len(self._early),
                                  "lanes_flown": sum(len(seg) for part in self._early for seg in part),
@@ -1021,7 +1042,8 @@ class Planner:
             if t_l is not None:
                 b2 = min(s.inp.t_max_s - s.inp.landing_reserve_s, self._end() - t_l) - tail
                 if b2 < budget - 1e-6:
-                    self._parts = split(s, pat, pad, self.slack_s, max(b2, 0.0), self.max_parts, rep=self.rep)
+                    self._parts = split(s, pat, pad, self.slack_s, max(b2, 0.0), self.max_parts, rep=self.rep,
+                                      climb_s_per_m=climb_s_per_m(g))
                     self._sizing = (pat, pad, tail, launch, b2)
                     g.events.append({"t": t, "ev": "residual_resized", "first_launch": t_l, "budget_s": round(b2, 1),
                                      "parts": len(self._parts),
@@ -1043,7 +1065,8 @@ class Planner:
                          # search to the landing deadline cost minutes of wall time per cycle, twin). While the line
                          # rotates no spare's take-off is clear (any later turn may move to any spare's pad, 07 D99, and
                          # every pad is within R_SAFE + buffer of another), so in practice the pieces go before the fill
-                         launch_by=math.inf if parts is None else t + self.lead_s + self.refresh_s)
+                         launch_by=math.inf if parts is None else t + self.lead_s + self.refresh_s,
+                         climb_s_per_m=climb_s_per_m(g))
                 if r is None:
                     continue
                 if nxt is not None and s.takeoff_at(nxt) < r.ready_s(s):
