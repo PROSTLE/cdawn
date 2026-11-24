@@ -722,7 +722,10 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
                         r2 = _make(s, part, sysid, pad, t0, tm, rv, math.inf, cp, slack_s)
                         if chk.clear(r2, r2.t_top, rv[-1].t1):
                             got2 = _land(s, chk, part, sysid, pad, t0, tm, rv, dl2, cps, spots, slack_s, rv[-1].t1)
-                            if got2 is not None:
+                            # never a spot landing where the route without them lands on its pad: a drone on a spot
+                            # stays there, so it cannot take a lost drone's line turns (twin R_COMM 50 fail1 seeds 1
+                            # and 9, the same drone lost: one line turn unflown, route to the mast 0.80 -> 0.62)
+                            if got2 is not None and (got2.spot is None or got.spot is not None):
                                 return got2
                 return got
         t0 += START_DT_S
