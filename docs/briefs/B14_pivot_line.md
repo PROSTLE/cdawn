@@ -375,3 +375,51 @@ make results better"). Twin and analyser only; **`uavsim`: not flown.** Evidence
   9.80 of 10 sites already found in the twin, its gain is small; the B14 line should fly in `uavsim` first.
 - **Not merged:** `main`'s 07 D228 (landing spots two separations apart, `126428b`) came after these flights. It is
   for the merge, with B15 and B16 judged on the same table.
+
+## B14-3 and B14-4: late reports, faults, the 20-seed table
+
+2026-11-24, branch `b14-reports` (cut from `5439ba7`; not merged). Twin only, fleet 24; **`uavsim`: not flown**.
+Evidence: `eval_results/b14_reports_20261124/` (README there). Every table is recomputed from the raw logs. **The
+branch's code equals `5439ba7`:** B14-4's motion change was flown, rejected and reverted, so the `uavsim` flight of
+row 0b needs no restart for it.
+
+- **Late reports (B14-3, nothing built).**
+  - Undisturbed, every late report is an outer-search drone with no route to the GCS when it sees the site:
+    - R_COMM 50, seeds 1–10: 31 of 31 late reports, median wait 342 s.
+    - R_COMM 100, gapped ray, seeds 1–5: 10 of 10, median wait 185 s.
+  - Under `fail1`, line drones cut off outboard of the lost drone add 5 (R_COMM 50) and 7 (100).
+  - Away from the apron those outer-search drones have a route 0–4.5 % (R_COMM 50) and 5–15 % (100) of their search
+    time. A report leaves the second a route exists, so no reporting-side fix exists.
+  - Fixes that move drones are in 08 I43 (keep the outer search in reach) and I44 (close a hole).
+  - I44's "outboard drones hold one step" is blocked by messaging: the drones that must hold are the ones the hole
+    cuts off from the GCS.
+- **Faults (task 2, 40 flights, 0 hard-constraint events).** Change against the undisturbed seeds, R_COMM 50 / 100:
+
+| profile | sites found | reports inside 10 s | recovery |
+|---|---|---|---|
+| `ber_1e-4` | identical | identical | — |
+| `gcs_outage` | +0.2 / 0.0 | −0.2 / −0.4 | — |
+| `fail3` | −1.2 / −0.2 | −1.2 / −1.2 | 07 D121: 6 of 15 losses never recovered at R_COMM 50 |
+| `relay_loss` | 0.0 / −0.2 | **−1.6 / −2.8** | the ray reconnects only after 760–929 s, when the hole has ridden out |
+
+  No bridge ever flies on the pivot line. At the 0.95 R hop, a spare one separation above the slot is 53.7 m / 98.2 m
+  from its neighbours, against a 47.5 / 95 m reach.
+- **B14-4, rejected (`be7de96`, reverted in `3d9b2d6`).** A spare took over a switched-off drone's entry and flew
+  07 D195's checked rejoin onto the empty slot.
+  - It reconnected the line 144–285 s after a `relay_loss` and raised reports inside 10 s (+1.2 / +1.8 under
+    `relay_loss`).
+  - It lowered sites found at R_COMM 50: −0.40 under `fail1` over 20 seeds, −1.4 under `relay_loss`. The spare it
+    takes is an outer-search drone.
+  - It exposed one pair at 17.18 m, at an open-ground landing spot next to an outer-search take-off. The same
+    encounter was 23.17 m without the change; `main`'s 07 D228 is not on this branch. A retry is 08 I45.
+- **20-seed table (task 3), pivot (`5439ba7`) against `main`'s band (`66f9f91`), paired by seed:**
+
+| R_COMM | profile | sites found band → pivot (worse on) | inside 10 s band → pivot (worse on) | route to the mast | hard-constraint events |
+|---|---|---|---|---|---|
+| 50 | baseline | 7.90 → **8.75** (4 of 20) | 3.65 → **5.50** (0) | 0.788 → 0.827 | 0 / 0 |
+| 50 | fail1 | 7.00 → **8.25** (2) | 3.50 → **5.05** (0) | 0.760 → 0.769 | 0 / 0 |
+| 100 | baseline | 6.55 → **9.55** (0) | 3.40 → **7.15** (0) | 0.874 → 0.792 | 0 / 0 |
+| 100 | fail1 | 6.40 → **9.50** (0) | 3.25 → **6.35** (0) | 0.838 → 0.756 | 0 / 0 |
+
+  Closest pair 22.71 m (pivot) and 23.35 m (band); longest sortie 1174.6 s on both sides. G2 (≥ 95 % of reports
+  inside 10 s) is missed: 63 % / 61 % at R_COMM 50 and 75 % / 67 % at R_COMM 100 (baseline / `fail1`).
