@@ -1,0 +1,35 @@
+R_COMM 50 spacing 0.9 (hop 45.0 m, lane 53.0 m)
+  lane gate  -570.0 stem   0.0 theta 1.00 fix 1: 1+13 slots, cover 0.462, period 74.2, fleet 18, pass 267 s, longer refused by: apron
+  lane gate  -570.0 stem   0.0 theta 0.90 fix 0: 1+13 slots, cover 0.435, period 74.2, fleet 18, pass 243 s, longer refused by: apron
+  lane gate  -570.0 stem   0.0 theta 0.80 fix 0: 1+13 slots, cover 0.399, period 74.2, fleet 18, pass 218 s, longer refused by: apron
+  lane gate  -570.0 stem   0.0 theta 0.75 fix 0: 1+13 slots, cover 0.378, period 74.2, fleet 18, pass 204 s, longer refused by: apron
+  lane gate  -570.0 stem   0.0 theta 0.70 fix 0: 1+13 slots, cover 0.355, period 74.2, fleet 18, pass 190 s, longer refused by: apron
+  lane gate  -570.0 stem   0.0 theta 0.65 fix 0: 1+13 slots, cover 0.332, period 74.2, fleet 18, pass 177 s, longer refused by: apron
+  lane gate  -570.0 stem   0.0 theta 0.60 fix 0: 1+15 slots, cover 0.402, period 62.2, fleet 21, pass 190 s, longer refused by: apron
+  lane gate  -570.0 stem   0.0 theta 0.50 fix 0: 1+15 slots, cover 0.338, period 62.2, fleet 21, pass 157 s, longer refused by: apron
+  lane gate  -570.0 stem  70.0 theta 1.00 fix 0: 3+11 slots, cover 0.412, period 74.4, fleet 18, pass 251 s, longer refused by: apron
+  lane gate  -570.0 stem  70.0 theta 0.90 fix 0: 3+11 slots, cover 0.374, period 74.4, fleet 18, pass 227 s, longer refused by: apron
+  lane gate  -570.0 stem  70.0 theta 0.80 fix 0: 3+11 slots, cover 0.334, period 74.4, fleet 18, pass 203 s, longer refused by: apron
+  lane gate  -570.0 stem  70.0 theta 0.75 fix 0: 3+11 slots, cover 0.314, period 74.4, fleet 18, pass 190 s, longer refused by: apron
+  lane gate  -570.0 stem  70.0 theta 0.70 fix 0: 3+11 slots, cover 0.293, period 74.4, fleet 18, pass 178 s, longer refused by: apron
+  lane gate  -570.0 stem  70.0 theta 0.65 fix 0: 3+11 slots, cover 0.272, period 74.4, fleet 18, pass 165 s, longer refused by: apron
+  lane gate  -570.0 stem  70.0 theta 0.60 fix 0: 3+11 slots, cover 0.251, period 74.4, fleet 18, pass 153 s, longer refused by: apron
+  lane gate  -570.0 stem  70.0 theta 0.50 fix 0: 3+13 slots, cover 0.287, period 62.2, fleet 21, pass 151 s, longer refused by: apron
+  lane gate  -576.8 stem   0.0 theta 1.00: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -576.8 stem   0.0 theta 0.90: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -576.8 stem   0.0 theta 0.80 fix 1: 1+13 slots, cover 0.394, period 74.0, fleet 18, pass 216 s, longer refused by: apron
+  lane gate  -576.8 stem   0.0 theta 0.75 fix 0: 1+13 slots, cover 0.373, period 74.0, fleet 18, pass 202 s, longer refused by: apron
+  lane gate  -576.8 stem   0.0 theta 0.70 fix 0: 1+13 slots, cover 0.351, period 74.0, fleet 18, pass 188 s, longer refused by: apron
+  lane gate  -576.8 stem   0.0 theta 0.65 fix 0: 1+15 slots, cover 0.426, period 62.2, fleet 21, pass 205 s, longer refused by: apron
+  lane gate  -576.8 stem   0.0 theta 0.60 fix 0: 1+15 slots, cover 0.397, period 62.2, fleet 21, pass 188 s, longer refused by: apron
+  lane gate  -576.8 stem   0.0 theta 0.50 fix 0: 1+15 slots, cover 0.333, period 62.2, fleet 21, pass 155 s, longer refused by: apron
+  lane gate  -576.8 stem  76.8 theta 1.00 fix 0: 3+11 slots, cover 0.412, period 74.1, fleet 18, pass 251 s, longer refused by: apron
+  lane gate  -576.8 stem  76.8 theta 0.90 fix 0: 3+11 slots, cover 0.374, period 74.1, fleet 18, pass 227 s, longer refused by: apron
+  lane gate  -576.8 stem  76.8 theta 0.80 fix 0: 3+11 slots, cover 0.334, period 74.1, fleet 18, pass 203 s, longer refused by: apron
+  lane gate  -576.8 stem  76.8 theta 0.75 fix 0: 3+11 slots, cover 0.314, period 74.1, fleet 18, pass 190 s, longer refused by: apron
+  lane gate  -576.8 stem  76.8 theta 0.70 fix 0: 3+11 slots, cover 0.293, period 74.1, fleet 18, pass 178 s, longer refused by: apron
+  lane gate  -576.8 stem  76.8 theta 0.65 fix 0: 3+13 slots, cover 0.371, period 62.2, fleet 21, pass 196 s, longer refused by: apron
+  lane gate  -576.8 stem  76.8 theta 0.60 fix 0: 3+13 slots, cover 0.344, period 62.2, fleet 21, pass 180 s, longer refused by: apron
+  lane gate  -576.8 stem  76.8 theta 0.50 fix 0: 3+13 slots, cover 0.287, period 62.2, fleet 21, pass 151 s, longer refused by: apron
+  BEST lane gate (-570.0, 0.0) pivot (-570.0, 0.0) theta 78.5 deg ray 585 m fix 45 m p 24: slots 1+13, fleet 18, cover 0.462, pass 267 s, period 74.2 s, sortie 1180 s, home 78 s, closest rest/step 36.5/36.5 m, longest hop 45.0 m, pad 36.1 m, slot speed 6.00 m/s, slide peak 9.09 m/s (limit 9.09), step 51.5 s, tip accel 0.44 m/s2, timed True
+  (1431 s)
