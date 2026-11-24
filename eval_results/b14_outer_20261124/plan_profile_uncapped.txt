@@ -1,0 +1,40 @@
+at 240.0
+reached 270.8 in 371.03343081474304
+         655276168 function calls (655276114 primitive calls) in 369.780 seconds
+
+   Ordered by: cumulative time
+   List reduced from 432 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      154    0.318    0.002  371.029    2.409 cdawn/twin/sim.py:414(step)
+      154    0.001    0.000  364.152    2.365 cdawn/autonomy/gcs.py:514(step)
+       16    0.002    0.000  364.142   22.759 cdawn/autonomy/gcs.py:832(_conveyor_plan)
+       16    0.000    0.000  364.056   22.754 cdawn/autonomy/residual.py:1027(step)
+        4    0.000    0.000  364.056   91.014 cdawn/autonomy/residual.py:1139(_order_early)
+        4    0.064    0.016  364.056   91.014 cdawn/autonomy/residual.py:1153(_order)
+       32    0.105    0.003  363.990   11.375 cdawn/autonomy/residual.py:645(plan)
+     6960    3.824    0.001  361.655    0.052 cdawn/autonomy/residual.py:578(clear)
+  3125255   37.475    0.000  329.262    0.000 cdawn/autonomy/bridge.py:302(hits)
+ 15622228    9.256    0.000  172.112    0.000 cdawn/autonomy/residual.py:362(dist_to)
+ 15622228   10.915    0.000  159.768    0.000 cdawn/autonomy/residual.py:353(item_at)
+ 18742896   39.823    0.000  157.125    0.000 cdawn/autonomy/residual.py:305(pos)
+ 16642918   40.259    0.000   96.708    0.000 cdawn/autonomy/residual.py:374(_leg_at)
+  3125255    3.642    0.000   96.660    0.000 cdawn/autonomy/bridge.py:186(at)
+   740815    3.467    0.000   92.701    0.000 cdawn/autonomy/conveyor.py:763(where)
+   654715    0.688    0.000   79.546    0.000 cdawn/autonomy/conveyor.py:368(point)
+   654715    0.619    0.000   71.502    0.000 cdawn/autonomy/formation.py:466(slot_point)
+   654715    5.617    0.000   70.883    0.000 cdawn/autonomy/formation.py:436(_points)
+   654715   17.721    0.000   50.224    0.000 cdawn/autonomy/pivot.py:115(points)
+ 17009919   20.535    0.000   37.018    0.000 cdawn/autonomy/formation.py:758(leg_pos)
+118449672   22.291    0.000   22.291    0.000 {built-in method math.dist}
+ 18747483   11.646    0.000   21.243    0.000 cdawn/autonomy/residual.py:336(band)
+ 31779528    8.673    0.000   13.049    0.000 cdawn/autonomy/bridge.py:269(__getattr__)
+ 66571672   12.648    0.000   12.648    0.000 cdawn/autonomy/residual.py:378(<genexpr>)
+   654715    2.794    0.000   12.309    0.000 cdawn/autonomy/pivot.py:135(chain_dist)
+  1964145    2.934    0.000   11.012    0.000 .venv/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py:1550(interp)
+ 17768167    8.091    0.000   10.269    0.000 cdawn/autonomy/formation.py:746(leg_time)
+ 19321537    6.371    0.000   10.041    0.000 cdawn/autonomy/residual.py:272(t_land)
+   656342    0.423    0.000    7.377    0.000 cdawn/autonomy/conveyor.py:260(w_at)
+   654715    7.176    0.000    7.278    0.000 cdawn/autonomy/pivot.py:104(ray_r)
+
+

@@ -1,0 +1,110 @@
+{
+ "tag": "conveyor_fail1_r50_s6_rv",
+ "mode": "conveyor",
+ "R_COMM": 50.0,
+ "seed": 6,
+ "profile": "fail1",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": {
+  "policy": {
+   "residual_rendezvous": true
+  }
+ },
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 7,
+  "priority_score": 0.4617,
+  "spawn_to_detect_mean_s": 555.9,
+  "detect_to_gcs_p50_s": 0.87,
+  "detect_to_gcs_p95_s": 582.14,
+  "geoloc_err_mean_m": 1.14,
+  "connectivity": 0.8325,
+  "downtime_s": 6700.2,
+  "outages": 52,
+  "longest_outage_s": 951.0,
+  "relay_reallocations": 37,
+  "planned_reallocations": 37,
+  "recovery_mean_s": 0.0,
+  "recoveries": 1,
+  "conveyor_recovery_s": [
+   0.0
+  ],
+  "conveyor_losses": [
+   {
+    "t": 506.8,
+    "drone": "uav_23",
+    "phase": "excursion",
+    "recovery_s": 0.0,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 37,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 306,
+  "safety_interventions_acting": 272,
+  "all_home": false,
+  "min_sep_m": 25.0,
+  "fence_margin_m": 27.78
+ },
+ "schedule_flown": [
+  {
+   "t": 506.63,
+   "cmd": "fail",
+   "role": "any",
+   "pick_u": 0.9931080668396584
+  }
+ ],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 14,
+   "period_s": 73.983,
+   "tag": 26.038,
+   "line_end_s": 2080.58,
+   "first_step_s": 26.038,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "run_dir": "runs/km1000/conveyor_fail1_r50_s6_rv/uavsim_forest_1000_fail1_R_COMM50_n24_vary_s6_20261124T224232",
+ "provenance": {
+  "code_version": "c03894d",
+  "scenario_sha256": "a08e1ab973a5e714100e74f6959740520965a4ea9a9c304054eecc697fcea397",
+  "seed": 6,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 50.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 272.6
+}

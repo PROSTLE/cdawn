@@ -1,0 +1,22 @@
+conveyor_fail1_r50_s1_rv found 7/10 in10s 4 conn 0.7556 minsep 25.0 sortie 1174.2 fence 27.23 bad 0/0/0/0/0 home False (880.6 s)
+conveyor_fail1_r50_s3_rv found 6/10 in10s 3 conn 0.6791 minsep 25.0 sortie 1174.6 fence 26.97 bad 0/0/0/0/0 home False (882.1 s)
+conveyor_baseline_r50_s1_rv found 7/10 in10s 5 conn 0.8188 minsep 25.0 sortie 1174.2 fence 27.23 bad 0/0/0/0/0 home False (883.8 s)
+conveyor_baseline_r50_s3_rv found 6/10 in10s 5 conn 0.8188 minsep 25.0 sortie 1174.6 fence 26.97 bad 0/0/0/0/0 home False (885.3 s)
+conveyor_fail1_r50_s2_rv found 7/10 in10s 3 conn 0.7126 minsep 25.0 sortie 1174.2 fence 27.88 bad 0/0/0/0/0 home False (890.0 s)
+conveyor_baseline_r50_s2_rv found 7/10 in10s 3 conn 0.8188 minsep 25.0 sortie 1174.2 fence 27.88 bad 0/0/0/0/0 home False (892.1 s)
+conveyor_baseline_r50_s4_rv found 8/10 in10s 6 conn 0.8189 minsep 25.0 sortie 1174.4 fence 27.49 bad 0/0/0/0/0 home False (894.0 s)
+eval_results/b14_outer_20261124/run_gate.sh: line 9:  2167 Done                    { for s in 1 2 3 4 5 6 7 8 9 10;
+do
+    for p in baseline fail1;
+    do
+        echo "50 $s $p";
+    done;
+done; for s in 1 2 3 4 5;
+do
+    for p in baseline fail1;
+    do
+        echo "100 $s $p";
+    done;
+done; }
+      2168 Terminated: 15          | xargs -P "$P" -L 1 bash -c 'python "$FLY" "$REPO" conveyor $0 $1 $2 "$OUT" "$OV"'
+ALL_DONE
