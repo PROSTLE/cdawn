@@ -58,7 +58,7 @@ docker run -d --name meity_uav_challenge --network host --gpus all -e QT_X11_NO_
 docker exec meity_uav_challenge bash .devcontainer/postCreate.sh      # builds the plugins
 mkdir -p test/scenarios && cp ../cdawn/eval_results/uavsim_w11_20261116/w1_one_drone_headless.yaml test/scenarios/
 docker exec -it meity_uav_challenge bash -c "source /opt/ros/humble/setup.bash && cd uavsim && \
-       ./bin/uavsim up ../test/scenarios/w1_one_drone_headless.yaml --team cdawn"
+       ./bin/uavsim up ../test/scenarios/w1_one_drone_headless.yaml --team hackatoons"
 docker exec -it meity_uav_challenge tmux attach -t uavsim-rescue     # Ctrl-b w → the drone's window
 #   mode guided · arm throttle · takeoff 20 · mode land        (never RTL)
 docker exec -it meity_uav_challenge bash -c "source /opt/ros/humble/setup.bash && cd uavsim && \

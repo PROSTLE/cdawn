@@ -653,7 +653,7 @@ class Controller:
         return {"ok": True}
 
 
-app = FastAPI(title="C-DAWN Stage 2 console")
+app = FastAPI(title="Hackatoons Stage 2 console")
 CTRL: Controller | None = None
 
 

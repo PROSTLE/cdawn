@@ -1,6 +1,6 @@
-# C-DAWN — operating manual for Claude
+# Hackatoons (project C-DAWN) — operating manual for Claude
 
-You are working on Team C-DAWN's entry for **PUSHPAK Grand Challenge 2026, GC-1 "UAV-X: Resilient
+You are working on Team Hackatoons' entry (project name C-DAWN, code package `cdawn`) for **PUSHPAK Grand Challenge 2026, GC-1 "UAV-X: Resilient
 BVLOS Swarm"**, Stage 2. The goal is to **win**: finish in the top 10 on 02 Dec 2026, then in the
 top 5 at the finale (16–18 Dec, IIT Bombay). Everything you do is judged against that.
 
