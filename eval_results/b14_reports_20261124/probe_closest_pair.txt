@@ -1,0 +1,9 @@
+Twin, R_COMM 100 fail3 seed 3, uav_18 (switched off at 1047.0 s during an outer-search piece, landing on its open-ground
+spot (-624, 100)) against uav_22 (outer-search piece 20000, ordered 1121.0 s, launched 1128.0 s), per-second `state`
+snapshots, 1100-1250 s:
+  5439ba7 (no takeover): closest 23.17 m at 1157 s (both orders identical)
+  be7de96 (takeover):    closest 17.34 m at 1158 s; the record's min_sep 17.18 m, 1 separation violation (R_SAFE 20)
+The takeover spare uav_16 took off at 1143 s from the pad beside uav_22's (22.07 m apart at 1145 s, uav_22 still
+climbing); uav_22 then reached the spot column of uav_18 later and lower. The same spot pair came within 21.13 m in the
+relay_loss R_COMM 100 seed 1 probe on the takeover. main's 07 D228 (landing spots two separations apart, 126428b) is
+not on this branch.
