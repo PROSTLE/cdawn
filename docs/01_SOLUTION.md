@@ -260,7 +260,7 @@ A take-off that runs late (the autopilot hands over after the planned `arm_to_ai
 - Sensor models are *calibrated* to published figures, not validated in the field by us.
 - The twin's flight dynamics are kinematic with acceleration and turn-rate limits, not ArduCopter.
   Only the uavsim run proves real flight behaviour.
-- The organisers' standard log format has not been received (it was promised before 20 Oct) `[S33]`.
+- ~~The organisers' standard log format has not been received~~ It was published as `uavsim/docs/LOGGING.md` `[S33][S70]`; every `uavsim` run writes it (`cdawn/eval/mission_log.py`, 07 D229; built 2026-11-24, not yet flown in `uavsim`).
   Our logs sit behind a swappable serialiser.
 
 ## 6b. As-built amendments (details and evidence in 07 §3, D9–D19)

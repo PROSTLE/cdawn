@@ -64,13 +64,13 @@
           "ledger": "S8",
           "file": "docs/MANUAL.md",
           "regex": "\\| Horizontal field of view \\| (.+?) \\|",
-          "expect": "2.0 rad (about 115\u00b0)"
+          "expect": "2.0 rad (about 115°)"
         },
         {
           "ledger": "S7",
           "file": "docs/MANUAL.md",
-          "regex": "(udp:127\\.0\\.0\\.1:<14650 \\+ 10\u00b7i>)",
-          "expect": "udp:127.0.0.1:<14650 + 10\u00b7i>"
+          "regex": "(udp:127\\.0\\.0\\.1:<14650 \\+ 10·i>)",
+          "expect": "udp:127.0.0.1:<14650 + 10·i>"
         },
         {
           "ledger": "S68",
@@ -100,7 +100,7 @@
     },
     "meity_grand_challenge": {
       "url": "https://github.com/TheAmanAnsari/meity_grand_challenge.git",
-      "pinned_commit": "d42d39e",
+      "pinned_commit": "1c84ba1",
       "items": [
         {
           "ledger": "S22",
@@ -119,6 +119,60 @@
           "file": "test/params.yaml",
           "regex": "^T_MAX_BATTERY:\\s*([0-9.]+)",
           "expect": "20"
+        },
+        {
+          "ledger": "S70",
+          "file": "uavsim/docs/LOGGING.md",
+          "regex": "^\\| Mission start / end \\| (.+?) \\|$",
+          "expect": "yes | `/team/mission` | `mission`: `event` (`start` / `end` / `abort`), `note`"
+        },
+        {
+          "ledger": "S70",
+          "file": "uavsim/docs/LOGGING.md",
+          "regex": "^\\| Site report \\(one per site you claim\\) \\| (.+?) \\|$",
+          "expect": "yes | `/team/report` | `report`: `marker_id`, `image`, `vehicles if communication hops`"
+        },
+        {
+          "ledger": "S70",
+          "file": "uavsim/docs/LOGGING.md",
+          "regex": "^\\| Messages between your drones / processes \\| (.+?) \\|$",
+          "expect": "yes | `/team/comms` | `comms`: `from`, `to`, `type`, `summary`"
+        },
+        {
+          "ledger": "S70",
+          "file": "uavsim/docs/LOGGING.md",
+          "regex": "^\\| Commands sent to a drone \\| (.+?) \\|$",
+          "expect": "optional | `/<drone>/mavros/*`, `/<drone>/mavros/mission/*` | `command`: `vehicle`, `msg` (MAVLink name), `fields`"
+        },
+        {
+          "ledger": "S70",
+          "file": "uavsim/docs/LOGGING.md",
+          "regex": "(\\*\\*The uavsim run log is mandatory\\.\\*\\*)",
+          "expect": "**The uavsim run log is mandatory.**"
+        },
+        {
+          "ledger": "S70",
+          "file": "uavsim/docs/LOGGING.md",
+          "regex": "(`\\.tar\\.gz` in a separate log folder)",
+          "expect": "`.tar.gz` in a separate log folder"
+        },
+        {
+          "ledger": "S68",
+          "file": "uavsim/scenarios/forest_rescue.yaml",
+          "regex": "gcs_pose:\\s*(\\[.+?\\])",
+          "expect": "[-615, 0, 0, 0, 0, 0]"
+        },
+        {
+          "ledger": "S7",
+          "file": "uavsim/scenarios/forest_rescue.yaml",
+          "regex": "^\\s*extra_out:\\s*(\\[.+?\\])",
+          "expect": "[\"127.0.0.1:{extra_port}\"]"
+        },
+        {
+          "ledger": "S7",
+          "file": "uavsim/docs/MANUAL.md",
+          "regex": "\\| second MAVLink output \\(e\\.g\\. for MAVROS\\) \\| (.+?) \\|",
+          "expect": "`127.0.0.1:<14651 + 10·i>`"
         }
       ]
     }
