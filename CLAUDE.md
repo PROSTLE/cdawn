@@ -128,7 +128,7 @@ python -m pytest -q                       # unit tests + hardcode and fair-play 
 python tools/verify_all.py                # tests, audits, ledger citations, upstream drift
 python tools/check_upstream.py            # organiser repos against the facts pinned in docs/03
 python -m cdawn.server                    # console at http://127.0.0.1:8765
-python -m cdawn.eval.batch --scenario uavsim_forest_500 --seeds 1-5 \
+python -m cdawn.eval.batch --scenario uavsim_forest_1000 --seeds 1-5 \
        --profiles baseline,fail1,fail3,ber_1e-4,combined --rcomm 50,100 \
        --out eval_results/<package>_<yyyymmdd>          # evidence batch (about 2–4 min per run)
 python tools/compare_batches.py before=<before>/runs.jsonl after=<after>/runs.jsonl --by-world
@@ -164,7 +164,8 @@ login and the university's name never go into this repository. Run archives are 
   Example: `fix: cap every sortie at T_MAX_BATTERY so no drone flies past the battery limit`.
 - **No mention of Claude or AI** in commit messages, and no `Co-Authored-By` line.
 - Never commit a failing test suite. Never commit `runs/` or scratch output.
-- Push only when the user says so.
+- Push your own branch after every commit that passes its checks; no need to ask (the user, 2026-11-21).
+  `main` changes only through a brief's merge steps.
 - The organisers' documents (PDFs, e-mails) are not in the repo; if a task needs their exact
   wording and `docs/03` does not have it, ask the user for the file.
 

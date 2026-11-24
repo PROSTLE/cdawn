@@ -1,6 +1,6 @@
 # B13 · Fly the organisers' 1000 m × 1000 m forest well and safely (branch `forest-1km`)
 
-Status: **in progress** (2026-11-24, branch `forest-1km` rebased on `main`; twin only, nothing flown in `uavsim`) ·
+Status: **merged onto `main` 2026-11-24** (twin only, nothing flown in `uavsim`; not reviewed); follow-up work in progress ·
 **the 1 km forest is the scored world** (03 S68, S69, C13: `uavsim`'s author, 2026-11-23 23:59 IST, "the final
 evaluation will happen on the 1km by 1km forest region") · the user's top priority to the hand-in (2026-12-02) · plan:
 mission completion (25 %) and communication (25 %) on 1 km. No internal freeze or timebox any more (07 D221, the user,
@@ -77,7 +77,27 @@ only where no whole-area line flies, so a thin whole-area line wins over a wider
 
 Twin only (CLAUDE.md §3 rule 1). `uavsim` column: **not flown**.
 
-(filled from `eval_results/km1000_20261123/` when the batch is in)
+| mode | R_COMM | profile | fleet | flights | sites found mean (min–max) | inside 10 s mean | route to the mast mean | closest pair min (m) | longest sortie max (s) | fence margin min (m) | hard-constraint events | runs not all home |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| conveyor | 50 | baseline | 24 | 10 | 5.60 (3–10) | 3.50 | 0.857 | 25.01 | 1174.6 | 27.75 | 0 | 10 |
+| conveyor | 50 | fail1 | 24 | 10 | 5.30 (3–9) | 3.20 | 0.829 | 25.01 | 1174.6 | 27.76 | 0 | 10 |
+| conveyor | 50 | relay_loss | 24 | 5 | 4.80 (3–6) | 2.20 | 0.762 | 25.01 | 1174.4 | 27.76 | 0 | 5 |
+| conveyor | 100 | baseline | 24 | 10 | 5.60 (4–8) | 3.10 | 0.908 | 23.77 | 1174.6 | 27.75 | 0 | 10 |
+| conveyor | 100 | fail1 | 24 | 10 | 4.80 (2–7) | 3.10 | 0.907 | 23.77 | 1174.6 | 27.76 | 0 | 10 |
+| conveyor | 100 | relay_loss | 24 | 5 | 4.40 (2–6) | 2.80 | 0.907 | 23.77 | 1174.6 | 27.76 | 0 | 5 |
+| frontier | 50 | baseline | 24 | 10 | 7.50 (6–9) | 0.00 | 0.120 | 9.84 | 1121.4 | 15.67 | 43 | 10 |
+| frontier | 50 | fail1 | 24 | 10 | 7.40 (5–9) | 0.00 | 0.119 | 10.06 | 1119.0 | 15.92 | 38 | 10 |
+| frontier | 100 | baseline | 24 | 10 | 5.50 (1–9) | 0.20 | 0.434 | 8.53 | 1103.2 | 9.89 | 15 | 10 |
+| frontier | 100 | fail1 | 24 | 10 | 5.30 (2–9) | 0.50 | 0.440 | 13.70 | 1095.0 | 14.90 | 23 | 10 |
+
+Code `d470922` (band + earlier rounds), fleet 24, seeds 1–10 (`relay_loss` 1–5), varied take-offs; records in
+`batch_d470922/`, frontier records in `frontier_runs.jsonl`. "runs not all home": every run ends with drones on their
+open-ground spots by design (07 D214's H4 is not judged here). The closest pair 23.77 m at `R_COMM` 100 is above
+`R_SAFE` 20 and below the 25 m spacing the line plans (take-off jitter at the gate).
+
+Fleet curve (baseline, seeds 1–5, `fleet_d470922/table.md`): sites found 3.0 / 3.6 / 4.8 at fleet 18 / 20 / 22
+(`R_COMM` 50) and 2.8 / 3.8 / 5.8 (100), inside 10 s about 3 at every fleet, 0 hard-constraint events: the line needs
+18, so the extra drones are the outer search and the sites follow them.
 
 ## The `uavsim` flight that would show it
 
@@ -121,6 +141,10 @@ fence margin, landings) and the residual excursions' take-offs from a busy apron
 on `main` `55bf9c0` and on the band merged (`eval_results/km1000_20261123/check_set_band/`).
 
 ## Progress
+
+- 2026-11-24: merged onto `main` (rebased on `f33d6fa`, 07 rows D222 / D223). Gate: full `pytest` of `7f72966` 654
+  passed, 1 skipped, 2 failed (the organisers' forest tests still expected the 500 m checkout: fixed, 10 of 10 pass);
+  slowest test 836.7 s (the console's 1 km start). Fleet curve records in `fleet_d470922/`.
 
 - 2026-11-24: 500 m identity for the band (B04's check set, `main` `55bf9c0` against it merged with `c6f75d8`: 17 of 17
   result files, B04's table and gate item 2 at 50 / 75 / 100 identical; `check_set_band/`). D223 built (`e8cb84b`);
