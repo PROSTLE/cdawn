@@ -431,7 +431,7 @@ row 0b needs no restart for it.
 the raw logs by `gate_table.py`, against `5439ba7` (the code under the `uavsim` flights), paired by seed. The takeover
 is behind `policy.takeover`, **off by default; the kill leaves it off**, so the branch flies as before.
 
-- **Built (07 D231).** A drone switched off on station is known down, so a spare takes over its entry as 07 D195's checked
+- **Built (07 D233).** A drone switched off on station is known down, so a spare takes over its entry as 07 D195's checked
   rejoin and flies it to its end on the search layer. v1's two faults addressed:
   - (a) the outer search gets first call: the takeover is planned after it in each GCS cycle, books its take-off no
     further ahead than an outer piece, takes only a spare holding no outer-search order, and frees 07 D213's reserved

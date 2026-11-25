@@ -354,8 +354,10 @@ class Excursion:
         return None if q is None or q[2] <= 1.0 else ("p", q)
 
     def dist_to(self, s, t: float, p, col, pad) -> float:
-        """Distance from a point p (or the column `col` = (lo, hi) over `pad`) to this route at t."""
-        it = self.item_at(s, t)
+        """Distance from a point p (or the column `col` = (lo, hi) over `pad`) to this route at t. Through a
+        `bridge._Memo`'s cache when `s` is one (07 D232)."""
+        ri = getattr(s, "route_item", None)
+        it = ri(self, t) if ri is not None else self.item_at(s, t)
         if it is None:
             return math.inf
         if it[0] == "p":
@@ -560,9 +562,9 @@ class _RouteCheck:
     """Separation of an excursion route against the schedule and other routes, by `bridge.CHECK_DT_S` samples
     (`bridge._Check`'s traffic and its `hits`: the apron as columns, every pad a turn may fly from)."""
 
-    def __init__(self, s, sysid: int, t_order: float, owner, others, spares, slack_s: float, sep_m: float):
+    def __init__(self, s, sysid: int, t_order: float, owner, others, spares, slack_s: float, sep_m: float, memo=None):
         e_ref = max(1, s.clock.last_step(t_order))
-        self.chk = br._Check(s, e_ref, sysid, t_order, owner, others, spares, slack_s)
+        self.chk = br._Check(s, e_ref, sysid, t_order, owner, others, spares, slack_s, memo=memo)
         self.chk.m = max(self.chk.m, sep_m)
         self.s = s
 
@@ -640,14 +642,15 @@ def free_spots(pts, taken, sep_m: float) -> list:
 
 def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), spares=(), slack_s: float = 3.0,
          search_from: float = 0.0, land_by: float = math.inf, sep_m: float = 0.0, taken=(), *,
-         rep: Report, launch_by: float = math.inf, climb_s_per_m: float = 0.0) -> Excursion | None:
+         rep: Report, launch_by: float = math.inf, climb_s_per_m: float = 0.0, memo=None) -> Excursion | None:
     """An excursion over `patches` flown by `sysid` from its pad, launched no earlier than `t_order`, down by
     `land_by` inside its battery limit, reaching its first lane no earlier than `search_from`; clear of the schedule
     `s` and of `others`; or None. Climb points and landing spots are `land_out.candidate_spots` (a landing spot also
     two separations from every spot in `taken`, 07 D228). `climb_s_per_m` (07 D227): battery seconds a metre of climb costs
     beyond its flight time (W / (eta x P_hover), `models.energy`); the route is down that much earlier per metre it
     climbs, so its battery, not only its clock, stays inside T_MAX_BATTERY less the landing reserve. A pure function
-    of its inputs."""
+    of its inputs. `memo` (07 D232): a `bridge._Memo` of `s` shared by the calls of one planning cycle; it changes no
+    answer (`where` is a pure function of `s`, which no call changes)."""
     from .land_out import candidate_spots
     inp = s.inp
     pad = s.pads.get(sysid)
@@ -663,7 +666,7 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
     rps = report_points(s, rep)
     if not rps:
         return None                                      # its reports could not reach the GCS before the run ends
-    chk = _RouteCheck(s, sysid, t_order, owner, others, spares, slack_s, sep_m)
+    chk = _RouteCheck(s, sysid, t_order, owner, others, spares, slack_s, sep_m, memo=memo)
     # the lanes and a report point, timed from a launch at 0 by each way out
     protos = []
     for low in ((True, False) if len(patches) > 1 else (False,)):
@@ -836,7 +839,7 @@ class Planner:
     _early: list = field(default_factory=list)
     _piece_round: list = field(default_factory=list)    # 07 D226: each earlier piece's flight number (from 1)
     _early_until: float = -math.inf          # the final round's launch, less a swap (logged; 07 D226: no longer a cap)
-    _early_dur: list = field(default_factory=list)      # 07 D231: each earlier piece's flight, launch -> down (s)
+    _early_dur: list = field(default_factory=list)      # 07 D233: each earlier piece's flight, launch -> down (s)
     _early_dur_of: object = None             # the piece list `_early_dur` was computed for
 
     @classmethod
@@ -865,7 +868,7 @@ class Planner:
         return next((k for k, r in self.routes.items() if r.sysid == sysid and t + lead_s < r.t0 - lead_s), None)
 
     def wants_a_drone(self, g, t: float) -> bool:
-        """07 D231 (08 I45, B14-5 fix 2): the outer search still has a piece for a drone on its pad: an earlier-round
+        """07 D233 (08 I45, B14-5 fix 2): the outer search still has a piece for a drone on its pad: an earlier-round
         piece (07 D223, D226) neither ordered nor flying that a launch now could still fly whole before the mission's
         end, or a piece of the final round not yet ordered. A takeover (`gcs._conveyor_takeovers`) waits while it does:
         the drone it takes, or its pad's take-off windows, may be the ones that piece needs (twin, relay_loss R_COMM 50
@@ -1085,6 +1088,10 @@ class Planner:
             nxts[x] = _next_turn(s, view, x, t, self._end())
         # 07 D213: drones with no turn left first, then spares, then drones that land before their next turn
         cands.sort(key=lambda x: (nxts[x] is not None, x in spares, x))
+        # 07 D232: one memo of the schedule's `where` for every route this cycle plans (B14 flight B in `uavsim`: a
+        # cycle of failed searches cost 32-48 s wall, every one recomputing the same line positions; twin on its layout
+        # up to 147 s). Exact: `s` does not change inside a cycle
+        memo = br._Memo(s)
         final_any = any(k < EARLY_KEY for k in list(self.routes) + list(self.done))
         if parts is None and cands and not final_any and self._sizing is not None:
             # the pieces were sized for a launch when the last site appears; the apron may allow one only later (the
@@ -1119,7 +1126,7 @@ class Planner:
                          # rotates no spare's take-off is clear (any later turn may move to any spare's pad, 07 D99, and
                          # every pad is within R_SAFE + buffer of another), so in practice the pieces go before the fill
                          launch_by=math.inf if parts is None else t + self.lead_s + self.refresh_s,
-                         climb_s_per_m=climb_s_per_m(g))
+                         climb_s_per_m=climb_s_per_m(g), memo=memo)
                 if r is None:
                     continue
                 if nxt is not None and s.takeoff_at(nxt) < r.ready_s(s):

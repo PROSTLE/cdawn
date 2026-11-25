@@ -1,4 +1,4 @@
-"""08 I45 / 07 D231 (B14-5): the takeover of a switched-off drone's entry is off by default, and 07 D213's reserved
+"""08 I45 / 07 D233 (B14-5): the takeover of a switched-off drone's entry is off by default, and 07 D213's reserved
 spare is freed only while a takeover is ordered or flying."""
 from types import SimpleNamespace
 

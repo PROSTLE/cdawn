@@ -327,6 +327,8 @@ class Runner:
         self.radio_off: set[str] = set()         # no beacons in or out, no packets, not connected
         self.switched_off: set[str] = set()      # 07 D145: switched off from the panel; never launches again
         self.autopilot_dead: set[str] = set()    # 07 D157: its own autopilot went silent; the aircraft has failed
+        self._ap_seen: dict[str, int] = {}       # 07 D232: each link's autopilot-message count at the last check
+        self._dead_radio: set[str] = set()       # 07 D232: radios this runner cut for a silence (not the panel's)
         self.gcs_up = True                       # False during the panel's GCS outage (the twin's `gcs_up`, B06)
         self.injector = None                     # an inject.Injector, ticked at the start of every step
         self.state_period = sc.num("mission.telemetry_log_period_s")
@@ -445,11 +447,34 @@ class Runner:
         process). Its companion computer and radio share its power, so the runner stops its software and its radio:
         from then on it is silent, and the other drones and the GCS learn of it only from that silence (07 D146).
         Only this drone's own link is read: never the act that stopped it, never ground truth. Logged for the record
-        only (`autopilot_silent`); no agent or GCS reads the runner's log."""
+        only (`autopilot_silent`); no agent or GCS reads the runner's log.
+
+        07 D232: "sent nothing" means nothing at all. A link counts as silent only if its autopilot delivered no message
+        since the last check, as well as lagging the clock. After a runner step that overran (B14 flight B: GCS steps of
+        32-48 s wall), each link's socket holds a backlog the drain has only just read, so a live link can lag the
+        newest one by seconds while it delivers hundreds of messages; flight B judged 11 such live autopilots dead in
+        one tick and 7 drones hovered uncommanded to the end. A stopped autopilot delivers none, so D157's case is
+        unchanged. A link judged silent that later catches up within `autopilot_silent_s` again was misjudged: it is
+        restored (`autopilot_back`), its software and the radio this check cut running again."""
+        thr = self.cfg.autopilot_silent_s
         for n, L in self.links.items():
-            if n in self.autopilot_dead or L.t is None or t - L.t <= self.cfg.autopilot_silent_s:
+            seen, self._ap_seen[n] = self._ap_seen.get(n), L.ap_msgs
+            if L.t is None:
+                continue
+            if n in self.autopilot_dead:
+                if L.ap_msgs != seen and t - L.t <= thr:
+                    self.autopilot_dead.discard(n)
+                    if n in self._dead_radio:
+                        self._dead_radio.discard(n)
+                        self.radio_off.discard(n)
+                    self.rec.event({"t": t, "ev": "autopilot_back", "drone": n, "last_msg_t": round(L.t, 3),
+                                    "pilot_phase": self.pilots[n].phase, **self.slot_of(n)})
+                continue
+            if t - L.t <= thr or L.ap_msgs != seen:
                 continue
             self.autopilot_dead.add(n)
+            if n not in self.radio_off:
+                self._dead_radio.add(n)
             self.radio_off.add(n)
             self.net.drop_node_queue(n)
             self.rec.event({"t": t, "ev": "autopilot_silent", "drone": n, "last_msg_t": round(L.t, 3),
