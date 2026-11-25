@@ -1,0 +1,107 @@
+{
+ "tag": "conveyor_fail1_r100_s7",
+ "mode": "conveyor",
+ "R_COMM": 100.0,
+ "seed": 7,
+ "profile": "fail1",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 8,
+  "completion_rate": 0.8,
+  "false_reports": 0,
+  "in_deadline": 3,
+  "priority_score": 0.3451,
+  "spawn_to_detect_mean_s": 313.8,
+  "detect_to_gcs_p50_s": 225.84,
+  "detect_to_gcs_p95_s": 570.76,
+  "geoloc_err_mean_m": 0.72,
+  "connectivity": 0.8684,
+  "downtime_s": 5079.0,
+  "outages": 40,
+  "longest_outage_s": 904.2,
+  "relay_reallocations": 35,
+  "planned_reallocations": 34,
+  "recovery_mean_s": 221.9,
+  "recoveries": 1,
+  "conveyor_recovery_s": [
+   221.9
+  ],
+  "conveyor_losses": [
+   {
+    "t": 629.4,
+    "drone": "uav_6",
+    "phase": "station",
+    "slot": 11.11,
+    "slot_kind": "search",
+    "recovery_s": 221.9,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 35,
+   "handed_over": 1,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 1
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 470,
+  "safety_interventions_acting": 379,
+  "all_home": false,
+  "min_sep_m": 24.05,
+  "fence_margin_m": 27.81
+ },
+ "schedule_flown": [
+  {
+   "t": 629.29,
+   "cmd": "fail",
+   "role": "any",
+   "pick_u": 0.213746302287799
+  }
+ ],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 14,
+   "period_s": 73.961,
+   "tag": 26.742,
+   "line_end_s": 1878.935,
+   "first_step_s": 26.742
+  }
+ ],
+ "run_dir": "runs/km1000/conveyor_fail1_r100_s7/uavsim_forest_1000_fail1_R_COMM100_n24_vary_s7_20261124T100112",
+ "provenance": {
+  "code_version": "126428b",
+  "scenario_sha256": "2ebfecaafa6c97303ea48068eb2451a336744b75fcd4c7b400f4d2e1626eb361",
+  "seed": 7,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 100.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 332.2
+}

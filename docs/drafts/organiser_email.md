@@ -14,7 +14,7 @@ search drones land on an open-ground spot when the apron is busy. **Nothing in t
 
 ---
 
-**Subject:** [PUSHPAK GC1 Stage 2] Team C-DAWN — four clarifications
+**Subject:** [PUSHPAK GC1 Stage 2] Team Hackatoons — four clarifications
 
 Dear Team PUSHPAK,
 
@@ -35,4 +35,4 @@ Four short questions before the Stage 2 submission:
    geofence instead (flown there and landed normally, never RTL). Is that acceptable?
 
 Thank you,
-Team C-DAWN
+Team Hackatoons

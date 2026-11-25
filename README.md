@@ -1,4 +1,4 @@
-# C-DAWN Stage 2 — Resilient BVLOS Search-and-Rescue Swarm
+# Team Hackatoons · C-DAWN Stage 2 — Resilient BVLOS Search-and-Rescue Swarm
 
 PUSHPAK Grand Challenge 2026 · GC-1 UAV-X · Stage 2 (submission due **02 Dec 2026**).
 
