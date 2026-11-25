@@ -1338,6 +1338,8 @@ class GCSBrain:
         e = None if tel is None else tel.get("conv_entry")
         self._conv_judge_lost(f, t, "switched_off")
         self._switched.add(name)
+        if self.residual is not None:
+            self.residual.switch_off(self, f.sysid, t)           # B15-6: on an outer-search flight
         if tel is None or tel["on_ground"] or not e or tel.get("conv_tag") != self.turns.s.tag:
             return                                       # on its pad, or on no line: it stays down
         self._switch_pending[name] = (int(e), (float(f.spawn[0]), float(f.spawn[1])), t)

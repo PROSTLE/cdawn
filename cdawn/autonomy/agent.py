@@ -326,7 +326,14 @@ class Agent:
 
     def switch_route(self, r, t: float) -> None:
         """Its landing route to open ground (land_out.Route, planned by the GCS). Flown only if it arrives before the
-        route starts and the drone is still on its schedule in the air."""
+        route starts and the drone is still on its schedule in the air. A drone on an excursion gets its own route back
+        with its end changed (B15-6, residual.abort)."""
+        if hasattr(r, "t_cut"):
+            from .residual import on_switch
+            took = on_switch(self, r, t)
+            self.events.append({"t": t, "ev": "switch_route_taken" if took else "switch_route_refused", "drone": self.name,
+                                "state": self.state, "t0": round(r.t_cut, 2)})
+            return
         if self.conv is None or self.conv_out is not None or self.state not in ("WORKING", "ENROUTE") \
                 or t > r.t0 - self.cfg.response_delay:
             self.events.append({"t": t, "ev": "switch_route_refused", "drone": self.name, "state": self.state})
