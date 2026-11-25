@@ -29,6 +29,11 @@ launches no earlier than lets it reach its first lane after the last site has ap
 so one pass sees every site there. Fair play (S17): only the chain, the manifest, the scenario and the schedule; no
 site position, no ground truth. Never RTL.
 
+Where that one sweep cannot fly every lane (the 1 km forest), the outer search flies in two waves (B15, `Planner._size_waves`):
+every lane once from the start, by drones that are back on their pads in time (`_order_early`), and a late wave that flies
+every lane it can after the last site has appeared (`_order_late`), the time before that spent over lanes nobody is left to
+fly then. Lanes are flown at `lane_mps` (B15-1). A report needs no more than the mission's end; the landing may come after.
+
 What it finds is reported as any find (07 D194: re-sent until its image is in at the GCS); out of range on the patch,
 the drone carries it home and it is delivered as it comes back in range over the apron."""
 from __future__ import annotations

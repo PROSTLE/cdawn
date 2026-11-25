@@ -1,0 +1,203 @@
+"""Brief B15: the outer search in two waves (07 B15-1 to B15-4)."""
+import math
+import types
+
+import numpy as np
+import pytest
+
+from cdawn.autonomy import bridge as br
+from cdawn.autonomy import residual as rs
+from cdawn.config.loader import load_scenario
+from cdawn.twin.sim import Simulation
+
+SCEN = "uavsim_forest_1000"
+
+
+@pytest.fixture(scope="module")
+def sched():
+    sim = Simulation(SCEN, seed=1, fleet=24, log_dir=False, overrides={"policy": {"mode": "conveyor"}},
+                     params_override={"R_COMM": 100.0})
+    for _ in range(3):
+        sim.step()
+    p = sim.gcs.residual
+    return p._sched, rs.climb_s_per_m(sim.gcs), p
+
+
+def _fake_gcs(s, k, spares):
+    g = types.SimpleNamespace(
+        events=[], bridges={}, switch_routes={}, _bridge_busy={}, t_eff=s.t_eff, buffer=s.inp.buffer_m,
+        live=types.SimpleNamespace(snapshot=lambda: {"r_safe_m": s.inp.min_sep_m - s.inp.buffer_m}),
+        power=types.SimpleNamespace(weight_n=1.0, climb_eff=1.0, hover=1.0 / k), fleet={})
+    view = types.SimpleNamespace(owner=s.roster.owner, turns=s.roster.turns)
+    g.turns = types.SimpleNamespace(s=s, view=lambda _s: view)
+    for x in spares:
+        g.fleet[x] = types.SimpleNamespace(
+            sysid=x, name=f"uav_{x}", lost=False, battery_fault=False,
+            tel={"t": 0.0, "on_ground": True, "state": "PAD_READY", "roster_h": 0.0, "pos": (*s.pads[x], 0.0),
+                 "conv_excursion": None})
+    return g
+
+
+@pytest.fixture(scope="module")
+def mission(sched):
+    """One mission planned on the schedule alone, the spares where their routes put them (no twin)."""
+    s, k, _p = sched
+    spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+    g, p = _fake_gcs(s, k, spares), rs.Planner.from_scenario(load_scenario(SCEN))
+    flown, out = [], set()
+    for t in np.arange(0.0, 2400.0, 2.0):
+        t = float(t)
+        for f in g.fleet.values():
+            r = next((r for r in p.routes.values() if r.sysid == f.sysid), None)
+            f.tel.update(t=t, roster_h=t, conv_excursion=None if r is None else r.part)
+            if r is not None and r.spot is not None and t > r.t_land:
+                out.add(f.sysid)
+            if f.sysid in out:
+                f.tel.update(state="LANDED_OUT", on_ground=True)
+            elif r is not None and t >= r.t0:
+                f.tel.update(state="EXCURSION", on_ground=False)
+            else:
+                f.tel.update(on_ground=True, state="CHARGING" if t < g._bridge_busy.get(f.sysid, -1.0) and r is None
+                             else "PAD_READY")
+        before = dict(p.routes)
+        p.step(g, t)
+        flown += [r for key, r in p.routes.items() if before.get(key) is not r]
+    return s, p, g, flown
+
+
+def test_lanes_fly_faster_than_the_line_with_room_below_top_speed(sched):
+    inp = sched[0].inp
+    v = rs.lane_mps(inp)
+    assert inp.search_speed_mps < v < inp.v_max_mps
+    # B15-1: the marker is in view for many frames on the way past (10 Hz camera, the plate decodes at any speed)
+    assert inp.footprint_along_m / v * load_scenario(SCEN).num("sensors.rgb.rate_hz") >= 20
+
+
+def test_balance_keeps_every_lane_in_order():
+    lanes = [(0, ((float(i), 0.0), (float(i), 10.0 + i))) for i in range(11)]
+    cost = lambda c: sum(math.dist(*seg) for _pi, seg in c)
+    for n in (1, 3, 5, 11, 20):
+        got = rs.balance(lanes, n, cost)
+        assert len(got) <= n and [x for c in got for x in c] == lanes
+    assert max(map(cost, rs.balance(lanes, 5, cost))) < cost(lanes) / 3
+
+
+def test_assign_keeps_launches_apart():
+    got = rs._assign({1: [(10.0, 100.0)], 2: [(9.0, 105.0), (5.0, 300.0)], 3: [(1.0, 100.0)]}, 30.0)
+    assert got == {1: 100.0, 2: 300.0}
+
+
+def test_route_check_is_the_bridge_check(sched):
+    """The check over blocks of samples says what `bridge._Check.hits` says sample by sample."""
+    s, _k, p = sched
+    spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+    rep, tm = p.rep, rs._timing(s, 3.0)
+    from cdawn.autonomy.land_out import candidate_spots
+    pts = candidate_spots(s)
+    pat = p._sizing[0]
+    other = rs.plan(s, 1, [pat[0][:2]], spares[-2], 0.0, s.roster.owner, (), (), 3.0, sep_m=25.0, rep=rep, launch_by=120.0)
+    seen = {True: 0, False: 0}
+    for x in spares[::2]:
+        for t0 in range(0, 900, 60):
+            chk = rs._RouteCheck(s, x, float(t0), s.roster.owner, () if other is None else (other,), spares, 3.0, 25.0)
+            ref = br._Check(s, max(1, s.clock.last_step(t0)), x, float(t0), s.roster.owner,
+                            () if other is None else (other,), spares, 3.0)
+            cp = min(pts, key=lambda q: math.dist(q, s.pads[x]))
+            out = rs._out_legs(s, s.pads[x], cp, t0 + tm["climb_s"], tm["z_hi"])
+            core = rs._core(s, out[-1].b, out[-1].t1, [pat[-1][:2]], tm["z_hi"])
+            r = rs._make(s, 0, x, s.pads[x], float(t0), tm, out + core, core[-1].t1 + 5.0, cp, 3.0)
+            for t1, t2 in ((r.t0, r.t_top), (r.t_top, r.t_home), (r.t_home, r.t_land)):
+                want = True
+                for kk in range(math.ceil(t1 / br.CHECK_DT_S), math.floor(t2 / br.CHECK_DT_S) + 1):
+                    b = r.band(s, kk * br.CHECK_DT_S)
+                    pos = None if b is not None else r.pos(s, kk * br.CHECK_DT_S)
+                    if (b is not None and ref.hits(None, kk, b)) or \
+                            (b is None and pos is not None and pos[2] > 1.0 and ref.hits(pos, kk)):
+                        want = False
+                        break
+                assert chk.clear(r, t1, t2) is want, (x, t0, t1)
+                seen[want] += 1
+            assert chk.down(r) is chk.clear(r, r.t_down, r.t_land) and chk.up(r) is chk.clear(r, r.t0, r.t_top)
+    assert seen[True] > 5 and seen[False] > 5
+
+
+def test_the_first_look_ends_where_and_when_the_final_pass_starts(sched):
+    s, _k, p = sched
+    chunk = rs._flat([p._sizing[0][0][:2]])
+    others = rs._flat([p._sizing[0][0][4:6]])
+    x = max(s.fleet_sysids)
+    t_final = 800.0
+    patches, seen = rs.with_first_look(s, chunk, s.pads[x], 0.0, t_final, 3.0, None, others)
+    flat = rs._flat(patches)
+    assert [seg for _pi, seg in flat[-len(chunk):]] == [seg for _pi, seg in chunk]
+    assert {rs._lane_key(i) for i in seen} <= {rs._lane_key(i) for i in others} and len(flat) > len(chunk)
+    tm = rs._timing(s, 3.0)
+    out = rs._out_legs(s, s.pads[x], s.pads[x], tm["climb_s"], tm["z_hi"])
+    legs = [lg for lg in rs._core(s, out[-1].b, out[-1].t1, patches, tm["z_hi"]) if lg.search]
+    fin = [lg for lg in rs._core(s, out[-1].b, out[-1].t1, rs._regroup(chunk), tm["z_hi"]) if lg.search]
+    assert t_final - 5.0 <= legs[len(legs) - len(fin)].t0 <= t_final + 1e-6
+
+
+def test_every_route_lands_inside_its_battery_and_tells_by_the_end(mission):
+    s, p, _g, flown = mission
+    assert flown
+    for r in flown:
+        assert r.t_land - r.t0 <= s.inp.t_max_s - s.inp.landing_reserve_s + 1e-6
+        assert r.report_hold().t1 <= p._end() + 1e-6
+
+
+def test_routes_keep_a_separation_from_each_other(mission):
+    s, _p, _g, flown = mission
+    for i, a in enumerate(flown):
+        for b in flown[:i]:
+            for kk in range(int(max(a.t0, b.t0)), int(min(a.t_land, b.t_land)) + 1):
+                ia, pb = a.item_at(s, float(kk)), b.item_at(s, float(kk))
+                if ia is None or pb is None:
+                    continue
+                band = a.band(s, float(kk))
+                q = a.pos(s, float(kk))
+                assert b.dist_to(s, float(kk), q, band, a.pad) >= s.inp.min_sep_m - 0.05
+
+
+def test_the_late_wave_flies_most_lanes_after_the_last_site(mission):
+    """B15-2: before, 2 to 4 of 29 lanes were flown after the last site had appeared (1800 s). The spares alone here: in a
+    flight the line's drones with no turn left take the rest."""
+    _s, p, _g, _flown = mission
+    late = {rs._lane_key(it) for c in p._late.values() for it in c}
+    assert len(late) >= 0.65 * len(p._lanes)
+    for key, c in p._late.items():
+        r = next(r for r in _flown if r.part == key)
+        first = [lg for lg in r.legs if lg.search]
+        seg = c[0][1]
+        starts = [lg.t0 for lg in first if math.dist(lg.a[:2], seg[0]) < 1.0 and math.dist(lg.b[:2], seg[1]) < 1.0]
+        assert max(starts) >= p.t_search - 15.0          # its final pass starts once the last site has appeared
+
+
+def test_a_drone_the_late_wave_needs_is_back_on_its_pad_in_time(mission):
+    s, p, g, flown = mission
+    early = [r for r in flown if r.part >= rs.EARLY_KEY and r.t0 < p._late_from]
+    assert len(early) >= 3
+    for r in early:
+        if r.sysid in p._keep:
+            assert r.spot is None and r.ready_s(s) <= p._keep[r.sysid] + 1e-6
+
+
+def test_a_spare_is_left_for_a_bridge_until_the_lines_last_launches(mission):
+    """07 D213 kept; a drone down on open ground is not counted as one (B15-2)."""
+    s, _p, g, flown = mission
+    spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+    t_rel = s.line_end_t - 2.0 * s.ch.period_s
+    for t in np.arange(0.0, t_rel, 10.0):
+        used = {r.sysid for r in flown if r.t0 <= t <= (math.inf if r.spot is not None else r.t_land)}
+        assert len(used) < len(spares), t
+
+
+def test_reports_from_the_cruise_layer_where_the_range_reaches_it(sched):
+    s, _k, p = sched
+    z_hi = rs._timing(s, 3.0)["z_hi"]
+    pts = rs.report_points(s, p.rep)
+    g = (*s.inp.gcs_xy, 0.0)
+    assert pts and all(math.dist(q, g) <= p.rep.range_fraction * s.inp.r_comm_m + 1e-6 for q in pts)
+    assert pts[0][2] == pytest.approx(z_hi)              # R_COMM 100: 0.85 x 100 m reaches the 70 m layer
+    legs = rs._report_legs(s, (0.0, 0.0, z_hi), 0.0, pts[0], z_hi, p.rep.hold_s)
+    assert all(lg.a[2] == lg.b[2] for lg in legs)        # no way down and back up

@@ -19,7 +19,11 @@ def disk(fn, key_of):
         if f.exists():
             return pickle.loads(f.read_bytes())
         v = fn(*pending[0])
-        tmp = f.with_suffix(f".{os.getpid()}.tmp"); tmp.write_bytes(pickle.dumps(v)); os.replace(tmp, f)
+        tmp = f.with_suffix(f".{os.getpid()}.tmp"); tmp.write_bytes(pickle.dumps(v))
+        try:
+            os.replace(tmp, f)
+        except OSError:          # another flight wrote it at the same moment (Windows)
+            tmp.unlink(missing_ok=True)
         return v
     pending = [None]
     def call(*a):
