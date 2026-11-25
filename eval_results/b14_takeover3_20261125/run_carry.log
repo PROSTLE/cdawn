@@ -1,0 +1,13 @@
+conveyor_relay_loss_r100_s7_to found 10/10 in10s 6 conn 0.7683 minsep 23.13 sortie 1174.4 fence 25.11 bad 0/0/0/0/0 home False (768.3 s)
+conveyor_relay_loss_r100_s8_to found 10/10 in10s 8 conn 0.7775 minsep 22.99 sortie 1174.4 fence 27.55 bad 0/0/0/0/0 home False (771.7 s)
+conveyor_relay_loss_r100_s5_to found 10/10 in10s 9 conn 0.7712 minsep 22.77 sortie 1174.4 fence 26.07 bad 0/0/0/0/0 home False (773.9 s)
+conveyor_relay_loss_r100_s6_to found 10/10 in10s 7 conn 0.7823 minsep 23.61 sortie 1174.4 fence 27.47 bad 0/0/0/0/0 home False (780.4 s)
+conveyor_relay_loss_r100_s4_to found 10/10 in10s 8 conn 0.773 minsep 22.78 sortie 1174.4 fence 24.71 bad 0/0/0/0/0 home False (784.3 s)
+ALL_DONE
+conveyor_fail3_r100_s5_to found 9/10 in10s 7 conn 0.7934 minsep 22.77 sortie 1174.4 fence 26.97 bad 0/0/0/0/0 home False (146.3 s)
+ALL_DONE
+conveyor_relay_loss_r50_s2_to found 10/10 in10s 3 conn 0.6753 minsep 25.0 sortie 1174.2 fence 27.88 bad 0/0/0/0/0 home False (581.5 s)
+conveyor_relay_loss_r50_s1_to found 8/10 in10s 4 conn 0.6746 minsep 25.0 sortie 1174.2 fence 27.37 bad 0/0/0/0/0 home False (582.5 s)
+conveyor_relay_loss_r50_s3_to found 7/10 in10s 3 conn 0.6614 minsep 25.0 sortie 1174.6 fence 27.75 bad 0/0/0/0/0 home False (583.6 s)
+ALL_DONE
+CARRY_DONE

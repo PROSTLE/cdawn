@@ -459,3 +459,43 @@ is behind `policy.takeover`, **off by default; the kill leaves it off**, so the 
 - **Kill met** (two failed fixes, 2026-11-25 20:50 IST): result in 08 I45. No `uavsim` flight queued. What would
   reopen it: the takeover only where the outer search has no piece left to fly in the takeover's span, flown first at
   R_COMM 100 (twin, fix 1: sites held at both seed sets, reports inside 10 s +1.4, reconnect 817 → 82 s and 845 → 148 s).
+
+## B14-6: takeover version 3 (08 I45), gate passed in the twin
+
+2026-11-26, branch `b14-takeover3` (cut from `b14-takeover2`, `b14-pivot-line` merged for 07 D232; not merged). **Twin
+only; `uavsim`: not flown** (queued: `docs/FLIGHTS_PENDING.md` row 0c). Evidence: `eval_results/b14_takeover3_20261125/`
+(README there). Every table is recomputed from the raw logs by that folder's `gate_table.py`, paired by seed. The takeover
+stays behind `policy.takeover`, **off by default**.
+
+- **Rule (07 D234).** The brief's rule (only a spare the outer search never assigns a piece to) allows no takeover at
+  either range: the outer search has no fixed assignment and gives a piece to every spare (twin, `5439ba7`: uav_18–23 at
+  R_COMM 50, uav_14–23 at R_COMM 100; `outer_spares.txt`). Built instead: with an outer search, a takeover takes a spare
+  only while the free spares number at least its own drone + 07 D213's bridge reserve + `policy.takeover_outer_spares`
+  (1), highest sysid first (the spare the outer search tries last). It counts drones; no evaluator value is in it.
+  `59239f8` flew it as a bare 3; `32a07ba` writes the sum from two role constants and the policy key (same flights).
+- **Gate: switch on against switch off on `59239f8`, seeds 1–20, 240 flights** (`gate_on_off_59239f8.md`; same code, so
+  07 D228 and D232 drop out):
+
+| R_COMM | profile | sites found off → on (worse / better) | inside 10 s off → on (worse / better) | reconnect after a lost link drone, median off → on | takeovers | hard-constraint events off / on |
+|---|---|---|---|---|---|---|
+| 50 | fail1 | 8.25 → 8.25 (0 / 0) | 5.05 → 5.05 (0 / 0) | 440 → 440 s | 0 | 0 / 0 |
+| 50 | fail3 | 7.20 → 7.20 (0 / 0) | 4.40 → 4.40 (0 / 0) | 724 → 724 s | 0 | 0 / 0 |
+| 50 | relay_loss | 8.65 → 8.65 (0 / 0) | 3.55 → 3.55 (0 / 0) | 894 → 894 s | 0 | 0 / 0 |
+| 100 | fail1 | 9.50 → 9.55 (0 / 1) | 6.35 → 6.75 (0 / 4) | 530 → 107 s | 9 | 0 / 0 |
+| 100 | fail3 | 9.35 → 9.25 (2 / 0) | 5.85 → 6.30 (0 / 5) | 653 → 359 s | 15 | 0 / 0 |
+| 100 | relay_loss | 9.45 → 9.50 (0 / 1) | 5.10 → 6.40 (0 / 12) | 832 → 96 s | 15 | 0 / 0 |
+
+- **Against `5439ba7`** (`gate_vs_5439ba7.md`, the code under the `uavsim` flights): the same, except R_COMM 50
+  relay_loss 8.70 → 8.65 sites and 3.60 → 3.55 inside 10 s, both from seed 4 (9/3 → 8/2), which the switch-off flight on
+  `59239f8` loses too: the merged code, not the takeover.
+- **What the takeover costs:** 1 site on 2 of 20 R_COMM 100 `fail3` seeds (4 and 9; 0.10 per flight, inside the gate's
+  0.2). It took uav_22, the drone that flies the outer search's second-round piece (07 D226) at 1128–1148 s with the
+  switch off; that piece waited for uav_23 (1234 s) and one site went unreported.
+- **Separation:** no takeover drone closer than 25.00 m to another airborne drone in take-off, on its entry or home (39
+  takeovers, each listed); closest pair 22.71 m on both sides (the line's gate at R_COMM 100); longest sortie 1174.6 s.
+- **Identity:** 20 undisturbed flights (R_COMM 50 and 100, seeds 1–10) event-identical with the switch on and off; 9
+  switch-on flights on `32a07ba` event-identical to `59239f8`'s (7 takeovers among them; `carry_32a07ba.md`).
+- **Generality** (`gen_vs_5439ba7.md`, seeds 1–5, fail1 and relay_loss): R_COMM 75 (fleet 24) and fleet 20 at R_COMM
+  100: sites unchanged (8.20, 8.40; 9.00, 9.00), 0 hard-constraint events, no takeover: 2–3 spares at R_COMM 75, and with
+  fleet 20 all but 0–2 of the 5–6 spares are on outer pieces when the hole opens (`free_spares.txt`, an estimate).
+- **Audits:** `python -m pytest -q` passes on `59239f8` and on `32a07ba` (680 passed, 1 skipped each), the hardcode and fair-play audits included.

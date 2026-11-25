@@ -1,0 +1,4 @@
+R_COMM 50: 80 flights; drones given a piece: uav_18, uav_19, uav_20, uav_21, uav_22, uav_23 (58 flights); uav_18, uav_19, uav_20, uav_22, uav_23 (11 flights); uav_18, uav_19, uav_22, uav_23 (7 flights); uav_18, uav_19, uav_21, uav_22, uav_23 (4 flights)
+  pieces flown per flight 4-7, first-round pieces 4-5
+R_COMM 100: 90 flights; drones given a piece: uav_14, uav_15, uav_16, uav_17, uav_18, uav_19, uav_20, uav_21, uav_22, uav_23 (39 flights); uav_14, uav_15, uav_17, uav_18, uav_19, uav_20, uav_21, uav_22, uav_23 (33 flights); uav_14, uav_15, uav_17, uav_18, uav_19, uav_21, uav_22, uav_23 (9 flights); uav_14, uav_15, uav_17, uav_18, uav_19, uav_22, uav_23 (5 flights)
+  pieces flown per flight 7-10, first-round pieces 6-6
