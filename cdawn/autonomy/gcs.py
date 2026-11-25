@@ -174,6 +174,11 @@ class GCSBrain:
         self.bridge_reach = sc.num(p + "bridge_reach_fraction") if self.bridge_on else 0.0
         self.bridge_slack = sc.num(p + "bridge_takeoff_slack_s") if self.bridge_on else 0.0
         self.bridges: dict[int, object] = {}             # lost entry -> its bridge (bridge.Route), as ordered
+        # 08 I45 (takeover, version 2): a spare flies a switched-off drone's own entry as a rejoin. Off by default;
+        # with it on, flights with no drone switched off are unchanged
+        self.takeover_on = self.bridge_on and bool(sc.opt(p + "takeover", False))
+        self._takeovers: dict[int, object] = {}          # entry -> the takeover route ordered over it
+        self._takeover_wanted: list[tuple] = []          # this cycle's holes no bridge could serve: (entry, drone, slot)
         self._heard_from: dict[str, float] = {}          # drone -> start of the stretch it has been heard without a break
         # B04 step 2 (b), 07 D145: drones switched off from the panel (S25; the command passes through this GCS):
         # name -> (entry, pad, when); their landing routes to open ground (land_out.plan_switch_off), and the routes
@@ -850,6 +855,8 @@ class GCSBrain:
             self._conveyor_bridges(t)
         if self.residual is not None and self.turns is not None:
             self.residual.step(self, t)
+        if self._takeover_wanted:
+            self._conveyor_takeovers(t)
         known = [f["xy"] for f in self.found]
         known_ids = [f["marker_id"] for f in self.found if f["marker_id"] is not None]
         img_ids, img_sites = self._imaged()
@@ -1246,6 +1253,83 @@ class GCSBrain:
                 break
             else:
                 self.events.append({"t": t, "ev": "bridge_none", "lost": f.name, "entry": e, "slot": q})
+                if self.takeover_on and f.lost and f.name in self._switched and q is not None:
+                    self._takeover_wanted.append((e, f, q))     # 08 I45: tried after the outer search, this cycle
+
+    def _conveyor_takeovers(self, t: float) -> None:
+        """08 I45 (takeover, version 2; scenario switch `policy.takeover`, off by default). A drone switched off on
+        station is known down (it flies its own landing route, `switch_routes`, which the check keeps clear of), so its
+        entry is nobody's. When no bridge could be ordered over its hole this cycle (`_conveyor_bridges`), a spare takes
+        that entry over and flies it as 07 D195's checked rejoin: out at a cruise layer, down onto the empty slot on its
+        own track, then on the entry's schedule (slot, exit, home, landing window, onto the spare's own pad) to its
+        end. On the search layer it relays to both neighbours and searches as the lost drone did; a bridge one
+        separation above the slot cannot at the pivot ray's 0.95 R hop (hypot(0.95 R, R_SAFE + buffer) against a
+        0.95 R reach: no bridge ever flew there, B14-3).
+        Version 1 (B14-4, `be7de96`, rejected) lowered sites found at R_COMM 50: it took spares holding an outer-search
+        order, and it booked its take-off up to 200 s ahead, so it took the apron's one take-off window an outer-search
+        piece would have flown (twin, relay_loss R_COMM 50 seeds 1-3: the 1224 s piece). Version 2 gives the outer
+        search first call (07 D231): it runs after the outer search's planning in the same cycle, books no further
+        ahead than an outer piece does (`plan_refresh_s` past the order lead, `residual._order_early`), takes only a
+        spare holding no outer-search order, and frees 07 D213's reserved spare while it flies (`keeps_spare_reserve`).
+        Only for a known switch-off: a drone only judged lost may still fly its slot."""
+        from . import bridge as br
+        wanted, self._takeover_wanted = self._takeover_wanted, []
+        k = self.turns
+        s = k.s
+        view = k.view(s)
+        spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+        by_sysid = {f.sysid: f for f in self.fleet.values()}
+        heard = {f.sysid for f in self.fleet.values() if f.tel is not None and t - f.t_tel <= self.hb_timeout}
+        outer = set() if self.residual is None else \
+            {r.sysid for r in self.residual.flying()} | {x for x in spares if self.residual.order_for(x, t) is not None}
+        for (e, f, q) in wanted:
+            if e in self.bridges:
+                continue
+            for x in spares:
+                g = by_sysid.get(x)
+                if g is None or g.tel is None or not g.tel["on_ground"] or g.tel.get("state") != "PAD_READY":
+                    continue
+                if x in outer or x not in heard or g.battery_fault or t < self._bridge_busy.get(x, -math.inf) \
+                        or any(r.sysid == x for r in self.bridges.values()):
+                    continue
+                rh = g.tel.get("roster_h")
+                if rh is None or rh < t - self.t_eff / 2.0:
+                    continue                             # it does not hear the GCS
+                end = s.last_landing_s()
+                nxt = s.next_entry(x, t, 0, roster=view)
+                land_by = min(math.inf if end is None else end - s.landing_budget,
+                              math.inf if nxt is None else s.takeoff_at(nxt) - s.landing_budget - s.swap)
+                inb = self.bridges.get(e + 1)            # 07 D198: down no later than a route inboard of it
+                if inb is not None:
+                    land_by = min(land_by, inb.t_land)
+
+                def take(j: int, x=x, e=e) -> int:
+                    return x if j == e else view.owner(j)
+                others = tuple(self.bridges.values()) + tuple(self.switch_routes.values()) \
+                    + tuple(o for o, _ in self._replaced.values()) + self._excursions()
+                r = br.plan(s, e, x, t + self.bridge_lead, take, others, spares=spares,
+                            reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
+                            max_wait_s=self.plan_refresh, land_by=land_by)
+                if r is None:
+                    continue
+                if end is not None and r.t_land + s.landing_budget > end:
+                    continue                             # 07 D155
+                ready = r.ready_s(s)
+                if nxt is not None and s.takeoff_at(nxt) < ready:
+                    continue                             # it holds a turn before the takeover is over
+                self.bridges[e] = r
+                self._takeovers[e] = r
+                self._bridge_busy[x] = ready
+                self.events.append({"t": t, "ev": "bridge_ordered", "drone": g.name, "lost": f.name, "slot": q,
+                                    **r.as_dict(), "takeover": True})
+                break
+
+    def keeps_spare_reserve(self) -> bool:
+        """07 D213: the outer search (`residual.Planner._order`) leaves one spare free for a bridge. 08 I45: not while
+        a takeover (a spare flying a switched-off drone's entry) is ordered or flying: that spare is the one the
+        reserve was kept for, and keeping a second one back took a piece from the outer search (B14-4). Always True
+        with `policy.takeover` off."""
+        return not any(self.bridges.get(e) is r for e, r in self._takeovers.items())
 
     def _excursions(self, skip_sysid: int | None = None) -> tuple:
         """B12 (07 D212): the excursions ordered or flying, for the bridge and switch-off planners to keep clear of

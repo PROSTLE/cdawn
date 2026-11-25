@@ -208,6 +208,8 @@ policy:                          # defaults; models/policy_theta.json (M10) over
   bridge_order_lead_s: 3.0       # A: the launch is at least this long after the order is first sent (plan reaches the pad)
   bridge_reach_fraction: 0.95    # A: both neighbours of the hole within this fraction of R_COMM of the relay layer
   bridge_takeoff_slack_s: 3.0    # A: beyond vehicle.takeoff.arm_to_air_s (9.0 s, uavsim relaunch) before it must be up
+  takeover: false                # A (08 I45, B14-5): a spare takes over a drone switched off on station: it flies that
+                                 #   drone's own entry as 07 D195's checked rejoin onto the empty slot (gcs._conveyor_bridges)
   residual: true                 # A (brief B12, 07 D212): after the last site appears, drones search the area the line
                                  #   never passes over, once, on checked routes (cdawn/autonomy/residual.py)
   residual_max_drones: 2         # A: at most this many drones do it (each costs about 1 point of connectivity: B12 G4)

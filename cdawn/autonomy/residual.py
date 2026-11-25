@@ -793,6 +793,13 @@ def climb_s_per_m(g) -> float:
 
 
 # ------------------------------------------------------------------ the GCS's planner
+def _keeps_spare_reserve(g) -> bool:
+    """07 D213's one spare kept free for a bridge, unless the GCS says a takeover holds it (08 I45, `gcs.GCSBrain.
+    keeps_spare_reserve`); a GCS without the hook keeps it."""
+    f = getattr(g, "keeps_spare_reserve", None)
+    return True if f is None else bool(f())
+
+
 @dataclass
 class Planner:
     """Run by the GCS each planning cycle (`gcs._conveyor_plan`). Holds the orders it gave (`routes`, by part)."""
@@ -1040,8 +1047,9 @@ class Planner:
             rh = f.tel.get("roster_h")
             if rh is None or rh < t - g.t_eff / 2.0:
                 continue                                 # it does not hear the GCS
-            if x in spares and not free - {x}:
-                continue                                 # 07 D213: the last free spare stays for a bridge
+            if x in spares and not free - {x} and _keeps_spare_reserve(g):
+                continue                                 # 07 D213: the last free spare stays for a bridge (08 I45:
+                # not while a takeover flies, which is what it was kept for)
             cands.append(x)
             nxts[x] = _next_turn(s, view, x, t, self._end())
         # 07 D213: drones with no turn left first, then spares, then drones that land before their next turn
@@ -1066,7 +1074,7 @@ class Planner:
             if k in self.routes or k in self.done:
                 continue
             for x in list(cands):
-                if x in spares and not free - {x}:
+                if x in spares and not free - {x} and _keeps_spare_reserve(g):
                     continue                             # 07 D213: another piece this cycle took the other spare
                 nxt = nxts[x]
                 land_by = min(self._end(), land_cap)
