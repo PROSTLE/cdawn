@@ -65,3 +65,15 @@ def test_every_early_piece_fits_a_battery_with_its_climbs_charged():
         charged, _ = rs.duration_s(s, piece, pad, p.slack_s, rep=p.rep, climb_s_per_m=k)
         plain, _ = rs.duration_s(s, piece, pad, p.slack_s, rep=p.rep)
         assert charged <= full + 1e-6 and charged - plain >= k * s.zs
+
+
+def test_an_outer_search_drone_lands_two_separations_from_every_spot_taken():
+    """07 D228: the spot grid is one separation apart; two drones coming down at once on neighbouring spots had only the
+    buffer between them (twin, R_COMM 50 seed 5: 23.35 m). A spot next to a taken one is not offered any more."""
+    from cdawn.autonomy import residual as rs
+    m = 25.0
+    pts = [(-624.0 + i * m, 75.0 + j * m) for i in range(4) for j in range(4)]
+    free = rs.free_spots(pts, [(-624.0, 100.0)], m)
+    assert (-624.0, 75.0) not in free and (-599.0, 125.0) not in free      # 25 m and 35.4 m away
+    assert (-624.0, 150.0) in free and (-574.0, 100.0) in free             # 50 m away
+    assert rs.free_spots(pts, [], m) == pts

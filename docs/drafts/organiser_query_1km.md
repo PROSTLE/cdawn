@@ -14,7 +14,7 @@ world, and our line analyser finds no line it can fly on the 1000 m one at `R_CO
 
 ---
 
-**Subject:** [PUSHPAK GC1 Stage 2] Team C-DAWN — which forest size is Stage 2 judged on?
+**Subject:** [PUSHPAK GC1 Stage 2] Team Hackatoons — which forest size is Stage 2 judged on?
 
 Dear Team PUSHPAK,
 
@@ -34,7 +34,7 @@ built and tested our Stage 2 system on that 500 m forest. Could you please confi
    and show the 1000 m forest as a scalability result?
 
 Thank you,
-Team C-DAWN
+Team Hackatoons
 
 ---
 

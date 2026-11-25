@@ -635,13 +635,18 @@ def _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s,
     return None
 
 
+def free_spots(pts, taken, sep_m: float) -> list:
+    """07 D228: the candidate landing spots `pts` two separations `sep_m` or more from every spot in `taken`."""
+    return [q for q in pts if all(math.dist(q, w) >= 2.0 * sep_m - 1e-6 for w in taken)]
+
+
 def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), spares=(), slack_s: float = 3.0,
          search_from: float = 0.0, land_by: float = math.inf, sep_m: float = 0.0, taken=(), *,
          rep: Report, launch_by: float = math.inf, climb_s_per_m: float = 0.0, memo=None) -> Excursion | None:
     """An excursion over `patches` flown by `sysid` from its pad, launched no earlier than `t_order`, down by
     `land_by` inside its battery limit, reaching its first lane no earlier than `search_from`; clear of the schedule
     `s` and of `others`; or None. Climb points and landing spots are `land_out.candidate_spots` (a landing spot also
-    one separation from every spot in `taken`). `climb_s_per_m` (07 D227): battery seconds a metre of climb costs
+    two separations from every spot in `taken`, 07 D228). `climb_s_per_m` (07 D227): battery seconds a metre of climb costs
     beyond its flight time (W / (eta x P_hover), `models.energy`); the route is down that much earlier per metre it
     climbs, so its battery, not only its clock, stays inside T_MAX_BATTERY less the landing reserve. A pure function
     of its inputs. `memo` (07 D232): a `bridge._Memo` of `s` shared by the calls of one planning cycle; it changes no
@@ -676,7 +681,11 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
     if not protos:
         return None
     end_xy = protos[0][1][-1].b[:2]
-    spots = sorted((q for q in pts if all(math.dist(q, w) >= m - 1e-6 for w in taken)),
+    # 07 D228: two separations from every spot taken, not one. The spots are a grid one separation apart, so two
+    # drones could come down at once on neighbouring spots with nothing between them but the buffer (twin, R_COMM 50
+    # seed 5: 23.35 m, one still 2.4 m short of its spot at the cruise layer while the other descended); in `uavsim`
+    # ArduCopter's tracking errors are larger (3.1-7.5 m past a waiting point, B08)
+    spots = sorted(free_spots(pts, taken, m),
                    key=lambda q: math.dist(end_xy, q))[:SPOTS_TRIED]
     shortest = min(lg[-1].t1 for _, lg, _ in protos) + tm["spot_descent_s"]
     if shortest > limit + 1e-9:
