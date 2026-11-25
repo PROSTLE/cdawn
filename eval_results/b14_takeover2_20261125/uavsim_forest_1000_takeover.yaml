@@ -1,0 +1,6 @@
+# B14-5 (08 I45, 07 D231): the organisers' 1 km mirror with the takeover switched on, for the uavsim fault flight in
+# docs/FLIGHTS_PENDING.md row 0c: `runner.py --scenario eval_results/b14_takeover2_20261125/uavsim_forest_1000_takeover.yaml`.
+# Everything else is uavsim_forest_1000 unchanged.
+extends: ../../scenarios/uavsim_forest_1000.yaml
+policy:
+  takeover: true
