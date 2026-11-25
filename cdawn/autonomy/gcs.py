@@ -950,8 +950,11 @@ class GCSBrain:
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
         gone = {f.sysid for f in self.fleet.values() if f.name in self._switched}    # 07 D204
+        exc = self._excursions(None)
         for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable,
-                                             ready=busy, gone=gone, lead_s=self.bridge_lead):
+                                             ready=busy, gone=gone, lead_s=self.bridge_lead,
+                                             blocked=(lambda s_, j_, x_: self._excursion_block(s_, j_, x_, exc))
+                                             if exc else None):
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
                                 "to": names.get(b)})
         return k.message(t)
@@ -1239,6 +1242,48 @@ class GCSBrain:
                 break
             else:
                 self.events.append({"t": t, "ev": "bridge_none", "lost": f.name, "entry": e, "slot": q})
+
+    def _excursion_block(self, s, j: int, x: int, exc: tuple) -> bool:
+        """07 D224: would turn j, flown from drone x's pad, come within R_SAFE + buffer of an outer-search drone already
+        ordered (`exc`, B12's excursions)? Sampled as the bridge check samples the schedule (`bridge._Traffic`: a column
+        over the pad at take-off and landing, the scheduled point between), only where the turn's take-off or landing
+        overlaps an excursion's time near the ground (launch to the top of its climb out, start of its way down to
+        touchdown). With this check on every hand-over, the excursion planner checks each turn from its owner's pad
+        alone (`residual.plan`): before, it assumed any later turn might move to any spare's pad, and as every pad is
+        within R_SAFE + buffer of another no spare could launch while the line rotated (twin, 1 km R_COMM 100: 4 of 6
+        spares on their pads until about 1700 s, brief B13)."""
+        from . import bridge as br
+        pad = s.pads.get(x)
+        if pad is None:
+            return False
+        tk, ds = s.takeoff_at(j), s.descent_start(j)
+        slack = self.bridge_slack
+        mine = ((tk, tk + s.tm.takeoff_s + slack), (ds - slack, ds + s.landing_budget))
+        m = s.inp.min_sep_m
+        tr = None
+        for r in exc:
+            if r.sysid == x:
+                continue
+            out_end = r.legs[1].t1 if len(r.legs) > 1 else r.t_top
+            rh = r.report_hold()     # B15-3: low over the report point too, from its way down to it
+            low = min([lg.t0 for lg in r.legs if rh is not None and lg.t1 == rh.t0], default=r.t_home)
+            for a0, a1 in mine:
+                for b0, b1 in ((r.t0, out_end + slack), (low - slack, r.t_land + slack)):
+                    lo, hi = max(a0, b0), min(a1, b1)
+                    if lo > hi:
+                        continue
+                    if tr is None:
+                        tr = br._Traffic(s, {j: [pad]}, slack)
+                    for kk in range(int(math.floor(lo / br.CHECK_DT_S)), int(math.ceil(hi / br.CHECK_DT_S)) + 1):
+                        tt = kk * br.CHECK_DT_S
+                        for it in tr.at(kk):
+                            if it[0] == "p":
+                                d = r.dist_to(s, tt, it[1], None, it[1])
+                            else:
+                                d = r.dist_to(s, tt, None, (1.0, it[2]), it[1])
+                            if d < m - 1e-6:
+                                return True
+        return False
 
     def _excursions(self, skip_sysid: int | None = None) -> tuple:
         """B12 (07 D212): the excursions ordered or flying, for the bridge and switch-off planners to keep clear of
