@@ -1,0 +1,4 @@
+cold R_COMM 50: 399.37 s wall; pivot True (0, 0, 0, 1.0) spacing 0.95, 1+13 slots, cover 0.5018, period 73.98; chain+timing+inputs sha 0a19024f9c675ced
+warm R_COMM 50: 39.66 s wall; pivot True (0, 0, 0, 1.0) spacing 0.95, 1+13 slots, cover 0.5018, period 73.98; chain+timing+inputs sha 0a19024f9c675ced
+cold R_COMM 100: 181.71 s wall; pivot True (0, 0, 0, 0.7) spacing 0.95, 1+16 slots, cover 0.6712, period 59.02; chain+timing+inputs sha 22c8d76308ebc718
+warm R_COMM 100: 3.70 s wall; pivot True (0, 0, 0, 0.7) spacing 0.95, 1+16 slots, cover 0.6712, period 59.02; chain+timing+inputs sha 22c8d76308ebc718

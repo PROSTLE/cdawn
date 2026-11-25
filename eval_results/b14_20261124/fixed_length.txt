@@ -1,0 +1,2 @@
+R_COMM 50 (0.95): ray 618 m, half-angle 50.1 deg, covers 0.362 of the area (estimate)
+R_COMM 100 (0.95): ray 847 m, half-angle 34.0 deg, covers 0.457 of the area (estimate)

@@ -1,0 +1,35 @@
+R_COMM 50 spacing 0.8 (hop 40.0 m, lane 53.0 m)
+  lane gate  -575.0 stem   0.0 theta 1.00: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -575.0 stem   0.0 theta 0.90: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -575.0 stem   0.0 theta 0.80 fix 0: 1+13 slots, cover 0.319, period 74.6, fleet 18, pass 191 s, longer refused by: apron
+  lane gate  -575.0 stem   0.0 theta 0.75 fix 0: 1+13 slots, cover 0.300, period 74.6, fleet 18, pass 180 s, longer refused by: apron
+  lane gate  -575.0 stem   0.0 theta 0.70 fix 0: 1+13 slots, cover 0.281, period 74.6, fleet 18, pass 168 s, longer refused by: apron
+  lane gate  -575.0 stem   0.0 theta 0.65 fix 0: 1+13 slots, cover 0.261, period 74.6, fleet 18, pass 156 s, longer refused by: apron
+  lane gate  -575.0 stem   0.0 theta 0.60 fix 0: 1+13 slots, cover 0.242, period 74.6, fleet 18, pass 144 s, longer refused by: apron
+  lane gate  -575.0 stem   0.0 theta 0.50 fix 0: 1+13 slots, cover 0.202, period 74.6, fleet 18, pass 121 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 1.00 fix 0: 3+12 slots, cover 0.392, period 69.4, fleet 19, pass 244 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.90 fix 0: 3+12 slots, cover 0.354, period 69.4, fleet 19, pass 221 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.80 fix 0: 3+12 slots, cover 0.316, period 69.4, fleet 19, pass 197 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.75 fix 0: 3+12 slots, cover 0.296, period 69.4, fleet 19, pass 185 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.70 fix 0: 3+12 slots, cover 0.277, period 69.4, fleet 19, pass 173 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.65 fix 0: 3+12 slots, cover 0.257, period 69.4, fleet 19, pass 160 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.60 fix 0: 3+12 slots, cover 0.237, period 69.4, fleet 19, pass 148 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.50 fix 0: 3+12 slots, cover 0.198, period 69.4, fleet 19, pass 124 s, longer refused by: apron
+  lane gate  -581.0 stem   0.0 theta 1.00: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem   0.0 theta 0.90: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem   0.0 theta 0.80: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem   0.0 theta 0.75: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem   0.0 theta 0.70: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem   0.0 theta 0.65: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem   0.0 theta 0.60: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem   0.0 theta 0.50: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem  81.0 theta 1.00: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem  81.0 theta 0.90: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem  81.0 theta 0.80: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem  81.0 theta 0.75: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem  81.0 theta 0.70: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem  81.0 theta 0.65: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem  81.0 theta 0.60: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  lane gate  -581.0 stem  81.0 theta 0.50: nothing flies (no ray of this shape passes the geometry checks and has an entrant waiting point)
+  BEST lane gate (-575.0, 0.0) pivot (-500.0, 0.0) theta 86.8 deg ray 480 m fix 0 m p 24: slots 3+12, fleet 19, cover 0.392, pass 244 s, period 69.4 s, sortie 1180 s, home 75 s, closest rest/step 37.5/27.7 m, longest hop 40.0 m, pad 31.1 m, slot speed 6.00 m/s, slide peak 9.09 m/s (limit 9.09), step 50.9 s, tip accel 0.18 m/s2, timed True
+  (835 s)

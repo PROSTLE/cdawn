@@ -1,0 +1,106 @@
+{
+ "source": "ground_truth.json of uavsim_runs/cdawn_20261124T095451Z.tar.gz (flight A; flight B on the same seed has the same rois), read after the runs (S17)",
+ "roi_seed": 1734979148,
+ "sites": [
+  {
+   "index": 0,
+   "marker_id": 0,
+   "type": "survivor",
+   "marker_enu": [
+    72.9,
+    347.26
+   ],
+   "appear_s": 460.7
+  },
+  {
+   "index": 1,
+   "marker_id": 1,
+   "type": "wreckage",
+   "marker_enu": [
+    -45.66,
+    -34.45
+   ],
+   "appear_s": 914.5
+  },
+  {
+   "index": 2,
+   "marker_id": 2,
+   "type": "tent",
+   "marker_enu": [
+    -405.66,
+    -477.18
+   ],
+   "appear_s": 1771.8
+  },
+  {
+   "index": 3,
+   "marker_id": 3,
+   "type": "crate",
+   "marker_enu": [
+    -137.18,
+    -8.48
+   ],
+   "appear_s": 1800.0
+  },
+  {
+   "index": 4,
+   "marker_id": 4,
+   "type": "signal_fire",
+   "marker_enu": [
+    45.86,
+    112.05
+   ],
+   "appear_s": 0.0
+  },
+  {
+   "index": 5,
+   "marker_id": 5,
+   "type": "survivor",
+   "marker_enu": [
+    -396.52,
+    468.3
+   ],
+   "appear_s": 1719.3
+  },
+  {
+   "index": 6,
+   "marker_id": 6,
+   "type": "wreckage",
+   "marker_enu": [
+    175.39,
+    -403.13
+   ],
+   "appear_s": 1509.0
+  },
+  {
+   "index": 7,
+   "marker_id": 7,
+   "type": "tent",
+   "marker_enu": [
+    336.04,
+    316.5
+   ],
+   "appear_s": 1383.1
+  },
+  {
+   "index": 8,
+   "marker_id": 8,
+   "type": "crate",
+   "marker_enu": [
+    -358.01,
+    -483.73
+   ],
+   "appear_s": 424.4
+  },
+  {
+   "index": 9,
+   "marker_id": 9,
+   "type": "signal_fire",
+   "marker_enu": [
+    44.61,
+    -329.52
+   ],
+   "appear_s": 1234.7
+  }
+ ]
+}

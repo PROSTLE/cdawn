@@ -189,12 +189,20 @@ class _Traffic:
             t = k * CHECK_DT_S
             hand = s.inp.takeoff_handoff_m
             out = []
+            shared = getattr(s, "_t", None)              # 07 D232: the memo's, across the checks of one cycle
             for e, pl in self.pads.items():
                 t_to = s.takeoff_at(e)
                 if t < t_to - 1e-9:
                     continue
                 ds = s.descent_start(e)
                 for pad in pl:
+                    if shared is not None:
+                        key = (k, e, pad[0], pad[1], self.slack)
+                        if key in shared:
+                            if shared[key] is not None:
+                                out.append(shared[key])
+                            continue
+                        n0 = len(out)
                     down = self._down.get((e, pad))
                     if down is not None and t >= down:
                         sp = cv.Setpoint(cv.PAD, (pad[0], pad[1], 0.0))
@@ -206,6 +214,8 @@ class _Traffic:
                         out.append(("c", pad, max(hand, sp.pos[2])))
                     elif sp.phase != cv.PAD and sp.pos[2] > 1.0:
                         out.append(("p", sp.pos))
+                    if shared is not None:
+                        shared[key] = out[n0] if len(out) > n0 else None
             self._c[k] = out
         return self._c[k]
 
@@ -254,16 +264,36 @@ class _Memo:
     most of a search's time after the landing loop was split). `where` is a pure function of the clock and `s` does
     not change during a search, so every answer is the one `s` gives. Everything else is `s`'s own."""
 
-    __slots__ = ("_s", "_w")
+    __slots__ = ("_s", "_w", "_t", "_r", "_wi")
+
+    # 07 D232: phases `Schedule.where` returns without reading `pad`, from the entrant's step time on: waiting at the
+    # entry point, entering, on station, climbing out (every branch before them tests only `t` and `e`)
+    PAD_FREE = (cv.WAIT, cv.ENTER, cv.STATION, cv.CLIMB)
 
     def __init__(self, s: "cv.Schedule"):
-        self._s, self._w = s, {}
+        self._s, self._w, self._wi = s, {}, {}
+        # 07 D232: shared by every check that holds this memo (one planning cycle): a scheduled drone's traffic item
+        # at a sample, by (k, entry, pad, slack), and an excursion's item at a time, by (route, t). Both pure functions
+        # of `s` and their key; the route is kept with its item so its id cannot be reused while the memo lives
+        self._t, self._r = {}, {}
+
+    def route_item(self, r, t: float):
+        key = (id(r), t)
+        got = self._r.get(key)
+        if got is None or got[0] is not r:
+            got = self._r[key] = (r, r.item_at(self, t))
+        return got[1]
 
     def where(self, t: float, e: int, pad) -> "cv.Setpoint":
         key = (t, e, pad[0], pad[1])
         sp = self._w.get(key)
         if sp is None:
-            sp = self._w[key] = self._s.where(t, e, pad)
+            sp = self._wi.get((t, e))                    # 07 D232: the same answer from any pad
+            if sp is None:
+                sp = self._s.where(t, e, pad)
+                if sp.phase in self.PAD_FREE and t >= self._s.clock.step_time(e):
+                    self._wi[(t, e)] = sp
+            self._w[key] = sp
         return sp
 
     def __getattr__(self, name):
@@ -275,8 +305,10 @@ class _Check:
     fly from) and `others_routes`, by `CHECK_DT_S` samples: `plan`'s own, shared with `recall` (07 D175)."""
 
     def __init__(self, s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_routes=(), spares=(),
-                 takeoff_slack_s: float = 3.0):
-        self.s, self.others = _Memo(s), tuple(others_routes)
+                 takeoff_slack_s: float = 3.0, memo: "_Memo | None" = None):
+        # 07 D232: a caller planning many routes against the same `s` in one cycle may share one memo between them
+        assert memo is None or memo._s is s, "a memo of another schedule"
+        self.s, self.others = (memo if memo is not None else _Memo(s)), tuple(others_routes)
         self.m = s.inp.min_sep_m
         self.pad = s.pads[sysid]
         n = s.ch.n_slots
@@ -296,7 +328,7 @@ class _Check:
             movable = s.t_eff is not None and s.takeoff_at(j) >= t_order + s.t_eff - 1e-9
             pads[j] = ([p0] if p0 is not None else []) + ([p for p in spare_pads if p != p0] if movable else [])
         self.own = own
-        self.traffic = _Traffic(s, pads, takeoff_slack_s)
+        self.traffic = _Traffic(self.s, pads, takeoff_slack_s)     # 07 D232: through the memo (was `s` itself)
         self.lost_pad = own.get(e) or self.pad
 
     def hits(self, p, k, col=None) -> bool:

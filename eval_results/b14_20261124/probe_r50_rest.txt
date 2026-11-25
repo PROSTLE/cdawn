@@ -1,0 +1,16 @@
+R_COMM 50 spacing 0.8 (hop 40.0 m, lane 53.0 m)
+  lane gate  -575.0 stem   0.0 theta 1.00: nothing flies (no point near the gate where an entrant can wait clear of pads and slots)
+  lane gate  -575.0 stem   0.0 theta 0.95: nothing flies (no point near the gate where an entrant can wait clear of pads and slots)
+  lane gate  -575.0 stem   0.0 theta 0.90: nothing flies (no point near the gate where an entrant can wait clear of pads and slots)
+  lane gate  -575.0 stem   0.0 theta 0.85: nothing flies (no point near the gate where an entrant can wait clear of pads and slots)
+  lane gate  -575.0 stem   0.0 theta 0.80 fix 0: 1+13 slots, cover 0.319, period 74.6, fleet 18, pass 191 s, longer refused by: apron
+  lane gate  -575.0 stem   0.0 theta 0.70 fix 0: 1+13 slots, cover 0.281, period 74.6, fleet 18, pass 168 s, longer refused by: apron
+  lane gate  -575.0 stem   0.0 theta 0.60 fix 0: 1+13 slots, cover 0.242, period 74.6, fleet 18, pass 144 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 1.00 fix 0: 3+12 slots, cover 0.392, period 69.4, fleet 19, pass 244 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.95 fix 0: 3+12 slots, cover 0.373, period 69.4, fleet 19, pass 232 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.90 fix 0: 3+12 slots, cover 0.354, period 69.4, fleet 19, pass 221 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.85 fix 0: 3+12 slots, cover 0.335, period 69.4, fleet 19, pass 209 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.80 fix 0: 3+12 slots, cover 0.316, period 69.4, fleet 19, pass 197 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.70 fix 0: 3+12 slots, cover 0.277, period 69.4, fleet 19, pass 173 s, longer refused by: apron
+  lane gate  -575.0 stem  75.0 theta 0.60 fix 0: 3+12 slots, cover 0.237, period 69.4, fleet 19, pass 148 s, longer refused by: apron
+  lane gate  -581.0 stem   0.0 theta 1.00: nothing flies (no point near the gate where an entrant can wait clear of pads and slots)

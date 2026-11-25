@@ -1,0 +1,1 @@
+R_COMM 50: flies pivot (0, 0, 0, 1.0) spacing 0.95: slots 1+13, fleet 18, cover 0.502, period 74.0 s, pass 281 s, timed True; band alone covers 0.282; choice took 1258 s
