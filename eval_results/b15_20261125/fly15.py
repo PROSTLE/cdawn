@@ -8,7 +8,8 @@ REPO = Path(sys.argv[1]).resolve(); sys.path.insert(0, str(REPO))
 from cdawn.autonomy import formation as fm
 
 CACHE = Path(os.environ.get("B15_CACHE") or REPO / "runs" / "design_cache"); CACHE.mkdir(parents=True, exist_ok=True)
-SRC = hashlib.sha1(Path(fm.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+SOURCES = [p for p in (Path(fm.__file__), Path(fm.__file__).with_name("pivot.py")) if p.exists()]
+SRC = hashlib.sha1(b"".join(p.read_bytes().replace(bytes([13, 10]), bytes([10])) for p in SOURCES)).hexdigest()
 
 
 def disk(fn, key_of):

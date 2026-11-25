@@ -1126,8 +1126,9 @@ def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: fl
     legs = r.legs
     cur = next((lg for lg in legs if lg.t0 <= t_c <= lg.t1), None)
     if cur is not None and cur.search:
-        p = _leg_at(cur, t_c, inp.a_max_mps2)
-        kept = tuple(lg for lg in legs if lg.t1 < t_c) + (Leg(cur.t0, t_c, cur.a, p, cur.v, True),)
+        # B15-6: braked to a stop (was: cut at t_c with a rest-to-rest profile that had not got there, up to 18 m short at
+        # 9 m/s: the scheduled point jumped)
+        kept = tuple(lg for lg in legs if lg.t1 < t_c) + (_cut(cur, t_c, inp.a_max_mps2),)
         legs = _home(s, kept, r.cp_in, tm["z_hi"])
     base = replace(r, legs=legs, t_down=math.inf, recalled=True, tag=s.tag)
     if base.spot is not None:
@@ -1146,6 +1147,22 @@ def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: fl
     return first_clear or replace(base, t_down=math.ceil(max(base.t_home, t_c) / START_DT_S) * START_DT_S)
 
 
+def _cut(cur: Leg, t: float, a: float) -> Leg:
+    """`cur` flown until `t` and then braked to a stop: the same positions up to `t` (its profile is rest to rest, so it is
+    shortened to end where the braking does), the whole leg if it is braking already."""
+    d = math.dist(cur.a, cur.b)
+    if d <= 1e-9:
+        return replace(cur, t1=t)
+    x = fm.leg_pos(d, cur.v, a, t - cur.t0)
+    v = (x - fm.leg_pos(d, cur.v, a, t - cur.t0 - 1e-3)) / 1e-3
+    d2 = min(d, x + v * v / (2.0 * a))
+    if d2 >= d - 1e-6:
+        return cur
+    k = d2 / d
+    b = tuple(cur.a[i] + k * (cur.b[i] - cur.a[i]) for i in range(3))
+    return Leg(cur.t0, cur.t0 + fm.leg_time(d2, cur.v, a), cur.a, b, cur.v, cur.search)
+
+
 def abort(s, r: Excursion, t_order: float, owner, others=(), slack_s: float = 3.0, sep_m: float = 0.0, taken=()) -> Excursion | None:
     """B15-6: the excursion when its drone is switched off in flight: from `t_order` it leaves its lanes, goes up to the
     cruise layer where it is, and lands on the nearest clear open-ground spot (as the line's switched-off drones, 07 D145).
@@ -1160,11 +1177,11 @@ def abort(s, r: Excursion, t_order: float, owner, others=(), slack_s: float = 3.
         return None
     cur = next((lg for lg in r.legs if lg.t0 <= t_order <= lg.t1), None)
     kept = tuple(lg for lg in r.legs if lg.t1 <= t_order)
-    here = kept + ((Leg(cur.t0, t_order, cur.a, p, cur.v, cur.search),) if cur is not None else
-                   (Leg(r.t_home, t_order, p, p, 0.0),))
+    here = kept + ((_cut(cur, t_order, s.inp.a_max_mps2),) if cur is not None else (Leg(r.t_home, t_order, p, p, 0.0),))
+    stop = here[-1].b
     chk = _RouteCheck(s, r.sysid, t_order, owner, others, (), slack_s, sep_m)
     m = max(s.inp.min_sep_m, sep_m)
-    for q in sorted(free_spots(candidate_spots(s), taken, m), key=lambda q: math.dist(p[:2], q))[:SPOTS_TRIED]:
+    for q in sorted(free_spots(candidate_spots(s), taken, m), key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
         hl = _home(s, here, q, tm["z_hi"])
         n = replace(_make(s, r.part, r.sysid, r.pad, r.t0, tm, hl, 0.0, q, slack_s, spot=q), t_top=r.t_top, t_cut=t_order,
                     recalled=True)

@@ -2,7 +2,7 @@
 
 PUSHPAK Grand Challenge 2026 · GC-1 UAV-X · Stage 2 (submission due **02 Dec 2026**).
 
-A swarm of quadcopters searches a 500 m forest for sites that appear over 30 minutes, reports each
+A swarm of quadcopters searches a 1000 m forest for sites that appear over 30 minutes, reports each
 find to a ground station within 10 seconds over a multi-hop radio network with a 50–100 m range,
 rotates through 20-minute batteries, and keeps working when drones or links fail.
 
@@ -54,7 +54,7 @@ python -m cdawn.server                    # operator console at http://127.0.0.1
 python -m pytest -q                       # unit tests + hardcode and fair-play audits
 python tools/verify_all.py                # tests, audits, ledger citations, upstream drift
 python tools/check_upstream.py            # organiser repos vs the facts pinned in docs/03
-python -m cdawn.eval.batch --scenario uavsim_forest_500 --seeds 1-5 \
+python -m cdawn.eval.batch --scenario uavsim_forest_1000 --seeds 1-5 \
        --profiles baseline,fail1,fail3,ber_1e-4,combined --rcomm 50,100   # evidence batch
 python tools/compare_batches.py <before>/runs.jsonl <after>/runs.jsonl --by-world
 python tools/sortie_duration.py <log dir>            # longest flight per drone vs the battery limit
@@ -63,8 +63,10 @@ python -m cdawn.eval.tune --scenario uavsim_forest_500                    # CEM 
 ```
 
 Evaluator parameters are read from `$CDAWN_PARAMS`, else `scenarios/params.yaml` (a copy of the
-organisers' `test/params.yaml`). Worlds: `scenarios/uavsim_forest_500.yaml` (mirror of the
-organisers' scored world) and `scenarios/forest_1km.yaml` (larger development world, frozen).
+organisers' `test/params.yaml`). Worlds: `scenarios/uavsim_forest_1000.yaml` (mirror of the
+organisers' scored world since 2026-11-24, 03 S68 and S69), `scenarios/uavsim_forest_500.yaml` (their earlier world, for
+regression) and `scenarios/forest_1km.yaml` (development world, frozen). In Docker the console listens on every interface
+and has no login (the evaluators' panel): run it on a trusted network.
 
 The organisers' simulator (Gazebo + ArduPilot in their Docker image) is not wired up yet; see
 docs/10. It needs Ubuntu 22.04 on x86-64.

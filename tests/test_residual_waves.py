@@ -87,8 +87,10 @@ def test_assign_keeps_launches_apart():
     assert got == {1: 100.0, 2: 300.0}
 
 
-def test_route_check_is_the_bridge_check(sched):
-    """The check over blocks of samples says what `bridge._Check.hits` says sample by sample."""
+def test_route_check_is_the_bridge_check(sched, monkeypatch):
+    """The check over blocks of samples says what `bridge._Check.hits` says sample by sample (with no extra room between
+    two excursions, B15-8)."""
+    monkeypatch.setattr(rs, "EXCURSION_EXTRA_BUFFERS", 0.0)
     s, _k, p = sched
     spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
     rep, tm = p.rep, rs._timing(s, 3.0)
@@ -143,7 +145,26 @@ def test_every_route_lands_inside_its_battery_and_tells_by_the_end(mission):
     assert flown
     for r in flown:
         assert r.t_land - r.t0 <= s.inp.t_max_s - s.inp.landing_reserve_s + 1e-6
-        assert r.report_hold().t1 <= p._end() + 1e-6
+        # B15-5: the late wave has told what it found well before the mission's end
+        assert r.report_hold().t1 <= (p._tell_by() if r.part in p._late else p._end()) + 1e-6
+
+
+def test_the_late_wave_keeps_a_margin_before_the_end(mission):
+    s, p, _g, _flown = mission
+    assert p.end_margin_s >= p.rep.hold_s and p._tell_by() == pytest.approx(p._end() - p.end_margin_s)
+
+
+def test_two_excursions_in_flight_are_further_apart_than_a_separation(mission):
+    """B15-8: each has its own tracking error; twin, before: two waited 25.0 m apart on the cruise layer."""
+    s, _p, _g, flown = mission
+    need = s.inp.min_sep_m + rs.EXCURSION_EXTRA_BUFFERS * s.inp.buffer_m
+    assert need > s.inp.min_sep_m
+    for i, a in enumerate(flown):
+        for b in flown[:i]:
+            for kk in range(int(2 * max(a.t0, b.t0)), int(2 * min(a.t_land, b.t_land)) + 1):
+                x, y = a.item_at(s, kk / 2), b.item_at(s, kk / 2)
+                if x is not None and y is not None and x[0] == "p" and y[0] == "p":
+                    assert math.dist(x[1], y[1]) >= need - 0.05, (a.part, b.part, kk / 2)
 
 
 def test_routes_keep_a_separation_from_each_other(mission):
@@ -201,3 +222,82 @@ def test_reports_from_the_cruise_layer_where_the_range_reaches_it(sched):
     assert pts[0][2] == pytest.approx(z_hi)              # R_COMM 100: 0.85 x 100 m reaches the 70 m layer
     legs = rs._report_legs(s, (0.0, 0.0, z_hi), 0.0, pts[0], z_hi, p.rep.hold_s)
     assert all(lg.a[2] == lg.b[2] for lg in legs)        # no way down and back up
+
+
+# ------------------------------------------------------------------ B15-5: after a loss
+def test_a_lost_drone_is_not_counted_on_for_the_late_wave(sched):
+    s, k, _p = sched
+    spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+    g, p = _fake_gcs(s, k, spares), rs.Planner.from_scenario(load_scenario(SCEN))
+    p.step(g, 0.0)
+    all_ = p._waiting(g, s, 600.0)
+    assert len(all_) >= 4
+    x = max(all_)
+    g.fleet[x].lost = True
+    assert x not in p._waiting(g, s, 600.0)
+    y = min(all_)
+    g._bridge_busy[y] = all_[y] + 300.0                  # bridging: it can launch only once it is ready again
+    assert p._waiting(g, s, 600.0)[y] == pytest.approx(all_[y] + 300.0)
+
+
+def test_shorter_runs_and_other_patches_are_tried_when_a_route_fails(sched):
+    """Twin, R_COMM 50 seed 6 `fail1`: the same two chunks were tried every cycle from 1891 s to 2100 s, none clear, and
+    four sites were missed. The choices now include each patch's run, from either end, and shorter ones."""
+    s, k, _p = sched
+    spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+    g, p = _fake_gcs(s, k, spares), rs.Planner.from_scenario(load_scenario(SCEN))
+    p.step(g, 0.0)
+    opts = p._options(s, p._lanes, s.pads[spares[0]], 1900.0, p._full(s, p._sizing[2]), k)
+    assert len(opts) >= 2
+    far = max(p._lanes, key=lambda it: math.dist(it[1][0], s.inp.gcs_xy))
+    late = opts[0]
+    # launched too late for more than one far lane, it takes many near ones first
+    assert rs._lane_key(far) not in {rs._lane_key(i) for i in late[0]} and late[2] >= rs.BUSY_FRACTION * max(o[2] for o in opts)
+
+
+# ------------------------------------------------------------------ B15-6: switched off on an excursion
+def test_a_switched_off_excursion_comes_down_now(mission):
+    s, _p, _g, flown = mission
+    r = max(flown, key=lambda r: r.search_s())
+    t = next(lg.t0 for lg in r.legs if lg.search) + 30.0
+    n = rs.abort(s, r, t, s.roster.owner, (), 3.0, s.inp.min_sep_m, ())
+    assert n is not None and n.spot is not None and n.t_cut == t and n.part == r.part
+    assert n.t_land < r.t_land - 60.0 and n.report_hold() is None
+    for q in np.arange(r.t0, t, 5.0):                    # nothing changes before the cut, and nothing jumps at it
+        assert r.pos(s, float(q)) == pytest.approx(n.pos(s, float(q)))
+    last = n.pos(s, t - 1.0)
+    for q in np.arange(t - 0.9, n.t_home, 0.1):          # ... and it brakes: no step faster than the vehicle
+        now = n.pos(s, float(q))
+        assert math.dist(last, now) <= 1.05 * s.inp.v_max_mps * 0.1, q
+        last = now
+    assert n.legs[-1].b[:2] == pytest.approx(n.spot)
+
+
+def test_an_excursion_about_to_land_is_left_alone(mission):
+    s, _p, _g, flown = mission
+    r = next(r for r in flown if r.spot is not None)
+    assert rs.abort(s, r, r.legs[-1].t0 + 1.0, s.roster.owner) is None
+    assert rs.abort(s, r, r.t_top - 1.0, s.roster.owner) is None
+
+
+def test_a_switched_off_drone_gives_up_its_order_or_its_lanes(sched):
+    s, k, _p = sched
+    spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+    g, p = _fake_gcs(s, k, spares), rs.Planner.from_scenario(load_scenario(SCEN))
+    p.step(g, 0.0)
+    key, r = next(iter(p.routes.items()))
+    p.switch_off(g, r.sysid, r.t0 - 1.0)
+    assert key not in p.routes and r.sysid not in g._bridge_busy
+    p.routes[0], p._late[0] = r, p._lanes[:2]
+    p.switch_off(g, r.sysid, r.t_top + 100.0)
+    assert r.sysid in p._off and 0 in p._gone
+
+
+# ------------------------------------------------------------------ B15-7: the effort of a planning cycle
+def test_a_planning_cycle_is_bounded(sched):
+    s, k, p0 = sched
+    x = max(s.fleet_sysids)
+    m = rs.Meter(0)
+    r = rs.plan(s, 1, [p0._sizing[0][0][:3]], x, 0.0, s.roster.owner, (), (), 3.0, sep_m=25.0, rep=p0.rep, launch_by=200.0,
+                meter=m)
+    assert r is None and m.spent()
