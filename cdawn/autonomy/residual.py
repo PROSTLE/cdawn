@@ -452,6 +452,15 @@ def _report_legs(s, start, t: float, rp, z_hi: float, hold_s: float) -> tuple[Le
     return tuple(lb.out)
 
 
+def lane_mps(inp: fm.ChainInputs) -> float:
+    """B15-1: the speed over a lane. At the search height the marker decodes whatever the speed (`uavsim`, W1.5: 0-10
+    m/s the same per-frame rate at 15 and 20 m; the footprint along the track is in view for footprint / speed x
+    frame rate frames, about 50 at 9 m/s and 10 Hz), so the line's search speed (which its arm's folding sets) does
+    not bind an excursion. It flies as fast as a sliding drone of the line plans to (`formation.SLIDE_MARGIN` below
+    the vehicle's top speed, room to catch up with its clock), never slower than the line searches."""
+    return max(inp.search_speed_mps, inp.v_max_mps / fm.SLIDE_MARGIN)
+
+
 def _core(s, start, t_start: float, patches, z_hi: float, low: bool = False) -> tuple[Leg, ...]:
     """From `start` (on the cruise layer) over every lane of `patches`, ending back on the cruise layer. `low`: from one
     patch to the next straight on the search layer (shorter; the check decides whether it is clear), else through the
@@ -461,15 +470,15 @@ def _core(s, start, t_start: float, patches, z_hi: float, low: bool = False) -> 
     for pi, segs in enumerate(patches):
         p0 = segs[0][0]
         if low and pi:
-            lb.go((p0[0], p0[1], s.zs), inp.search_speed_mps)
+            lb.go((p0[0], p0[1], s.zs), lane_mps(inp))
         if lb.cur[2] < z_hi - 1e-9 and not (low and pi):
             lb.go((lb.cur[0], lb.cur[1], z_hi), inp.climb_max_mps)
         lb.go((p0[0], p0[1], z_hi if not (low and pi) else s.zs), inp.v_max_mps)
         lb.go((p0[0], p0[1], s.zs), s.descent)
         for i, (p, q) in enumerate(segs):
             if i:
-                lb.go((p[0], p[1], s.zs), inp.search_speed_mps, True)
-            lb.go((q[0], q[1], s.zs), inp.search_speed_mps, True)
+                lb.go((p[0], p[1], s.zs), lane_mps(inp), True)
+            lb.go((q[0], q[1], s.zs), lane_mps(inp), True)
     if lb.cur[2] < z_hi - 1e-9:
         lb.go((lb.cur[0], lb.cur[1], z_hi), inp.climb_max_mps)
     return tuple(lb.out)
