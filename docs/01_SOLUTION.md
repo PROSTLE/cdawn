@@ -1,6 +1,6 @@
 # 01 · The solution — what we are building
 
-Status: **v2 · 2026-11-15** (plan v1 2026-11-08, amended as built) · Owner: Team C-DAWN · Facts cited
+Status: **v2 · 2026-11-15** (plan v1 2026-11-08, amended as built) · Owner: Team Hackatoons · Facts cited
 as `[S#]` refer to [03_SOURCE_OF_TRUTH.md](03_SOURCE_OF_TRUTH.md).
 
 **How to read this file.** §1–§6b describe the design and are **built** in the twin unless marked

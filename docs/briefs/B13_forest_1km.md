@@ -142,6 +142,9 @@ on `main` `55bf9c0` and on the band merged (`eval_results/km1000_20261123/check_
 
 ## Progress
 
+- 2026-11-24: **07 D228 merged:** outer-search landing spots two separations from every spot taken. 40 twin flights
+  `spots_126428b/`: closest pair 25.01 m at R_COMM 50 (was 23.35), sites unchanged, 0 hard-constraint events.
+
 - 2026-11-24: **07 D226 + D227 merged.** Pieces fly again as soon as they are down, until the mission's end (D226; alone it
   ran one battery flat per R_COMM 50 flight, `roll_5f9506b/`), with each metre of climb charged to the battery (D227).
   40 twin flights `roll_66f9f91/`: sites 7.8 / 7.2 (R_COMM 50), 6.9 / 6.6 (100), route to the mast −0.03 to −0.08 against
