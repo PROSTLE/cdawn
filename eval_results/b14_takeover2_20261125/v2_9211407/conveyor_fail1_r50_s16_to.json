@@ -1,0 +1,140 @@
+{
+ "tag": "conveyor_fail1_r50_s16_to",
+ "mode": "conveyor",
+ "R_COMM": 50.0,
+ "seed": 16,
+ "profile": "fail1",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": {
+  "policy": {
+   "takeover": true
+  }
+ },
+ "takeovers": {
+  "uav_20": {
+   "entry": 10,
+   "lost": "uav_9",
+   "t_order": 845.0,
+   "t0": 853.0,
+   "t_join": 941.91,
+   "t_leave": 1083.5,
+   "t_land": 1201.7,
+   "closest": {
+    "takeoff_to_join": [
+     25.46,
+     "uav_5",
+     873.2
+    ],
+    "on_entry": [
+     36.25,
+     "uav_10",
+     1054.8
+    ],
+    "home_landing": [
+     25.07,
+     "uav_19",
+     1147.6
+    ]
+   }
+  }
+ },
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 5,
+  "completion_rate": 0.5,
+  "false_reports": 0,
+  "in_deadline": 2,
+  "priority_score": 0.1833,
+  "spawn_to_detect_mean_s": 422.4,
+  "detect_to_gcs_p50_s": 86.42,
+  "detect_to_gcs_p95_s": 415.65,
+  "geoloc_err_mean_m": 0.78,
+  "connectivity": 0.7921,
+  "downtime_s": 8172.4,
+  "outages": 49,
+  "longest_outage_s": 998.2,
+  "relay_reallocations": 37,
+  "planned_reallocations": 36,
+  "recovery_mean_s": 517.9,
+  "recoveries": 1,
+  "conveyor_recovery_s": [
+   517.9
+  ],
+  "conveyor_losses": [
+   {
+    "t": 533.6,
+    "drone": "uav_9",
+    "phase": "station",
+    "slot": 7.0,
+    "slot_kind": "search",
+    "recovery_s": 517.9,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 37,
+   "handed_over": 1,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 1
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 1,
+  "safety_interventions_acting": 0,
+  "all_home": false,
+  "min_sep_m": 25.0,
+  "fence_margin_m": 27.58
+ },
+ "schedule_flown": [
+  {
+   "t": 533.45,
+   "cmd": "fail",
+   "role": "any",
+   "pick_u": 0.46098568285214225
+  }
+ ],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 14,
+   "period_s": 73.983,
+   "tag": 26.038,
+   "line_end_s": 2080.58,
+   "first_step_s": 26.038,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "run_dir": "runs/km1000/conveyor_fail1_r50_s16_to/uavsim_forest_1000_fail1_R_COMM50_n24_vary_s16_20261125T190155",
+ "provenance": {
+  "code_version": "9211407",
+  "scenario_sha256": "764a40272f4d7131a828b164b1f60ed35cca2cb3d45be168554532fd8d0ccf48",
+  "seed": 16,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 50.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 222.9
+}
