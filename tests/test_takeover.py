@@ -61,9 +61,15 @@ def test_outer_search_wants_a_drone_while_a_piece_can_still_fly():
 
 def test_takeover_only_from_a_spare_surplus():
     """07 D234 (takeover v3): with an outer search a takeover takes a spare only while one free spare stays for 07
-    D213's bridge reserve and one for the outer search; the spare the outer search tries last goes first."""
+    D213's bridge reserve and `policy.takeover_outer_spares` for the outer search; the spare the outer search tries
+    last goes first."""
     from cdawn.autonomy.gcs import takeover_spares
-    assert takeover_spares([], True) == []
-    assert takeover_spares([20, 21], True) == []           # R_COMM 50's case: the reserve and the outer search's own
-    assert takeover_spares([16, 20, 21, 22], True) == [22, 21, 20, 16]
-    assert takeover_spares([20, 21], False) == [20, 21]    # no outer search: any free spare, as version 2
+    assert takeover_spares([], True, 1) == []
+    assert takeover_spares([20, 21], True, 1) == []        # R_COMM 50's case: the reserve and the outer search's own
+    assert takeover_spares([20, 21, 22], True, 1) == [22, 21, 20]
+    assert takeover_spares([16, 20, 21, 22], True, 1) == [22, 21, 20, 16]
+    assert takeover_spares([20, 21, 22], True, 2) == []    # a larger share for the outer search needs a larger surplus
+    assert takeover_spares([20, 21], True, 0) == [21, 20]  # share 0: only the bridge reserve is kept
+    assert takeover_spares([20, 21], False, 1) == [20, 21] # no outer search: any free spare, as version 2
+    sc = load_scenario("uavsim_forest_1000")
+    assert sc.num("policy.takeover_outer_spares") == 1     # the shipped value: 3 free spares before a takeover

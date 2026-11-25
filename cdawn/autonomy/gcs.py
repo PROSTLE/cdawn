@@ -74,11 +74,18 @@ class ReportRec:
     t_complete: float | None = None
 
 
-def takeover_spares(free: list, outer_search: bool) -> list:
+# 08 I45 (takeover, version 3; 07 D234): the free spares a takeover needs before it may take one while an outer search
+# runs, by role. The outer search's share is the scenario's `policy.takeover_outer_spares`.
+TAKEOVER_OWN_SPARES = 1      # the spare the takeover flies
+BRIDGE_RESERVE_SPARES = 1    # 07 D213: `residual.Planner._order` leaves the last free spare for a bridge (`not free - {x}`)
+
+
+def takeover_spares(free: list, outer_search: bool, outer_share: int) -> list:
     """08 I45 (takeover, version 3; 07 D234): the spares a takeover may take, from `free`, the spares idle on their pads
     that the outer search (07 D223, D226) or a bridge could take now, in sysid order. With an outer search the takeover
-    takes a spare only from a surplus: after it leaves, one free spare stays for 07 D213's bridge reserve and one for
-    the outer search, so the outer search always keeps a drone of its own to choose. It is then tried highest sysid
+    takes a spare only from a surplus: after it leaves, one free spare stays for 07 D213's bridge reserve and
+    `outer_share` (`policy.takeover_outer_spares`) for the outer search, so the outer search keeps a drone of its own
+    to choose. It is then tried highest sysid
     first, the spare the outer search tries last (`residual.Planner._order` sorts spares by sysid). Why not "a spare
     the outer search never assigns a piece to" (the brief's rule): the outer search has no fixed assignment and gives
     a piece to every spare at both ranges (twin, `5439ba7`: uav_18-23 at R_COMM 50, uav_14-23 at R_COMM 100), so that
@@ -86,7 +93,8 @@ def takeover_spares(free: list, outer_search: bool) -> list:
     besides the reserve, whose pad held the outer search's next take-off window (twin, relay_loss seed 11)."""
     if not outer_search:
         return list(free)
-    return sorted(free, reverse=True) if len(free) >= 3 else []
+    need = TAKEOVER_OWN_SPARES + BRIDGE_RESERVE_SPARES + outer_share
+    return sorted(free, reverse=True) if len(free) >= need else []
 
 
 class GCSBrain:
@@ -192,6 +200,7 @@ class GCSBrain:
         # 08 I45 (takeover, version 2): a spare flies a switched-off drone's own entry as a rejoin. Off by default;
         # with it on, flights with no drone switched off are unchanged
         self.takeover_on = self.bridge_on and bool(sc.opt(p + "takeover", False))
+        self.takeover_outer = int(sc.num(p + "takeover_outer_spares")) if self.takeover_on else 0
         self._takeovers: dict[int, object] = {}          # entry -> the takeover route ordered over it
         self._takeover_wanted: list[tuple] = []          # this cycle's holes no bridge could serve: (entry, drone, slot)
         self._heard_from: dict[str, float] = {}          # drone -> start of the stretch it has been heard without a break
@@ -1316,7 +1325,7 @@ class GCSBrain:
         for (e, f, q) in wanted:
             if e in self.bridges:
                 continue
-            for x in takeover_spares(free, self.residual is not None):
+            for x in takeover_spares(free, self.residual is not None, self.takeover_outer):
                 g = by_sysid[x]
                 end = s.last_landing_s()
                 nxt = s.next_entry(x, t, 0, roster=view)
