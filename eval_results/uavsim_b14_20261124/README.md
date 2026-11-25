@@ -83,3 +83,32 @@ appearance at 1509.0 s; marker 9 at 5.3 m at 705 s, against 1234.7 s.
 The design is not judged by B: the twin on its layout gives 9 sites, all inside 10 s, closest pair 21.86 m. The fault is
 twin-invisible (wall time) and is the runner's and the planner's. **B is owed again after the fix.** The twin's 21.86 m
 and 529 acting safety interventions say the gapped ray flies close to R_SAFE, so that flight is a real test.
+
+## Flight B re-flown on the fixes (07 D232): `flight_b2/`
+
+- **Run:** code `518649d`, [`b14_flight2.sh`](b14_flight2.sh) (`b14_flight.sh` with `CODE`, `OUT` and the pad check's
+  events path changed), `TEAM=hackatoons`. Settings as B: R_COMM 100, fleet 24, seed 1734979148, `--duration 3700`.
+- **Timing:** started 2026-11-25 12:17:38 UTC; schedule check 12:23:21 (gapped ray, 11 slots, covered 0.6869, fleet 14);
+  runner exit 0 at 22:38:52 on `all_home_after_line_end` (mission 3308.44 s); `ALL_DONE` at 23:09:51 (10 h 52 min).
+- **Archive:** `../uavsim_runs/hackatoons_20261125T121738Z.tar.gz`, SHA-256
+  `d20bd0d998985731d1e972a1cc0eca213d0cfa38fd8c434fdc4192ed2eb63bce` (the same on the machine and the Mac).
+
+| | twin, B's layout (`twin_layout_r100.json`) | **`uavsim` B on `518649d`** | `uavsim` B on `5439ba7` (failed) |
+|---|---|---|---|
+| sites reported | 9: markers 0 1 3 4 5 6 7 8 9 | **9: the same markers**, all by mission 2109.5 s | 8 |
+| inside 10 s | 9 | **9** (latency −0.01 … 0.17 s; markers 4, 0, 8 within 0.3 s of the twin's times) | 2 |
+| route to the mast (airborne time) | 0.792 | **80.6 %** | 36.5 % |
+| line take-offs / outer-search launches | 32 / 10 | **32 / 10** | 25 / 7 |
+| closest airborne pair (R_SAFE 20) | 21.86 m | **23.14 m** (gimbal 2 / 3, both at 45 m, 3201.6 s, the line coming home) | 1.04 m |
+| longest sortie (limit 1200 s) | 1174.4 s | **1161.4 s** (pose); 1171.0 s runner `sortie_end` | 3304.0 s |
+| fence margin (twin's box) | — | **27.90 m** | 22.82 m |
+| home (H4, 1 m) | — | **PASS: 15 on their pads ≤ 0.14 m, 9 on their planned spots ≤ 0.03 m** | FAIL, 7 airborne |
+| layers held (5–95 %) | — | 20 m 19.98–20.02, 45 m 45.0–45.06, 70 m 69.99–70.14 | — |
+| runner | — | 0 autopilots judged silent, 0 loss alarms, 0 missed turns, 0 battery faults, 0 errors; 27 slow GCS steps, the slowest **23.6 s wall** at mission 1671.4 s (largest gap between state records 2.85 sim s) | 11 judged dead at once |
+
+**All of B's hard-constraint checks pass in `uavsim`.** It reports what the twin predicts on the same layout. Against the
+twin's 5-seed table (9.80 sites, 7.80 inside 10 s) it is inside the spread.
+
+**What remains:** one GCS step of 23.6 s wall at mission 1671.4 s. It is an outer-search planning cycle the D232 memo
+did not bring under 10 s, and it delayed commands by under 3 sim s. Nothing was judged silent and no pair came within
+23.14 m. It is a cost to watch on a slower or faster machine, not a breach.

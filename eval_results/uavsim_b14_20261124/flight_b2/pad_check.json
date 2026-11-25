@@ -1,0 +1,564 @@
+{
+ "run": "hackatoons",
+ "tol_m": 1.0,
+ "pad_radius_m": 1.6,
+ "events": "/workspace/test/cdawn_runs/b14b2_20261125T121738Z/events.jsonl",
+ "vehicles": [
+  {
+   "vehicle": "ardupilot_iris_gimbal_0",
+   "start": [
+    -605.9999999999114,
+    -14.999999999996442,
+    0.19499331012017032
+   ],
+   "end": [
+    -606.0783815923176,
+    -15.069324098637274,
+    0.19548538877242091
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.10463988092731451,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_1",
+   "start": [
+    -605.999999999912,
+    -8.999999999997339,
+    0.19499331012017054
+   ],
+   "end": [
+    -605.9014388999188,
+    -8.901395909066071,
+    0.19535614791617936
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.139416846830804,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_10",
+   "start": [
+    -611.9999999999117,
+    9.00000000000005,
+    0.19499331012017035
+   ],
+   "end": [
+    -611.958407060913,
+    8.936239925554604,
+    0.19538280117855034
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.07612699697106662,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_11",
+   "start": [
+    -611.9999999999117,
+    14.999999999999178,
+    0.19499331012017038
+   ],
+   "end": [
+    -611.9388080701597,
+    14.953350273913903,
+    0.19536875776158966
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.07694575498755388,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_12",
+   "start": [
+    -617.9999999999114,
+    -14.999999999996497,
+    0.19499331012017057
+   ],
+   "end": [
+    -617.925574312178,
+    -15.018870021442995,
+    0.19543031871767508
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.07678060109158029,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_13",
+   "start": [
+    -617.9999999999118,
+    -8.999999999997353,
+    0.19499331012017057
+   ],
+   "end": [
+    -617.9243395197205,
+    -8.989801999508002,
+    0.195359773059128
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.07634466239855006,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_14",
+   "start": [
+    -617.9999999999109,
+    -2.9999999999982103,
+    0.1949933101201703
+   ],
+   "end": [
+    -599.0043559736112,
+    125.00241837129089,
+    0.19516695555502978
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 129.40422559125506,
+   "on_own_pad": false,
+   "spot": [
+    -599.0,
+    125.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.004982271148950062,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_15",
+   "start": [
+    -617.999999999911,
+    3.000000000000922,
+    0.19499331012017027
+   ],
+   "end": [
+    -573.9951529670334,
+    124.99672178912908,
+    0.1951560913681005
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 129.6905034676051,
+   "on_own_pad": false,
+   "spot": [
+    -574.0,
+    125.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.0058515292952861075,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_16",
+   "start": [
+    -617.9999999999119,
+    9.000000000000073,
+    0.19499331012017027
+   ],
+   "end": [
+    -573.9983385784391,
+    74.99052623667043,
+    0.19515378558928984
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 79.31516728118658,
+   "on_own_pad": false,
+   "spot": [
+    -574.0,
+    75.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.009618342540570398,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_17",
+   "start": [
+    -617.9999999999117,
+    14.99999999999921,
+    0.19499331012017057
+   ],
+   "end": [
+    -623.9953950745934,
+    75.01213070278311,
+    0.19509370240294377
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 60.310866297786966,
+   "on_own_pad": false,
+   "spot": [
+    -624.0,
+    75.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.012975333830493523,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_18",
+   "start": [
+    -623.9999999999112,
+    -14.99999999999651,
+    0.19499331012017027
+   ],
+   "end": [
+    -623.9895973965309,
+    99.98649754903494,
+    0.19514503368891503
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 114.98649801958302,
+   "on_own_pad": false,
+   "spot": [
+    -624.0,
+    100.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.01704495060123238,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_19",
+   "start": [
+    -623.9999999999114,
+    -8.999999999997359,
+    0.19499331012017032
+   ],
+   "end": [
+    -623.9924117936614,
+    124.98897421603245,
+    0.19517640164921712
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 133.9889744309015,
+   "on_own_pad": false,
+   "spot": [
+    -624.0,
+    125.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.013384647456555682,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_2",
+   "start": [
+    -605.9999999999116,
+    -2.999999999998205,
+    0.19499331012017035
+   ],
+   "end": [
+    -606.0083460506971,
+    -3.0702111862383115,
+    0.1954408606862956
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.07070549651164564,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_20",
+   "start": [
+    -623.9999999999114,
+    -2.9999999999982254,
+    0.19499331012017032
+   ],
+   "end": [
+    -598.968164406665,
+    74.99521247064602,
+    0.19514047490730033
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 81.91364942125495,
+   "on_own_pad": false,
+   "spot": [
+    -599.0,
+    75.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.03219356209411753,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_21",
+   "start": [
+    -623.9999999999114,
+    3.000000000000936,
+    0.1949933101201703
+   ],
+   "end": [
+    -599.0012405202131,
+    149.96835458892048,
+    0.19502924366763952
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 149.07929174133542,
+   "on_own_pad": false,
+   "spot": [
+    -599.0,
+    150.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.03166971633581575,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_22",
+   "start": [
+    -623.9999999999116,
+    9.000000000000075,
+    0.19499331012017035
+   ],
+   "end": [
+    -599.0107858619574,
+    99.99368797067672,
+    0.19509725696792388
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 94.36266249813742,
+   "on_own_pad": false,
+   "spot": [
+    -599.0,
+    100.0
+   ],
+   "spot_event": "excursion_to_spot",
+   "spot_offset_m": 0.01249706094816327,
+   "on_planned_spot": true,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_23",
+   "start": [
+    -623.9999999999112,
+    14.999999999999218,
+    0.1949933101201703
+   ],
+   "end": [
+    -623.9899401570209,
+    15.016347040872818,
+    0.19512310969524285
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.019194431075208438,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_3",
+   "start": [
+    -605.9999999999116,
+    3.000000000000916,
+    0.19499331012017057
+   ],
+   "end": [
+    -605.9144071757338,
+    3.0253298738128658,
+    0.19553318201099207
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.0892621647623048,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_4",
+   "start": [
+    -605.9999999999119,
+    9.000000000000023,
+    0.19499331012017052
+   ],
+   "end": [
+    -605.9584452296577,
+    8.999670967360196,
+    0.19549537834987674
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.041556072881750984,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_5",
+   "start": [
+    -605.9999999999114,
+    14.999999999999151,
+    0.19499331012017035
+   ],
+   "end": [
+    -605.9487635581892,
+    15.008081359896515,
+    0.19542527935296644
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.05186984999158945,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_6",
+   "start": [
+    -611.9999999999117,
+    -14.99999999999647,
+    0.19499331012017032
+   ],
+   "end": [
+    -611.950163512216,
+    -14.965818454860555,
+    0.1953865150632624
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.06043222264418701,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_7",
+   "start": [
+    -611.9999999999117,
+    -8.99999999999734,
+    0.19499331012017032
+   ],
+   "end": [
+    -611.9329515546061,
+    -9.006513281782919,
+    0.1955354517793953
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.06736406206211897,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_8",
+   "start": [
+    -611.9999999999118,
+    -2.9999999999982103,
+    0.19499331012017038
+   ],
+   "end": [
+    -611.9534377744425,
+    -3.014917047057524,
+    0.1955747041765348
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.04889334447165451,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  },
+  {
+   "vehicle": "ardupilot_iris_gimbal_9",
+   "start": [
+    -611.9999999999118,
+    3.000000000000922,
+    0.1949933101201703
+   ],
+   "end": [
+    -611.9593040204483,
+    2.9680834097425586,
+    0.19553706117916317
+   ],
+   "t_end": 3339.007,
+   "on_ground": true,
+   "offset_m": 0.05171877297670164,
+   "on_own_pad": true,
+   "spot": null,
+   "spot_event": null,
+   "spot_offset_m": null,
+   "on_planned_spot": false,
+   "pass": true
+  }
+ ],
+ "pass": true
+}
