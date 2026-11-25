@@ -1270,10 +1270,14 @@ class GCSBrain:
         piece would have flown (twin, relay_loss R_COMM 50 seeds 1-3: the 1224 s piece). Version 2 gives the outer
         search first call (07 D231): it runs after the outer search's planning in the same cycle, books no further
         ahead than an outer piece does (`plan_refresh_s` past the order lead, `residual._order_early`), takes only a
-        spare holding no outer-search order, and frees 07 D213's reserved spare while it flies (`keeps_spare_reserve`).
+        spare holding no outer-search order, frees 07 D213's reserved spare while it flies (`keeps_spare_reserve`),
+        and waits while the outer search still has a piece for a drone (`residual.Planner.wants_a_drone`, fix 2:
+        without it a takeover at R_COMM 50 moved an outer piece off the one pad with a later window, twin seeds 11-20).
         Only for a known switch-off: a drone only judged lost may still fly its slot."""
         from . import bridge as br
         wanted, self._takeover_wanted = self._takeover_wanted, []
+        if self.residual is not None and self.residual.wants_a_drone(self, t):
+            return                                       # 07 D231 fix 2: the outer search has first call on drones
         k = self.turns
         s = k.s
         view = k.view(s)

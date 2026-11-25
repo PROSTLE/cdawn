@@ -31,3 +31,29 @@ def test_reserve_freed_while_a_takeover_is_ordered_or_flying():
 def test_outer_search_reads_the_hook_and_defaults_to_keeping():
     assert _keeps_spare_reserve(SimpleNamespace()) is True     # a GCS without the hook (test stubs) keeps the reserve
     assert _keeps_spare_reserve(SimpleNamespace(keeps_spare_reserve=lambda: False)) is False
+
+
+def _planner(t_end=2400.0):
+    from cdawn.autonomy.residual import Planner, Report
+    p = Planner(t_search=1800.0, t_end=t_end, max_parts=2, lead_s=3.0, slack_s=3.0, refresh_s=10.0,
+                rep=Report.__new__(Report))
+    p._area = object()
+    p._early = [["piece 0"], ["piece 1"]]
+    p._early_dur, p._early_dur_of = [1000.0, 600.0], p._early
+    p._piece_round = [1, 1]
+    p._t_begin = 1700.0
+    p._sizing = ("lanes", (0.0, 0.0), 0.0, 1800.0, 1000.0)
+    return p
+
+
+def test_outer_search_wants_a_drone_while_a_piece_can_still_fly():
+    from cdawn.autonomy.residual import EARLY_KEY
+    g = SimpleNamespace(turns=SimpleNamespace(s=SimpleNamespace(successor=None)))
+    p = _planner()
+    assert p.wants_a_drone(g, 500.0)                       # both pieces unordered, both fit before the end
+    p.routes = {EARLY_KEY + 0: object(), EARLY_KEY + 1: object()}
+    assert not p.wants_a_drone(g, 500.0)                   # both flying: the takeover may go
+    p.routes = {EARLY_KEY + 0: object()}
+    assert p.wants_a_drone(g, 1500.0)                      # piece 1 (600 s) still fits: 1500 + 3 + 600 <= 2400
+    p.routes = {EARLY_KEY + 1: object()}
+    assert not p.wants_a_drone(g, 1500.0)                  # piece 0 (1000 s) no longer fits: the takeover may go

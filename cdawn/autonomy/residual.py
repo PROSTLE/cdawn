@@ -836,6 +836,8 @@ class Planner:
     _early: list = field(default_factory=list)
     _piece_round: list = field(default_factory=list)    # 07 D226: each earlier piece's flight number (from 1)
     _early_until: float = -math.inf          # the final round's launch, less a swap (logged; 07 D226: no longer a cap)
+    _early_dur: list = field(default_factory=list)      # 07 D231: each earlier piece's flight, launch -> down (s)
+    _early_dur_of: object = None             # the piece list `_early_dur` was computed for
 
     @classmethod
     def from_scenario(cls, sc) -> "Planner | None":
@@ -861,6 +863,35 @@ class Planner:
         a bridge order sent now (launch `lead_s` from now at the earliest) reaches the drone first, as 07 D198's
         swap rule. None if it holds none."""
         return next((k for k, r in self.routes.items() if r.sysid == sysid and t + lead_s < r.t0 - lead_s), None)
+
+    def wants_a_drone(self, g, t: float) -> bool:
+        """07 D231 (08 I45, B14-5 fix 2): the outer search still has a piece for a drone on its pad: an earlier-round
+        piece (07 D223, D226) neither ordered nor flying that a launch now could still fly whole before the mission's
+        end, or a piece of the final round not yet ordered. A takeover (`gcs._conveyor_takeovers`) waits while it does:
+        the drone it takes, or its pad's take-off windows, may be the ones that piece needs (twin, relay_loss R_COMM 50
+        seed 11: a takeover at 853 s moved an outer piece to another drone, and the one that would have launched at
+        1224 s, which reported five sites, never flew). Only asked with `policy.takeover` on; the piece durations are
+        computed on the first ask."""
+        s = g.turns.s
+        if s.successor is not None or self._area is None:
+            return False
+        if self._early and t < self._t_begin and self._sizing is not None:
+            if self._early_dur_of is not self._early:
+                pad, tail = self._sizing[1], self._sizing[2]
+                self._early_dur = [duration_s(s, piece, pad, self.slack_s, rep=self.rep,
+                                              climb_s_per_m=climb_s_per_m(g))[0] + tail for piece in self._early]
+                self._early_dur_of = self._early
+            rounds = self._piece_round if len(self._piece_round) == len(self._early) else [1] * len(self._early)
+            for i, d in enumerate(self._early_dur):
+                if EARLY_KEY * rounds[i] + i in self.routes:
+                    continue                             # ordered or flying
+                if t + self.lead_s + d <= self._end():
+                    return True
+            return False
+        if t >= self._t_begin and self._parts:
+            final = [k for k in list(self.done) + list(self.routes) if k < EARLY_KEY]
+            return len(final) < len(self._parts)
+        return False
 
     def yield_to_bridge(self, g, sysid: int, t: float) -> None:
         """07 D213: a bridge takes this drone. Its sweep order is dropped (the part is planned again) and its
