@@ -57,3 +57,13 @@ def test_outer_search_wants_a_drone_while_a_piece_can_still_fly():
     assert p.wants_a_drone(g, 1500.0)                      # piece 1 (600 s) still fits: 1500 + 3 + 600 <= 2400
     p.routes = {EARLY_KEY + 1: object()}
     assert not p.wants_a_drone(g, 1500.0)                  # piece 0 (1000 s) no longer fits: the takeover may go
+
+
+def test_takeover_only_from_a_spare_surplus():
+    """07 D234 (takeover v3): with an outer search a takeover takes a spare only while one free spare stays for 07
+    D213's bridge reserve and one for the outer search; the spare the outer search tries last goes first."""
+    from cdawn.autonomy.gcs import takeover_spares
+    assert takeover_spares([], True) == []
+    assert takeover_spares([20, 21], True) == []           # R_COMM 50's case: the reserve and the outer search's own
+    assert takeover_spares([16, 20, 21, 22], True) == [22, 21, 20, 16]
+    assert takeover_spares([20, 21], False) == [20, 21]    # no outer search: any free spare, as version 2

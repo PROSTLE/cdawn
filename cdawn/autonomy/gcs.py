@@ -74,6 +74,21 @@ class ReportRec:
     t_complete: float | None = None
 
 
+def takeover_spares(free: list, outer_search: bool) -> list:
+    """08 I45 (takeover, version 3; 07 D234): the spares a takeover may take, from `free`, the spares idle on their pads
+    that the outer search (07 D223, D226) or a bridge could take now, in sysid order. With an outer search the takeover
+    takes a spare only from a surplus: after it leaves, one free spare stays for 07 D213's bridge reserve and one for
+    the outer search, so the outer search always keeps a drone of its own to choose. It is then tried highest sysid
+    first, the spare the outer search tries last (`residual.Planner._order` sorts spares by sysid). Why not "a spare
+    the outer search never assigns a piece to" (the brief's rule): the outer search has no fixed assignment and gives
+    a piece to every spare at both ranges (twin, `5439ba7`: uav_18-23 at R_COMM 50, uav_14-23 at R_COMM 100), so that
+    rule allows no takeover anywhere. Version 2 took a spare whenever one was free: at R_COMM 50 the only free one
+    besides the reserve, whose pad held the outer search's next take-off window (twin, relay_loss seed 11)."""
+    if not outer_search:
+        return list(free)
+    return sorted(free, reverse=True) if len(free) >= 3 else []
+
+
 class GCSBrain:
     def __init__(self, manifest, sc, live, suite: SensorSuite, power: RotorPowerModel, airspace: Airspace,
                  gcs_id: str):
@@ -1286,19 +1301,23 @@ class GCSBrain:
         heard = {f.sysid for f in self.fleet.values() if f.tel is not None and t - f.t_tel <= self.hb_timeout}
         outer = set() if self.residual is None else \
             {r.sysid for r in self.residual.flying()} | {x for x in spares if self.residual.order_for(x, t) is not None}
+
+        def idle(x: int) -> bool:
+            """A spare on its pad, ready, heard, holding no order: one the outer search or a bridge could take now."""
+            g = by_sysid.get(x)
+            if g is None or g.tel is None or g.lost or not g.tel["on_ground"] or g.tel.get("state") != "PAD_READY":
+                return False
+            if x in outer or x not in heard or g.battery_fault or t < self._bridge_busy.get(x, -math.inf) \
+                    or any(r.sysid == x for r in self.bridges.values()):
+                return False
+            rh = g.tel.get("roster_h")
+            return rh is not None and rh >= t - self.t_eff / 2.0      # it hears the GCS
+        free = [x for x in spares if idle(x)]
         for (e, f, q) in wanted:
             if e in self.bridges:
                 continue
-            for x in spares:
-                g = by_sysid.get(x)
-                if g is None or g.tel is None or not g.tel["on_ground"] or g.tel.get("state") != "PAD_READY":
-                    continue
-                if x in outer or x not in heard or g.battery_fault or t < self._bridge_busy.get(x, -math.inf) \
-                        or any(r.sysid == x for r in self.bridges.values()):
-                    continue
-                rh = g.tel.get("roster_h")
-                if rh is None or rh < t - self.t_eff / 2.0:
-                    continue                             # it does not hear the GCS
+            for x in takeover_spares(free, self.residual is not None):
+                g = by_sysid[x]
                 end = s.last_landing_s()
                 nxt = s.next_entry(x, t, 0, roster=view)
                 land_by = min(math.inf if end is None else end - s.landing_budget,
@@ -1324,6 +1343,7 @@ class GCSBrain:
                 self.bridges[e] = r
                 self._takeovers[e] = r
                 self._bridge_busy[x] = ready
+                free.remove(x)
                 self.events.append({"t": t, "ev": "bridge_ordered", "drone": g.name, "lost": f.name, "slot": q,
                                     **r.as_dict(), "takeover": True})
                 break
