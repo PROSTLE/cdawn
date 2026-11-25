@@ -423,3 +423,39 @@ row 0b needs no restart for it.
 
   Closest pair 22.71 m (pivot) and 23.35 m (band); longest sortie 1174.6 s on both sides. G2 (≥ 95 % of reports
   inside 10 s) is missed: 63 % / 61 % at R_COMM 50 and 75 % / 67 % at R_COMM 100 (baseline / `fail1`).
+
+## B14-5: takeover version 2 (08 I45), killed after two fixes
+
+2026-11-25, branch `b14-takeover2` (cut from `b14-reports`, `main` merged in for 07 D228; not merged). **Twin only;
+`uavsim`: not flown.** Evidence: `eval_results/b14_takeover2_20261125/` (README there). Every table is recomputed from
+the raw logs by `gate_table.py`, against `5439ba7` (the code under the `uavsim` flights), paired by seed. The takeover
+is behind `policy.takeover`, **off by default; the kill leaves it off**, so the branch flies as before.
+
+- **Built (07 D231).** A drone switched off on station is known down, so a spare takes over its entry as 07 D195's checked
+  rejoin and flies it to its end on the search layer. v1's two faults addressed:
+  - (a) the outer search gets first call: the takeover is planned after it in each GCS cycle, books its take-off no
+    further ahead than an outer piece, takes only a spare holding no outer-search order, and frees 07 D213's reserved
+    spare while it flies (fix 1, `9211407`); fix 2 (`d955a9e`) also waits while an outer piece is ready for a drone.
+  - (b) separation: with 07 D228 merged, v1's 17.18 m case (R_COMM 100 `fail3` seed 3) is 23.61 m; no takeover drone
+    came closer than 25.00 m to another airborne drone in take-off, rejoin or the flight home, in any flight.
+- **Gate, fix 1** (`gate_s1-10.md`, `gate_s11-20.md`; 120 flights). Seeds 1–10 passed everything but R_COMM 50
+  reconnect; fresh seeds 11–20 failed sites at R_COMM 50:
+
+| seeds | R_COMM | sites found per flight, relay_loss / fail1 / fail3 | inside 10 s, relay_loss | link-loss reconnect, relay_loss (median) | hard-constraint events |
+|---|---|---|---|---|---|
+| 1–10 | 50 | 8.50 → 8.40 / 8.50 → 8.40 / 7.80 → 7.80 | 3.10 → 4.00 | 892 → 880 s (4 of 10 taken over: 238–417 s) | 0 |
+| 1–10 | 100 | 9.70 → 9.80 / 9.80 → 9.80 / 9.70 → 9.50 | 5.30 → 6.70 | 817 → 82 s | 0 |
+| 11–20 | 50 | **8.90 → 7.60** (worse on 5 of 10) / 8.00 → 7.90 / 6.60 → 6.60 | 4.10 → 4.60 | 894 → 626 s | 0 |
+| 11–20 | 100 | 9.20 → 9.30 / 9.20 → 9.30 / 9.00 → 9.00 | 4.90 → 6.30 | 845 → 148 s | 0 |
+
+- **Gate, fix 2** (`gate_fix2_s*.md`; 66 flights, stopped at the kill): R_COMM 50 `relay_loss` sites 8.50 → 8.30
+  (seeds 1–10) and **8.90 → 7.60** (11–20); R_COMM 100 as fix 1. 0 hard-constraint events.
+- **Identity:** 20 undisturbed flights (R_COMM 50 and 100, seeds 1–10) event-identical with the switch on and off.
+- **Why R_COMM 50 fails.** The apron gives an outer piece a clear take-off a few times a flight, from one pad at a time
+  (about 865, 1224, 1817 s). A takeover at 853–889 s takes a drone idle then whose pad holds a later window (seed 11: the
+  1224 s piece, which reported five sites, never flew; 9 → 4). Neither fix sees that future need. A rule that did (no
+  takeover while an outer piece lands and could fly again before the takeover is down) would also remove nearly every
+  takeover at R_COMM 100 before about 1300 s, where the takeover costs no sites.
+- **Kill met** (two failed fixes, 2026-11-25 20:50 IST): result in 08 I45. No `uavsim` flight queued. What would
+  reopen it: the takeover only where the outer search has no piece left to fly in the takeover's span, flown first at
+  R_COMM 100 (twin, fix 1: sites held at both seed sets, reports inside 10 s +1.4, reconnect 817 → 82 s and 845 → 148 s).
