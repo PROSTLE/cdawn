@@ -234,7 +234,7 @@ what we assume; the plan never waits for an answer. If an answer or a new organi
 arrives, record it in 03 and here.
 
 Sent: **Q3** (a fixed rule that changes the fleet size and that nobody can design around); **Q4** (the log
-format the organisers themselves promised) left the e-mail on 2026-11-24, answered by `uavsim/docs/LOGGING.md` `[S70]`. Not sent: Q1 and Q2 are already
+format the organisers themselves promised) left the e-mail on 2026-11-24, answered by `uavsim/docs/LOGGING.md` `[S71]`. Not sent: Q1 and Q2 are already
 answered well enough by the 29 Oct session `[S25][S37][S59]`; Q5–Q9 are designed around.
 
 | # | Open point | What we assume and build for | If we learn otherwise |
@@ -242,7 +242,7 @@ answered well enough by the 29 Oct session `[S25][S37][S59]`; Q5–Q9 are design
 | Q1 | We plan to submit our controller inside your Docker image, flying your `uavsim` forest scenario. Is that the configuration you will run, with your own layout? Would a kinematic simulator of our own (velocity and acceleration limits, no attitude dynamics) count as capturing "the required physics" `[S37]`? | `uavsim` is the scored path `[S49][S59]`; the Dockerised twin is the fallback | If the twin is accepted as is: W1 and W2 shrink to a demonstration run and W3–W6 carry the score. If it is not: the twin is evidence only and tier A depends on W2 |
 | Q2 | Who switches drones off and changes parameters during the run: the evaluators with their own tools, or our control panel? | Both: our panel can do it `[S25]`, and the swarm also detects a drone that just goes silent | If only their tools: make sure nothing depends on our panel announcing the event |
 | Q3 | The brief has UAVs "return to home for recharging" `[S58]`. How long must a UAV stay on its pad before it may fly again with a full 20 minutes? | Relaunch is allowed; 90 s on the pad (`vehicle.battery_swap_s`, grade A) | If much longer, or no relaunch: two shifts, fleet from the "no swap" column of §4 |
-| Q4 | ~~The standard log format promised before 20 Oct `[S33]`: where is it?~~ **Answered 2026-11-24 without asking:** published as `uavsim/docs/LOGGING.md` `[S33][S70]` | Their run archive unmodified, plus our mission log in their JSON Lines schema written by every run (`cdawn/eval/mission_log.py`, 07 D229) | Closed. If LOGGING.md changes again, `tools/check_upstream.py` reports it; update S70, then the writer |
+| Q4 | ~~The standard log format promised before 20 Oct `[S33]`: where is it?~~ **Answered 2026-11-24 without asking:** published as `uavsim/docs/LOGGING.md` `[S33][S71]` | Their run archive unmodified, plus our mission log in their JSON Lines schema written by every run (`cdawn/eval/mission_log.py`, 07 D241) | Closed. If LOGGING.md changes again, `tools/check_upstream.py` reports it; update S71, then the writer |
 | Q5 | Does the bit-error slider apply to MAVLink telemetry and commands, or only to data between drones and the GCS? And is `R_COMM` the range of every link, drone to drone as well as drone to GCS? | Bit errors apply to our mission data (reports, images, plans, beacons); `R_COMM` applies to every link | If telemetry too: onboard autonomy must hold with no command link; test in W4 |
 | Q6 | What position error still counts as "found"? | 10 m (`scoring.match_radius_m`, grade A); our measured error is about 1 m in the twin | If tighter than 2 m: promote two-estimate geolocation (08 I7) |
 | Q7 | "Operational area 10 m × 10 m" in the FAQ `[S46]`: is that the landing zone? Is transit outside the geofence? | Geofence = forest plus apron and corridor (07 D18) | Adjust `Airspace` fence |
@@ -291,7 +291,7 @@ this table: choose the option that cannot break a hard constraint, then the simp
 | | | The fleet the analyser asks for exceeds the pads (24) | Shorten the line, state the covered share `[S32]` |
 | 7 | A drone may relaunch after 90 s on its pad (`vehicle.battery_swap_s`, assumption) | The organisers answer the e-mail | Set the value; if relaunch is not allowed, the analyser sizes two shifts |
 | 8 | Mission ends at `mission.duration_s` 2400 s (assumption), or earlier when every manifest marker id is delivered | The organisers name the allotted time | Set the value; the unwinding follows it |
-| 9 | ~~Our JSONL plus the `uavsim` archive are the logs~~ **Taken 2026-11-24 (07 D229):** the `uavsim` archive, unmodified, plus a `mission_log/` folder in the organisers' schema `[S70]` beside our `events.jsonl` | LOGGING.md changes (`tools/check_upstream.py` pins it) | Update S70, then `cdawn/eval/mission_log.py`; nothing else changes |
+| 9 | ~~Our JSONL plus the `uavsim` archive are the logs~~ **Taken 2026-11-24 (07 D241):** the `uavsim` archive, unmodified, plus a `mission_log/` folder in the organisers' schema `[S71]` beside our `events.jsonl` | LOGGING.md changes (`tools/check_upstream.py` pins it) | Update S71, then `cdawn/eval/mission_log.py`; nothing else changes |
 | 10 | Organiser repositories pinned at `uavsim@a09359a`, `meity@d42d39e` | `python tools/check_upstream.py` reports drift | Stop feature work; update 03 first; re-run the W1 and W2.1 gates on the new commit |
 | 11 | Submission prepared for both e-mail and a link (03 C11) | Instructions arrive | Follow them; update 09 §1 first |
 | | | Nothing by 2026-11-24 | Ask the user to have the team leader e-mail the organisers |

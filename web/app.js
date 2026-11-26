@@ -10,7 +10,7 @@ import { buildOrganiserWorld, updateReportedProps } from './scene/organiser.js';
 import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
 import { createMap } from './scene/map2d.js';
-import { trackAway, attention, droneText, dronePrio, badgeText, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK } from './scene/labels.js';
+import { trackAway, attention, droneText, dronePrio, badgeText, shortName, resting, PAD_STATES, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK } from './scene/labels.js';
 
 const $ = (id) => document.getElementById(id);
 // One source for role colours: the scene uses the hex, the CSS variables are set from it below.
@@ -32,7 +32,7 @@ try { const m = localStorage.getItem('cdawn.labelmode'); if (['compact', 'full',
 const fmtT = (t) => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; };
 const pct = (v, d = 1) => (v == null ? '–' : `${(v * 100).toFixed(d)}%`);
 const dec = (b64, Type) => { const bin = atob(b64); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return new Type(buf.buffer); };
-const uavName = (n) => n.replace('uav_', 'UAV-');
+const uavName = shortName;                     // UAV-15 in either simulator; the full name in the tooltips
 // a world's file name in words for the header; the file name stays in the tooltip
 const worldName = (sc) => { const m = /^uavsim_forest_(\d+)$/.exec(sc); return m ? `Forest rescue · ${m[1]} × ${m[1]} m` : sc.replace(/_/g, ' '); };
 const num = (v, d = 0) => Number(v).toFixed(d);
@@ -246,8 +246,8 @@ function updateDrones(st) {
     A.setColor(col);
     A.spin = d.status !== 'ok' || d.state === 'PAD_READY' || d.state === 'CHARGING' ? 0 : 1;
     A.halo.visible = S.sel === d.name;
-    A.data = d; A.parked = d.state === 'PAD_READY' || d.state === 'CHARGING';
-    if (A.parked && S.sel !== d.name && d.status === 'ok') { A.label = null; continue; }
+    A.data = d; A.parked = PAD_STATES.includes(d.state);
+    if (resting(d) && S.sel !== d.name && S.hover !== d.name) { A.label = null; continue; }   // on a pad or landed out
     if (S.labelMode === 'none') { A.label = null; continue; }
     const why = S.labelMode === 'compact' ? attention(d, st, S) : null, bad = d.status !== 'ok' ? 'bad' : '';
     let L;
@@ -427,7 +427,7 @@ function renderSwarm(st) {
     row.querySelector('.agl').textContent = d.status !== 'ok' ? 'off' : onPad ? (d.state === 'CHARGING' ? 'swap' : 'on pad')
       : d.radio === false ? 'radio off' : d.agl == null ? '–' : `${d.agl.toFixed(0)} m${d.hops != null ? ` · ${d.hops}h` : ''}`;
     const b = d.batt ?? 0, bi = row.querySelector('.batt i'); bi.style.width = `${Math.round(b * 100)}%`; bi.className = b < 0.15 ? 'crit' : b < 0.3 ? 'low' : '';
-    row.title = `${uavName(d.name)} · ${ROLE_NAME[d.role] ?? d.role} · ${hops} · battery ${d.batt == null ? '–' : Math.round(b * 100) + ' %'}${d.task ? ' · ' + d.task : ''}`;
+    row.title = `${uavName(d.name)}${uavName(d.name) !== d.name ? ` (${d.name})` : ''} · ${ROLE_NAME[d.role] ?? d.role} · ${hops} · battery ${d.batt == null ? '–' : Math.round(b * 100) + ' %'}${d.task ? ' · ' + d.task : ''}`;
   }
 }
 const onStation = (d, kind) => d.slot?.slot != null && d.slot.slot_kind === kind;      // holding a slot of the line now
@@ -445,7 +445,7 @@ function renderSel(st) {
       + cell('Searchers', hasSlots ? air.filter((x) => onStation(x, 'search')).length : air.filter((x) => x.role === 'SCT').length, 'on station in a search slot');
     return;
   }
-  $('sel-name').textContent = uavName(d.name);
+  $('sel-name').textContent = uavName(d.name); $('sel-name').title = d.name;   // the simulator's own name
   // 07 D218: the role in words beside the name (the codes are the swarm list's); the pill only for trouble
   const rc = $('sel-role'); rc.textContent = ROLE_NAME[d.role] ?? d.role; rc.style.background = hex(ROLE_COLOR[d.role] ?? ROLE_COLOR.IDL);
   const trouble = d.status !== 'ok' ? words(d.status) : d.radio === false ? 'radio off' : '';

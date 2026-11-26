@@ -313,7 +313,7 @@ class Runner:
                                                            "T_MAX_BATTERY_s": ep.t_max_battery_s},
                             fleet=len(self.m.vehicles), seed=seed, intrinsics_source="declared_fov+frame_size",
                             feasibility=self.gcs.feasibility(len(self.m.vehicles)))
-        # the organisers' mission log (03 S70, 07 D229), beside events.jsonl in every run that has an output folder
+        # the organisers' mission log (03 S71, 07 D241), beside events.jsonl in every run that has an output folder
         self.mlog = (MissionLog(out, backend="uavsim", gcs_id=GCS_ID, ground_z=self.cfg.ground_z_m,
                                 clock="ardupilot_time_boot_ms") if out is not None else None)
         self._beacons, self._setpoints = BeaconTally(), SetpointTally()
@@ -336,6 +336,8 @@ class Runner:
         self.radio_off: set[str] = set()         # no beacons in or out, no packets, not connected
         self.switched_off: set[str] = set()      # 07 D145: switched off from the panel; never launches again
         self.autopilot_dead: set[str] = set()    # 07 D157: its own autopilot went silent; the aircraft has failed
+        self._ap_seen: dict[str, int] = {}       # 07 D232: each link's autopilot-message count at the last check
+        self._dead_radio: set[str] = set()       # 07 D232: radios this runner cut for a silence (not the panel's)
         self.gcs_up = True                       # False during the panel's GCS outage (the twin's `gcs_up`, B06)
         self.injector = None                     # an inject.Injector, ticked at the start of every step
         self.state_period = sc.num("mission.telemetry_log_period_s")
@@ -348,7 +350,7 @@ class Runner:
         return log
 
     def _tap_link(self, name: str, L: MavLink) -> None:
-        """Mission log only (S70 `command`): the link's COMMAND_LONG records and its setpoints, as they are sent."""
+        """Mission log only (S71 `command`): the link's COMMAND_LONG records and its setpoints, as they are sent."""
         prev = L._log
 
         def log(ev: dict) -> None:
@@ -374,7 +376,7 @@ class Runner:
                 self._log_delivery(pkt, t_rx, ())
 
     def _log_delivery(self, pkt, t_rx: float, claimed) -> None:
-        """Mission log (S70): the message as delivered, and the GCS's claim of a site if this report made one. The
+        """Mission log (S71): the message as delivered, and the GCS's claim of a site if this report made one. The
         report's image is the frame the reporting drone decoded the marker in (saved by `_frames`)."""
         self.mlog.packet(pkt, self.t, t_rx)
         for f in claimed:
@@ -382,7 +384,11 @@ class Runner:
             self.mlog.report(self.t, pkt, f, img)
 
     def connect(self) -> None:
-        """Connect every drone (system id checked), request rates, wait until each can fly, put it in GUIDED."""
+        """Connect every drone (system id checked), request rates, wait until each can fly, put it in GUIDED.
+        In conveyor mode the schedule is built first (B14 review F3): on the 1 km world its design takes minutes of wall
+        time, and built after `t_start` it would cost mission time while the simulation runs on."""
+        if self.mode == "conveyor":
+            self._build_conveyor()
         self.feed.start()
         for L in self.links.values():
             L.connect()
@@ -413,18 +419,23 @@ class Runner:
         rebuilding the schedule from its parts, as B08 did, would drop it. The GCS gets the same schedule
         (B02 review, finding 5; brief B09 flight 3): it judges a silent drone lost from where this schedule
         puts it, and its rosters carry this schedule's tag, the only one the drones keep rosters for."""
-        from cdawn.autonomy.conveyor import schedule_from_scenario
-        w0 = time.perf_counter()
-        base = schedule_from_scenario(self.sc, self.m, self.live.r_comm_m, self.live.r_safe_m,
-                                      self.live.t_max_battery_s)
-        # brief B10 S10: what `formation.design` + the schedule cost on this machine (wall seconds; each drone and
-        # the GCS run the same call at the start, and it must stay well under `policy.change_effect_s`)
-        self.design_wall_s = round(time.perf_counter() - w0, 3)
+        base = self._conveyor_base if getattr(self, "_conveyor_base", None) is not None else self._build_conveyor()
         self.conveyor = s = base.shifted(self.t_start)
         for ag in self.agents.values():
             ag.attach_conveyor(s)
         self.gcs.attach_conveyor(s)
         self.rec.event({"t": self.t, "ev": "conveyor_schedule", **self.schedule_summary()})
+
+    def _build_conveyor(self):
+        """The schedule in mission time (step 1's take-off at 0), built before any drone connects (B14 review F3)."""
+        from cdawn.autonomy.conveyor import schedule_from_scenario
+        w0 = time.perf_counter()
+        self._conveyor_base = schedule_from_scenario(self.sc, self.m, self.live.r_comm_m, self.live.r_safe_m,
+                                                     self.live.t_max_battery_s)
+        # brief B10 S10: what `formation.design` + the schedule cost on this machine (wall seconds; each drone and
+        # the GCS run the same call at the start). Since B14 review F3 it is spent before `t_start`
+        self.design_wall_s = round(time.perf_counter() - w0, 3)
+        return self._conveyor_base
 
     def schedule_summary(self, steps: int | None = None) -> dict:
         """The schedule in mission seconds: chain, timing and the first `steps` turns (default two rounds
@@ -478,11 +489,34 @@ class Runner:
         process). Its companion computer and radio share its power, so the runner stops its software and its radio:
         from then on it is silent, and the other drones and the GCS learn of it only from that silence (07 D146).
         Only this drone's own link is read: never the act that stopped it, never ground truth. Logged for the record
-        only (`autopilot_silent`); no agent or GCS reads the runner's log."""
+        only (`autopilot_silent`); no agent or GCS reads the runner's log.
+
+        07 D232: "sent nothing" means nothing at all. A link counts as silent only if its autopilot delivered no message
+        since the last check, as well as lagging the clock. After a runner step that overran (B14 flight B: GCS steps of
+        32-48 s wall), each link's socket holds a backlog the drain has only just read, so a live link can lag the
+        newest one by seconds while it delivers hundreds of messages; flight B judged 11 such live autopilots dead in
+        one tick and 7 drones hovered uncommanded to the end. A stopped autopilot delivers none, so D157's case is
+        unchanged. A link judged silent that later catches up within `autopilot_silent_s` again was misjudged: it is
+        restored (`autopilot_back`), its software and the radio this check cut running again."""
+        thr = self.cfg.autopilot_silent_s
         for n, L in self.links.items():
-            if n in self.autopilot_dead or L.t is None or t - L.t <= self.cfg.autopilot_silent_s:
+            seen, self._ap_seen[n] = self._ap_seen.get(n), L.ap_msgs
+            if L.t is None:
+                continue
+            if n in self.autopilot_dead:
+                if L.ap_msgs != seen and t - L.t <= thr:
+                    self.autopilot_dead.discard(n)
+                    if n in self._dead_radio:
+                        self._dead_radio.discard(n)
+                        self.radio_off.discard(n)
+                    self.rec.event({"t": t, "ev": "autopilot_back", "drone": n, "last_msg_t": round(L.t, 3),
+                                    "pilot_phase": self.pilots[n].phase, **self.slot_of(n)})
+                continue
+            if t - L.t <= thr or L.ap_msgs != seen:
                 continue
             self.autopilot_dead.add(n)
+            if n not in self.radio_off:
+                self._dead_radio.add(n)
             self.radio_off.add(n)
             self.net.drop_node_queue(n)
             self.rec.event({"t": t, "ev": "autopilot_silent", "drone": n, "last_msg_t": round(L.t, 3),
@@ -608,7 +642,7 @@ class Runner:
             L = self.links[n]
             for fr in frames:
                 if self.mlog is not None:
-                    self.mlog.clock_sample(fr.t - t)     # S70 (c): sim time from the camera header stamps
+                    self.mlog.clock_sample(fr.t - t)     # S71 (c): sim time from the camera header stamps
                 cam = self.cams.get(n)
                 if cam is None or (cam.width_px, cam.height_px) != (fr.width, fr.height):
                     cam = self.cams[n] = CameraModel.from_fov(fr.width, fr.height, self.hfov)
@@ -804,7 +838,7 @@ def main() -> int:
                                   "states": {n: a.state for n, a in r.agents.items()},
                                   "rtf": round((r.t - t0) / max(time.monotonic() - wall0, 1e-6), 2)}), flush=True)
     except KeyboardInterrupt:
-        why = "interrupted (SIGINT or SIGTERM)"         # the mission log closes with `abort` (S70)
+        why = "interrupted (SIGINT or SIGTERM)"         # the mission log closes with `abort` (S71)
         raise
     except Exception as e:
         why = f"error: {type(e).__name__}: {e}"

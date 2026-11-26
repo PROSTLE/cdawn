@@ -69,3 +69,28 @@ def test_schedule_summary_says_split_and_times_the_design(b08_params, tmp_path):
     assert s["design_wall_s"] is not None and s["design_wall_s"] >= 0.0
     ev = [e for e in r.rec.events if e.get("ev") == "conveyor_schedule"]
     assert ev and ev[0]["design_wall_s"] == s["design_wall_s"]
+
+
+def test_the_schedule_is_built_before_any_drone_connects(b08_params, tmp_path, monkeypatch):
+    """B14 review F3: on the 1 km world the design takes minutes; built after `t_start` it would cost mission time while
+    the simulation runs on. The runner builds it first, before the feed starts or any link connects."""
+    import cdawn.autonomy.conveyor as cv
+    r, _, _ = _runner(b08_params, tmp_path)
+    seen = []
+    real = cv.schedule_from_scenario
+
+    def spy(*a, **k):
+        seen.append((r.t_start, r.feed.started if hasattr(r.feed, "started") else None,
+                     [getattr(L, "_connected", None) for L in r.links.values()]))
+        return real(*a, **k)
+
+    monkeypatch.setattr(cv, "schedule_from_scenario", spy)
+    connects = []
+    for L in r.links.values():
+        orig = L.connect
+        L.connect = (lambda o=orig: (connects.append(len(seen)), o())[1])
+    r.connect()
+    assert len(seen) == 1                                # once, not again after t_start
+    assert connects and all(n == 1 for n in connects)   # every link connected after the build
+    assert seen[0][0] is None                            # t_start not yet taken
+    assert r.conveyor is not None and r.design_wall_s is not None

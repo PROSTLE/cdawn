@@ -1,6 +1,6 @@
 {
   "_comment": "Pinned organiser facts. tools/check_upstream.py re-extracts each item and reports DRIFT. Update only after updating docs/03_SOURCE_OF_TRUTH.md.",
-  "verified_on": "2026-11-24",
+  "verified_on": "2026-11-25",
   "repos": {
     "uavsim": {
       "url": "https://github.com/NirmanJaiswal36/uavsim.git",
@@ -121,37 +121,37 @@
           "expect": "20"
         },
         {
-          "ledger": "S70",
+          "ledger": "S71",
           "file": "uavsim/docs/LOGGING.md",
           "regex": "^\\| Mission start / end \\| (.+?) \\|$",
           "expect": "yes | `/team/mission` | `mission`: `event` (`start` / `end` / `abort`), `note`"
         },
         {
-          "ledger": "S70",
+          "ledger": "S71",
           "file": "uavsim/docs/LOGGING.md",
           "regex": "^\\| Site report \\(one per site you claim\\) \\| (.+?) \\|$",
           "expect": "yes | `/team/report` | `report`: `marker_id`, `image`, `vehicles if communication hops`"
         },
         {
-          "ledger": "S70",
+          "ledger": "S71",
           "file": "uavsim/docs/LOGGING.md",
           "regex": "^\\| Messages between your drones / processes \\| (.+?) \\|$",
           "expect": "yes | `/team/comms` | `comms`: `from`, `to`, `type`, `summary`"
         },
         {
-          "ledger": "S70",
+          "ledger": "S71",
           "file": "uavsim/docs/LOGGING.md",
           "regex": "^\\| Commands sent to a drone \\| (.+?) \\|$",
           "expect": "optional | `/<drone>/mavros/*`, `/<drone>/mavros/mission/*` | `command`: `vehicle`, `msg` (MAVLink name), `fields`"
         },
         {
-          "ledger": "S70",
+          "ledger": "S71",
           "file": "uavsim/docs/LOGGING.md",
           "regex": "(\\*\\*The uavsim run log is mandatory\\.\\*\\*)",
           "expect": "**The uavsim run log is mandatory.**"
         },
         {
-          "ledger": "S70",
+          "ledger": "S71",
           "file": "uavsim/docs/LOGGING.md",
           "regex": "(`\\.tar\\.gz` in a separate log folder)",
           "expect": "`.tar.gz` in a separate log folder"

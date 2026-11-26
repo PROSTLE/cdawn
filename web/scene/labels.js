@@ -9,7 +9,13 @@
 
 export const AWAY_GRACE_S = 5;         // sim seconds out of contact before a tag counts the time (take-offs blink)
 const ATTN_ROLES = { EXC: 'outer search', CNF: 'confirming', MUL: 'carrying data' };
-const flying = (d) => d.status === 'ok' && d.agl > 0 && d.state !== 'PAD_READY' && d.state !== 'CHARGING';
+// Agent states of a drone at rest on the ground (cdawn/autonomy/agent.py: every state outside AIRBORNE_STATES): on its pad,
+// or down on an open-ground spot (07 D142). `agl` cannot tell: a uavsim drone on the ground reads about 0.2 m.
+export const PAD_STATES = ['PAD_READY', 'CHARGING'];
+export const GROUND_STATES = [...PAD_STATES, 'LANDED_OUT'];
+/** On the ground and not failed: no badge and no tag unless selected or hovered (a switched-off drone keeps "off"). */
+export const resting = (d) => d.status === 'ok' && GROUND_STATES.includes(d.state);
+const flying = (d) => d.status === 'ok' && d.agl > 0 && !GROUND_STATES.includes(d.state);
 
 /** Keeps, per drone, the sim time it lost its route to the GCS (`away`: Map name -> t). */
 export function trackAway(st, away) {
@@ -33,7 +39,11 @@ export function attention(d, st, { sel, hover, away }) {
 }
 
 /** The text of a drone's label. */
-export const badgeText = (name) => name.replace(/^uav_/, '');
+// Names differ by simulator: the twin's `uav_15`, uavsim's `ardupilot_iris_gimbal_15`. The display uses the trailing
+// number for both; the full name stays in tooltips so it can be matched to the organisers' logs.
+const droneNum = (name) => /(\d+)$/.exec(name ?? '')?.[1];
+export const badgeText = (name) => droneNum(name) ?? name;
+export const shortName = (name) => { const n = droneNum(name); return n != null ? `UAV-${n}` : (name ?? ''); };
 export function droneText(d, st, name, mode, away) {
   if (mode === 'full') return `${name} ${d.role}${d.connected === false ? ' ⦸' : ''}`;
   const parts = [name];

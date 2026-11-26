@@ -1,0 +1,58 @@
+{
+ "run_dir": "<scratch>",
+ "rcomm": 50.0,
+ "duration": 2400.0,
+ "t_start_shift": 50.808,
+ "connectivity": 0.8269,
+ "sites_found": 8,
+ "in_deadline": 6,
+ "detect_to_gcs_p95_s": 455.33,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "safety_interventions_acting": 49,
+ "reports_by_2400": 8,
+ "inside_10s_by_2400": 6,
+ "reports": {
+  "0": [
+   669.23,
+   195.432
+  ],
+  "1": [
+   903.63,
+   0.226
+  ],
+  "2": [
+   1880.23,
+   0.23
+  ],
+  "3": [
+   1753.22,
+   0.222
+  ],
+  "4": [
+   368.63,
+   0.23
+  ],
+  "5": [
+   2156.83,
+   0.228
+  ],
+  "7": [
+   2200.2,
+   594.804
+  ],
+  "8": [
+   750.03,
+   0.23
+  ]
+ },
+ "line_takeoffs": 37,
+ "outer_launches": 7,
+ "last_event_t": 2400.0
+}

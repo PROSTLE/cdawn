@@ -1,0 +1,8 @@
+Merged tree (mission-log + main 3fb3d48), macOS arm64, .venv, 2026-11-26
+verify_all.py: A1 (whole pytest run) timed out at its 1800 s limit, so each part was run on its own:
+A5 ledger citations  PASS  39 distinct S# cited, all present in 03 (71 in ledger)
+A2+A3 hardcode and fair-play audits  PASS  13 passed
+A4 upstream drift  PASS  no drift: every pinned organiser fact still matches upstream
+A1 python -m pytest -q (no time limit)  PASS  683 passed, 1 skipped in 1466.07 s
+Affected files (mission log, uavsim backend, comms, delivery, packet loss, mission, server uavsim, eval, truth checks)  PASS  158 passed
+compare.py  all identical (6 flights)

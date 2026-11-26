@@ -124,6 +124,10 @@ class ChainInputs:
     # uavsim d7e9ca8: the arm would fold x6-10 as the line swept 1 km). None: the whole area, as before. The geofence
     # (`fence`) and the area outside the band (`residual.uncovered`) stay the whole mission extent
     sweep_band: tuple[float, float] | None = None
+    # The pivot line (brief B14, `pivot.py`): the shape `fit_pivot` chose, as (gate index into GATE_FRACTIONS, pivot
+    # index into pivot.PIVOT_STEMS, spacing index into pivot.SPACINGS, sweep half-angle as a fraction of the widest).
+    # `design` then builds the longest such ray that passes every check and sizes. None: today's straight line
+    pivot: tuple | None = None
 
     @property
     def min_sep_m(self) -> float:
@@ -199,6 +203,20 @@ class Chain:
     arm_slack: float = 0.0         # split: the arm is at least this fraction longer than its reach (it never runs
     #                                straight, so its first relay keeps to one side of the gate, as today's Z does)
     sweep_mps: float = 0.0         # the line's sweep speed; 0: policy.search_speed_mps (a split chain may need it slower)
+    # The pivot line (brief B14, `pivot.py`): gate -> fixed stem -> a ray turning about `pivot_xy`, its tip on a circle of
+    # `pivot_ray_m` cut by `pivot_box` (rounded with exponent `pivot_p`), +- `pivot_theta` about `pivot_dir`; w is the
+    # tip's path length from the centre direction. `pivot_c`: each slot's distance from the gate along the chain.
+    # `n_link` counts the gate and the stem (pivot included), `n_search` the ray
+    pivot: bool = False
+    pivot_xy: tuple[float, float] = (0.0, 0.0)
+    pivot_dir: float = 0.0
+    pivot_ray_m: float = 0.0
+    pivot_box: tuple[float, ...] = ()
+    pivot_theta: float = 0.0
+    pivot_p: float = 0.0
+    pivot_stem_m: float = 0.0
+    pivot_fix_m: float = 0.0       # the first this many metres of the ray never shorten (they stay clear of the apron)
+    pivot_c: tuple[float, ...] = field(default_factory=tuple)
 
     @property
     def n_slots(self) -> int:
@@ -420,6 +438,10 @@ def _points(ch: Chain, w: float, qs) -> list[tuple[float, float]]:
     that far along the chain toward the next slot), for the line at sweep coordinate `w`."""
     arm = None
     out = []
+    if ch.pivot:
+        from . import pivot as pv
+        pts = pv.points(ch, np.array([float(w)]), pv.chain_dist(ch, np.asarray(list(qs), float)))[0]
+        return [(float(x), float(y)) for x, y in pts]
     if ch.split:
         point, lam = _arm_world(ch, w)
         for q in qs:
@@ -545,6 +567,9 @@ def _arm_grid(ch: Chain, ws: np.ndarray, t: np.ndarray | None, arc: np.ndarray |
 def _grid(ch: Chain, ws: np.ndarray, fracs: np.ndarray) -> np.ndarray:
     """(len(ws), len(fracs), n_slots, 2): where the drone from each slot is at each fraction of a
     step, for each sweep coordinate. The drone from the last slot does not move along the chain."""
+    if ch.pivot:
+        from . import pivot as pv
+        return pv.grid(ch, ws, fracs)
     if ch.split:
         return _split_grid(ch, ws, fracs)
     w_n, f_n, n_s = len(ws), len(fracs), len(ch.search_u)
@@ -1283,7 +1308,7 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
     sep = inp.min_sep_m
     n = g.n_slots
     pads = inp.pads_xy or (inp.gcs_xy,)
-    ends = _sweep_samples(g) if g.split else (g.w_lo, g.w_hi)              # a split line is longest mid-sweep
+    ends = _sweep_samples(g) if (g.split or g.pivot) else (g.w_lo, g.w_hi)  # a split or pivot line is longest mid-sweep
     lasts = [_points(g, w, [g.n_slots])[0] for w in ends]
     far = max(math.dist(p, a) for p in pads for a in lasts)
     t_home = leg_time(far, inp.v_max_mps, inp.a_max_mps2) + leg_time(sep, inp.climb_max_mps, inp.a_max_mps2)
@@ -1400,10 +1425,17 @@ def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None
     widest of `spacing_fallback` (B11's stretched hop, its D200 = D208), not `fit_spacing`'s widest coverage (07 D210):
     a metre of hop above the live range is a link that cannot close. R_COMM 40: built for 45 m at 0.88, hops 39.6 m,
     all inside 40 m; `fit_spacing`'s list would give 0.9 there, hops 40.5 m, no link closing. At the live R_COMM every
-    fallback hop is inside the range, so there `fit_spacing`'s rule stands. If nothing flies, `design_fit(inp)`."""
+    fallback hop is inside the range, so there `fit_spacing`'s rule stands. If nothing flies, `design_fit(inp)`.
+    The choice of inputs is kept once per process and on disk (B14 review F3: minutes on the 1 km mirror; see
+    `fit_partial`); the line is then designed from the chosen inputs as before."""
+    got = _cached_choice("start", inp, (r_comm_ceiling_m, step_m), lambda: _design_start_search(inp, r_comm_ceiling_m, step_m))
+    return got, design(got)
+
+
+def _design_start_search(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None) -> ChainInputs:
     inp2, ch = design_fit(inp)
     if (ch.feasible and step_timing(ch, inp2).ok) or not step_m or step_m <= 0.0:
-        return inp2, ch
+        return inp2
     fracs = [inp.spacing_fraction]
     top, d = max(inp.spacing_fallback, default=inp.spacing_fraction), inp.spacing_step
     if d and d > 0.0:
@@ -1416,14 +1448,119 @@ def design_start(inp: ChainInputs, r_comm_ceiling_m: float, step_m: float | None
         for f in fracs:
             cand = replace(inp, r_comm_m=inp.r_comm_m + k * step_m, spacing_fraction=f)
             if flies(cand):                              # a line Schedule.build accepts (design and step timing)
-                return cand, design(cand)
+                return cand
         k += 1
     # 07 D222: no line over the whole area at any range: the line sweeps the band centred on the mast that covers most,
-    # at the live R_COMM (one rule for every area: chosen from the numbers, never from the area's size)
-    banded = fit_band(inp2)
-    if banded is not inp2:
-        return banded, design(banded)
-    return inp2, ch
+    # at the live R_COMM (one rule for every area: chosen from the numbers, never from the area's size). Brief B14: or
+    # the pivot line (`fit_pivot`), whichever of the two covers more of the area
+    best = fit_partial(inp2)
+    if best is not inp2:
+        return best
+    return inp2
+
+
+def fit_partial(inp: ChainInputs) -> ChainInputs:
+    """Where no line flies over the whole area (`fit_band`'s condition): of the sweep band (07 D222) and the pivot line
+    (brief B14, `fit_pivot`), the inputs of the one whose line covers the larger share of the area, the band on a tie;
+    `inp` itself if neither flies or a whole-area line does.
+
+    The search takes minutes on the 1 km mirror (B14 review F3: 570 s at R_COMM 50 on the development Mac), so its
+    answer is kept once per process and on disk (`_choice_cache_path`), keyed by the inputs and by this module's and
+    `pivot.py`'s source: the same inputs with the same code give the same choice, read back in milliseconds."""
+    return _cached_choice("partial", inp, (), lambda: _fit_partial_search(inp))
+
+
+_choice_memo: dict[str, ChainInputs] = {}
+CHOICE_FIELDS = ("r_comm_m", "spacing_fraction", "sweep_band", "pivot")   # what `design_start` / `fit_partial` change
+
+
+def _cached_choice(kind: str, inp: ChainInputs, extra: tuple, search) -> ChainInputs:
+    """`search()`'s inputs, once per process and on disk, keyed by `kind`, `inp`, `extra` and the designer's source."""
+    key = _choice_key(inp, (kind,) + tuple(extra))
+    got = _choice_memo.get(key)
+    if got is None:
+        got = _choice_read(key, inp)
+    if got is None:
+        got = search()
+        _choice_write(key, inp, got)
+    _choice_memo[key] = got
+    return got
+
+
+def _choice_key(inp: ChainInputs, extra: tuple = ()) -> str:
+    import hashlib
+    from pathlib import Path
+    h = hashlib.sha256(repr((inp, extra)).encode())
+    for f in (Path(__file__), Path(__file__).with_name("pivot.py")):
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def _choice_cache_path(key: str):
+    """`$CDAWN_DESIGN_CACHE/<key>.json`, else `runs/design_cache/` at the repository root (gitignored)."""
+    import os
+    from pathlib import Path
+    root = os.environ.get("CDAWN_DESIGN_CACHE") or str(Path(__file__).resolve().parents[2] / "runs" / "design_cache")
+    return Path(root) / f"{key}.json"
+
+
+def _tuplify(v):
+    return tuple(_tuplify(x) for x in v) if isinstance(v, list) else v
+
+
+def _choice_read(key: str, inp: ChainInputs) -> ChainInputs | None:
+    import json
+    try:
+        d = json.loads(_choice_cache_path(key).read_text())
+        if d.get("inputs") != repr(inp):
+            return None
+        return inp if d["same"] else replace(inp, **{k: _tuplify(v) for k, v in d["fields"].items()})
+    except Exception:                                   # no cache, unreadable or stale: search
+        return None
+
+
+def _choice_write(key: str, inp: ChainInputs, got: ChainInputs) -> None:
+    import json
+    try:
+        path = _choice_cache_path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fields = {k: getattr(got, k) for k in CHOICE_FIELDS}
+        if replace(inp, **fields) != got:                # a change outside CHOICE_FIELDS: do not cache it
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"inputs": repr(inp), "same": got is inp, "fields": fields}))
+        tmp.replace(path)
+    except Exception:                                   # read-only or full disk: the search still answered
+        pass
+
+
+def _fit_partial_search(inp: ChainInputs) -> ChainInputs:
+    banded = fit_band(inp)
+    if banded is inp and flies(inp):
+        return inp
+    piv = fit_pivot(inp)
+    if piv is inp:
+        return banded
+    if banded is inp:
+        return piv
+    return piv if design(piv).covered_fraction > design(banded).covered_fraction + TOL_M else banded
+
+
+def fit_pivot(inp: ChainInputs) -> ChainInputs:
+    """Brief B14: `inp` with the pivot shape (`ChainInputs.pivot`) and relay spacing (its own or one of
+    `spacing_fallback`) whose line covers the largest share of the area, the narrowest spacing on a tie, as 07 D200
+    picks a spacing; `inp` if a line flies over the whole area or no pivot line flies. See `pivot.fit`."""
+    if flies(inp):
+        return inp
+    return _fit_pivot_memo(repr(inp), inp)
+
+
+@functools.lru_cache(maxsize=32)
+def _fit_pivot_memo(key: str, inp: ChainInputs) -> ChainInputs:
+    """`fit_pivot`'s search, once per inputs (as `design`, 07 D181): the twin and the GCS each build the start schedule,
+    and the search takes minutes on the 1 km mirror."""
+    from . import pivot as pv
+    return pv.fit(inp)
 
 
 @functools.lru_cache(maxsize=64)
@@ -1443,6 +1580,9 @@ FLEET_UNBOUNDED = 10 ** 6   # "no limit on the fleet", for `design`'s label only
 def _design(inp: ChainInputs) -> Chain:
     """Today's line (`_design_classic`), or a split chain (07 D133) where one covers more of the area. With a sweep band
     (07 D222) `covered_fraction` is scaled by the band's share of the sweep span, so it stays a share of the area."""
+    if inp.pivot is not None:
+        from . import pivot as pv
+        return pv.design_for(inp)
     ch = classic = _design_classic(inp)
     if classic.feasible and classic.covered_fraction < 1.0 - SPLIT_GAIN_MIN:
         sp = _design_split(inp, classic)

@@ -86,8 +86,8 @@ def conveyor_feasibility(sc, manifest, r_comm: float, r_safe: float, t_max_s: fl
     from . import formation as fm
     inp = fm.inputs_from_scenario(sc, manifest, r_comm, r_safe, t_max_s, fleet)
     ch = fm.design(inp)
-    if not (ch.feasible and fm.step_timing(ch, inp).ok):         # 07 D222: the band the drones fall back to
-        banded = fm.fit_band(inp)
+    if not (ch.feasible and fm.step_timing(ch, inp).ok):         # 07 D222, B14: the band or pivot the drones fall back to
+        banded = fm.fit_partial(inp)
         if banded is not inp:
             inp, ch = banded, fm.design(banded)
     if not ch.feasible:
@@ -115,7 +115,14 @@ def feasibility_of(ch, tm, inp, fleet: int) -> dict:
             # 07 D222 (branch forest-1km): the strip of the sweep axis the line sweeps when no line flies over the whole
             # area (None: the whole area); `covered_fraction` is then a share of the area, the rest left to B12's sweep
             "sweep_band": None if inp.sweep_band is None else [round(float(x), 1) for x in inp.sweep_band],
-            "note": ((f"conveyor chain of {ch.n_slots} slots, split between arm and line with the sweep (07 D133): "
+            # brief B14: a line turning about a pivot near the GCS (None: a straight line)
+            "pivot": None if not ch.pivot else {"xy": [round(float(v), 1) for v in ch.pivot_xy],
+                                                "half_angle_deg": round(math.degrees(ch.pivot_theta), 1),
+                                                "ray_m": round(ch.pivot_ray_m, 1)},
+            "note": ((f"pivot line: {ch.n_link} link + {ch.n_search} ray slots turning +-{math.degrees(ch.pivot_theta):.0f} "
+                      f"deg about ({ch.pivot_xy[0]:.0f}, {ch.pivot_xy[1]:.0f}), {ch.covered_fraction:.0%} of the area, "
+                      f"fleet needed {ch.fleet_needed}: finds outside it are reported by store-and-forward")
+                     if ch.pivot else (f"conveyor chain of {ch.n_slots} slots, split between arm and line with the sweep (07 D133): "
                       f"{ch.n_link} link + {ch.n_search} search slots at the sweep's ends, more in between, "
                       f"{ch.covered_fraction:.0%} of the area, sweep {fm.sweep_speed(ch, inp):.1f} m/s, "
                       f"fleet needed {ch.fleet_needed}") if ch.split else

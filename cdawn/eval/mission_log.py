@@ -1,5 +1,5 @@
-"""The mission log the organisers ask every run to hand in (03 S70: `uavsim/docs/LOGGING.md` at
-`meity_grand_challenge` `1c84ba1`; 07 D229), written live beside the run by the `uavsim` runner and, when asked, by
+"""The mission log the organisers ask every run to hand in (03 S71: `uavsim/docs/LOGGING.md` at
+`meity_grand_challenge` `1c84ba1`; 07 D241), written live beside the run by the `uavsim` runner and, when asked, by
 the twin.
 
     <run>/mission_log/
@@ -7,9 +7,9 @@ the twin.
                          (manifest name) wherever a drone is involved, positions as {"enu": [x, y, z]}
         images/          for every `report`: the camera frame the reporting drone decoded the marker in, unchanged,
                          and a copy with the marker outlined (`*_marked.png`)
-        README.md        what is logged, in which format and how to read it (S70 (e))
+        README.md        what is logged, in which format and how to read it (S71 (e))
 
-Records (S70 (b)):
+Records (S71 (b)):
 
 - `mission`  `event` start / end / abort, `note`. `abort` when the run stops early (an error, an interrupt).
 - `report`   one per site the GCS claims, when it decides the site is found (its first report of that marker
@@ -20,7 +20,7 @@ Records (S70 (b)):
              end to end, with the drones it hopped through in `route`; plus one `beacon` record per drone per
              `mission.telemetry_log_period_s` for the position broadcasts its neighbours heard (a broadcast every
              tick would be ~10 records per drone per second), plus the panel's direct channel (`switch_route`).
-- `command`  (optional in S70) every COMMAND_LONG the runner sends a drone, and one record per drone per
+- `command`  (optional in S71) every COMMAND_LONG the runner sends a drone, and one record per drone per
              `mission.telemetry_log_period_s` with the last velocity or position setpoint and how many were sent.
 
 Logging only: nothing here draws a random number, sends a packet or changes a command, and no agent or GCS reads
@@ -60,7 +60,7 @@ def _xy(v) -> str:
 
 
 def summarise(pkt) -> str:
-    """A short readable description of one packet (S70: `summary`)."""
+    """A short readable description of one packet (S71: `summary`)."""
     k, p = pkt.kind, pkt.payload
     try:
         if k == "telemetry":
@@ -164,7 +164,7 @@ def _safe(name: str) -> str:
 
 class MissionLog:
     """One run's `mission_log/` folder. `t` arguments are the backend's clock; `sim_time` = t + the clock offset
-    (0 in the twin; in `uavsim` the median of camera header stamp − runner clock, S70 (c))."""
+    (0 in the twin; in `uavsim` the median of camera header stamp − runner clock, S71 (c))."""
 
     def __init__(self, run_dir: Path, *, backend: str, gcs_id: str, ground_z: float = 0.0,
                  clock: str, readme: bool = True):
@@ -215,7 +215,7 @@ class MissionLog:
         return self._write({"kind": "mission", "sim_time": self.sim_time(t), "event": event, "note": note, **extra})
 
     def end(self, t: float, why: str, **extra) -> dict:
-        """`end` for a run that ran its course, `abort` with the reason otherwise (S70 (b))."""
+        """`end` for a run that ran its course, `abort` with the reason otherwise (S71 (b))."""
         normal = why in NORMAL_ENDS or why == "test"
         return self.mission(t, "end" if normal else "abort", why, records=dict(self.counts), **extra)
 
@@ -272,7 +272,7 @@ class MissionLog:
         return info
 
     def report(self, t: float, pkt, found: dict, image: dict | None, z: float | None = None) -> dict:
-        """The GCS's claim of a site (S70 (b)): written in the tick its first report of that marker reached the GCS."""
+        """The GCS's claim of a site (S71 (b)): written in the tick its first report of that marker reached the GCS."""
         pl = pkt.payload or {}
         route = list(pkt.meta.get("route") or [pkt.src, pkt.dst])
         xy = found.get("xy") or pl.get("xy") or (math.nan, math.nan)
@@ -314,7 +314,7 @@ class BeaconTally:
 
 
 class SetpointTally:
-    """The last setpoint each drone was sent and how many since the last flush (S70 `command`, optional)."""
+    """The last setpoint each drone was sent and how many since the last flush (S71 `command`, optional)."""
 
     def __init__(self):
         self.last: dict[str, tuple] = {}
@@ -371,7 +371,7 @@ def read(run_dir: Path) -> list[dict]:
 
 
 def validate(run_dir: Path, names: set[str] | None = None, gcs: str = "GCS") -> tuple[dict, list[str]]:
-    """Check one run's mission log against S70 and our own promises (README). Returns (summary, problems); an empty
+    """Check one run's mission log against S71 and our own promises (README). Returns (summary, problems); an empty
     problem list is a pass. `names`: the manifest's drone names (taken from the start record when not given)."""
     d = Path(run_dir)
     d = d if d.name == DIRNAME else d / DIRNAME

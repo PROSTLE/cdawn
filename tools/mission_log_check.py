@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a run's mission log against the organisers' LOGGING.md (03 S70; 07 D229) and print what the judges will read.
+"""Check a run's mission log against the organisers' LOGGING.md (03 S71; 07 D241) and print what the judges will read.
 
     python tools/mission_log_check.py <run dir | run dir/mission_log | mission.jsonl> [--manifest manifest.json]
 

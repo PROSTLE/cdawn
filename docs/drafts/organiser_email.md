@@ -10,7 +10,7 @@ handled by taking the stricter reading, making it a parameter, and stating the a
 report. The third question was added on 2026-11-16 (D71): any answer to it is safe for us, and it
 settles whether handing in both simulators needs explaining. The fourth was added on 2026-11-23 (07 D214): their rules
 say how to come back (fly to the spawn pose and land, never RTL) but not where a drone must end, and B12's
-search drones land on an open-ground spot when the apron is busy. **The log-format question was dropped on 2026-11-24 (07 D229):** the organisers published `uavsim/docs/LOGGING.md` (03 S33, S70) and every run now writes it. **Nothing in the plan waits for a reply.**
+search drones land on an open-ground spot when the apron is busy. **The log-format question was dropped on 2026-11-24 (07 D241):** the organisers published `uavsim/docs/LOGGING.md` (03 S33, S71) and every run now writes it. **Nothing in the plan waits for a reply.**
 
 ---
 

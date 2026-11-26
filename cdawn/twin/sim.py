@@ -204,7 +204,7 @@ class Simulation:
                             feasibility=self.gcs.feasibility(n),
                             blas_threads=os.environ.get("OPENBLAS_NUM_THREADS"),   # 07 D39
                             **({"vary": self.vary} if self.vary else {}))
-        # the organisers' mission log (03 S70, 07 D229), on request: the same records the uavsim runner writes, with a
+        # the organisers' mission log (03 S71, 07 D241), on request: the same records the uavsim runner writes, with a
         # drawn marker for the image (the twin has no camera frames). Logging only; no draw, packet or command changes
         self.mlog = None
         if mission_log and run_dir is not None:

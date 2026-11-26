@@ -1,0 +1,88 @@
+{
+ "tag": "conveyor_baseline_r100_s1",
+ "mode": "conveyor",
+ "R_COMM": 100.0,
+ "seed": 1,
+ "profile": "baseline",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 8,
+  "completion_rate": 0.8,
+  "false_reports": 0,
+  "in_deadline": 6,
+  "priority_score": 0.3355,
+  "spawn_to_detect_mean_s": 404.0,
+  "detect_to_gcs_p50_s": 0.89,
+  "detect_to_gcs_p95_s": 44.89,
+  "geoloc_err_mean_m": 0.89,
+  "connectivity": 0.9319,
+  "downtime_s": 3048.6,
+  "outages": 46,
+  "longest_outage_s": 298.0,
+  "relay_reallocations": 46,
+  "planned_reallocations": 46,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [],
+  "conveyor_losses": [],
+  "conveyor_steps": {
+   "flown": 46,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.6,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 189,
+  "safety_interventions_acting": 160,
+  "all_home": false,
+  "min_sep_m": 24.37,
+  "fence_margin_m": 28.33
+ },
+ "schedule_flown": [],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 17,
+   "period_s": 59.019,
+   "tag": 28.348,
+   "line_end_s": 2105.054,
+   "first_step_s": 28.348,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "run_dir": "runs/km1000/conveyor_baseline_r100_s1/uavsim_forest_1000_baseline_R_COMM100_n24_vary_s1_20261124T094918",
+ "provenance": {
+  "code_version": "29d5e8a",
+  "scenario_sha256": "2ebfecaafa6c97303ea48068eb2451a336744b75fcd4c7b400f4d2e1626eb361",
+  "seed": 1,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 100.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 697.4
+}

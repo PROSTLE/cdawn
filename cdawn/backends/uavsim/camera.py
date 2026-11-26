@@ -43,7 +43,7 @@ class Frame:
     width: int
     height: int
     seq: int                      # per-vehicle count of frames received, from 0
-    rgb: np.ndarray | None = None  # H x W x 3 uint8 view of the received colour image (mission log only, 07 D229)
+    rgb: np.ndarray | None = None  # H x W x 3 uint8 view of the received colour image (mission log only, 07 D241)
 
 
 def stamp_s(msg: Any) -> float:
@@ -58,7 +58,7 @@ def gray_from_image_msg(msg: Any) -> np.ndarray:
 
 def frame_arrays(msg: Any) -> tuple[np.ndarray, np.ndarray | None]:
     """sensor_msgs/Image → (H x W uint8 grey, H x W x 3 RGB view or None for a mono image). The RGB array is a view
-    of the received buffer (no copy); only the mission log reads it (07 D229)."""
+    of the received buffer (no copy); only the mission log reads it (07 D241)."""
     enc = str(msg.encoding)
     if enc not in _ENCODINGS:
         raise CameraError(f"unsupported image encoding {enc!r}")

@@ -1,0 +1,50 @@
+events 9163; t_start (runner) 29.854; mission = runner - t_start
+schedule: {"n_slots": 11, "n_link": 1, "split": false, "covered_fraction": 0.6869, "period_s": 90.85, "fleet_needed": 14, "relay_spacing_fraction": 0.95, "design_wall_s": 0.001, "takeoff_s": 26.25, "landing_budget_s": 36.5}
+
+== line take-offs: 32; first at mission 0.2, last 2128.38; drones 14
+== outer-search launches: 10; drones ['ardupilot_iris_gimbal_14', 'ardupilot_iris_gimbal_15', 'ardupilot_iris_gimbal_16', 'ardupilot_iris_gimbal_17', 'ardupilot_iris_gimbal_18', 'ardupilot_iris_gimbal_19', 'ardupilot_iris_gimbal_20', 'ardupilot_iris_gimbal_21', 'ardupilot_iris_gimbal_22', 'ardupilot_iris_gimbal_23']
+  mission 21.19 ardupilot_iris_gimbal_17 {"part": 10000}
+  mission 45.19 ardupilot_iris_gimbal_23 {"part": 10001}
+  mission 59.32 ardupilot_iris_gimbal_18 {"part": 10005}
+  mission 83.35 ardupilot_iris_gimbal_19 {"part": 10003}
+  mission 238.32 ardupilot_iris_gimbal_20 {"part": 10002}
+  mission 259.32 ardupilot_iris_gimbal_16 {"part": 10004}
+  mission 1137.28 ardupilot_iris_gimbal_22 {"part": 20000}
+  mission 1239.23 ardupilot_iris_gimbal_14 {"part": 20005}
+  mission 1330.23 ardupilot_iris_gimbal_15 {"part": 20003}
+  mission 1704.32 ardupilot_iris_gimbal_21 {"part": 1}
+excursion_ordered 10
+excursion_to_spot 9
+excursion_landed_out 0
+excursion_none 375
+residual_area 1
+residual_early 1
+
+== reports: 9 markers [0, 1, 3, 4, 5, 6, 7, 8, 9]; inside 10 s: 9; reported by mission 2400 s: 9 (inside 10 s 9)
+  marker 4: detected mission 280.05, reported mission 280.12, latency 0.073 s
+  marker 0: detected mission 577.85, reported mission 577.96, latency 0.117 s
+  marker 8: detected mission 855.25, reported mission 855.26, latency 0.011 s
+  marker 1: detected mission 1069.35, reported mission 1069.34, latency -0.009 s
+  marker 9: detected mission 1579.55, reported mission 1579.71, latency 0.165 s
+  marker 6: detected mission 1583.45, reported mission 1583.6, latency 0.15 s
+  marker 3: detected mission 1904.85, reported mission 1904.89, latency 0.048 s
+  marker 7: detected mission 1970.85, reported mission 1970.9, latency 0.059 s
+  marker 5: detected mission 2109.45, reported mission 2109.54, latency 0.098 s
+
+conveyor_turn_missed 0
+conveyor_turn_withheld 0
+conveyor_launch_held 4
+conveyor_landed_out 9
+drone_lost_detected 0
+battery_fault_detected 0
+runner_error 0
+runner_slow_step 27
+bridge_ordered 0
+safety_intervention 0
+sortie_end 42
+  slowest steps (wall s, part, mission): [(23.59, 'gcs', 1671.42), (8.757, 'gcs', 1232.42), (8.288, 'gcs', 1414.44), (7.934, 'gcs', 1681.88), (7.815, 'gcs', 1703.1)]
+  slow steps by part: {'gcs': 27}
+state records 3350; largest gaps (sim s, at mission): [(2.85, 1670.57), (1.61, 1681.03), (1.17, 1692.28)]
+sortie_end: 42; longest 1171.04 s; how {'landed': 33, 'landed_out': 9}
+
+== mission_end at mission 3308.44: {"why": "all_home_after_line_end", "network": {"telemetry": {"originated": 74064, "delivered": 73338, "dropped": 726, "pdr": 0.9901976668826961, "lat_p50_ms": 2.256000000215863, "lat_p95_ms": 4.511999999976979}, "plan": {"originated": 7805, "delivered": 7731, "dropped": 74, "pdr": 0.9905188981422165, "lat_p50_ms": 2.1600000000034925, "lat_p95_ms": 10.800000000017462}, "coverage": {"originated": 13188, "delivered": 13188, "dropped": 0, "pdr": 1.0, "lat_p50_ms": 9.07199999983277, "lat_p95_ms": 24.191999999857217}, "report": {"originated": 28, "delivered": 27, "dropped": 1, "pdr": 0.9642857142857143, "lat_p50_ms": 17.28000000002794, "lat_p95_ms": 23.760000000038417}, "image": {"originated": 448, "delivered": 432, "dropped": 16, "pdr": 0.9642857142857143, "lat_p50_ms": 250.22000000012667, "lat_p95_ms": 510.05600000030427}}, "safety_interventions": 448, "safety_interventions_acting": 349, "safety_intervention_list": [{"drone": "ardupilot_iris_gimbal_1", "t": 73.778, "min_cpa_m": 12.07, "dv": [0.0, 0.0, 0.0], "tag": "takeoff"}, {"drone": "ardupilot_iris_gimbal_1", "t": 73.985, "min_cpa_m": 28.91, "dv": [-1.84, -0.41, 0.0], "tag": "takeoff"}, {"drone": "ardupilot_iris_gimbal_1", "t": 74.208, "min_cpa_m": 26.28, "dv": [-1.96, -0.44, 0.0], "tag": "takeoff"}, {"drone": "ardupilot_iris_gimbal_1", "t": 74.428, "min_cpa_m": 24.89, "dv": [-1.25, 1.03, 0.0], "tag": "takeoff"}, {"drone": "ardupilot_iris_gimbal_0", "t": 74.631, "min_cpa_m": 22.83, "dv": [0.0, 0.0, 0.0], "tag": "station"}, {"d

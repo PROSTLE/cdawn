@@ -157,7 +157,8 @@ class MavLink:
         self._log = log or (lambda event: None)
         self._modes: dict[str, int] = {}
         self.params: dict[str, float] = {}           # autopilot parameters read so far (PARAM_VALUE)
-        self.on_setpoint: Callable[[str, tuple, float | None], None] | None = None   # mission log only (07 D229)
+        self.on_setpoint: Callable[[str, tuple, float | None], None] | None = None   # mission log only (07 D241)
+        self.ap_msgs = 0                             # messages from this drone's own autopilot so far (07 D232)
 
     # ------------------------------------------------------------------ connection
     def connect(self) -> None:
@@ -219,6 +220,7 @@ class MavLink:
                 raise WrongVehicle(f"{self.vehicle.mavlink}: heartbeat from system {src}, "
                                    f"manifest says {self.sysid} ({self.vehicle.name})")
             return
+        self.ap_msgs += 1
         tb = getattr(msg, "time_boot_ms", None)
         if tb is not None:
             ts = tb / MS_PER_S

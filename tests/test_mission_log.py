@@ -1,4 +1,4 @@
-"""The organisers' mission log (03 S70, `uavsim/docs/LOGGING.md` @ meity `1c84ba1`; 07 D229), written by the `uavsim`
+"""The organisers' mission log (03 S71, `uavsim/docs/LOGGING.md` @ meity `1c84ba1`; 07 D241), written by the `uavsim`
 runner on every run and by the twin on request.
 
 Checked on the fake fleet of `test_uavsim_conveyor_hook.py` with a fake camera that shows each drone one marker, and on
@@ -22,7 +22,7 @@ def read_log(run_dir: Path) -> list[dict]:
 
 
 def check_schema(run_dir: Path, names: set[str], gcs: str = "GCS") -> dict:
-    """The S70 schema on one run's log (`mission_log.validate`, also `tools/mission_log_check.py`), with no problem."""
+    """The S71 schema on one run's log (`mission_log.validate`, also `tools/mission_log_check.py`), with no problem."""
     summary, problems = M.validate(run_dir, names, gcs)
     assert problems == [], problems
     recs = read_log(run_dir)
