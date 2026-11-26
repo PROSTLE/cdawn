@@ -112,7 +112,8 @@ def console_run(cfg: dict) -> dict:
         if fleet is None:
             ok, ch, why = start(man)
             if not ok:
-                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({why})")
+                from ..autonomy.conveyor import no_line_flag
+                raise ValueError(no_line_flag(r_comm, why))       # the twin and the runner log the same (07 D238)
             fleet = min(ch.fleet_needed + int(sc.num("console.spares")), len(w.pads))
             if not flies(fleet):    # one check, not a search over fleets: that took 509 s at T_MAX 8 (B11 round 4)
                 raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m on the {fleet} pads the fleet stands on")
@@ -250,10 +251,26 @@ def describe(e: dict) -> tuple[str, str] | None:
 
 def r_safe_live_top(spacing_m: float, slider_top_m: float) -> float:
     """07 D215: the highest R_SAFE the live slider offers, the largest whole metre strictly below the spacing the
-    running line was built with (`Airspace.sep` = R_SAFE + buffer at the start; 25 m for 20 + 5). The line keeps that
+    running line was built with (`line_spacing`, 07 D239; 25 m for 20 + 5). The line keeps that
     spacing to its end, so a live rise to it or above leaves pairs below the new R_SAFE (twin: 30 and 40 m left 25.0 m;
     22-25 m held 25.0 m at R_COMM 50 and 100, 3 seeds). A higher R_SAFE is a New run, whose line is built for it."""
     return float(min(slider_top_m, math.ceil(spacing_m - 1e-9) - 1))
+
+
+def line_spacing(s) -> float:
+    """W9.2 F3 (07 D239): the spacing the line in force was built for, the one `r_safe_live_top` caps against. The GCS
+    sets `air.sep` to the live R_SAFE + buffer on every plan tick (`gcs._conveyor_plan`), so after a live rise to 24 m
+    that read 29 m and the cap 28 m, while the line in force still held pairs only at 25 m. The line in force is the
+    GCS's `turns.s`: after a change it is the old line unwinding until its last drone is down, then the successor built
+    for the new R_SAFE (`gcs._conveyor_turns`), whose own spacing then applies. With no turn keeper, the line the run
+    started with; with no line at all (the frontier, or a start the console flagged, 07 D238), the spacing the run
+    started with, as 07 D215 read it before any change."""
+    k = getattr(s.gcs, "turns", None)
+    if k is not None:
+        return float(k.s.inp.min_sep_m)
+    if getattr(s, "conveyor", None) is not None:
+        return float(s.conveyor.inp.min_sep_m)
+    return float(s.sep_start)
 
 
 def r_safe_refusal(msg: dict, top_m: float) -> str | None:
@@ -305,7 +322,7 @@ def static_init(s) -> dict:
                     "battery_fault_multiplier": float(con["battery_fault_multiplier"]),
                     "r_comm_slider_m": [float(con["r_comm_slider_min_m"]), s.live.r_comm_ceiling_m],
                     "r_safe_slider_m": [float(v) for v in con["r_safe_slider_m"]],
-                    "r_safe_live_max_m": r_safe_live_top(s.air.sep, float(con["r_safe_slider_m"][1])),
+                    "r_safe_live_max_m": r_safe_live_top(line_spacing(s), float(con["r_safe_slider_m"][1])),
                     "t_max_slider_min": [float(v) for v in con["t_max_slider_min"]],
                     "spares": int(s.sc.opt("console.spares", 0))},
     }
@@ -631,7 +648,7 @@ class Controller:
             elif c == "gcs_outage":
                 s.gcs_outage(bool(msg.get("on", True)))
             elif c == "set_param":
-                if (err := r_safe_refusal(msg, r_safe_live_top(s.air.sep, float(s.sc.get("console.r_safe_slider_m")[1])))):
+                if (err := r_safe_refusal(msg, r_safe_live_top(line_spacing(s), float(s.sc.get("console.r_safe_slider_m")[1])))):
                     return {"error": err}
                 return {"value": s.set_param(msg["name"], float(msg["value"]))}
             elif c == "emergency":

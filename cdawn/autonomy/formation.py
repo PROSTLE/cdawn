@@ -179,6 +179,7 @@ class Chain:
     sortie_s: float = 0.0          # planned airborne time of every drone, take-off command to on the ground
     apron_mode: str = ""           # "sequential": landing then take-off; "overlap": at the same time on far-apart pads
     launch_order: tuple[int, ...] = field(default_factory=tuple)   # overlap only: pad index (into pads_xy) per step, cyclic
+    overlap_lag: int = 0           # overlap only: the launch at step j overlaps the landing of the drone that launched at j - lag
     overlap_pads: int = 0          # pads that could take part in an overlapping rotation at all
     fleet_needed: int = 0
     covered_fraction: float = 0.0  # share of the area width under the search footprints
@@ -856,7 +857,7 @@ def entry_point(ch: Chain, inp: ChainInputs) -> tuple[float, float] | None:
 
 
 _SIZING_FIELDS = dict(reason="", sweep_mps=0.0, max_slot_speed_mps=0.0, period_s=0.0, landing_start_s=0.0,
-                      sortie_s=0.0, apron_mode="", launch_order=(), overlap_pads=0, fleet_needed=0,
+                      sortie_s=0.0, apron_mode="", launch_order=(), overlap_lag=0, overlap_pads=0, fleet_needed=0,
                       covered_fraction=0.0, pass_s=0.0, mean_wait_s=0.0, time_home_s=0.0, takeoff_s=0.0,
                       apron_hold_s=0.0)
 
@@ -1345,6 +1346,7 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
             period, start = got                                    # start: from the shifted step
             need = n + math.ceil((start + land + inp.swap_s + hold) / period - TOL_M)
             order: tuple[int, ...] = ()
+            lag = 0
             if need > inp.fleet:
                 short_of_fleet = True
                 continue
@@ -1360,7 +1362,8 @@ def _sizing(inp: ChainInputs, g: Chain) -> dict | str:
                     continue
                 order = found
             return dict(period_s=period, landing_start_s=start - lead, sortie_s=t_to + n * period + start - lead + land,
-                        apron_mode="overlap" if overlap else "sequential", launch_order=order, overlap_pads=len(core),
+                        apron_mode="overlap" if overlap else "sequential", launch_order=order,
+                        overlap_lag=lag if overlap else 0, overlap_pads=len(core),
                         fleet_needed=need, time_home_s=t_home, takeoff_s=t_to, apron_hold_s=hold)
         return "fleet" if short_of_fleet else None
 

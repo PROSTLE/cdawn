@@ -1,0 +1,9 @@
+eval_results/w92_params_1km_20261126/records_f5/rc50_rs20_tm20_n24_baseline_s1_f5base.json: commit f87947a-dirty, 6688 events + 64 judge lines, hash 5bf7018f4c09
+eval_results/w92_params_1km_20261126/records_pair/8be7946/rc50_rs20_tm20_n24_baseline_s1_pair.json: commit 8be7946, 6688 events + 64 judge lines, hash 5bf7018f4c09
+event-identical: yes
+eval_results/w92_params_1km_20261126/records_f5/rc50_rs20_tm20_n24_baseline_s2_f5base.json: commit f87947a-dirty, 6701 events + 64 judge lines, hash d733c39d7b88
+eval_results/w92_params_1km_20261126/records_pair/8be7946/rc50_rs20_tm20_n24_baseline_s2_pair.json: commit 8be7946, 6701 events + 64 judge lines, hash d733c39d7b88
+event-identical: yes
+eval_results/w92_params_1km_20261126/records_f5/rc50_rs20_tm20_n24_baseline_s3_f5base.json: commit f87947a-dirty, 6674 events + 64 judge lines, hash 401df191f0be
+eval_results/w92_params_1km_20261126/records_pair/8be7946/rc50_rs20_tm20_n24_baseline_s3_pair.json: commit 8be7946, 6674 events + 64 judge lines, hash 401df191f0be
+event-identical: yes

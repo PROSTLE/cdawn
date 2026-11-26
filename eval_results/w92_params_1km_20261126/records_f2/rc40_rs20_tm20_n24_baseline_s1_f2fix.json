@@ -1,0 +1,114 @@
+{
+ "tag": "rc40_rs20_tm20_n24_baseline_s1_f2fix",
+ "mode": "conveyor",
+ "scenario": "uavsim_forest_1000",
+ "seed": 1,
+ "profile": "baseline",
+ "fleet": 24,
+ "params": {
+  "R_COMM": 40.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "changes_asked": [],
+ "console": {
+  "accepted": false,
+  "flag": "fleet 24 cannot fly the conveyor line at R_COMM 40 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: two drones come within 17.6 m, below R_SAFE + buffer)",
+  "wall_s": 393.6
+ },
+ "make_sim_wall_s": 0.3,
+ "line": {
+  "gcs_has_line": false,
+  "reason": "no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: two drones come within 17.6 m, below R_SAFE + buffer",
+  "gcs_feasibility": {
+   "mode": "conveyor",
+   "feasible": false,
+   "reason": "no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: two drones come within 17.6 m, below R_SAFE + buffer",
+   "search_slots_full": 31
+  }
+ },
+ "metrics": {
+  "t": 0.0,
+  "sites_spawned": 0,
+  "sites_found": 0,
+  "completion_rate": null,
+  "false_reports": 0,
+  "in_deadline": 0,
+  "priority_score": 0.0,
+  "spawn_to_detect_mean_s": null,
+  "detect_to_gcs_p50_s": null,
+  "detect_to_gcs_p95_s": null,
+  "geoloc_err_mean_m": null,
+  "connectivity": null,
+  "downtime_s": 0.0,
+  "outages": 0,
+  "longest_outage_s": 0.0,
+  "relay_reallocations": 0,
+  "planned_reallocations": 0,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": null,
+  "conveyor_losses": null,
+  "conveyor_steps": null,
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 0.0,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 0,
+  "safety_interventions_acting": 0,
+  "all_home": true,
+  "min_sep_m": null,
+  "fence_margin_m": null
+ },
+ "schedule_flown": [],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "changes": [],
+ "phases": [
+  {
+   "from_s": 0.0,
+   "r_safe_m": 20.0,
+   "t_max_s": 1200.0,
+   "closest_pair_m": null,
+   "at_s": null,
+   "holds_r_safe": true
+  }
+ ],
+ "reactions": [],
+ "reaction_counts": {
+  "conveyor_change_kept": 0,
+  "conveyor_change_announced": 0,
+  "conveyor_tmax_gcs": 0,
+  "conveyor_change": 0,
+  "sortie_limit_drop": 0,
+  "bridge_recalled_gcs": 0
+ },
+ "hard_events": [],
+ "conveyor_schedule": [],
+ "line_takeoffs": 0,
+ "outer_launches": 0,
+ "run_dir": "runs/w92/rc40_rs20_tm20_n24_baseline_s1_f2fix/uavsim_forest_1000_baseline_R_COMM40_R_SAFE20_T_MAX_BATTERY20_n24_vary_s1_20261126T143845",
+ "provenance": {
+  "code_version": "2359c8a",
+  "scenario_sha256": "2ebfecaafa6c97303ea48068eb2451a336744b75fcd4c7b400f4d2e1626eb361",
+  "seed": 1,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 40.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 395.8
+}

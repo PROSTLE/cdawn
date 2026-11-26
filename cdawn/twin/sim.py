@@ -136,6 +136,7 @@ class Simulation:
         buf = sc.num("policy.separation_buffer_m")
         self.pad_spacing = sc.num("world.gcs.pads.spacing_m")
         self.air = Airspace.derive(self.manifest, self.live.r_safe_m, buf, self.pad_spacing)
+        self.sep_start = self.air.sep     # W9.2 F3 (07 D239): `air.sep` follows the live R_SAFE; the cap does not
         self.safety = SafetyLayer(SafetyConfig.from_scenario(sc), self.air)
         self.gcs = GCSBrain(self.manifest, sc, self.live, self.suite, self.power, self.air, GCS_ID)
         self.agent_cfg = AgentConfig.from_scenario(sc)
@@ -145,15 +146,21 @@ class Simulation:
             self._spawn_vehicle(v)
         self.mode = sc.opt("policy.mode", "frontier")
         self.conveyor = None
+        self.not_possible = None          # 07 D238: the `mission_not_possible` event when no line flies at the start
         if self.mode == "conveyor":       # brief B02 step 3 (07 D92): every drone flies the clock schedule
-            from ..autonomy.conveyor import schedule_from_scenario
-            self.conveyor = schedule_from_scenario(sc, self.manifest, self.live.r_comm_m, self.live.r_safe_m,
-                                                   self.live.t_max_battery_s)
-            for ag in self.agents.values():
-                ag.attach_conveyor(self.conveyor)
+            from ..autonomy.conveyor import NoLine, schedule_from_scenario
+            try:
+                self.conveyor = schedule_from_scenario(sc, self.manifest, self.live.r_comm_m, self.live.r_safe_m,
+                                                       self.live.t_max_battery_s)
+            except NoLine as e:           # W9.2 F2: S32's flag in the run's own log, not a traceback
+                self.not_possible = e.event(0.0)
+            else:
+                for ag in self.agents.values():
+                    ag.attach_conveyor(self.conveyor)
         self.t = 0.0
         self.dt = sc.num("mission.sim_dt_s")
-        self.duration = sc.num("mission.duration_s")
+        # 07 D238: with no line there is no mission: the run ends at once, every drone on its pad (never armed)
+        self.duration = 0.0 if self.not_possible else sc.num("mission.duration_s")
         self.spawned: set[int] = set()
         self.wind = np.zeros(3)
         self.gcs_up = True
@@ -214,6 +221,8 @@ class Simulation:
             self.mlog.mission(0.0, "start", provenance_note("twin", sc.name, n, {"R_SAFE": ep.r_safe_m,
                               "R_COMM": ep.r_comm_m, "T_MAX_BATTERY_s": ep.t_max_battery_s}, self.mode),
                               clock="twin", fleet=[v.name for v in self.manifest.vehicles], policy=self.mode)
+        if self.not_possible:
+            self.rec.event(self.not_possible)
         for s in self.world.sites:
             self.rec.truth({"ev": "site_layout", "index": s.index, "marker_id": s.marker_id, "type": s.type,
                             "xy": [s.x, s.y], "appear_s": s.appear_s, "under_canopy": s.under_canopy,
@@ -439,6 +448,8 @@ class Simulation:
         dt = self.dt
         self.t = round(self.t + dt, 6)
         t = self.t
+        if self.not_possible:             # 07 D238: no mission; a caller that steps on anyway moves only the clock
+            return
         for s in self.world.sites:
             if s.index not in self.spawned and s.appear_s <= t:
                 self.spawned.add(s.index)

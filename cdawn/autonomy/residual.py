@@ -817,6 +817,12 @@ class Planner:
     _logged: bool = False                    # an area has been logged (an empty one is logged only after that)
     _sizing: tuple | None = None             # (lanes, sizing pad, tail s, earliest useful launch, budget s)
     _seen: set = field(default_factory=set)  # parts whose drone has said in its telemetry that it holds the order
+    # 07 D242: drones this planner sent down on an open-ground spot, sysid -> (part, spot): the drone took the order
+    # (`_seen`) and its planned landing is past. A drone on a piece flies to `spot` and stays there (`fly`: LANDED_OUT
+    # is final); a recall is the same function on both sides, and the GCS keeps the recalled route. The GCS knows it
+    # from its own orders: a piece that lands out of radio range leaves EXCURSION as the last telemetry heard for good
+    # (07 D240), so the GCS took it for a drone that may still launch, kept its turns and gave it none to hand over
+    down_out: dict = field(default_factory=dict)
     # 07 D213: orders a bridge took from their drone before the launch (sysid -> (part, route, when)); kept in the
     # route checks until the drone's telemetry shows it dropped the order (`on_bridge`), as 07 D198's replaced bridges
     _yielded: dict = field(default_factory=dict)
@@ -894,6 +900,8 @@ class Planner:
             if t > r.t_land:
                 del self.routes[k]
                 self.done.add(k)
+                if r.spot is not None and k in self._seen:
+                    self.down_out[r.sysid] = (k, tuple(r.spot))      # 07 D242
             elif f is not None and f.tel is not None and f.tel.get("conv_excursion") == k:
                 self._seen.add(k)
             elif k not in self._seen and f is not None and f.tel is not None and \
@@ -1045,8 +1053,15 @@ class Planner:
                 continue                                 # it does not hear the GCS
             if x in spares and not free - {x}:
                 continue                                 # 07 D213: the last free spare stays for a bridge
+            nxt = _next_turn(s, view, x, t, self._end())
+            if nxt is not None and s.ch.apron_mode == "overlap":
+                # 07 D236: on an overlap apron a piece lands on open ground and strands the drone's later turns, and no
+                # other pad may take them beside the landing then (`Schedule.pad_fits`); the turn flew empty and cut the
+                # line (twin, R_COMM 100 + R_SAFE 15 on the 1 km mirror: entries 16 and 32 lost, route to the mast
+                # 0.823 -> 0.611). A drone with a turn left takes no piece there
+                continue
             cands.append(x)
-            nxts[x] = _next_turn(s, view, x, t, self._end())
+            nxts[x] = nxt
         # 07 D213: drones with no turn left first, then spares, then drones that land before their next turn
         cands.sort(key=lambda x: (nxts[x] is not None, x in spares, x))
         # 07 D232: one memo of the schedule's `where` for every route this cycle plans (B14 flight B in `uavsim`: a
@@ -1090,7 +1105,11 @@ class Planner:
                          climb_s_per_m=climb_s_per_m(g), memo=memo)
                 if r is None:
                     continue
-                if nxt is not None and s.takeoff_at(nxt) < r.ready_s(s):
+                if nxt is not None and (s.takeoff_at(nxt) < r.ready_s(s) or r.spot is not None):
+                    # W9.2 F5 (07 D240): a drone with a turn left takes only a piece that brings it back to its pad: on
+                    # an open-ground spot it never launches again and its turn flies empty (twin, R_COMM 50 seed 1 after
+                    # a T_MAX drop: uav_14, handed entry 21 at the drop, landed out at 1631 s; entry 21 at 1981 s never
+                    # flew, no bridge, route to the mast 0.94 -> 0.38 from 2000 s)
                     continue
                 self.routes[k] = r
                 g._bridge_busy[x] = r.ready_s(s)

@@ -1,0 +1,155 @@
+{
+ "tag": "rc100_rs20_tm20_n24_baseline_s5_pair",
+ "mode": "conveyor",
+ "scenario": "uavsim_forest_1000",
+ "seed": 5,
+ "profile": "baseline",
+ "fleet": 24,
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "changes_asked": [],
+ "console": {
+  "accepted": true,
+  "fleet": 24,
+  "wall_s": 6.8
+ },
+ "make_sim_wall_s": 0.4,
+ "line": {
+  "gcs_has_line": true,
+  "mode": "conveyor",
+  "feasible": true,
+  "reason": "apron",
+  "search_slots": 10,
+  "search_slots_full": 10,
+  "link_slots": 1,
+  "airborne": 11,
+  "period_s": 90.85,
+  "fill_period_s": 22.03,
+  "fleet_needed": 14,
+  "fleet": 24,
+  "built_for_r_comm_m": 100.0,
+  "max_hop_m": 94.86,
+  "covered_fraction": 0.6869,
+  "apron_mode": "sequential",
+  "sortie_s": 1180.0,
+  "pass_s": 416.0,
+  "timed": true,
+  "full_area_reachable_simultaneously": false,
+  "split": false,
+  "sweep_mps": 6.0,
+  "sweep_band": null,
+  "pivot": {
+   "xy": [
+    -534.2,
+    0.0
+   ],
+   "half_angle_deg": 82.7,
+   "ray_m": 950.0
+  },
+  "note": "pivot line: 1 link + 10 ray slots turning +-83 deg about (-534, 0), 69% of the area, fleet needed 14: finds outside it are reported by store-and-forward"
+ },
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 9,
+  "priority_score": 0.486,
+  "spawn_to_detect_mean_s": 390.8,
+  "detect_to_gcs_p50_s": 0.76,
+  "detect_to_gcs_p95_s": 148.82,
+  "geoloc_err_mean_m": 0.73,
+  "connectivity": 0.793,
+  "downtime_s": 8043.2,
+  "outages": 76,
+  "longest_outage_s": 454.2,
+  "relay_reallocations": 32,
+  "planned_reallocations": 32,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [],
+  "conveyor_losses": [],
+  "conveyor_steps": {
+   "flown": 32,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 605,
+  "safety_interventions_acting": 436,
+  "all_home": false,
+  "min_sep_m": 22.77,
+  "fence_margin_m": 25.23
+ },
+ "schedule_flown": [],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "changes": [],
+ "phases": [
+  {
+   "from_s": 0.0,
+   "r_safe_m": 20.0,
+   "t_max_s": 1200.0,
+   "closest_pair_m": 22.27,
+   "at_s": 59.2,
+   "holds_r_safe": true
+  }
+ ],
+ "reactions": [],
+ "reaction_counts": {
+  "conveyor_change_kept": 0,
+  "conveyor_change_announced": 0,
+  "conveyor_tmax_gcs": 0,
+  "conveyor_change": 0,
+  "sortie_limit_drop": 0,
+  "bridge_recalled_gcs": 0
+ },
+ "hard_events": [],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 11,
+   "period_s": 90.853,
+   "tag": 26.254,
+   "line_end_s": 2216.019,
+   "first_step_s": 26.254,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "line_takeoffs": 32,
+ "outer_launches": 10,
+ "run_dir": "runs/w92/rc100_rs20_tm20_n24_baseline_s5_pair/uavsim_forest_1000_baseline_R_COMM100_R_SAFE20_T_MAX_BATTERY20_n24_vary_s5_20261126T140436",
+ "provenance": {
+  "code_version": "8be7946",
+  "scenario_sha256": "2ebfecaafa6c97303ea48068eb2451a336744b75fcd4c7b400f4d2e1626eb361",
+  "seed": 5,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 100.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 414.9
+}

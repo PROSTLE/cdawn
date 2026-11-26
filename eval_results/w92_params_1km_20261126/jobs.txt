@@ -1,0 +1,33 @@
+--rcomm 50 --seed 1
+--rcomm 50 --seed 2
+--rcomm 100 --seed 1
+--rcomm 100 --seed 2
+--rcomm 30 --seed 1
+--rcomm 30 --seed 2
+--rcomm 40 --seed 1
+--rcomm 40 --seed 2
+--rcomm 75 --seed 1
+--rcomm 75 --seed 2
+--rcomm 50 --rsafe 15 --seed 1
+--rcomm 50 --rsafe 15 --seed 2
+--rcomm 50 --rsafe 25 --seed 1
+--rcomm 50 --rsafe 25 --seed 2
+--rcomm 100 --rsafe 15 --seed 1
+--rcomm 100 --rsafe 15 --seed 2
+--rcomm 100 --rsafe 25 --seed 1
+--rcomm 100 --rsafe 25 --seed 2
+--rcomm 50 --tmax 15 --seed 1
+--rcomm 50 --tmax 15 --seed 2
+--rcomm 50 --tmax 10 --seed 1
+--rcomm 50 --tmax 10 --seed 2
+--rcomm 50 --fleet 12 --seed 1
+--rcomm 50 --fleet 12 --seed 2
+--rcomm 50 --fleet 18 --seed 1
+--rcomm 50 --fleet 18 --seed 2
+--rcomm 50 --seed 1 --tag live_rc50to100 --changes '[{"t":300,"name":"r_comm","value":100},{"t":900,"name":"r_comm","value":50}]'
+--rcomm 100 --seed 1 --tag live_rc100to50 --changes '[{"t":300,"name":"r_comm","value":50},{"t":900,"name":"r_comm","value":100}]'
+--rcomm 50 --seed 1 --tag live_rc50to30 --changes '[{"t":300,"name":"r_comm","value":30},{"t":900,"name":"r_comm","value":50}]'
+--rcomm 50 --seed 1 --tag live_rs20to24 --changes '[{"t":300,"name":"r_safe","value":24},{"t":900,"name":"r_safe","value":20}]'
+--rcomm 50 --seed 1 --tag live_tm20to10 --changes '[{"t":300,"name":"t_max_battery_min","value":10},{"t":900,"name":"t_max_battery_min","value":20}]'
+--rcomm 50 --seed 1 --tag live_ber1e-3 --changes '[{"t":600,"name":"ber","value":0.001},{"t":900,"name":"ber","value":0.0}]'
+--rcomm 50 --seed 1 --tag live_loss20 --changes '[{"t":600,"name":"loss","value":0.2},{"t":900,"name":"loss","value":0.0}]'

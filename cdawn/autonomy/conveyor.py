@@ -176,6 +176,8 @@ class Schedule:
     """Everything a drone needs to fly the conveyor on the clock. Built from the analyser's chain and
     step timing, the clock origin and the roster; the same on every drone."""
 
+    after_drop = False      # 07 D244: built as a T_MAX_BATTERY drop's successor (a rise then changes nothing)
+
     def __init__(self, ch: fm.Chain, inp: fm.ChainInputs, timing: fm.StepTiming, t0: float,
                  roster: Roster, descent_mps: float, landing_budget_s: float, swap_s: float,
                  t_eff: float | None = None):
@@ -189,6 +191,8 @@ class Schedule:
         self.t_eff = t_eff
         self.fleet_sysids: tuple[int, ...] = roster.sysids
         self.pads: dict[int, tuple[float, float]] = {}  # sysid -> pad (manifest): where another drone's schedule is
+        self.pad_sysids: tuple[int, ...] = ()           # sysid of each pad in `inp.pads_xy` order (07 D236)
+        self._overlap_m: list[list[bool]] | None = None
         self.descent = descent_mps
         self.landing_budget = landing_budget_s
         self.swap = swap_s
@@ -223,12 +227,58 @@ class Schedule:
 
     @staticmethod
     def build(ch, inp, timing, t0: float, sysids, descent_mps: float, landing_budget_s: float,
-              swap_s: float) -> "Schedule":
-        """Roster: the first `fleet_needed` sysids in order (the rest are spares)."""
-        ids = tuple(sorted(sysids))[: max(ch.fleet_needed, ch.n_slots + 1)]
+              swap_s: float, pad_sysids=None) -> "Schedule":
+        """Roster: the first `fleet_needed` sysids in order (the rest are spares). On an overlap apron
+        (`Chain.apron_mode` "overlap", a take-off during a landing on a far pad) the roster is the line's checked
+        `launch_order` instead, mapped to drones by `pad_sysids` (the sysid of each pad in `inp.pads_xy` order):
+        any other order puts take-offs beside landings (07 D236; twin, R_COMM 100 + R_SAFE 15 on the 1 km
+        mirror: 13 pairs at 12.0 m a flight in sysid order). An overlap line with no such map, or whose order
+        needs a drone outside `sysids`, is refused (ValueError)."""
+        pool = tuple(sorted(sysids))
+        if ch.feasible and ch.apron_mode == "overlap":
+            if not pad_sysids or len(pad_sysids) != len(inp.pads_xy):
+                raise ValueError("overlap apron: no pad-to-drone map to fly its launch order")
+            ids = tuple(pad_sysids[p] for p in ch.launch_order)
+            missing = sorted(x for x in ids if x not in pool)
+            if missing:
+                raise ValueError(f"overlap apron: its launch order needs drones {missing} outside the fleet")
+        else:
+            ids = pool[: max(ch.fleet_needed, ch.n_slots + 1)]
         s = Schedule(ch, inp, timing, t0, Roster(ids), descent_mps, landing_budget_s, swap_s)
-        s.fleet_sysids = tuple(sorted(sysids))
+        s.fleet_sysids = pool
+        s.pad_sysids = tuple(pad_sysids or ())
         return s
+
+    def pad_fits(self, j: int, x: int, owner) -> bool:
+        """07 D236: may drone `x` launch on step j as far as the apron goes? On a sequential apron always; on an
+        overlap apron only if its pad is clear of the landing during its take-off (the drone that launched at
+        j - lag) and its own landing is clear of the take-off at j + lag (`formation.overlap_matrix`), with
+        `owner(k)` the drone holding step k. A hand-over to another drone moves the take-off to that drone's pad."""
+        if self.ch.apron_mode != "overlap":
+            return True
+        if self._overlap_m is None:
+            self._overlap_m = fm.overlap_matrix(self.ch, self.inp)
+        m, lag = self._overlap_m, self.ch.overlap_lag
+
+        def pad(k: int) -> int | None:
+            y = owner(k)
+            return self.pad_sysids.index(y) if y in self.pad_sysids else None
+
+        def flies(k: int) -> bool:
+            return k >= 1 and self.launches_on(k) and (self.last_entry is None or k <= self.last_entry)
+
+        a = self.pad_sysids.index(x) if x in self.pad_sysids else None
+        if a is None or lag <= 0:
+            return False
+        if flies(j - lag):
+            b = pad(j - lag)
+            if b is None or not m[a][b]:
+                return False
+        if flies(j + lag):
+            c = pad(j + lag)
+            if c is None or not m[c][a]:
+                return False
+        return True
 
     @property
     def tag(self) -> float:
@@ -340,24 +390,43 @@ class Schedule:
         sortie gets longer and every landing window is unchanged. The drones that enter after j fly as before, and
         the line is whole again once they reach the far end. Every point flown is a slot of the line, and the moves
         are the pause step and the exit from an inner slot that a T_MAX_BATTERY drop and the end rule already fly.
-        Only on the full line after the fill, with no drop in force, one skip at a time."""
+        With no drop in force.
+        W9.2 F5 follow-up (07 D242): also on a fill step (nobody leaves during the fill, so nobody leaves on it: the
+        line fills one slot shorter and the drones before j leave from one slot nearer the mast, at the step they
+        would have left), and while an earlier skip still shortens the line (each skip shortens it by one more slot
+        for n_slots steps; every drone still leaves at its own step, n_slots after its entry, from a slot one nearer
+        the mast for each skip it was on the line for). Before, both were refused: a live T_MAX rise from 10 to 20
+        min left the 20-minute line's fill steps 12 and 14 to two drones down on open-ground spots, both flew empty,
+        and the route to the mast was 0.07-0.68 from 1200 to 1900 s (twin, R_COMM 50 seed 1 on the 1 km mirror)."""
         return self.derived(("with_skip", repr(int(j))), lambda: self._with_skip(int(j)))
+
+    def _skips_on(self, b: int) -> int:
+        """Skips that shorten the line at step b (07 D242): each does for n_slots steps from its own."""
+        n = self.ch.n_slots
+        return sum(1 for p in self.skips if p <= b < p + n)
 
     def _with_skip(self, j: int) -> "Schedule":
         n = self.ch.n_slots
-        if (j in self.skips or j <= self.clock.n_fill or not self.launches_on(j) or self.fast
-                or self.n_line(j) != n or any(j0 > j and k != 0 for j0, k in self.line)
-                or any(j - n < p for p in self.pause_exit if self.n_line(p) != 0)):
+        if j in self.skips or not self.launches_on(j) or self.fast or self.n_line(j) < 2:
             return self
-        leaver = next((e for e in range(max(1, j - n - 4), j)
-                       if e not in self.exit_by_entry and self.exit_step(e) == j), None)
-        if leaver is None:
+        # no drop in force: at j and after it the line is the full line, less the skips on it (or the end rule's 0)
+        if any(self.n_line(b) != 0 and self.n_line(b) + self._skips_on(b) != n
+               for b in sorted({j} | {j0 for j0, _ in self.line if j0 > j})):
             return self
+        leaving = [e for e in range(max(1, j - n - 4), j) if e not in self.exit_by_entry and self.exit_step(e) == j]
+        if j <= self.clock.n_fill:
+            if leaving:
+                return self
+            leaver = None                               # 07 D242: a fill step, nobody leaves on it
+        elif not leaving:
+            return self
+        else:
+            leaver = leaving[0]
         new = Schedule.__new__(Schedule)
         new.__dict__.update(self.__dict__)
         new.skips = self.skips + (j,)
         new.pause_exit = {**self.pause_exit, j: leaver}
-        new.exit_by_entry = {e: p for p, e in new.pause_exit.items()}
+        new.exit_by_entry = {e: p for p, e in new.pause_exit.items() if e is not None}
         pts = sorted({j0 for j0, _ in self.line} | {j, j + n})
         new.line = tuple((b, self.n_line(b) - (1 if j <= b < j + n and self.n_line(b) > 0 else 0)) for b in pts)
         new._exit = {}
@@ -525,9 +594,105 @@ class Schedule:
         slot s has flown about (s - 1) periods and can leave at the earliest after the drones outboard of
         it, so whatever the order it lands about when the old plan had it. Oldest first (outermost
         first) is earliest-deadline-first and gives the smallest worst overrun; no planned sortie gets
-        longer than the old plan made it (`overruns`). A rise changes nothing."""
+        longer than the old plan made it (`overruns`). A rise: `_with_rise` (W9.2 F5, 07 D240)."""
+        if t_max_s > self.inp.t_max_s + 1e-6:
+            return self._with_rise(t_c, t_max_s)
         if t_max_s >= self.inp.t_max_s - 1e-6:
+            return self._next_within(t_c, t_max_s)
+        new = self._drop(t_c, t_max_s)
+        # W9.2 F5 (07 D240): a line that follows this one and was built for a longer limit (a rise gave it, or a drop
+        # replanned this line and kept its successor) must fit the new limit too: it is cut as any line is
+        if new.successor is not None and new.successor is self.successor and self.longest_after() > t_max_s + 1e-6:
+            new.successor = self.successor.with_tmax(t_c, t_max_s)
+        return new
+
+    def longest_after(self) -> float:
+        """The longest T_MAX_BATTERY a line after this one (its successors) was built for, or 0 if none follows."""
+        out, s, k = 0.0, self.successor, 0
+        while s is not None and k < 8:
+            out, s, k = max(out, s.inp.t_max_s), s.successor, k + 1
+        return out
+
+    def _copy(self) -> "Schedule":
+        new = object.__new__(Schedule)
+        new.__dict__.update(self.__dict__)
+        new._exit = {}
+        new._enter = {}
+        return new
+
+    def _next_within(self, t_c: float, t_max_s: float) -> "Schedule":
+        """W9.2 F5 (07 D240): this line already fits `t_max_s`; a line after it built for a longer limit (a rise gave
+        it) is cut to the new one. This line flies on as planned: no entry of it moves (effect step past its last)."""
+        if self.longest_after() <= t_max_s + 1e-6:
             return self
+        new = self._copy()
+        new.successor = self.successor.with_tmax(t_c, t_max_s)
+        J = (self.last_entry or 0) + 1
+        new.changes = self.changes + (("t_max_next", round(t_c, 3), t_max_s, J, 0, 0),)
+        return new
+
+    def _with_rise(self, t_c: float, t_max_s: float) -> "Schedule":
+        """W9.2 F5 (07 D240, D244): T_MAX_BATTERY rose to `t_max_s` at `t_c`, seen by every drone at once in its battery
+        as a drop is (07 D111), so this is a pure function of the schedule and the two numbers and needs no message.
+        Every drone in the air is within the old, shorter limit. From the effect step J nobody launches on this line,
+        which ends as the end rule ends a line (`with_line_end`: from the far end, the drones nearest the mast last, no
+        sortie longer); the line built for the new limit (`formation.design_fit`, as a drop's successor) launches when
+        this one's last landing budget is over and fills from the mast outwards. A line that already has a successor
+        flies out unchanged and the rise goes to that successor. Before, a rise changed nothing: a run that started at
+        10 min flew the 10-minute line (6 search slots, 11 % of the area) to the end where the 20-minute one has 13
+        (50 %) (twin, R_COMM 50 on the 1 km mirror).
+        07 D244: after a T_MAX drop (in this line's history) a rise changes nothing: the drop leaves drones landed on
+        open ground for good (given-up line drones, recalled sweeps), too few are left for the longer line, and its
+        empty steps cut the chain (twin, 20 -> 10 -> 20 min, seed 1: route to the mast 0.358 against 0.627). No line
+        for the new limit, or none of this line's launches left: it flies on as it is."""
+        if self.after_drop or any(c[0] in ("t_max", "t_max_unwind") for c in self.changes):
+            return self
+        if self.successor is not None:
+            nxt = self.successor.with_tmax(t_c, t_max_s)
+            if nxt is self.successor:
+                return self
+            new = self._copy()
+            new.successor = nxt
+            J = (self.last_entry or 0) + 1
+            new.changes = self.changes + (("t_max_rise", round(t_c, 3), t_max_s, J, 0, 0),)
+            return new
+        J = self.effect_step(t_c)
+        if self.last_entry is not None and J > self.last_entry:
+            return self                                  # its launches are over (the end rule): nothing to refill
+        inp2, ch2 = fm.design_fit(replace(self.inp, t_max_s=t_max_s))
+        tm2 = fm.step_timing(ch2, inp2)
+        if not ch2.feasible or not tm2.ok:
+            return self
+        if J > 1:
+            # step J on: no launch, the line ends from the far end (just before step J's time, so the end rule's step
+            # is J: never a step whose take-off has begun)
+            new = self.with_line_end(self.clock.step_time(J) - 1e-3)
+            if new.changes[-1][3] != J:
+                return self
+            new.line_end_t = self.line_end_t
+            free = new.last_landing_s() or t_c
+        else:
+            # it has launched nobody yet: the new line launches no earlier than this one's first step, which waits for
+            # the line before it to land (a successor); on that step's time, so its clock (its tag) is its own
+            new = self._copy()
+            new.last_entry = 0
+            free = self.clock.step_time(1)
+        try:
+            # the whole fleet, as the line a run starts with: the longer line needs more drones than this one's roster
+            succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s, self.fleet_sysids,
+                                  self.descent, self.landing_budget, self.swap, self.pad_sysids)
+        except ValueError:
+            return self
+        succ.t_eff = self.t_eff
+        succ.pads = self.pads
+        succ.t_origin = self.t_origin
+        if self.line_end_t is not None:                  # 07 D182's end rule, as a drop's successor
+            succ = succ.with_line_end(max(self.line_end_t, succ.sweep_t0 + succ.ch.pass_s))
+        new.successor = succ
+        new.changes = new.changes + (("t_max_rise", round(t_c, 3), t_max_s, J, 0, 0, round(succ.clock.t0, 2)),)
+        return new
+
+    def _drop(self, t_c: float, t_max_s: float) -> "Schedule":
         J = self.effect_step(t_c)
         limit = t_max_s - self.inp.landing_reserve_s + 1e-6
         P, ls, L, T = self.ch.period_s, self.ch.landing_start_s, self.landing_budget, self.tm.takeoff_s
@@ -571,8 +736,14 @@ class Schedule:
         inp2, ch2 = fm.design_fit(replace(self.inp, t_max_s=t_max_s))   # 07 D208, D210: the fallback spacing if none flies
         tm2 = fm.step_timing(ch2, inp2)
         try:
-            succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s, self.roster.sysids,
-                                  self.descent, self.landing_budget, self.swap)
+            succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s,
+                                  self.fleet_sysids if ch2.apron_mode == "overlap" else self.roster.sysids,
+                                  self.descent, self.landing_budget, self.swap, self.pad_sysids)
+            # W9.2 F5 (07 D240): the same roster, but the fleet stays the whole fleet. Built from the roster alone, the
+            # successor's fleet was the old roster: the spares (sysids 19-24 of 24 at R_COMM 50 on the 1 km mirror) were
+            # no longer anyone's to send on the outer search or a bridge after a drop
+            succ.fleet_sysids = self.fleet_sysids
+            succ.after_drop = True
             succ.t_eff = self.t_eff
             succ.pads = self.pads
             succ.t_origin = self.t_origin
@@ -651,7 +822,7 @@ class Schedule:
         tm = fm.step_timing(ch, inp)
         try:
             old.successor = Schedule.build(ch, inp, tm, max(free, t_a + effect_s) + tm.takeoff_s, sysids,
-                                           self.descent, self.landing_budget, self.swap)
+                                           self.descent, self.landing_budget, self.swap, self.pad_sysids)
             old.successor.t_eff = self.t_eff
             old.successor.pads = self.pads
             old.successor.t_origin = self.t_origin
@@ -1159,6 +1330,8 @@ class TurnKeeper:
         for s in self.chain():
             view = self.view(s)
             ov = self.ov.setdefault(s.tag, {})
+            def live(k, s=s, ov=ov):                        # the owner with this update's own hand-overs (07 D236)
+                return ov.get(k, s.roster.owner(k))
             J0 = s.effect_step(t + self.t_eff)
             n = s.ch.n_slots
             for j in range(max(1, J0 - 4 * n - 4), J0):           # turns it can no longer change
@@ -1174,7 +1347,7 @@ class TurnKeeper:
                         # off on its pad: 3338-5725 drone-seconds with no route, `fault_recovery_20261122`)
                         busy_until = s.ready_at(j)
                         ok = [x for x in free if x in fit and x not in gone and free[x] <= tk + 1e-6
-                              and x not in ready
+                              and x not in ready and s.pad_fits(j, x, live)
                               and not any(s.launches_on(j2) and view.owner(j2) == x
                                           and s.takeoff_at(j2) < busy_until for j2 in range(j + 1, J0))]
                         if ok:
@@ -1203,7 +1376,8 @@ class TurnKeeper:
                 # on the condition that its turns come after it; taking another moved the turn it held to nobody
                 # (twin, I35 gate `combined` s4 at R_COMM 100: the spare took turn 30 and left its turn 33 empty, a hole
                 # three entries nearer the mast; connectivity 0.950 -> 0.880)
-                ok = [x for x in free if x in fit and free[x] <= tk + 1e-6 and (x not in ready or x in (cur, base))]
+                ok = [x for x in free if x in fit and free[x] <= tk + 1e-6 and (x not in ready or x in (cur, base))
+                      and s.pad_fits(j, x, live)]
                 if base in ok:
                     pick = base
                 elif cur in ok:
@@ -1224,19 +1398,45 @@ class TurnKeeper:
         return made
 
 
+def no_line_flag(r_comm_m: float, why: str) -> str:
+    """The sentence that flags a start with no conveyor line as not possible (S32): the console's New run says it, and
+    the twin and the `uavsim` runner write it into the run's own log (`NoLine.event`, W9.2 F2, 07 D238)."""
+    return f"no conveyor line fits at R_COMM {r_comm_m:.0f} m ({why})"
+
+
+class NoLine(ValueError):
+    """`schedule_from_scenario` found no line that flies for the evaluator values at the start (07 D238, W9.2 F2: R_COMM
+    30 or 40 on the 1 km forest). `str(e)` is the refusal, the check that failed (07 D199, D200), as before; `event`
+    is what the twin and the `uavsim` runner log instead of ending the run with a traceback. Nothing here sets a lower
+    bound on R_COMM: the refusal is the designer failing, at whatever values the evaluator gives."""
+
+    def __init__(self, reason: str, r_comm_m: float, r_safe_m: float, t_max_s: float, fleet: int):
+        super().__init__(reason)
+        self.reason, self.r_comm_m, self.r_safe_m, self.t_max_s, self.fleet = reason, r_comm_m, r_safe_m, t_max_s, fleet
+
+    def event(self, t: float) -> dict:
+        """`mission_not_possible`: the console's flag, the check that failed and the values in force. No drone
+        launches; the run ends with every drone on its pad (never armed, never RTL: S6)."""
+        return {"t": t, "ev": "mission_not_possible", "flag": no_line_flag(self.r_comm_m, self.reason),
+                "reason": self.reason, "R_COMM": self.r_comm_m, "R_SAFE": self.r_safe_m,
+                "T_MAX_BATTERY_s": self.t_max_s, "fleet": self.fleet}
+
+
 def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s: float,
                            fleet: int | None = None) -> Schedule:
     """The schedule every drone builds on board from what it holds: the scenario, the manifest and the
     evaluator parameters at the start (docs/04). Step 1's take-off is at mission time 0. Parameters
-    are fixed for the run (brief B02 steps 1-3; a live change is an open point for step 4)."""
+    are fixed for the run (brief B02 steps 1-3; a live change is an open point for step 4). Raises `NoLine` (a
+    ValueError) when no line flies."""
     inp, ch = fm.design_start(fm.inputs_from_scenario(sc, manifest, r_comm_m, r_safe_m, t_max_s, fleet),   # 07 D208, D209
                               sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None))
     tm = fm.step_timing(ch, inp)
     if not (ch.feasible and tm.ok):                     # no mission: say why, at the widest spacing tried (07 D199)
-        raise ValueError(fm.refusal(inp, fm.spacing_fallback(sc)))
-    sysids = [v.sysid for v in manifest.vehicles]
+        raise NoLine(fm.refusal(inp, fm.spacing_fallback(sc)), r_comm_m, r_safe_m, t_max_s,
+                     len(manifest.vehicles) if fleet is None else int(fleet))
+    sysids = [v.sysid for v in manifest.vehicles]       # in `inp.pads_xy` order (`formation.inputs_from_scenario`)
     s = Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
-                       sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))
+                       sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"), pad_sysids=sysids)
     s.t_eff = sc.num("policy.change_effect_s")          # T_eff of 07 D99 (D118)
     s.pads = {v.sysid: (float(v.spawn_enu[0]), float(v.spawn_enu[1])) for v in manifest.vehicles}
     return s.with_line_end(line_end_s(sc, ch))

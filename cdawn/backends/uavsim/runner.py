@@ -274,6 +274,7 @@ class Runner:
         self.conveyor = None                     # the clock schedule in conveyor mode (attached in connect)
         self.t_start: float | None = None        # mission time 0 on the runner's clock
         self.design_wall_s: float | None = None  # wall seconds the schedule took to build (brief B10 S10)
+        self.not_possible: dict | None = None    # 07 D238: the `mission_not_possible` event when no line flies
         self.cfg = RunnerConfig.from_scenario(sc)
         self.m = manifest or load_manifest_file()
         ep = load_params(params_path)
@@ -388,7 +389,15 @@ class Runner:
         In conveyor mode the schedule is built first (B14 review F3): on the 1 km world its design takes minutes of wall
         time, and built after `t_start` it would cost mission time while the simulation runs on."""
         if self.mode == "conveyor":
-            self._build_conveyor()
+            from cdawn.autonomy.conveyor import NoLine
+            try:
+                self._build_conveyor()
+            except NoLine as e:
+                # 07 D238 (W9.2 F2): no line flies at these values. S32's flag goes in the run's own log; no link is
+                # connected, so no drone is armed, put in GUIDED or sent anywhere (never RTL, S6): all stay on their pads
+                self.not_possible = e.event(self.t)
+                self.rec.event(self.not_possible)
+                return
         self.feed.start()
         for L in self.links.values():
             L.connect()
@@ -801,7 +810,10 @@ def main() -> int:
     try:
         r.connect()
         t0 = r.t
-        if args.inject or args.panel_port is not None:
+        if r.not_possible is not None:                 # 07 D238: no mission; the run ends here, nothing launched
+            print(json.dumps(r.not_possible), flush=True)
+            why, end = "mission_not_possible", t0
+        elif args.inject or args.panel_port is not None:
             from .inject import Injector, load_schedule
             r.injector = Injector(r, load_schedule(args.inject) if args.inject else [], t0=t0)
             if args.panel_port is not None:
@@ -815,7 +827,7 @@ def main() -> int:
         if launch_until is None:
             launch_until = math.inf
         last_down = r.conveyor.last_landing_s() if r.conveyor is not None else None
-        if args.schedule_only:
+        if args.schedule_only and r.not_possible is None:
             if r.conveyor is None:
                 raise SystemExit("--schedule-only needs conveyor mode")
             print(json.dumps(r.schedule_summary(), indent=1), flush=True)

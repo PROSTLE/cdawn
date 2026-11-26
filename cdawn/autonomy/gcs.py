@@ -25,6 +25,7 @@ from .tasks import Plan, Task
 
 
 LAND_OUT_STATES = ("LANDING_OUT", "LANDED_OUT")   # agent states of a drone sent to land on open ground
+NO_TURN_STATES = LAND_OUT_STATES + ("EXCURSION",)  # 07 D240: a drone in these flies no turn of the line
 
 CAPACITY_REL_TOL = 1e-6   # relative change of battery_j / battery_frac read as a new capacity, not a drain (numerical)
 
@@ -158,6 +159,7 @@ class GCSBrain:
         # whose clock starts elsewhere must give the GCS the drones' own schedule)
         self.turns = None
         self._conv_geo: tuple[float, float] | None = None   # R_COMM, R_SAFE the conveyor's newest line is built for
+        self._conv_tm: float | None = None      # W9.2 F5 (07 D240): the T_MAX_BATTERY the GCS last acted on (s)
         self.antenna = sc.num("comms.gcs_antenna_m")
         self._conv_lost: dict[str, float] = {}           # judged lost (silent where a route was expected), when
         self.t_eff = sc.num(p + "change_effect_s")
@@ -810,6 +812,25 @@ class GCSBrain:
                                 "last_entry": new.last_entry,
                                 "successor_t0": None if new.successor is None else round(new.successor.clock.t0, 1)})
             return
+        if self._conv_tm is None:
+            self._conv_tm = s.inp.t_max_s
+        if tm >= s.inp.t_max_s - 1e-6 and (tm > self._conv_tm + 1e-6 or s.longest_after() > tm + 1e-6):
+            # W9.2 F5 (07 D240): a rise, or a value this line fits but a line after it (a rise gave it) does not: the
+            # same `Schedule.with_tmax` the drones apply, once per value (a rise with no line for the new limit leaves
+            # the schedule as it is and is not retried every tick)
+            self._conv_tm = tm
+            new = s.with_tmax(t, tm)
+            if new is not s:
+                self.turns.set_schedule(new)
+                last = self.turns.chain()[-1]
+                self.events.append({"t": t, "ev": "conveyor_tmax_gcs", "t_max_s": round(tm, 1),
+                                    "effect_step": new.changes[-1][3], "kind": new.changes[-1][0],
+                                    "successor_t0": None if last is new else round(last.clock.t0, 1)})
+            else:                                        # 07 D244: e.g. a rise after a drop; the line flies on
+                self.events.append({"t": t, "ev": "conveyor_tmax_kept", "t_max_s": round(tm, 1),
+                                    "built_for": round(s.inp.t_max_s, 1)})
+            return
+        self._conv_tm = tm
         if tm < s.inp.t_max_s - 1e-6:
             new = s.with_tmax(t, tm)
             if new is not s:
@@ -889,9 +910,14 @@ class GCSBrain:
         if k is None:
             return None
         s = k.s
+        # flown out: its last launch is past and no drone flies a turn of it. W9.2 F5 (07 D240): a drone on an
+        # outer-search piece or landing on open ground flies no turn (its route is checked on its own); its last
+        # telemetry may say airborne for good when it came down out of radio range, and the GCS planned the old line
+        # to the end of the run: after a T_MAX drop at 300 s two pieces landed out of range at 396 and 452 s, the GCS
+        # never took the 10-minute successor and ordered no piece again (twin, R_COMM 50 seed 1 on the 1 km mirror)
         while s.successor is not None and s.last_entry is not None and s.takeoff_at(s.last_entry) < t - 1e-9 \
                 and all(f.tel is None or f.tel.get("conv_tag") != s.tag or f.tel["on_ground"]
-                        for f in self.fleet.values()):
+                        or f.tel.get("state") in NO_TURN_STATES for f in self.fleet.values()):
             s = s.successor                              # the old schedule is flown out: plan the successor
         k.set_schedule(s)
         fit, movable, busy = set(), {}, {}
@@ -911,7 +937,8 @@ class GCSBrain:
                 movable.setdefault(tag, set()).add(f.sysid)
             if f.battery_fault:
                 continue
-            if tel["state"] in LAND_OUT_STATES:
+            if tel["state"] in LAND_OUT_STATES or self._down_out(f.sysid):
+                # 07 D242: or sent down on a spot by an outer-search piece, though last heard airborne on it.
                 # B05 F3: a drone landing or landed on open ground (07 D142, D145, D175) cannot launch again, so its
                 # turns go to drones on their pads. It kept them: after a T_MAX_BATTERY drop at 900 s (R_COMM 50) the
                 # successor gave entries 10, 12 and 15 to the three drones that landed out, none flew, and the chain to
@@ -956,12 +983,68 @@ class GCSBrain:
                     continue
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
-        gone = {f.sysid for f in self.fleet.values() if f.name in self._switched}    # 07 D204
+        gone = set(self._never_launch())                 # 07 D204; 07 D242: and the drones down on open ground
         for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable,
                                              ready=busy, gone=gone, lead_s=self.bridge_lead):
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
                                 "to": names.get(b)})
         return k.message(t)
+
+    def _never_launch(self) -> dict[int, tuple[str, str]]:
+        """Drones that never launch again, sysid -> (name, why): switched off from the panel (07 D204), or landing or
+        landed on open ground (07 D242: `LAND_OUT_STATES` is final, the agent never leaves it, so telemetry heard
+        once in it stays true however old)."""
+        out = {}
+        for f in self.fleet.values():
+            if f.name in self._switched:
+                out[f.sysid] = (f.name, "switched_off")
+            elif (f.tel is not None and f.tel.get("state") in LAND_OUT_STATES) or self._down_out(f.sysid):
+                out[f.sysid] = (f.name, "landed_out")
+        return out
+
+    def _down_out(self, sysid: int) -> bool:
+        """07 D242: an outer-search piece sent this drone down on an open-ground spot (`residual.Planner.down_out`),
+        heard there or not."""
+        return self.residual is not None and sysid in self.residual.down_out
+
+    def _routes_clear_with(self, new, t: float) -> bool:
+        """07 D242: every outer-search piece ordered or flying (`residual.Planner.flying`) is still clear of the
+        schedule `new` (a skip) from now to its landing, by its own route check (`residual._RouteCheck`: every
+        scheduled drone from every pad a turn may fly from, `bridge.CHECK_DT_S` samples, R_SAFE + buffer). Each was
+        checked against the schedule without the skip; on 1 km pieces fly from the start to the end, so D205's rule
+        (no skip while a route checked without it is flown) would never skip. The other routes do not move."""
+        if self.residual is None:
+            return True
+        from . import bridge as br
+        from . import residual as rs
+        rts = [r for r in self.residual.flying() if t < r.t_land]
+        if not rts:
+            return True
+        view = self.turns.view(new)
+        spares = [x for x in new.fleet_sysids if x not in new.roster.sysids]
+        sep = self.live.snapshot()["r_safe_m"] + self.buffer
+        memo = br._Memo(new)
+        for r in rts:
+            chk = rs._RouteCheck(new, r.sysid, t, view.owner, (), spares, self.residual.slack_s, sep, memo=memo)
+            if not chk.clear(r, max(t, r.t0), r.t_land):
+                return False
+        return True
+
+    def _busy_on_line(self, s, view, j: int, o: int) -> tuple[str, str] | None:
+        """07 D242: the owner of step j is heard flying an earlier turn e of this line that keeps it on the line at
+        step j (e < j < exit_step(e)): it is in the air at j's take-off and lands long after, so it never flies j
+        (`agent._conv_next` takes only a turn after it is ready again). Left to it when no drone was free to take j
+        (`TurnKeeper.update` keeps the owner then): with 16 drones for an 18-drone line the hand-overs that took the
+        land-outs' turns left step 18 to the drone flying step 17 (twin, R_COMM 50 seed 1, T_MAX 10 -> 20 min).
+        Confirmed from its telemetry, not the roster: a drone that missed e is on its pad and may still fly j."""
+        f = next((x for x in self.fleet.values() if x.sysid == o), None)
+        tel = None if f is None else f.tel
+        if tel is None or tel["on_ground"] or tel.get("conv_tag") != s.tag or not tel.get("conv_entry"):
+            return None
+        e = int(tel["conv_entry"])
+        if e < j < s.exit_step(e) and view.owner(e) == o and s.launches_on(e):
+            return (f.name, "busy_on_line")
+        return None
 
     def _conveyor_skips(self, t: float) -> bool:
         """Fault recovery step 3 (07 D205): a turn of a drone switched off from the panel that no drone could take
@@ -975,17 +1058,29 @@ class GCSBrain:
         effect, and every roster repeats it.
         Not while a bridge or a switched-off drone's landing route is planned or flown: those routes were checked
         against the schedule without it. Only a switched-off drone's turn: a drone only judged lost may still
-        launch on it. Returns True if a skip was added."""
+        launch on it. Returns True if a skip was added.
+        W9.2 F5 follow-up (07 D242): also a turn of a drone down on open ground (`LAND_OUT_STATES`: it never launches
+        again, like a switched-off one), and an outer-search piece no longer needs to be down first: each one ordered
+        or flying is checked again against the schedule with the skip, and the skip waits while one is not clear
+        (`_routes_clear_with`). Twin, R_COMM 50 on the 1 km mirror, T_MAX 10 -> 20 min at 300 s: seven drones were
+        down on spots from the 10-minute line's pieces when the 20-minute line launched, and its steps 12 and 14 flew
+        empty, route to the mast 0.07-0.68 from 1200 to 1900 s. The GCS knows a drone is down on a spot from its own
+        piece orders too (`residual.Planner.down_out`: most landed out of radio range, last heard in EXCURSION), and
+        a turn left to a drone flying an earlier turn that keeps it on the line at that step is skipped as well
+        (`_busy_on_line`: with the land-outs' turns handed over, the same shortage left step 18 to the drone flying
+        step 17)."""
         k = self.turns
         if k is None:
             return False
         s = k.s
-        gone = {f.sysid: f.name for f in self.fleet.values() if f.name in self._switched}
-        if not gone or self.bridges or self._replaced or self._switch_pending \
+        gone = self._never_launch()                      # 07 D242: switched off, or down on open ground
+        if self.bridges or self._replaced or self._switch_pending \
                 or any(r.t_land > t for r in self.switch_routes.values()) \
                 or any(f.tel is not None and not f.tel["on_ground"] and f.tel["state"] in LAND_OUT_STATES
-                       for f in self.fleet.values()):
-            return False                                 # routes checked against the schedule without the skip
+                       and not self._down_out(f.sysid) for f in self.fleet.values()):
+            # routes checked against the schedule without the skip. 07 D242: not a piece's landing that is over (heard
+            # last while landing out of range, its telemetry says airborne for good)
+            return False
         view = k.view(s)
         for j in range(max(1, s.clock.last_step(t) + 1), s.effect_step(t + self.t_eff) + 1):
             t_step = s.clock.step_time(j)
@@ -994,7 +1089,8 @@ class GCSBrain:
             if t < s.takeoff_at(j) - self.bridge_lead and t_step - t > self.turn_lead + 2.0 * self.plan_period:
                 break                                    # a hand-over may still take it (07 D204); later steps too
             o = view.owner(j)
-            if o not in gone or not s.launches_on(j):
+            who = gone.get(o) or self._busy_on_line(s, view, j, o)
+            if who is None or not s.launches_on(j):
                 continue
             new = s.with_skip(j)
             if new is s:
@@ -1009,9 +1105,14 @@ class GCSBrain:
                        if s.launches_on(e) and s.exit_step(e) > j}
             if on_line & (set(self._unheard_airborne(t)) | set(self._cut_off_before(t, t_step))):
                 return False                             # tried again next cycle while the window lasts
+            if not self._routes_clear_with(new, t):
+                return False                             # 07 D242: a piece checked without the skip would meet it
             k.s = new
-            self.events.append({"t": t, "ev": "conveyor_skip", "step": j, "owner": gone[o], "t_step": round(t_step, 2),
-                                "leaver": new.pause_exit[j], "n_line": new.n_line(j)})
+            ev = {"t": t, "ev": "conveyor_skip", "step": j, "owner": who[0], "t_step": round(t_step, 2),
+                  "leaver": new.pause_exit[j], "n_line": new.n_line(j)}
+            if who[1] != "switched_off":
+                ev["why"] = who[1]                       # 07 D242 (a switched-off owner's event as before)
+            self.events.append(ev)
             return True
         return False
 
