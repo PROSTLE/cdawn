@@ -57,6 +57,10 @@ try:
     from cdawn.eval.batch import _apply, make_sim, vary_schedule
     from cdawn.eval.metrics import from_logs
     from cdawn.server.app import console_run, r_safe_live_top, r_safe_refusal
+    try:                                         # W9.2 F3 (07 D239): the cap from the line in force
+        from cdawn.server.app import line_spacing
+    except ImportError:                          # a commit before the F3 fix: the cap as it was
+        line_spacing = lambda s: s.air.sep
 
     # 1. the panel's New run for these inputs (S32: it may flag the mission as not possible, with the reason)
     tc = time.time()
@@ -112,7 +116,7 @@ try:
                 lo, hi = float(con["r_comm_slider_min_m"]), ceil
                 refusal = None
             elif nm == "r_safe":
-                lo, hi = float(con["r_safe_slider_m"][0]), r_safe_live_top(sim.air.sep, float(con["r_safe_slider_m"][1]))
+                lo, hi = float(con["r_safe_slider_m"][0]), r_safe_live_top(line_spacing(sim), float(con["r_safe_slider_m"][1]))
                 refusal = r_safe_refusal({"name": "r_safe", "value": val}, hi)
             elif nm == "t_max_battery_min":
                 lo, hi = (float(x) for x in con["t_max_slider_min"])
@@ -123,6 +127,10 @@ try:
             else:                                   # loss, share 0..1 (panel 0-100 %)
                 lo, hi, refusal = 0.0, 1.0, None
             offered = lo - 1e-9 <= val <= hi + 1e-9 and refusal is None
+            if refusal is not None:              # the panel returns the sentence and changes nothing (07 D215)
+                applied.append({"t": round(sim.t, 2), "name": nm, "value": val, "in_force": None, "applied": False,
+                                "slider": [lo, hi], "console_offers": False, "console_refusal": refusal})
+                continue
             got = sim.set_param(nm, val)
             applied.append({"t": round(sim.t, 2), "name": nm, "value": val, "in_force": got,
                             "slider": [lo, hi], "console_offers": offered, "console_refusal": refusal})
