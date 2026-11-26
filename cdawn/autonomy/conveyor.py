@@ -176,6 +176,8 @@ class Schedule:
     """Everything a drone needs to fly the conveyor on the clock. Built from the analyser's chain and
     step timing, the clock origin and the roster; the same on every drone."""
 
+    after_drop = False      # 07 D241: built as a T_MAX_BATTERY drop's successor (a rise then changes nothing)
+
     def __init__(self, ch: fm.Chain, inp: fm.ChainInputs, timing: fm.StepTiming, t0: float,
                  roster: Roster, descent_mps: float, landing_budget_s: float, swap_s: float,
                  t_eff: float | None = None):
@@ -573,9 +575,105 @@ class Schedule:
         slot s has flown about (s - 1) periods and can leave at the earliest after the drones outboard of
         it, so whatever the order it lands about when the old plan had it. Oldest first (outermost
         first) is earliest-deadline-first and gives the smallest worst overrun; no planned sortie gets
-        longer than the old plan made it (`overruns`). A rise changes nothing."""
+        longer than the old plan made it (`overruns`). A rise: `_with_rise` (W9.2 F5, 07 D240)."""
+        if t_max_s > self.inp.t_max_s + 1e-6:
+            return self._with_rise(t_c, t_max_s)
         if t_max_s >= self.inp.t_max_s - 1e-6:
+            return self._next_within(t_c, t_max_s)
+        new = self._drop(t_c, t_max_s)
+        # W9.2 F5 (07 D240): a line that follows this one and was built for a longer limit (a rise gave it, or a drop
+        # replanned this line and kept its successor) must fit the new limit too: it is cut as any line is
+        if new.successor is not None and new.successor is self.successor and self.longest_after() > t_max_s + 1e-6:
+            new.successor = self.successor.with_tmax(t_c, t_max_s)
+        return new
+
+    def longest_after(self) -> float:
+        """The longest T_MAX_BATTERY a line after this one (its successors) was built for, or 0 if none follows."""
+        out, s, k = 0.0, self.successor, 0
+        while s is not None and k < 8:
+            out, s, k = max(out, s.inp.t_max_s), s.successor, k + 1
+        return out
+
+    def _copy(self) -> "Schedule":
+        new = object.__new__(Schedule)
+        new.__dict__.update(self.__dict__)
+        new._exit = {}
+        new._enter = {}
+        return new
+
+    def _next_within(self, t_c: float, t_max_s: float) -> "Schedule":
+        """W9.2 F5 (07 D240): this line already fits `t_max_s`; a line after it built for a longer limit (a rise gave
+        it) is cut to the new one. This line flies on as planned: no entry of it moves (effect step past its last)."""
+        if self.longest_after() <= t_max_s + 1e-6:
             return self
+        new = self._copy()
+        new.successor = self.successor.with_tmax(t_c, t_max_s)
+        J = (self.last_entry or 0) + 1
+        new.changes = self.changes + (("t_max_next", round(t_c, 3), t_max_s, J, 0, 0),)
+        return new
+
+    def _with_rise(self, t_c: float, t_max_s: float) -> "Schedule":
+        """W9.2 F5 (07 D240, D241): T_MAX_BATTERY rose to `t_max_s` at `t_c`, seen by every drone at once in its battery
+        as a drop is (07 D111), so this is a pure function of the schedule and the two numbers and needs no message.
+        Every drone in the air is within the old, shorter limit. From the effect step J nobody launches on this line,
+        which ends as the end rule ends a line (`with_line_end`: from the far end, the drones nearest the mast last, no
+        sortie longer); the line built for the new limit (`formation.design_fit`, as a drop's successor) launches when
+        this one's last landing budget is over and fills from the mast outwards. A line that already has a successor
+        flies out unchanged and the rise goes to that successor. Before, a rise changed nothing: a run that started at
+        10 min flew the 10-minute line (6 search slots, 11 % of the area) to the end where the 20-minute one has 13
+        (50 %) (twin, R_COMM 50 on the 1 km mirror).
+        07 D241: after a T_MAX drop (in this line's history) a rise changes nothing: the drop leaves drones landed on
+        open ground for good (given-up line drones, recalled sweeps), too few are left for the longer line, and its
+        empty steps cut the chain (twin, 20 -> 10 -> 20 min, seed 1: route to the mast 0.358 against 0.627). No line
+        for the new limit, or none of this line's launches left: it flies on as it is."""
+        if self.after_drop or any(c[0] in ("t_max", "t_max_unwind") for c in self.changes):
+            return self
+        if self.successor is not None:
+            nxt = self.successor.with_tmax(t_c, t_max_s)
+            if nxt is self.successor:
+                return self
+            new = self._copy()
+            new.successor = nxt
+            J = (self.last_entry or 0) + 1
+            new.changes = self.changes + (("t_max_rise", round(t_c, 3), t_max_s, J, 0, 0),)
+            return new
+        J = self.effect_step(t_c)
+        if self.last_entry is not None and J > self.last_entry:
+            return self                                  # its launches are over (the end rule): nothing to refill
+        inp2, ch2 = fm.design_fit(replace(self.inp, t_max_s=t_max_s))
+        tm2 = fm.step_timing(ch2, inp2)
+        if not ch2.feasible or not tm2.ok:
+            return self
+        if J > 1:
+            # step J on: no launch, the line ends from the far end (just before step J's time, so the end rule's step
+            # is J: never a step whose take-off has begun)
+            new = self.with_line_end(self.clock.step_time(J) - 1e-3)
+            if new.changes[-1][3] != J:
+                return self
+            new.line_end_t = self.line_end_t
+            free = new.last_landing_s() or t_c
+        else:
+            # it has launched nobody yet: the new line launches no earlier than this one's first step, which waits for
+            # the line before it to land (a successor); on that step's time, so its clock (its tag) is its own
+            new = self._copy()
+            new.last_entry = 0
+            free = self.clock.step_time(1)
+        try:
+            # the whole fleet, as the line a run starts with: the longer line needs more drones than this one's roster
+            succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s, self.fleet_sysids,
+                                  self.descent, self.landing_budget, self.swap, self.pad_sysids)
+        except ValueError:
+            return self
+        succ.t_eff = self.t_eff
+        succ.pads = self.pads
+        succ.t_origin = self.t_origin
+        if self.line_end_t is not None:                  # 07 D182's end rule, as a drop's successor
+            succ = succ.with_line_end(max(self.line_end_t, succ.sweep_t0 + succ.ch.pass_s))
+        new.successor = succ
+        new.changes = new.changes + (("t_max_rise", round(t_c, 3), t_max_s, J, 0, 0, round(succ.clock.t0, 2)),)
+        return new
+
+    def _drop(self, t_c: float, t_max_s: float) -> "Schedule":
         J = self.effect_step(t_c)
         limit = t_max_s - self.inp.landing_reserve_s + 1e-6
         P, ls, L, T = self.ch.period_s, self.ch.landing_start_s, self.landing_budget, self.tm.takeoff_s
@@ -622,6 +720,11 @@ class Schedule:
             succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s,
                                   self.fleet_sysids if ch2.apron_mode == "overlap" else self.roster.sysids,
                                   self.descent, self.landing_budget, self.swap, self.pad_sysids)
+            # W9.2 F5 (07 D240): the same roster, but the fleet stays the whole fleet. Built from the roster alone, the
+            # successor's fleet was the old roster: the spares (sysids 19-24 of 24 at R_COMM 50 on the 1 km mirror) were
+            # no longer anyone's to send on the outer search or a bridge after a drop
+            succ.fleet_sysids = self.fleet_sysids
+            succ.after_drop = True
             succ.t_eff = self.t_eff
             succ.pads = self.pads
             succ.t_origin = self.t_origin

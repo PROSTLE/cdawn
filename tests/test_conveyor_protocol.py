@@ -171,14 +171,18 @@ def test_a_geometry_change_unwinds_the_old_line_before_the_new_one_launches(case
     assert res.min_pair_new_line_m >= w100.inp.buffer_m + w100.inp.r_safe_m + (5.0 if case == "rsafe_20_to_25" else 0.0) - fm.TOL_M
 
 
-def test_a_tmax_drop_is_the_same_schedule_on_every_drone_and_a_rise_changes_nothing():
+def test_a_tmax_drop_is_the_same_schedule_on_every_drone_and_a_rise_keeps_the_flights_in_the_air():
     s = schedule()
     t = s.clock.step_time(s.ch.n_slots + 3) + 7.0
     a, b = s.with_tmax(t, 0.75 * s.inp.t_max_s), s.with_tmax(t, 0.75 * s.inp.t_max_s)
     assert a.changes == b.changes and a.pause_exit == b.pause_exit
     assert all(a.where(t + k, e, (0.0, 0.0)) == b.where(t + k, e, (0.0, 0.0))
                for e in range(1, 3 * s.ch.n_slots) for k in (0.0, 100.0, 900.0))
-    assert s.with_tmax(t, 1.1 * s.inp.t_max_s) is s
+    # W9.2 F5 (07 D240): a rise no longer changes nothing: no launch from its effect step on, every flight before it
+    # as it was, and the line for the longer limit after it (when one flies)
+    up = s.with_tmax(t, 1.1 * s.inp.t_max_s)
+    assert up is s or (up.last_entry == up.changes[-1][3] - 1 and up.successor.inp.t_max_s == 1.1 * s.inp.t_max_s
+                       and all(up.takeoff_at(j) == s.takeoff_at(j) for j in range(1, up.changes[-1][3])))
     J = a.changes[-1][3]
     assert all(not a.launches_on(j) for j in a.pause_exit) and min(a.pause_exit) == J
     assert all(a.takeoff_at(j) == s.takeoff_at(j) for j in range(1, J))   # the past is not rewritten

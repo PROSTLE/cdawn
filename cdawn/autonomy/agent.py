@@ -1054,8 +1054,11 @@ class Agent:
         J = new.changes[-1][3]
         e = self.conv_entry
         overrun = bool(e is not None and e < J and new.overruns(e))
+        # W9.2 F5 (07 D240): only a drop on the line it flies recalls a bridge or a sweep (the GCS recalls on the same
+        # test); a rise, or a drop that only cuts a line after this one, leaves this line's routes inside their limit
+        drop = new.inp.t_max_s < self.conv.inp.t_max_s - 1e-6
         self.conv = new
-        if self.conv_bridge is not None:
+        if self.conv_bridge is not None and drop:
             # 07 D175: its bridge was checked against the old schedule: home at the cruise layer, landing in a gap the
             # new one leaves (`bridge.recall`, the same inputs as the GCS's, so both hold the same route)
             from .bridge import recall
@@ -1073,7 +1076,7 @@ class Agent:
                 from .land_out import Route as OutRoute
                 self.conv_out = OutRoute(r2.entry, r2.t_leave, r2.pad, 0.0, r2.leave_xy, r2.spot, r2.home_s, r2.z,
                                          r2.descent_s)
-        if self.conv_excursion is not None:                  # B12 (07 D212): the same recall as the GCS's
+        if self.conv_excursion is not None and drop:         # B12 (07 D212): the same recall as the GCS's
             from .residual import on_tmax
             on_tmax(self, new, t_c, t)
         if overrun and not own.on_ground and self.conv_out is None:

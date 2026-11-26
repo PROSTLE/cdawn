@@ -25,6 +25,7 @@ from .tasks import Plan, Task
 
 
 LAND_OUT_STATES = ("LANDING_OUT", "LANDED_OUT")   # agent states of a drone sent to land on open ground
+NO_TURN_STATES = LAND_OUT_STATES + ("EXCURSION",)  # 07 D240: a drone in these flies no turn of the line
 
 CAPACITY_REL_TOL = 1e-6   # relative change of battery_j / battery_frac read as a new capacity, not a drain (numerical)
 
@@ -158,6 +159,7 @@ class GCSBrain:
         # whose clock starts elsewhere must give the GCS the drones' own schedule)
         self.turns = None
         self._conv_geo: tuple[float, float] | None = None   # R_COMM, R_SAFE the conveyor's newest line is built for
+        self._conv_tm: float | None = None      # W9.2 F5 (07 D240): the T_MAX_BATTERY the GCS last acted on (s)
         self.antenna = sc.num("comms.gcs_antenna_m")
         self._conv_lost: dict[str, float] = {}           # judged lost (silent where a route was expected), when
         self.t_eff = sc.num(p + "change_effect_s")
@@ -810,6 +812,25 @@ class GCSBrain:
                                 "last_entry": new.last_entry,
                                 "successor_t0": None if new.successor is None else round(new.successor.clock.t0, 1)})
             return
+        if self._conv_tm is None:
+            self._conv_tm = s.inp.t_max_s
+        if tm >= s.inp.t_max_s - 1e-6 and (tm > self._conv_tm + 1e-6 or s.longest_after() > tm + 1e-6):
+            # W9.2 F5 (07 D240): a rise, or a value this line fits but a line after it (a rise gave it) does not: the
+            # same `Schedule.with_tmax` the drones apply, once per value (a rise with no line for the new limit leaves
+            # the schedule as it is and is not retried every tick)
+            self._conv_tm = tm
+            new = s.with_tmax(t, tm)
+            if new is not s:
+                self.turns.set_schedule(new)
+                last = self.turns.chain()[-1]
+                self.events.append({"t": t, "ev": "conveyor_tmax_gcs", "t_max_s": round(tm, 1),
+                                    "effect_step": new.changes[-1][3], "kind": new.changes[-1][0],
+                                    "successor_t0": None if last is new else round(last.clock.t0, 1)})
+            else:                                        # 07 D241: e.g. a rise after a drop; the line flies on
+                self.events.append({"t": t, "ev": "conveyor_tmax_kept", "t_max_s": round(tm, 1),
+                                    "built_for": round(s.inp.t_max_s, 1)})
+            return
+        self._conv_tm = tm
         if tm < s.inp.t_max_s - 1e-6:
             new = s.with_tmax(t, tm)
             if new is not s:
@@ -889,9 +910,14 @@ class GCSBrain:
         if k is None:
             return None
         s = k.s
+        # flown out: its last launch is past and no drone flies a turn of it. W9.2 F5 (07 D240): a drone on an
+        # outer-search piece or landing on open ground flies no turn (its route is checked on its own); its last
+        # telemetry may say airborne for good when it came down out of radio range, and the GCS planned the old line
+        # to the end of the run: after a T_MAX drop at 300 s two pieces landed out of range at 396 and 452 s, the GCS
+        # never took the 10-minute successor and ordered no piece again (twin, R_COMM 50 seed 1 on the 1 km mirror)
         while s.successor is not None and s.last_entry is not None and s.takeoff_at(s.last_entry) < t - 1e-9 \
                 and all(f.tel is None or f.tel.get("conv_tag") != s.tag or f.tel["on_ground"]
-                        for f in self.fleet.values()):
+                        or f.tel.get("state") in NO_TURN_STATES for f in self.fleet.values()):
             s = s.successor                              # the old schedule is flown out: plan the successor
         k.set_schedule(s)
         fit, movable, busy = set(), {}, {}
