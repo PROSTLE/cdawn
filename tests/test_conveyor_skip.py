@@ -186,3 +186,48 @@ def test_a_turn_of_a_drone_down_on_open_ground_is_skipped_when_nobody_can_take_i
            if d.get("state") == "WORKING" and round(r["t"]) in topo and n not in topo[round(r["t"])]]
     n_work = sum(1 for r in rows for d in r["drones"].values() if d.get("state") == "WORKING")
     assert len(cut) <= 0.02 * max(1, n_work), cut[:5]
+
+
+def test_the_gcs_knows_a_drone_it_sent_down_on_a_spot_and_a_turn_its_owner_is_busy_for():
+    """07 D242, from the GCS's own knowledge. (1) A piece that lands on an open-ground spot out of radio range leaves
+    EXCURSION, airborne, as the drone's last telemetry for good (07 D240), so the GCS took it for a drone that may
+    still launch: it kept its turns and was "fit" to take others. The planner now records the drones it sent down on a
+    spot (order taken, landing time past), and the GCS counts them as never launching. An order the drone never
+    took, or one that lands on its pad, is not recorded. (2) A step whose owner is heard flying an earlier turn that
+    keeps it on the line at that step: the owner never flies it; a drone heard on its pad might."""
+    from types import SimpleNamespace as NS
+    from cdawn.autonomy import residual as rs
+    sim = Simulation("uavsim_forest_500", seed=1, log_dir=False, overrides={"policy": {"mode": "conveyor"}},
+                     params_override={"R_COMM": 50.0}, use_tuned=False)
+    while sim.t < 30.0:
+        sim.step()
+    g = sim.gcs
+    s = g.turns.s
+    if g.residual is None:
+        g.residual = rs.Planner.from_scenario(SC.with_overrides({"policy": {"mode": "conveyor", "residual": True}}))
+    p = g.residual
+    p._sched = s                                          # no new schedule to react to
+    names = sorted(g.fleet, key=lambda n: g.fleet[n].sysid)
+    a, b, c = (g.fleet[n] for n in names[-3:])
+    t_l = sim.t + 100.0
+    p.routes = {7: NS(sysid=a.sysid, spot=(10.0, 20.0), t0=sim.t - 5.0, t_land=t_l),   # taken, lands on a spot
+                8: NS(sysid=b.sysid, spot=(30.0, 20.0), t0=sim.t - 5.0, t_land=t_l),   # never taken (not seen)
+                9: NS(sysid=c.sysid, spot=None, t0=sim.t - 5.0, t_land=t_l)}           # back on its pad
+    p._seen = {7, 9}
+    for f in (a, b, c):
+        f.tel = dict(f.tel, on_ground=False, state="EXCURSION", t=sim.t)
+    p.step(g, t_l + 1.0)
+    assert p.down_out == {a.sysid: (7, (10.0, 20.0))}
+    gone = g._never_launch()
+    assert gone[a.sysid] == (a.name, "landed_out") and b.sysid not in gone and c.sysid not in gone
+    # (2) a drone heard on the line on entry e is busy for a step it owns while still there, not one after it leaves
+    view = g.turns.view(s)
+    n = s.ch.n_slots
+    e = s.clock.n_fill + n + 1
+    o = view.owner(e)
+    f = next(x for x in g.fleet.values() if x.sysid == o)
+    f.tel = dict(f.tel, on_ground=False, state="WORKING", conv_tag=s.tag, conv_entry=e)
+    assert g._busy_on_line(s, view, e + 2, o) == (f.name, "busy_on_line")
+    assert g._busy_on_line(s, view, s.exit_step(e) + 1, o) is None
+    f.tel = dict(f.tel, on_ground=True, state="PAD_READY")     # missed its turn: on its pad, it may still fly a later one
+    assert g._busy_on_line(s, view, e + 2, o) is None
