@@ -344,6 +344,10 @@ class Agent:
     def switch_route(self, r, t: float) -> None:
         """Its landing route to open ground (land_out.Route, planned by the GCS). Flown only if it arrives before the
         route starts and the drone is still on its schedule in the air."""
+        if self.spine is not None:                       # brief B16: its way home (spine.vacate_track)
+            self.spine_track = r
+            self.events.append({"t": t, "ev": "switch_route_taken", "drone": self.name, "t_land": round(r.t_land, 2)})
+            return
         if self.conv is None or self.conv_out is not None or self.state not in ("WORKING", "ENROUTE") \
                 or t > r.t0 - self.cfg.response_delay:
             self.events.append({"t": t, "ev": "switch_route_refused", "drone": self.name, "state": self.state})

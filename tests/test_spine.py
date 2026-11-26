@@ -130,3 +130,26 @@ def test_early_shift_only_where_the_shape_does_not_reach():
     assert sorted(int(p50.tracks[sid].role.split()[1]) for sid in p50.early) == list(range(n - len(p50.early) + 1, n + 1))
     first_late = min(tr.t_launch for tr in p50.tracks.values())
     assert max(tr.t_land for tr in p50.early.values()) + inp.landing_budget_s <= first_late + 1e-6
+
+
+@pytest.mark.parametrize("r_comm", [50.0, 100.0])
+def test_a_lost_first_relay_goes_home_and_a_spare_takes_its_station(r_comm):
+    # twin R_COMM 50 fail1 seed 3 before this: the first relay switched off 29 s after its launch, the only route to
+    # the GCS, and no find of the flight was ever delivered (0 of 10)
+    inp = _inp(r_comm)
+    p, _why = spine.plan(inp)
+    assert p.meta["spares"]
+    lost = next(tr for tr in p.tracks.values() if tr.role == "spine 1")
+    t_l = lost.t_launch + 30.0
+    sp = spine.Spares(p, 9.0)
+    sp.lose(lost.sysid, t_l)
+    ev = sp.step(t_l, {s: True for s, _ in inp.pads if s not in p.tracks}, {s for s, _ in inp.pads}, 10.0)
+    assert [e["ev"] for e in ev] == ["spine_vacate", "spine_spare_ordered"]
+    home = sp.vacated[lost.sysid]
+    (spare_sid, order), = sp.orders.items()
+    others = [sp.flown(s) for s in p.tracks if s != lost.sysid]
+    assert spine._clear(inp, home, others, t_from=t_l) and spine._clear(inp, order, others + [home])
+    # the spare holds the relay's own point, at its own height, until the relay's work ends
+    t = (spine._station_legs(order)[0].t0 + lost.legs[-1].t0) / 2.0
+    assert math.dist(order.pos(inp, t), lost.pos(inp, t)) < 0.5
+    assert home.t_land < lost.t_land

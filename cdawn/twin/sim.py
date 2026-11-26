@@ -152,15 +152,30 @@ class Simulation:
             for ag in self.agents.values():
                 ag.attach_conveyor(self.conveyor)
         self.spine = None
+        self.spine_refused = None
         if self.mode == "spine":          # brief B16 (B16-1): the spine and the crossbar, every drone on its own clock track
             from ..autonomy.spine import plan_from_scenario as spine_plan
             self.spine, why = spine_plan(sc, self.manifest, self.live.r_comm_m, self.live.r_safe_m,
                                          self.live.t_max_battery_s, self.air.fence_box())
-            if self.spine is None:
-                raise RuntimeError(f"spine: no plan ({why})")
-            for ag in self.agents.values():
-                ag.attach_spine(self.spine)
-            self.gcs.spine = self.spine
+            if self.spine is None:          # no spine plan for these parameters: the conveyor line flies (07 D222)
+                from ..autonomy.conveyor import schedule_from_scenario
+                from ..autonomy.residual import Planner
+                self.spine_refused = why
+                self.mode = "conveyor"
+                self.conveyor = schedule_from_scenario(sc, self.manifest, self.live.r_comm_m, self.live.r_safe_m,
+                                                       self.live.t_max_battery_s)
+                for ag in self.agents.values():
+                    ag.attach_conveyor(self.conveyor)
+                self.gcs.residual = Planner.from_scenario(sc)
+                self.gcs.attach_conveyor(self.conveyor)
+                self.gcs.events.append({"t": 0.0, "ev": "spine_refused", "why": why})
+            else:
+                for ag in self.agents.values():
+                    ag.attach_spine(self.spine)
+                self.gcs.spine = self.spine
+                self.gcs.events.append({"t": 0.0, "ev": "spine_plan",
+                                        **{k: v for k, v in self.spine.meta.items() if k != "min_pair_at"},
+                                        "early": sorted(self.spine.early)})
         self.t = 0.0
         self.dt = sc.num("mission.sim_dt_s")
         self.duration = sc.num("mission.duration_s")

@@ -894,6 +894,9 @@ class GCSBrain:
             alive = {f.sysid for f in self.fleet.values() if f.tel is not None and not f.lost
                      and t - f.t_tel <= self.hb_timeout}
             self.events.extend(self.spine_spares.step(t, on_pad, alive, self.plan_refresh))
+            by_id = {f.sysid: f.name for f in self.fleet.values()}
+            for sid, tr in self.spine_spares.take_handover():           # B16: the panel's channel (07 D145)
+                self._switch_out.append((by_id[sid], tr))
         for f in self.fleet.values():
             if f.tel is None or f.lost:
                 continue

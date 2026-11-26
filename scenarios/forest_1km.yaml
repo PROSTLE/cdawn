@@ -209,7 +209,8 @@ policy:                          # defaults; models/policy_theta.json (M10) over
   bridge_reach_fraction: 0.95    # A: both neighbours of the hole within this fraction of R_COMM of the relay layer
   spine_hop_fraction: 0.9        # A (brief B16, B16-1): spine relays this fraction of R_COMM apart (hovering relays
                                  #   track to under a metre, B10; the 0.95 link reach above leaves the root its margin)
-  spine_spares: 0                # A (B16-1): drones the spine plan keeps on their pads (none: every drone flies once)
+  spine_spares: 1                # A (B16-1): at least this many drones stay on their pads for a lost drone's work (a
+                                 #   lost first relay cut every other drone off: twin R_COMM 50 fail1 seed 3, 0 of 10)
   spine_early: false             # A (B16-2): before the late shape, drones sweep the area it never reaches and land to
                                  #   relaunch into it (off: measured on branch b16-open-design first)
   bridge_takeoff_slack_s: 3.0    # A: beyond vehicle.takeoff.arm_to_air_s (9.0 s, uavsim relaunch) before it must be up

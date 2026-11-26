@@ -319,13 +319,18 @@ def _shape(inp: Inputs, fr: Frame, k: int, n: int) -> Shape | None:
     if math.hypot(hop / 2.0, w_root) > inp.reach:                 # the root out of range between two relays
         return None
     pads_uw = [fr.uw(*p) for _s, p in inp.pads]
+    clear = inp.sep + inp.buffer_m        # from every pad (launches climb there; the conveyor's gate stands 31 m off)
+    u1 = hop                              # the first relay: one hop out, or as little farther as clears the pads
+    while any(math.dist((u1, fr.w_s), (pu, pw)) < clear for pu, pw in pads_uw):
+        u1 += 1.0
+        if u1 > inp.reach:
+            return None                   # no point in the GCS's range clears the pads
     spine = []
-    for i in range(1, k + 1):
-        u = i * hop
+    for i in range(k):
+        u = u1 + i * hop
         if u > fr.u_b:
             break
-        # clear of every pad by one separation plus a buffer (launches climb there; the conveyor's gate stands 31 m off)
-        if any(math.dist((u, fr.w_s), (pu, pw)) < inp.sep + inp.buffer_m for pu, pw in pads_uw):
+        if any(math.dist((u, fr.w_s), (pu, pw)) < clear for pu, pw in pads_uw):
             return None
         spine.append(u)
     if len(spine) < k:
@@ -1099,7 +1104,7 @@ def _station_legs(tr: Track) -> list[Leg]:
 
 
 def spare_track(plan: Plan, lost: Track, spare_sid: int, t_now: float, others: list[Track], lead_s: float,
-                on_pad: bool) -> Track | None:
+                on_pad: bool, vacated: bool = False) -> Track | None:
     """A track for the spare `spare_sid` that does the lost drone's work from the first moment it can (07 D144's
     rule for a bridge: a lost drone that may still be flying, radio silent, on its own track, is straight below):
     out from its pad on the out layer to over the lost drone's next rest point, down to one layer gap above the lost
@@ -1111,7 +1116,7 @@ def spare_track(plan: Plan, lost: Track, spare_sid: int, t_now: float, others: l
     pads = dict(inp.pads)
     pad = pads[spare_sid]
     z2 = inp.search_agl_m + 2.0 * inp.layer_gap
-    off = 0.0 if on_pad else inp.layer_gap
+    off = 0.0 if (on_pad or vacated) else inp.layer_gap     # the lost drone's own height if its station is free
     work = _station_legs(lost)
     if not work:
         return None
@@ -1148,7 +1153,7 @@ def spare_track(plan: Plan, lost: Track, spare_sid: int, t_now: float, others: l
                 b.out.append(Leg(lg2.t0, lg2.t1, (lg2.a[0], lg2.a[1], lg2.a[2] + off),
                                  (lg2.b[0], lg2.b[1], lg2.b[2] + off), lg2.v, lg2.kind))
                 b.t, b.cur = lg2.t1, (lg2.b[0], lg2.b[1], lg2.b[2] + off)
-            if off == 0.0:                                # the lost drone never flew: its own way home is free
+            if on_pad:                                    # the lost drone never flew: its own way home is free
                 home = [lg2 for lg2 in lost.legs if lg2.t0 >= t_work_end - 1e-6]
                 for lg2 in home:
                     b.out.append(lg2)
@@ -1169,8 +1174,54 @@ def spare_track(plan: Plan, lost: Track, spare_sid: int, t_now: float, others: l
     return None
 
 
-def _clear(inp: Inputs, tr: Track, others: list[Track], dt: float = CHECK_DT_S) -> bool:
-    ts = np.arange(tr.t_launch, tr.t_land + dt, dt)
+def vacate_track(plan: Plan, lost: Track, t_now: float, others: list[Track], lead_s: float) -> Track | None:
+    """The way home for a drone switched off in the air (07 D145: the GCS issued the command, so it knows; the route
+    goes over the panel's channel, not the radio): its own track to its next moment at rest at least `lead_s` from
+    now, then up to the home layer (L1, else L2), sideways to its landing lane, along it and down on its own spot.
+    Kept only if it stays one separation from every track in `others`; None if no moment of the next ten minutes
+    gives one (it then keeps its track to the end, as before). Its station is then free for a spare at its own
+    height (`spare_track(vacated=True)`): one layer up a spare is out of range of the relays on either side at
+    R_COMM 50 (hops 45 m, 30 m up: 54 m)."""
+    inp, fr = plan.inp, plan.fr
+    z1, z2 = inp.search_agl_m + inp.layer_gap, inp.search_agl_m + 2.0 * inp.layer_gap
+    t_a = t_now + lead_s
+    work_end = max((lg.t1 for lg in _station_legs(lost)), default=lost.t_top)
+    cands = sorted({t_a} | {lg.t1 for lg in lost.legs if t_a <= lg.t1 <= t_a + SPARE_TRY_SPAN_S})
+    lane = fr.uw(*lost.spot)[1]
+    sp = lost.spot
+    for t_v in cands:
+        if t_v >= work_end:
+            break
+        lg_now = lost.leg_at(t_v)
+        if lg_now is not None and lg_now.kind != "hold" and t_v < lg_now.t1 - 1e-6:
+            continue                                      # moving: only at the end of a leg, or standing still
+        P = lost.pos(inp, t_v)
+        if P is None or P[2] <= 1.0:
+            continue
+        kept = []
+        for lg in lost.legs:
+            if lg.t1 <= t_v + 1e-6:
+                kept.append(lg)
+            elif lg.t0 < t_v:
+                kept.append(replace(lg, t1=t_v, b=P))     # standing still: the hold is cut here
+        for z_home in (z1, z2):
+            b = _Builder(inp, P, t_v)
+            b.out = list(kept)
+            b.go((P[0], P[1], z_home), inp.climb_mps if z_home > P[2] else inp.descent_mps)
+            u, _w = fr.uw(P[0], P[1])
+            lx, ly = fr.xy(u, lane)
+            b.go((lx, ly, z_home), inp.v_max_mps)
+            b.go((sp[0], sp[1], z_home), inp.v_max_mps)
+            b.go((sp[0], sp[1], 0.0), inp.descent_mps, "down")
+            tr = Track(lost.sysid, lost.pad, lost.role, lost.kind, lost.t_launch, lost.z_out, lost.t_top,
+                       tuple(b.out), sp)
+            if _clear(inp, tr, others, t_from=t_v):
+                return tr
+    return None
+
+
+def _clear(inp: Inputs, tr: Track, others: list[Track], dt: float = CHECK_DT_S, t_from: float | None = None) -> bool:
+    ts = np.arange(tr.t_launch if t_from is None else t_from, tr.t_land + dt, dt)
     for t in ts:
         p = tr.pos(inp, float(t))
         if p is None or p[2] <= 1.0:
@@ -1193,9 +1244,19 @@ class Spares:
         self.covered: dict[int, int] = {}                # lost sysid -> spare sysid
         self.tried: dict[int, float] = {}                # lost sysid -> when a spare was last looked for
         self.none_logged: set[int] = set()
+        self.vacated: dict[int, Track] = {}              # lost sysid -> its way home, handed over (`vacate_track`)
+        self.handover: list[tuple[int, Track]] = []      # routes for the panel's channel, taken by the GCS
 
     def lose(self, sysid: int, t: float) -> None:
         self.lost.setdefault(sysid, t)
+
+    def flown(self, sid: int) -> Track | None:
+        """What drone `sid` flies now: its way home if it was switched off and vacated, a spare's order, its own."""
+        return self.vacated.get(sid) or self.orders.get(sid) or self.plan.track(sid)
+
+    def take_handover(self) -> list[tuple[int, Track]]:
+        out, self.handover = self.handover, []
+        return out
 
     def step(self, t: float, on_pad: dict[int, bool], alive: set[int], refresh_s: float) -> list[dict]:
         """Order a spare for every lost drone that still has work ahead and none yet. Returns the events."""
@@ -1214,15 +1275,27 @@ class Spares:
             busy = set(self.orders) | set(self.lost) | set(pl.tracks)
             free = [s for s, _p in pl.inp.pads if s not in busy and s in alive and on_pad.get(s, False)]
             never_flew = t < tr.t_launch
-            others = [o for s, o in pl.tracks.items() if s != sid or not never_flew] + list(self.orders.values())
+            if not never_flew and sid not in self.vacated:
+                others_v = [self.flown(s) for s in pl.tracks if s != sid] + list(self.orders.values()) \
+                    + [v for s, v in self.vacated.items() if s != sid]
+                v = vacate_track(pl, tr, t, others_v, self.lead_s)
+                if v is not None:
+                    self.vacated[sid] = v
+                    self.handover.append((sid, v))
+                    out.append({"t": t, "ev": "spine_vacate", "lost": sid, "role": tr.role,
+                                "leaves_s": round(next(lg.t0 for lg in v.legs if lg.t0 >= t - 1e-6 and
+                                                       lg not in tr.legs), 1), "t_land": round(v.t_land, 1)})
+            vac = sid in self.vacated
+            others = [self.flown(s) for s in pl.tracks if s != sid] + list(self.orders.values()) \
+                + [v for s, v in self.vacated.items() if s != sid] + ([] if never_flew else [self.flown(sid)])
             for sp in free:
-                got = spare_track(pl, tr, sp, t, others, self.lead_s, never_flew)
+                got = spare_track(pl, tr, sp, t, others, self.lead_s, never_flew, vac)
                 if got is not None:
                     self.orders[sp] = got
                     self.covered[sid] = sp
                     out.append({"t": t, "ev": "spine_spare_ordered", "lost": sid, "spare": sp, "role": tr.role,
                                 "t_launch": round(got.t_launch, 1), "t_join": round(_station_legs(got)[0].t0, 1),
-                                "layer_up": not never_flew})
+                                "layer_up": not (never_flew or vac)})
                     break
             else:
                 if sid not in self.none_logged:                  # said once; looked for again every refresh
