@@ -325,3 +325,52 @@ the fake fleet (`R_SAFE` 35) connects nothing, sends no command and `main()` exi
 30 / 40 runs with `CDAWN_SLOW=1`.
 
 `uavsim`: not flown. No drone moves, and the runner path is tested on the fake fleet.
+
+## F3 fix: the live R_SAFE cap comes from the line in force (2026-11-26, twin, 07 D239)
+
+Code `8db7c3d` (fix and test) and `0d9b8ee` (harness) on branch `w92-f3-rsafe-cap`, cut from `0647d49` (the F2 fix).
+
+* `server.app.line_spacing(sim)` is the spacing the line in force was built for, `gcs.turns.s.inp.min_sep_m`. That
+  is the schedule the GCS hands turns on. After a live R_SAFE change, `TurnKeeper.announce` keeps the old line's inputs
+  on `turns.s` (it only sets `last_entry` and a successor). `gcs._conveyor_turns` moves `turns.s` to the successor only
+  once the old line's last drone is down. Only then does the successor's spacing, built for the new R_SAFE, set the
+  cap. If there is no turn keeper, the cap comes from the line the run started with (`sim.conveyor`). If there is no
+  line at all (the frontier, or a start the console flagged, 07 D238), it comes from the spacing the run started with
+  (`Simulation.sep_start`). That is the value 07 D215 read before any change, and it does not move.
+* The init payload (`console.r_safe_live_max_m`) and the twin panel's `set_param` refusal both use it in place of
+  `air.sep`. The GCS sets `air.sep` to the live R_SAFE + buffer on every plan tick. When nothing has changed, the two
+  are equal (25 m, top 24 m), so D215's behaviour holds.
+* The `uavsim` console reads the cap from its mirror `Simulation`, built once at the runner's start. That mirror's line
+  is the runner's starting line, so the value is unchanged (24 m at R_SAFE 20). It also never grows after a successor.
+  This is stricter than the twin and was already safe.
+* `fly_w92.py` reads the cap through `line_spacing`. It now treats a change the console refuses as the panel does: it
+  records it with `applied: false` and does not apply it. None of the 33 earlier flights had a refused change, so their
+  records are unchanged.
+
+Test: `tests/test_live_rsafe_cap.py::test_second_live_rise_is_refused_and_the_cap_does_not_grow` (500 m console run,
+conveyor). It rises to the cap (24 m), then steps 30 s so the GCS takes the live value (`air.sep` 29 m). It checks
+that `line_spacing` is still 25 m, that the init payload still says 24 m, and that a rise to 26 m is refused with
+nothing changed. On the code before the fix, the same steps read a cap of 28 m.
+
+Flights (`fly_w92.py` on `0d9b8ee`, `uavsim_forest_1000`, conveyor, `baseline`, seed 1, fleet 24, R_COMM 50, R_SAFE
+20; records in `records_f3/`, logs in `runs/w92/`, gitignored):
+
+| flight | changes | console | closest pair per phase vs R_SAFE in force (m) | sites found | inside 10 s | route to the mast | line take-offs | longest sortie (s) | hard-constraint events |
+|---|---|---|---|---|---|---|---|---|---|
+| `f3rise` | 300 s R_SAFE 24; 600 s R_SAFE 26 | 24: offered, slider [5, 24]; **26: refused**, slider still [5, 24], not applied | 25.97 vs 20 / 25.01 vs 24 | 9/10 | 2 | 0.381 | 18 | 1174.2 | **0** |
+| `f3base` | none | — | 25.0 vs 20 | 8/10 | 5 | 0.8265 | 37 | 1174.2 | 0 |
+
+Refusal sentence at 600 s: "R_SAFE 26 m: the running line holds pairs only up to 24 m; start a New run to fly a line
+built for it". Before the fix, the cap at that time read 28 m and 26 m would have been applied against a line that holds
+25.01 m. The rise to 24 m is the step-3 case: it is announced at 300.2 s with `successor_t0` None (F4, not changed here).
+After it, the run holds 25.01 m against 24 m, as in step 3.
+
+**Regression, R_COMM 50 seed 1, undisturbed** (`pair_f2.py`, `pair_f3.txt`): `0d9b8ee` against `8be7946`
+(`../cdawn_w92pair_8be7946`, `runs/w92/rc50_rs20_tm20_n24_baseline_s1_pair/`). Both have 6688 events and 64 judge
+lines, hash `5bf7018f4c09` with the provenance line dropped (the same hash as the F2 pair): **event-identical**.
+
+Tests: pytest on `tests/test_server*.py`, `test_no_hardcode.py`, `test_fairplay.py`, `test_conveyor*.py`,
+`test_live_rsafe_cap.py` and `test_uavsim_conveyor_hook.py`: 171 passed, 1 skipped.
+
+Not covered: F4 (no successor after a rise on 1 km) is unchanged, so the cap after a successor is adopted is shown
+only by reading the code, not by a flight. `uavsim`: not flown, because its console cap did not change.
