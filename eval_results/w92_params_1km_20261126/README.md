@@ -1,0 +1,175 @@
+# W9.2 on the 1 km forest: evaluator parameters at the start and live (twin only)
+
+2026-11-26, development Mac (macOS arm64, `.venv`), branch `w92-params-1km` cut from `origin/main` `0f7bbf6` (B14
+merged, 07 D235); every record's provenance says `code_version 0f7bbf6`. **Every number below is the twin's**
+(`cdawn/twin`, world `uavsim_forest_1000`). A twin result is a claim about the twin until `uavsim` flies it (CLAUDE.md
+§3 rule 1); separation and sortie times are proven only in `uavsim` (07 D72). The twin predicted both 1 km `uavsim`
+flights of B14 closely (`../uavsim_b14_20261124/`).
+
+## Why
+
+The evaluators set `R_SAFE`, `R_COMM` and `T_MAX_BATTERY` in `params.yaml` at the start of a run ("we will modify
+these", 03 S22) and want live changes from the panel without a restart (S25); an infeasible input may be flagged (S32).
+On 1 km only the defaults had been checked (R_SAFE 20, R_COMM 50 and 100, T_MAX 20 min, fleet 24). Plan W9.2, gate:
+"mission runs or flags infeasible with numbers; never crashes, never stalls".
+
+## How
+
+`fly_w92.py` is `../km1000_20261123/fly.py` (same metrics, fence margin, record fields, `vary` seeds, conveyor) plus
+R_SAFE, T_MAX_BATTERY, fleet and a list of live changes applied through the twin's own panel method
+`sim.set_param(name, value)` (`r_comm`, `r_safe`, `ber`, `loss`, `t_max_battery_min`) before the step they fall in.
+It also records, per flight:
+
+* `console`: the panel's New run for the same inputs (`cdawn.server.app.console_run`): accepted with a fleet, or the
+  sentence it flags (S32), and its wall time on this Mac (design time; cold cache unless the line was designed before);
+* `line`: the line the GCS flies (`relay.feasibility_of`): pivot or band, link + search slots, `fleet_needed`, share of
+  the area covered, the R_COMM it was built for;
+* `changes`: per live change, whether the console's sliders would offer it (scenario `console:` block; the live
+  R_SAFE top `server.r_safe_live_top(s.air.sep, 40)` and `r_safe_refusal`, 07 D215, the expression `app.py:634`
+  uses), the value in force, and the reactions logged after it (`conveyor_change_kept` / `_announced`,
+  `conveyor_tmax_gcs`, each drone's `conveyor_change`, `sortie_limit_drop`);
+* `phases`: closest airborne pair between consecutive changes against the R_SAFE in force (the twin judges separation
+  against the live R_SAFE).
+
+```bash
+cd eval_results/w92_params_1km_20261126
+./run_all.sh                 # every line of jobs.txt, 6 flights at once (xargs -P 6 -L 1); records/ , logs runs/w92/
+python summarise.py > tables.md
+```
+
+Step 2: seeds 1 and 2, profile `baseline`, fleet 24 unless stated, plus the defaults (R_COMM 50 and 100) as reference
+rows from the same harness. Step 3: seed 1, a change at 300 s and its reverse at 900 s (BER and loss: 600 s to 900 s).
+33 flights, 4.0–14.1 min wall each; the twin stops at `mission.duration_s` 2400 s, where the 1 km line is still
+unwinding, so "all home at 2400 s" is False in every flight, as in `fly.py`'s records (07 D231 (3)).
+
+## Step 2: start values (twin)
+
+R_COMM / R_SAFE / T_MAX / fleet; "design wall" is the console New run's wall time on this Mac (warm cache: 5–34 s).
+
+| R_COMM / R_SAFE / T_MAX min / fleet | seed | console New run (S32 flag), design wall | line the GCS flies | sites found | inside 10 s | route to the mast | closest pair (m) | longest sortie (s) | fence margin (m) | hard-constraint events | all home at 2400 s | wall (min) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 50 / 20 / 20 / 24 | 1 | accepted, fleet 24 (33.9 s) | pivot ±78.8°, 1+13 slots, needs 18, 50.2% | 8/10 | 5 | 0.827 | 25.0 | 1174.2 | 27.37 | 0 | False | 4.1 |
+| 50 / 20 / 20 / 24 | 2 | accepted, fleet 24 (31.4 s) | pivot ±78.8°, 1+13 slots, needs 18, 50.2% | 10/10 | 3 | 0.827 | 25.0 | 1174.2 | 27.88 | 0 | False | 4.0 |
+| 100 / 20 / 20 / 24 | 1 | accepted, fleet 24 (5 s) | pivot ±82.7°, 1+10 slots, needs 14, 68.7% | 10/10 | 7 | 0.793 | 23.55 | 1174.4 | 24.93 | 0 | False | 7.5 |
+| 100 / 20 / 20 / 24 | 2 | accepted, fleet 24 (5 s) | pivot ±82.7°, 1+10 slots, needs 14, 68.7% | 10/10 | 8 | 0.793 | 23.27 | 1174.4 | 25.58 | 0 | False | 7.5 |
+| 30 / 20 / 20 / 24 | 1 | FLAG: fleet 24 cannot fly the conveyor line at R_COMM 30 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing) (312.8 s) | none: `Simulation()` raises ValueError, no flight | — | — | — | — | — | — | — | — | — |
+| 30 / 20 / 20 / 24 | 2 | FLAG: same sentence | none: `Simulation()` raises ValueError, no flight | — | — | — | — | — | — | — | — | — |
+| 40 / 20 / 20 / 24 | 1 | FLAG: fleet 24 cannot fly the conveyor line at R_COMM 40 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: two drones come within 17.6 m, below R_SAFE + buffer) (488.0 s) | none: `Simulation()` raises ValueError, no flight | — | — | — | — | — | — | — | — | — |
+| 40 / 20 / 20 / 24 | 2 | FLAG: same sentence | none: `Simulation()` raises ValueError, no flight | — | — | — | — | — | — | — | — | — |
+| 75 / 20 / 20 / 24 | 1 | accepted, fleet 24 (496.7 s) | pivot ±48.7°, 1+15 slots, needs 21, 72.4% | 6/10 | 5 | 0.900 | 24.3 | 1174.4 | 27.76 | 0 | False | 11.8 |
+| 75 / 20 / 20 / 24 | 2 | accepted, fleet 24 (494 s) | pivot ±48.7°, 1+15 slots, needs 21, 72.4% | 10/10 | 10 | 0.900 | 24.45 | 1174.4 | 27.89 | 0 | False | 11.7 |
+| 50 / 15 / 20 / 24 | 1 | accepted, fleet 24 (379.4 s) | pivot ±78.8°, 1+13 slots, needs 18, 50.2% | 9/10 | 5 | 0.813 | 20.0 | 1171.8 | 27.45 | 0 | False | 9.6 |
+| 50 / 15 / 20 / 24 | 2 | accepted, fleet 24 (382.4 s) | pivot ±78.8°, 1+13 slots, needs 18, 50.2% | 10/10 | 4 | 0.814 | 20.0 | 1172.0 | 27.89 | 0 | False | 9.7 |
+| 50 / 25 / 20 / 24 | 1 | accepted, fleet 24 (636.5 s) | pivot ±47.3°, 1+15 slots, needs 21, 44.4% | 3/10 | 3 | 0.897 | 30.01 | 1176.8 | 33.2 | 0 | False | 13.8 |
+| 50 / 25 / 20 / 24 | 2 | accepted, fleet 24 (632.7 s) | pivot ±47.3°, 1+15 slots, needs 21, 44.4% | 6/10 | 6 | 0.897 | 30.0 | 1177.0 | 33.2 | 0 | False | 13.8 |
+| **100 / 15 / 20 / 24** | 1 | accepted, fleet 24 (343.4 s) | pivot ±83.8°, 1+11 slots, needs 16, 75.2%, **apron overlap** | 10/10 | 4 | 0.823 | **12.0** | 1172.0 | 26.34 | **13 separation violations** | False | 9.4 |
+| **100 / 15 / 20 / 24** | 2 | accepted, fleet 24 (343.9 s) | same line | 9/10 | 7 | 0.823 | **12.0** | 1172.0 | 27.79 | **13 separation violations** | False | 9.4 |
+| 100 / 25 / 20 / 24 | 1 | accepted, fleet 24 (421.8 s) | pivot ±83.8°, 1+10 slots, needs 14, 67.9% | 9/10 | 6 | 0.785 | 30.0 | 1176.8 | 24.55 | 0 | False | 13.0 |
+| 100 / 25 / 20 / 24 | 2 | accepted, fleet 24 (422.9 s) | pivot ±83.8°, 1+10 slots, needs 14, 67.9% | 10/10 | 8 | 0.785 | 30.0 | 1177.2 | 27.77 | 0 | False | 13.0 |
+| 50 / 20 / 15 / 24 | 1 | accepted, fleet 24 (390.2 s) | pivot ±78.8°, 1+10 slots, needs 15, 32.8% | 8/10 | 4 | 0.755 | 24.73 | 874.4 | 25.84 | 0 | False | 10.0 |
+| 50 / 20 / 15 / 24 | 2 | accepted, fleet 24 (388.1 s) | pivot ±78.8°, 1+10 slots, needs 15, 32.8% | 8/10 | 2 | 0.755 | 24.81 | 874.4 | 27.76 | 0 | False | 10.0 |
+| 50 / 20 / 10 / 24 | 1 | accepted, fleet 24 (333.5 s) | pivot ±78.8°, 1+6 slots, needs 11, 11.5% | 5/10 | 1 | 0.734 | 25.0 | 574.4 | 27.76 | 0 | False | 9.1 |
+| 50 / 20 / 10 / 24 | 2 | accepted, fleet 24 (330.5 s) | pivot ±78.8°, 1+6 slots, needs 11, 11.5% | 2/10 | 1 | 0.734 | 25.0 | 574.4 | 27.79 | 0 | False | 9.0 |
+| 50 / 20 / 20 / 12 | 1 | accepted, fleet 12 (680.3 s) | pivot ±78.8°, 1+8 slots, needs 12, 20.9% | 3/10 | 3 | 0.956 | 25.01 | 1174.4 | 28.36 | 0 | False | 13.3 |
+| 50 / 20 / 20 / 12 | 2 | accepted, fleet 12 (678.3 s) | pivot ±78.8°, 1+8 slots, needs 12, 20.9% | 2/10 | 2 | 0.956 | 25.01 | 1174.6 | 28.36 | 0 | False | 13.3 |
+| 50 / 20 / 20 / 18 | 1 | accepted, fleet 18 (758.9 s) | pivot ±78.8°, 1+13 slots, needs 18, 50.2% | 5/10 | 1 | 0.611 | 25.0 | 1174.4 | 28.36 | 0 | False | 14.1 |
+| 50 / 20 / 20 / 18 | 2 | accepted, fleet 18 (756.7 s) | pivot ±78.8°, 1+13 slots, needs 18, 50.2% | 3/10 | 2 | 0.611 | 25.01 | 1174.4 | 27.79 | 0 | False | 14.1 |
+
+Every hard-constraint count is collisions + separation violations + fence exits + flat batteries + sorties over
+`T_MAX_BATTERY`; no flight had a tolerated overtime sortie. `summarise.py` prints the same table from `records/`.
+
+## Step 3: live changes (twin, seed 1)
+
+Reference: the undisturbed seed-1 flight at R_COMM 50 found 8/10, 5 inside 10 s, route to the mast 0.827, 37 line
+take-offs; at R_COMM 100, 10/10, 7, 0.793.
+
+| change | applied at (s), value in force | console slider offers it (bounds) | reactions logged | closest pair per phase vs R_SAFE in force (m) | sites found | inside 10 s | route to the mast | longest sortie (s) | hard-constraint events |
+|---|---|---|---|---|---|---|---|---|---|
+| R_COMM 50 → 100 → 50 | 300 s 100, 900 s 50 | yes, yes [10, 100] | 300.2 s `conveyor_change_kept` "still valid"; 900.2 s `conveyor_change_kept` "still valid" | 25.97 / 25.01 / 25.0 vs 20 | 8/10 | 5 | 0.838 | 1174.2 | 0 |
+| R_COMM 100 → 50 → 100 | 300 s 50, 900 s 100 | yes, yes [10, 100] | 300.2 s kept "no line fits" (07 D207); 900.2 s kept "still valid" | 22.3 / 25.0 / 25.01 vs 20 | 10/10 | 4 | 0.619 | 1174.4 | 0 |
+| R_COMM 50 → 30 → 50 | 300 s 30, 900 s 50 | yes, yes [10, 100] | 300.2 s kept "no line fits"; 900.2 s kept "still valid" | 25.97 / 25.01 / 25.0 vs 20 | 8/10 | 2 | 0.613 | 1174.2 | 0 |
+| R_SAFE 20 → 24 → 20 | 300 s 24, 900 s 20 | 24: yes [5, 24]; 20: yes **[5, 28]** | 300.2 s `conveyor_change_announced`, last_entry 18, **successor_t0 None**, 24 drones log `conveyor_change`; 900.2 s kept "still valid" | 25.97 / 25.01 vs **24** / 26.59 vs 20 | 9/10 | 2 | **0.379** | 1174.2 | 0 |
+| T_MAX 20 → 10 → 20 min | 300 s 10, 900 s 20 | yes, yes [10, 20] | 300.2 s `conveyor_tmax_gcs`, kind t_max_unwind, effect step 14; 900 s: none | 25.97 / 25.01 / 25.01 vs 20 | **1/10** | 1 | 0.723 | 574.4 | 0 |
+| BER 1e-3, 600–900 s | 600 s 0.001, 900 s 0 | yes, yes [0, 1] | none expected (radio only) | 25.01 / 25.02 / 25.0 vs 20 | 8/10 | 5 | 0.827 | 1174.2 | 0 |
+| packet loss 20 %, 600–900 s | 600 s 0.2, 900 s 0 | yes, yes [0, 1] | none expected (radio only) | 25.01 / 25.02 / 25.0 vs 20 | 8/10 | 5 | 0.827 | 1174.2 | 0 |
+
+Every change was logged as a `disturbance` `param` event at its time with the value in force, and every R_COMM /
+R_SAFE / T_MAX change got a GCS reaction in the same tick (300.2 s, 900.2 s); a T_MAX rise has no reaction (F5).
+BER and loss: the four reports in the 600–900 s window arrived in 0.22–0.24 s, plus the find made at 591 s whose
+report took 80 s in the undisturbed flight too; no report was lost.
+
+## Findings (twin; no code changed in this task)
+
+**F1, hard constraint: R_SAFE 15 at R_COMM 100 flies take-off/landing pairs 12 m apart (13 separation violations per
+flight, both seeds).** `records/rc100_rs15_tm20_n24_baseline_s{1,2}.json`, logs
+`runs/w92/rc100_rs15_tm20_n24_baseline_s1/` (gitignored). The designer chose apron mode `overlap` (a take-off during
+a landing, period 82.93 s) with the launch order `(0, 10, 4, 19, 6, 17, 5, 13, 1, 23, 11, 12, 7, 16, 22, 18)`,
+picked by `formation.overlap_matrix` so that each launching pad's departure track stays R_SAFE + buffer from the pad
+landing at the same time (`formation.py:1173`, `_launch_order`, `:1355–1363`). **Nothing outside `formation.py` reads
+`Chain.launch_order`**: the schedule hands entries to drones in manifest pad order (entry 1 uav_0, 2 uav_1, …, 17
+uav_0), so the launch at step j overlaps the landing on the pad two places along, 12 m away. Every violation is
+uav_k taking off while uav_k+2 descends onto its pad: first at 652.0 s (uav_0 off its pad at 650.6 s, uav_2 landing
+632.4–661.4 s), 12.02–12.10 m, then every ~83 s. Every other line in this batch is `sequential` and clean. The schedule
+and roster are the same code in the `uavsim` runner, so `uavsim` would fly the same turn order (prediction). Any input
+whose line is `overlap` is exposed; the console accepts it. Fix (not built): hand turns in `launch_order`, or refuse
+`overlap` until it is honoured.
+
+**F2, no line below about R_COMM 45 on 1 km, and a scripted start then raises.** R_COMM 30 and 40 (any seed): no line
+at the live range, and 07 D209's range fallback looks only for lines over the whole area (none exists on 1 km), so it
+falls through to `fit_partial` at the live R_COMM, which fails too (`formation._design_start_search`, `:1446–1459`).
+The console's New run flags it with a sentence and the check that failed (S32), after 313 s / 488 s of design. But
+the twin's `Simulation.__init__` (`cdawn/twin/sim.py:150`) and the `uavsim` runner's `connect()` → `_build_conveyor()`
+(`cdawn/backends/uavsim/runner.py:355`) call `schedule_from_scenario` without a handler: a `params.yaml` with R_COMM 30
+or 40 ends the run with a `ValueError` traceback before any drone connects. No drone flies, so nothing is unsafe, but
+it is neither a mission nor a clean flag in the run's own log. On 500 m D209 flew R_COMM 40 with the next range's line
+(sites 10/9/10); on 1 km it does not. Fix options (not built): try the band / pivot at R_COMM + k × 5 m as D209 does
+for whole-area lines; or log the refusal as an event and fly the frontier fallback.
+
+**F3, the live R_SAFE cap is computed from the live value, not from the running line.** `app.py:634` (and the init
+payload, `:308`) caps a live R_SAFE at `r_safe_live_top(s.air.sep, 40)`; the GCS sets `air.sep = live R_SAFE + buffer`
+on every plan tick (`gcs.py:841`), and `air` is the same object (`sim.py:138–140`). After a live rise to 24 m the cap
+reads 28 m (the reverse change above shows bounds [5, 28]), while the line in force still holds pairs only at 25.0 m
+(no successor, F4). A second live rise to 25–28 m would be accepted and leave pairs below the new R_SAFE (07 D215
+measured 25.0 m pairs after 30 / 40 m). Not flown here (07 D215's own case). Fix (not built): cap from the running
+line's built spacing (`gcs.turns.s.inp.min_sep_m`), not from `air.sep`.
+
+**F4, a live R_SAFE rise on 1 km leaves no line for the rest of the run.** 20 → 24 at 300 s: the change is announced
+(D111), launches stop after entry 18 (last take-off 614 s, 18 against 37 undisturbed) and `successor_t0` is None:
+`Schedule.with_change` designs the successor with `formation.design` on the running line's inputs (the same pivot
+shape) at R_SAFE 24 (`conveyor.py:650`), with no new band / pivot search (`design_start`, `fit_partial`), and that
+returned no line it could build. The reverse to 20 at 900 s is kept as "still valid", so the line never restarts. 0
+hard-constraint events (25.01 m against 24 while it holds), 9/10 sites mostly carried home by store-and-forward
+(latencies 237–475 s), route to the mast 0.379 against 0.827, 2 inside 10 s against 5.
+
+**F5, a live T_MAX drop flies a 10-minute successor line but stops the outer search, and a rise is ignored.** 20 → 10
+min at 300 s: `conveyor_tmax_gcs` (t_max_unwind, effect step 14), the line flies on to 2046 s (35 take-offs, longest
+sortie 574.4 s), but outer-search launches end at 118 s (4 against 7 undisturbed) and 1 site reaches the GCS (8
+undisturbed). The rise back to 20 min at 900 s has no reaction: `_conveyor_tmax` acts only on `tm < built` (`gcs.py`),
+so the 10-minute line flies to the end. Starting at T_MAX 10 gives 5 and 2 sites (step 2). Not a safety issue (0
+events, no tolerated overtime).
+
+**F6, observations, not traced.** (a) R_SAFE 25 at R_COMM 50 starts a narrower pivot (±47.3°, 44.4 % of the area,
+needs 21): 3 and 6 sites against 8 and 10 at R_SAFE 20. (b) Fleet 18 (= `fleet_needed`) flies the same 1 + 13 line as
+fleet 24 but with no spare: 1 outer-search launch against 7, 246 `bridge_none` events, route to the mast 0.611, 5 and
+3 sites. (c) Start-up design time on a cold cache: the console New run took 313–759 s on this Mac (fleet 18: 759 s);
+the `uavsim` runner builds before `t_start` (B14 F3), so no mission time is lost, but a console New run waits that long.
+(d) R_COMM 100 → 50 live keeps the R_COMM 100 line with its 94.86 m hops out of radio (07 D207): route to the mast 0.619.
+
+## Do the console's slider bounds match what works on 1 km?
+
+| Slider (scenario `console:`) | Bound | On 1 km (twin) | Change proposed |
+|---|---|---|---|
+| R_COMM New run | 10 m to `comms.r_comm_ceiling_m` 100 m | 50, 75, 100 fly; 30 and 40 flagged with the reason (S32 allows it), but a scripted start raises (F2) | none: the flag is the right answer; F2 is code |
+| R_COMM live | same | 50 → 100, 100 → 50, 50 → 30 kept, reverses kept, 0 events | none |
+| R_SAFE New run | 5–40 m | 15 and 25 fly at R_COMM 50; 25 at 100; **15 at 100 breaks R_SAFE (F1)** | none: a slider bound would not stop `params.yaml` R_SAFE 15; F1 is code |
+| R_SAFE live | to 24 m (07 D215) | 24 holds (25.01 m), but no line follows (F4), and the cap rises to 28 after the change (F3) | none in the scenario file: F3 is in `app.py` |
+| T_MAX_BATTERY | 10–20 min | 10 and 15 at the start and a live drop to 10: 0 events, 1–8 sites | none |
+| BER | 0, then 1e-6 to 1 | 1e-3 live: no effect on reports | none |
+| packet loss | 0–100 % | 20 % live: no effect on reports | none |
+
+No `console:` bound changes, so no `D#` row: every mismatch is in code (F1, F2, F3), which this task does not change.
+
+## Not covered
+
+`uavsim` (none of this is flown there; F1 is the first thing to fly after its fix); other ports and fleet 4 (plan
+W9.2); seeds beyond 2; profiles other than `baseline`.

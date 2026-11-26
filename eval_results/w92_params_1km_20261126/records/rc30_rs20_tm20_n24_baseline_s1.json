@@ -1,0 +1,21 @@
+{
+ "tag": "rc30_rs20_tm20_n24_baseline_s1",
+ "mode": "conveyor",
+ "scenario": "uavsim_forest_1000",
+ "seed": 1,
+ "profile": "baseline",
+ "fleet": 24,
+ "params": {
+  "R_COMM": 30.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "changes_asked": [],
+ "console": {
+  "accepted": false,
+  "flag": "fleet 24 cannot fly the conveyor line at R_COMM 30 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing)",
+  "wall_s": 313.1
+ },
+ "error": "Traceback (most recent call last):\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_w92/eval_results/w92_params_1km_20261126/fly_w92.py\", line 81, in <module>\n    sim = make_sim(job)\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_w92/cdawn/eval/batch.py\", line 129, in make_sim\n    return Simulation(job[\"scenario\"], seed=job[\"seed\"], fleet=job.get(\"fleet\"), log_dir=job.get(\"log_dir\", False),\n                      params_override=job.get(\"params\") or None, overrides=job.get(\"overrides\") or None,\n                      use_tuned=job.get(\"use_tuned\", True), run_tag=run_tag(job), vary=bool(job.get(\"vary\")))\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_w92/cdawn/twin/sim.py\", line 150, in __init__\n    self.conveyor = schedule_from_scenario(sc, self.manifest, self.live.r_comm_m, self.live.r_safe_m,\n                    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                                           self.live.t_max_battery_s)\n                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_w92/cdawn/autonomy/conveyor.py\", line 1236, in schedule_from_scenario\n    raise ValueError(fm.refusal(inp, fm.spacing_fallback(sc)))\nValueError: no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: gate relay cannot stand R_SAFE + buffer clear of the pads within the radio spacing\n",
+ "wall_s": 314.2
+}
