@@ -124,6 +124,10 @@ panel; **add** the 2D graph and the reworded feasibility line.
 Per UAV: name, role (line / link / spare / returning / charging), hops to GCS, height, **battery
 time left in minutes** and sortie time so far, task, a Switch off button. **Have** except sortie
 time and the row button.
+Names read `UAV-N` in both simulators (the twin's `uav_N`, `uavsim`'s `ardupilot_iris_gimbal_N`); the full
+simulator name is in the row's tooltip and the selected-aircraft name's, to match the organisers' logs. On the map and
+in the 3D view a drone at rest on the ground (on its pad or landed out) carries no badge unless selected or hovered
+(07 change log 2026-11-26).
 
 ### 4.7 Timeline and log (bottom)
 
