@@ -112,7 +112,7 @@ uav_k taking off while uav_k+2 descends onto its pad: first at 652.0 s (uav_0 of
 632.4–661.4 s), 12.02–12.10 m, then every ~83 s. Every other line in this batch is `sequential` and clean. The schedule
 and roster are the same code in the `uavsim` runner, so `uavsim` would fly the same turn order (prediction). Any input
 whose line is `overlap` is exposed; the console accepts it. Fix (not built): hand turns in `launch_order`, or refuse
-`overlap` until it is honoured.
+`overlap` until it is honoured. **Fixed later the same day (07 D236): see "F1 fix" below.**
 
 **F2, no line below about R_COMM 45 on 1 km, and a scripted start then raises.** R_COMM 30 and 40 (any seed): no line
 at the live range, and 07 D209's range fallback looks only for lines over the whole area (none exists on 1 km), so it
@@ -173,3 +173,60 @@ No `console:` bound changes, so no `D#` row: every mismatch is in code (F1, F2, 
 
 `uavsim` (none of this is flown there; F1 is the first thing to fly after its fix); other ports and fleet 4 (plan
 W9.2); seeds beyond 2; profiles other than `baseline`.
+
+## F1 fix (2026-11-26, twin, 07 D236)
+
+Code `51aff61` + `c260cef` + `8be7946` on this branch, after the batch above (which stays as flown on `0f7bbf6`).
+
+* **The roster flies the checked order.** `conveyor.Schedule.build` takes the sysid of each pad (`pad_sysids`, in
+  `inp.pads_xy` order) and, on an `overlap` apron, uses `Chain.launch_order` as the roster; an overlap line with no pad
+  map, or whose order needs a drone outside the fleet, is refused (ValueError). The successor lines of a live change
+  (`with_change`) and of a T_MAX drop carry the map. `formation.Chain.overlap_lag` records the lag the order was
+  checked for.
+* **Hand-overs keep the apron.** `Schedule.pad_fits` is what `TurnKeeper.update` now checks before handing a step to
+  another drone: the new pad must be clear of the landing during its take-off and of the take-off during its own
+  landing (`formation.overlap_matrix`). On a sequential apron it always says yes.
+* **The outer search leaves the line's drones alone on an overlap apron** (`residual._order`). The first re-flight
+  (`c260cef`) had 0 hard-constraint events, but route to the mast was 0.611: at 10.4 s the outer search gave uav_18,
+  whose first turn is step 16, a piece that landed on an open-ground spot at 438.4 s. Its turns 16 and 32 flew empty,
+  because only 4 drones' pads (sysids 1, 7, 13 and its own 19) may take step 16 beside the landings then, so the GCS
+  could hand them to nobody. On an overlap apron, a drone with a turn left now takes no piece.
+* Test `tests/test_conveyor_overlap_order.py` (made-up two-group apron of `test_formation.py`) checks:
+  * the roster is the launch order;
+  * no take-off window overlaps a landing window on a pad pair the matrix forbids, and the old sysid order fails this;
+  * an overlap line with no pad map is refused;
+  * after four line drones in turn stop being fit, the hand-overs keep the same property. With `pad_fits` forced
+    to yes, this test fails.
+
+Re-flights, `fly_w92.py` as above, records in `records_f1/`, logs under `runs/w92/<tag>/` (gitignored):
+
+| flight | code | line | sites found | inside 10 s | route to the mast | closest pair (m) | longest sortie (s) | fence margin (m) | line entries | outer launches | hard-constraint events |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| R_COMM 100 / R_SAFE 15, seed 1 (batch above) | `0f7bbf6` | pivot ±83.8°, overlap, needs 16 | 10/10 | 4 | 0.823 | 12.00 | 1172.0 | 26.34 | 35 | 11 | **13** (separation) |
+| same, seed 2 (batch above) | `0f7bbf6` | same | 9/10 | 7 | 0.823 | 12.00 | 1172.0 | 27.79 | 35 | 11 | **13** (separation) |
+| seed 1, `_f1fix` | `c260cef` | same | 10/10 | 4 | 0.611 | 18.06 | 1172.0 | 27.97 | 33 | 12 | 0 |
+| seed 2, `_f1fix` | `c260cef` | same | 9/10 | 4 | 0.611 | 18.01 | 1172.0 | 26.16 | 33 | 12 | 0 |
+| **seed 1, `_f1fix2`** | `8be7946` | same | 8/10 | 6 | 0.828 | 20.02 | 1172.0 | 27.76 | 35 | 11 | **0** |
+| **seed 2, `_f1fix2`** | `8be7946` | same | 9/10 | 6 | 0.828 | 20.02 | 1172.0 | 26.64 | 35 | 11 | **0** |
+| R_COMM 50 / R_SAFE 20, seed 1 (batch above) | `0f7bbf6` | pivot ±78.8°, sequential, needs 18 | 8/10 | 5 | 0.827 | 25.00 | 1174.2 | 27.37 | 37 | 7 | 0 |
+| same, `_f1fix` / `_f1fix2` | `c260cef` / `8be7946` | same | 8/10 | 5 | 0.827 | 25.00 | 1174.2 | 27.37 | 37 | 7 | 0 |
+
+The R_COMM 50 regression is identical to the batch on every metric: sequential lines take none of the new paths.
+Fixed, at R_COMM 100 / R_SAFE 15, seeds 1–2: 0 hard-constraint events, closest pair 20.02 m against R_SAFE 15, every
+line turn flown. Two seeds against two:
+* sites found 8 and 9 (10 and 9 before);
+* inside 10 s, 6 and 6 (4 and 7);
+* route to the mast 0.828 (0.823).
+
+Not covered by the fix (twin):
+* A turn handed over in a pause step or an unwind: the order is checked for the steady rotation.
+* A late rejoin (07 D195) or a bridge launching from its own pad off the clock: `pad_fits` judges clock steps only.
+* With no fit pad free, a turn held by a drone that cannot fly stays empty (safe; costs route to the mast). This is
+  what a spare would have bridged on a sequential apron.
+
+`pytest`: the full suite on the tree committed as `8be7946`: 677 passed, 1 skipped (20.7 min). This includes
+`tests/test_conveyor_overlap_order.py` (3 passed), the server, no-hardcode and fair-play files, `test_formation.py`
+and the conveyor tests.
+
+`uavsim`: not flown. R_COMM 100 + R_SAFE 15 is the flight that would show it (FLIGHTS_PENDING).
+
