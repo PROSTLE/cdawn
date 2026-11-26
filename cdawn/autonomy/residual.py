@@ -817,6 +817,12 @@ class Planner:
     _logged: bool = False                    # an area has been logged (an empty one is logged only after that)
     _sizing: tuple | None = None             # (lanes, sizing pad, tail s, earliest useful launch, budget s)
     _seen: set = field(default_factory=set)  # parts whose drone has said in its telemetry that it holds the order
+    # 07 D242: drones this planner sent down on an open-ground spot, sysid -> (part, spot): the drone took the order
+    # (`_seen`) and its planned landing is past. A drone on a piece flies to `spot` and stays there (`fly`: LANDED_OUT
+    # is final); a recall is the same function on both sides, and the GCS keeps the recalled route. The GCS knows it
+    # from its own orders: a piece that lands out of radio range leaves EXCURSION as the last telemetry heard for good
+    # (07 D240), so the GCS took it for a drone that may still launch, kept its turns and gave it none to hand over
+    down_out: dict = field(default_factory=dict)
     # 07 D213: orders a bridge took from their drone before the launch (sysid -> (part, route, when)); kept in the
     # route checks until the drone's telemetry shows it dropped the order (`on_bridge`), as 07 D198's replaced bridges
     _yielded: dict = field(default_factory=dict)
@@ -894,6 +900,8 @@ class Planner:
             if t > r.t_land:
                 del self.routes[k]
                 self.done.add(k)
+                if r.spot is not None and k in self._seen:
+                    self.down_out[r.sysid] = (k, tuple(r.spot))      # 07 D242
             elif f is not None and f.tel is not None and f.tel.get("conv_excursion") == k:
                 self._seen.add(k)
             elif k not in self._seen and f is not None and f.tel is not None and \
