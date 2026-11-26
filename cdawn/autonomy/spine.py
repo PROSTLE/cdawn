@@ -52,7 +52,8 @@ from . import formation as fm
 from ..models.energy import RotorPowerModel
 
 CHECK_DT_S = 0.5          # the schedule's separation check samples every this many seconds (algorithm choice)
-FORM_STEP_S = 10.0        # formation times tried, this far apart (search grid, algorithm choice)
+FORM_STEP_S = 20.0        # formation times tried, this far apart (search grid, algorithm choice)
+CONN_TIE = 0.005          # plans within this share of the best-connected one count as tied (algorithm choice)
 ARRIVE_MARGIN_S = 5.0     # a drone is on its station this long before it is needed (algorithm choice)
 ENERGY_MARGIN_S = 15.0    # hover seconds kept beyond the landing reserve for tracking the clock (algorithm choice;
                           # the twin's first flights drew 1-3 % over the planned path's energy, eval_results/b16_20261126)
@@ -88,6 +89,12 @@ class Inputs:
     t_end_s: float                                 # mission.duration_s
     spares: int                                    # policy.spine_spares: drones kept on their pads
     power: object = None                           # models.energy.RotorPowerModel (the battery holds hover x T_MAX)
+    early: bool = False                            # policy.spine_early (B16-2): search beyond the late shape first
+    sites_at_start: float = 0.0                    # sites.timing.at_start, mean (S12): sites there from the start
+    sites_count: int = 0                           # sites.count (S5)
+    t_first_site_s: float = 0.0                    # sites.timing.window_s[0] (S12)
+    landing_budget_s: float = 0.0                  # apron.landing_budget_s: one landing on the apron at a time
+    swap_s: float = 0.0                            # vehicle.battery_swap_s
 
     @property
     def sep(self) -> float:
@@ -131,7 +138,11 @@ def inputs_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s
         lane_overlap=sc.num("policy.lane_overlap"), hop_fraction=sc.num("policy.spine_hop_fraction"),
         reach_fraction=sc.num("policy.bridge_reach_fraction"),
         t_last_site_s=float(sc.get("sites.timing.window_s")[1]), t_end_s=sc.num("mission.duration_s"),
-        spares=int(sc.opt("policy.spine_spares", 0) or 0), power=RotorPowerModel.from_scenario(sc))
+        spares=int(sc.opt("policy.spine_spares", 0) or 0), power=RotorPowerModel.from_scenario(sc),
+        early=bool(sc.opt("policy.spine_early", False)),
+        sites_at_start=float(np.mean(sc.get("sites.timing.at_start"))), sites_count=int(sc.get("sites.count")),
+        t_first_site_s=float(sc.get("sites.timing.window_s")[0]), landing_budget_s=sc.num("apron.landing_budget_s"),
+        swap_s=sc.num("vehicle.battery_swap_s"))
 
 
 # ------------------------------------------------------------------ frame
@@ -224,6 +235,7 @@ class Track:
     t_top: float                       # there by now
     legs: tuple[Leg, ...]
     spot: tuple[float, float]          # where it lands
+    to_pad: bool = False               # lands on its own pad (and is charged again: the early shift, B16-2)
 
     @property
     def t_land(self) -> float:
@@ -268,9 +280,13 @@ class Plan:
     fr: Frame
     tracks: dict[int, Track]
     meta: dict = field(default_factory=dict)
+    early: dict[int, Track] = field(default_factory=dict)    # B16-2: sorties flown before the late shape, to the pad
 
     def track(self, sysid: int) -> Track | None:
         return self.tracks.get(sysid)
+
+    def all_tracks(self) -> list[Track]:
+        return list(self.early.values()) + list(self.tracks.values())
 
     def summary(self) -> dict:
         return {**self.meta, "tracks": [tr.as_dict() for tr in sorted(self.tracks.values(), key=lambda r: r.t_launch)]}
@@ -691,7 +707,19 @@ def _build(inp: Inputs, fr: Frame, sh: Shape, t_form: float, sysids: list[int],
 
 
 def positions(plan: Plan, ts: np.ndarray) -> tuple[list[int], np.ndarray]:
-    """Every track's (x, y, h) at the times `ts`; NaN where the drone is on the ground."""
+    """Every drone's (x, y, h) at the times `ts` (its early sortie, then its late one); NaN on the ground."""
+    ids = sorted(plan.tracks)
+    out = np.full((len(ts), len(ids), 3), np.nan)
+    for c, sid in enumerate(ids):
+        for tr in [x for x in (plan.early.get(sid), plan.tracks[sid]) if x is not None]:
+            for r, t in enumerate(ts):
+                p = tr.pos(plan.inp, float(t))
+                if p is not None:
+                    out[r, c] = p
+    return ids, out
+
+
+def _positions_late_only(plan: Plan, ts: np.ndarray) -> tuple[list[int], np.ndarray]:
     ids = sorted(plan.tracks)
     out = np.full((len(ts), len(ids), 3), np.nan)
     for c, sid in enumerate(ids):
@@ -719,8 +747,8 @@ def check(plan: Plan, dt: float = CHECK_DT_S) -> dict:
     """The schedule's own proof: closest airborne pair (both above 1 m), sortie lengths, fence, and the share of the
     crossbar's airborne time with a radio route to the GCS (links up to R_COMM, the GCS mast at the ground)."""
     inp = plan.inp
-    t_lo = min(tr.t_launch for tr in plan.tracks.values())
-    t_hi = max(tr.t_land for tr in plan.tracks.values())
+    t_lo = min(tr.t_launch for tr in plan.all_tracks())
+    t_hi = max(tr.t_land for tr in plan.all_tracks())
     ts = np.arange(t_lo, t_hi + dt, dt)
     ids, P = positions(plan, ts)
     air = P[:, :, 2] > 1.0
@@ -742,8 +770,8 @@ def check(plan: Plan, dt: float = CHECK_DT_S) -> dict:
     fx0, fx1, fy0, fy1 = inp.fence
     xs, ys = P[:, :, 0][air], P[:, :, 1][air]
     fence = float(min((xs - fx0).min(), (fx1 - xs).min(), (ys - fy0).min(), (fy1 - ys).min())) if len(xs) else math.inf
-    sortie = max(tr.t_land - tr.t_launch for tr in plan.tracks.values())
-    energy = max(energy_s(inp, tr, dt) for tr in plan.tracks.values())
+    sortie = max(tr.t_land - tr.t_launch for tr in plan.all_tracks())
+    energy = max(energy_s(inp, tr, dt) for tr in plan.all_tracks())
     # connectivity of the crossbar, on the schedule
     g = np.array([inp.gcs_xy[0], inp.gcs_xy[1], 0.0])
     bar = [c for c, sid in enumerate(ids) if plan.tracks[sid].kind == "sweep"]
@@ -765,7 +793,7 @@ def check(plan: Plan, dt: float = CHECK_DT_S) -> dict:
         air_t += len(idx)
         air_c += sum(1 for q in range(1, len(idx) + 1) if q in seen)
         for q, c in enumerate(idx, start=1):
-            if c in bar:
+            if c in bar and plan.tracks[ids[c]].t_launch <= ts[r]:
                 lg = plan.tracks[ids[c]].leg_at(float(ts[r]))
                 if lg is None or lg.kind != "sweep":
                     continue
@@ -819,21 +847,150 @@ def plan(inp: Inputs, max_shapes: int = 12) -> tuple[Plan | None, str]:
             cands += [(m, t0 - half + i * FORM_STEP_S) for i in range(int(half // FORM_STEP_S) + 1)
                       if t0 - half + i * FORM_STEP_S <= t0 - lp0.flip_s]
             cands.append((m, t0))
+        # Every candidate flies the final cycle, so each finds the same sites; of those that fit, the one whose drones
+        # are connected to the GCS for the largest share of their airborne time (the spine built outward from the mast
+        # keeps everyone in range while the shape forms), the earliest formation within CONN_TIE of it
+        found = []
         for m, t_form in cands:
             if t_form < 0.0:
                 continue
-            best = None
             for near_first, by_need in ORDERS:
                 p, ck, why = _fit_energy(inp, fr, sh, t_form, sysids, near_first, by_need, m)
                 if p is None:
                     reason = f"k {sh.k} n {sh.n} form {t_form:.0f}: {why}"
                     continue
                 p.meta.update(ck, near_first=near_first, by_need=by_need, cycles_before_final=m)
-                if best is None or ck["air_connected"] > best.meta["air_connected"] + 1e-6:
-                    best = p
-            if best is not None:
-                return best, ""
+                found.append(p)
+        if found:
+            top = max(p.meta["air_connected"] for p in found)
+            best = min((p for p in found if p.meta["air_connected"] >= top - CONN_TIE), key=lambda p: p.meta["t_form"])
+            if inp.early:
+                add_early(best)
+            return best, ""
     return None, reason
+
+
+# ------------------------------------------------------------------ B16-2: the early shift
+
+
+def appeared(inp: Inputs, t: float) -> float:
+    """Expected share of the sites that have appeared by t (S12: `at_start` at 0, the rest uniform over the window,
+    the last at its end). A planning figure from the organisers' published rule, no site position (fair play)."""
+    n = max(inp.sites_count, 1)
+    a = min(inp.sites_at_start, n)
+    lo, hi = inp.t_first_site_s, inp.t_last_site_s
+    k = 0.0 if t <= lo else (1.0 if t >= hi else (t - lo) / (hi - lo))
+    return (a + (n - a) * k) / n
+
+
+def _outer_lanes(plan: Plan) -> list[float]:
+    """Lane centres (u) over the part of the area the late shape never reaches along u (beyond the crossbar's far
+    end), one camera lane apart, the last on the far edge."""
+    inp, fr = plan.inp, plan.fr
+    u0 = plan.meta["u_hi_m"] + inp.foot_along_m / 2.0
+    if u0 >= fr.u_b - 1.0:
+        return []
+    out, u = [], u0 + inp.lane / 2.0
+    while u - inp.lane / 2.0 < fr.u_b - 1.0:
+        out.append(min(u, fr.u_b - inp.lane / 2.0))
+        u += inp.lane
+    return out
+
+
+def _early_track(plan: Plan, sid: int, lanes: list[float], t_land_slot: float) -> Track | None:
+    """Drone `sid` sweeps `lanes` (along w, back and forth) on the search layer and lands on its own pad so that its
+    descent starts at `t_land_slot`: out on the out layer, down, the lanes, up, home on the out layer, down."""
+    inp, fr = plan.inp, plan.fr
+    pad = dict(inp.pads)[sid]
+    z0, z2 = inp.search_agl_m, inp.search_agl_m + 2.0 * inp.layer_gap
+    w_a, w_b = fr.w_lo + inp.foot_along_m / 2.0, fr.w_hi - inp.foot_along_m / 2.0
+    pts = []
+    for i, u in enumerate(lanes):
+        ws = (w_a, w_b) if i % 2 == 0 else (w_b, w_a)
+        pts += [fr.xy(u, ws[0]), fr.xy(u, ws[1])]
+    climb = inp.arm_to_air_s + fm.leg_time(z2 - inp.handoff_m, inp.climb_mps, inp.a_max_mps2)
+    b = _Builder(inp, (pad[0], pad[1], z2), 0.0)                  # timed from 0, shifted below
+    b.go((pts[0][0], pts[0][1], z2), inp.v_max_mps)
+    b.go((pts[0][0], pts[0][1], z0), inp.descent_mps)
+    for q in pts[1:]:
+        b.go((q[0], q[1], z0), inp.search_speed_mps, "sweep")
+    ex = b.cur
+    b.go((ex[0], ex[1], z2), inp.climb_mps)
+    b.go((pad[0], pad[1], z2), inp.v_max_mps)
+    t_desc_rel = b.t
+    b.go((pad[0], pad[1], 0.0), inp.descent_mps, "down")
+    shift = t_land_slot - t_desc_rel
+    t0 = shift - climb
+    if t0 < 0.0:
+        return None
+    legs = tuple(Leg(lg.t0 + shift, lg.t1 + shift, lg.a, lg.b, lg.v, lg.kind) for lg in b.out)
+    return Track(sid, pad, "early", "sweep", t0, z2, shift, legs, pad, to_pad=True)
+
+
+def add_early(plan: Plan) -> None:
+    """B16-2. Before the late shape, drones that fly late in it sweep the part of the area it never reaches (beyond
+    its far end) once, as late as lets them land on their own pads, one at a time, before its first launch, and be
+    charged again for their late launch. What they find is carried home (07 D194: re-sent until its image is in);
+    the shape's own area is left to the shape, so no find there is first made out of range. Of the drone counts
+    that fit, the one whose lanes are flown latest on average (most sites appeared, `appeared`) is kept; the
+    late plan is unchanged. Adds `plan.early` and its figures to `plan.meta` only if `check` still passes."""
+    inp = plan.inp
+    lanes = _outer_lanes(plan)
+    if not lanes:
+        return
+    first_late = min(tr.t_launch for tr in plan.tracks.values())
+    # the drones that launch latest in the late shape, crossbar searchers first (losing one there costs a lane)
+    cands = sorted(plan.tracks.values(), key=lambda tr: (tr.kind != "sweep", -tr.t_launch))
+    e_lim = inp.t_max_s - inp.landing_reserve_s - ENERGY_MARGIN_S
+    best = None
+    for e in range(min(len(cands), len(lanes)), 0, -1):
+        blocks = [list(x) for x in np.array_split(np.array(lanes[::-1]), e)]      # farthest block first
+        who = [c.sysid for c in cands[:e]]
+        # descents start one apron landing budget apart, and the last lander's touchdown is one more budget before the
+        # late shape's first launch (the autopilot's centring and LAND at the bottom, 07 D78, take part of it)
+        slots = [first_late - inp.landing_budget_s - inp.landing_budget_s * (e - i)
+                 - fm.leg_time(inp.search_agl_m + 2.0 * inp.layer_gap, inp.descent_mps, inp.a_max_mps2)
+                 for i in range(e)]
+        for order in (list(range(e)), list(range(e - 1, -1, -1))):               # which block lands first
+            trs, ok = {}, True
+            for i_slot, ib in enumerate(order):
+                sid = who[ib]
+                tr = _early_track(plan, sid, sorted(blocks[ib]), slots[i_slot])
+                late = plan.tracks[sid]
+                if tr is None or tr.t_land + inp.swap_s + ARRIVE_MARGIN_S > late.t_launch \
+                        or energy_s(inp, tr) > e_lim:
+                    ok = False
+                    break
+                trs[sid] = tr
+            if not ok:
+                continue
+            ts = sorted(tr.t_launch for tr in trs.values())
+            gaps = np.diff([0.0] + ts) if ts else []
+            if len(ts) > 1 and (np.min(np.diff(ts)) < inp.takeoff_cycle_s - 1e-6
+                                or ts[1] - ts[0] < 2.0 * inp.takeoff_cycle_s - 1e-6):
+                continue
+            del gaps
+            trial = Plan(inp, plan.fr, plan.tracks, dict(plan.meta), trs)
+            ck = check(trial)
+            if ck["samples_below_sep"] or ck["fence_margin_m"] < 0 or ck["most_energy_hover_s"] > e_lim:
+                continue
+            area = sum(len(b) for b in blocks) * inp.lane
+            gain = sum(appeared(inp, (lg.t0 + lg.t1) / 2.0) * (lg.t1 - lg.t0)
+                       for tr in trs.values() for lg in tr.legs if lg.kind == "sweep")
+            gain /= max(sum(lg.t1 - lg.t0 for tr in trs.values() for lg in tr.legs if lg.kind == "sweep"), 1e-9)
+            if best is None or gain > best[0] + 1e-6:
+                best = (gain, trs, ck, e, area)
+            break
+    if best is None:
+        return
+    gain, trs, ck, e, area = best
+    plan.early = trs
+    span_u = plan.fr.u_b - plan.fr.u_a
+    plan.meta.update({**ck, "early_drones": e, "early_lanes": len(lanes),
+                      "early_share": round(min(area, span_u - (plan.meta["u_hi_m"] - plan.fr.u_a)) / span_u, 4),
+                      "early_appeared": round(gain, 3),
+                      "early_first_launch": round(min(tr.t_launch for tr in trs.values()), 1),
+                      "early_last_land": round(max(tr.t_land for tr in trs.values()), 1)})
 
 
 def plan_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s: float, fence):
@@ -846,8 +1003,21 @@ def fly(ag, t: float, own, pos, beacons, connected: bool):
     the safety layer on what it hears. On its pad before its launch; on its spot after its landing (it stays)."""
     import numpy as np_
     pl: Plan = ag.spine
-    tr = pl.track(ag.sysid)
+    tr = ag.spine_track or pl.track(ag.sysid)
+    early = pl.early.get(ag.sysid)
+    if early is not None and not getattr(ag, "_spine_early_done", False):
+        if own.on_ground and ag.state in ("LANDING", "CHARGING"):      # down on its pad: its battery is swapped
+            ag._spine_early_done = True
+            ag._go("CHARGING", t, "touchdown")
+            ag.events.append({"t": t, "ev": "spine_early_down", "drone": ag.name})
+        elif not (own.on_ground and t > early.t_land):
+            tr = early
     ag._service_reports(t, connected)
+    if own.on_ground and ag.state == "CHARGING":
+        if own.battery_frac >= 0.999:
+            ag._go("PAD_READY", t, "battery_swapped")
+        ag._telemetry(t, own)
+        return None
     if tr is None or ag.switched_off:                    # a spare, or switched off: on its pad
         if own.on_ground:
             ag._telemetry(t, own)
@@ -878,8 +1048,9 @@ def fly(ag, t: float, own, pos, beacons, connected: bool):
     nx = tr.pos(inp, t + lead + 0.5) or (dest[0], dest[1], 0.0)
     lg = tr.leg_at(t + lead)
     down = t + lead >= tr.t_desc
-    if down and ag.state not in ("LANDING_OUT",):
-        ag._go("LANDING_OUT", t, "spine_home")
+    land_state = "LANDING" if tr.to_pad else "LANDING_OUT"
+    if down and ag.state != land_state:
+        ag._go(land_state, t, "spine_home")
     elif not down and ag.state != "TAKEOFF":
         want = "WORKING" if lg is not None and lg.kind in ("sweep", "flip", "hold") and t >= tr.t_top else "ENROUTE"
         if lg is not None and lg.kind == "hold" and tr.kind == "relay":
@@ -902,15 +1073,158 @@ def fly(ag, t: float, own, pos, beacons, connected: bool):
         v_des[:2] *= ag.cfg.v_max / hs
     on_final = down and math.dist(pos[:2], dest) < 1.0
     if on_final:
-        h = float(pos[2]) - ag._ground(pos[0], pos[1])
+        h = float(pos[2]) - (z0 if tr.to_pad else ag._ground(pos[0], pos[1]))
         v_des[2] = -min(ag.cfg.descent_max, max(0.3, 0.5 * h))
     v_des[2] = max(-ag.cfg.descent_max, min(ag.cfg.climb_max, v_des[2]))
-    landing = ag.state in ("TAKEOFF", "LANDING_OUT")
+    landing = ag.state in ("TAKEOFF", "LANDING_OUT", "LANDING")
     floor = -1e9 if landing else ag._floor(pos[0], pos[1], ag._look_r())
     sp = ag.safety.filter(t, ag.sysid, pos, v_des, beacons, floor, landing=landing, on_final=on_final,
                           floor_margin=ag.cfg.clearance, v_now=own.vel, v_cap=ag.cfg.v_max,
-                          own_landing=ag.state == "LANDING_OUT",
+                          own_landing=ag.state in ("LANDING_OUT", "LANDING"),
                           own_endurance_s=own.battery_j / max(ag.power.hover, 1e-6), tag=f"spine_{tr.kind}")
     ag._record(t, own)
     ag._telemetry(t, own)
     return sp
+
+
+# ------------------------------------------------------------------ a spare for a lost drone (run by the GCS)
+SPARE_TRY_STEP_S = 5.0     # launch times tried for a spare, this far apart (search grid, algorithm choice)
+SPARE_TRY_SPAN_S = 600.0   # ... for this long after the loss is known (search effort)
+
+
+def _station_legs(tr: Track) -> list[Leg]:
+    """The legs a drone works on (hold, sweep, flip): after its way out, before its way home."""
+    return [lg for lg in tr.legs if lg.kind in ("hold", "sweep", "flip")]
+
+
+def spare_track(plan: Plan, lost: Track, spare_sid: int, t_now: float, others: list[Track], lead_s: float,
+                on_pad: bool) -> Track | None:
+    """A track for the spare `spare_sid` that does the lost drone's work from the first moment it can (07 D144's
+    rule for a bridge: a lost drone that may still be flying, radio silent, on its own track, is straight below):
+    out from its pad on the out layer to over the lost drone's next rest point, down to one layer gap above the lost
+    drone's height there (its own height if the lost drone never left its pad), then the lost drone's legs that
+    layer up to the end of its work, then home on the out layer to its own pad. Kept only if it fits the battery, is
+    one take-off cycle from every other launch, and stays one separation from every track in `others` (the plan's,
+    the lost drone's own, and earlier spares'), sampled every `CHECK_DT_S`."""
+    inp = plan.inp
+    pads = dict(inp.pads)
+    pad = pads[spare_sid]
+    z2 = inp.search_agl_m + 2.0 * inp.layer_gap
+    off = 0.0 if on_pad else inp.layer_gap
+    work = _station_legs(lost)
+    if not work:
+        return None
+    t_work_end = work[-1].t1
+    e_lim = inp.t_max_s - inp.landing_reserve_s - ENERGY_MARGIN_S
+    launches = [o.t_launch for o in others]
+    climb = inp.arm_to_air_s + fm.leg_time(z2 - inp.handoff_m, inp.climb_mps, inp.a_max_mps2)
+    t0 = t_now + lead_s
+    while t0 <= t_now + lead_s + SPARE_TRY_SPAN_S:
+        if any(abs(t0 - tl) < inp.takeoff_cycle_s for tl in launches):
+            t0 += SPARE_TRY_STEP_S
+            continue
+        t_top = t0 + climb
+        # the first rest point of its work it can reach in time
+        tr = None
+        for i, lg in enumerate(work):
+            a = (lg.a[0], lg.a[1], lg.a[2] + off)
+            arrive = t_top + fm.leg_time(math.dist(pad, a[:2]), inp.v_max_mps, inp.a_max_mps2) \
+                + fm.leg_time(z2 - a[2], inp.descent_mps, inp.a_max_mps2)
+            if lg.kind == "hold":                         # standing still: it may take over at any moment of it
+                t_join = max(lg.t0, arrive + ARRIVE_MARGIN_S)
+                if t_join >= lg.t1:
+                    continue
+            elif arrive > lg.t0 - ARRIVE_MARGIN_S:
+                continue
+            else:
+                t_join = lg.t0
+            b = _Builder(inp, (pad[0], pad[1], z2), t_top)
+            b.go((a[0], a[1], z2), inp.v_max_mps)
+            b.go(a, inp.descent_mps)
+            b.hold_until(t_join)
+            first = replace(lg, t0=t_join) if lg.kind == "hold" else lg
+            for lg2 in [first] + work[i + 1:]:
+                b.out.append(Leg(lg2.t0, lg2.t1, (lg2.a[0], lg2.a[1], lg2.a[2] + off),
+                                 (lg2.b[0], lg2.b[1], lg2.b[2] + off), lg2.v, lg2.kind))
+                b.t, b.cur = lg2.t1, (lg2.b[0], lg2.b[1], lg2.b[2] + off)
+            if off == 0.0:                                # the lost drone never flew: its own way home is free
+                home = [lg2 for lg2 in lost.legs if lg2.t0 >= t_work_end - 1e-6]
+                for lg2 in home:
+                    b.out.append(lg2)
+                spot = lost.spot
+            else:
+                ex = b.cur
+                b.go((ex[0], ex[1], z2), inp.climb_mps)
+                b.go((pad[0], pad[1], z2), inp.v_max_mps)
+                b.go((pad[0], pad[1], 0.0), inp.descent_mps, "down")
+                spot = pad
+            tr = Track(spare_sid, pad, lost.role, lost.kind, t0, z2, t_top, tuple(b.out), spot)
+            break
+        if tr is None:
+            return None                                   # too late for any of its work
+        if energy_s(inp, tr) <= e_lim and _clear(inp, tr, others):
+            return tr
+        t0 += SPARE_TRY_STEP_S
+    return None
+
+
+def _clear(inp: Inputs, tr: Track, others: list[Track], dt: float = CHECK_DT_S) -> bool:
+    ts = np.arange(tr.t_launch, tr.t_land + dt, dt)
+    for t in ts:
+        p = tr.pos(inp, float(t))
+        if p is None or p[2] <= 1.0:
+            continue
+        for o in others:
+            q = o.pos(inp, float(t))
+            if q is not None and q[2] > 1.0 and math.dist(p, q) < inp.sep:
+                return False
+    return True
+
+
+class Spares:
+    """The GCS's side (`gcs._spine_plan`): drones it knows are lost (switched off from the panel, which it relays,
+    07 D145), and the spares it has ordered to do their work."""
+
+    def __init__(self, plan: Plan, lead_s: float):
+        self.plan, self.lead_s = plan, lead_s
+        self.lost: dict[int, float] = {}                 # sysid -> when it was known lost
+        self.orders: dict[int, Track] = {}               # spare sysid -> its track
+        self.covered: dict[int, int] = {}                # lost sysid -> spare sysid
+        self.tried: dict[int, float] = {}                # lost sysid -> when a spare was last looked for
+        self.none_logged: set[int] = set()
+
+    def lose(self, sysid: int, t: float) -> None:
+        self.lost.setdefault(sysid, t)
+
+    def step(self, t: float, on_pad: dict[int, bool], alive: set[int], refresh_s: float) -> list[dict]:
+        """Order a spare for every lost drone that still has work ahead and none yet. Returns the events."""
+        out = []
+        pl = self.plan
+        for sid, t_lost in sorted(self.lost.items(), key=lambda kv: kv[1]):
+            tr = pl.track(sid)
+            if tr is None or sid in self.covered:
+                continue
+            if t - self.tried.get(sid, -math.inf) < refresh_s:
+                continue
+            self.tried[sid] = t
+            work = _station_legs(tr)
+            if not work or t >= work[-1].t1:
+                continue
+            busy = set(self.orders) | set(self.lost) | set(pl.tracks)
+            free = [s for s, _p in pl.inp.pads if s not in busy and s in alive and on_pad.get(s, False)]
+            never_flew = t < tr.t_launch
+            others = [o for s, o in pl.tracks.items() if s != sid or not never_flew] + list(self.orders.values())
+            for sp in free:
+                got = spare_track(pl, tr, sp, t, others, self.lead_s, never_flew)
+                if got is not None:
+                    self.orders[sp] = got
+                    self.covered[sid] = sp
+                    out.append({"t": t, "ev": "spine_spare_ordered", "lost": sid, "spare": sp, "role": tr.role,
+                                "t_launch": round(got.t_launch, 1), "t_join": round(_station_legs(got)[0].t0, 1),
+                                "layer_up": not never_flew})
+                    break
+            else:
+                if sid not in self.none_logged:                  # said once; looked for again every refresh
+                    self.none_logged.add(sid)
+                    out.append({"t": t, "ev": "spine_spare_none", "lost": sid, "role": tr.role, "free": free})
+        return out

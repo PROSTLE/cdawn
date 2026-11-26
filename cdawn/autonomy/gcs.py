@@ -158,6 +158,7 @@ class GCSBrain:
         # whose clock starts elsewhere must give the GCS the drones' own schedule)
         self.turns = None
         self.spine = None                      # brief B16: the spine plan the drones fly (set by the backend)
+        self.spine_spares = None               # ... and the spares it orders for lost drones (spine.Spares)
         self._conv_geo: tuple[float, float] | None = None   # R_COMM, R_SAFE the conveyor's newest line is built for
         self.antenna = sc.num("comms.gcs_antenna_m")
         self._conv_lost: dict[str, float] = {}           # judged lost (silent where a route was expected), when
@@ -885,14 +886,24 @@ class GCSBrain:
         img_ids, img_sites = self._imaged()
         params = {"r_safe_m": lp["r_safe_m"], "r_comm_m": lp["r_comm_m"], "buffer_m": self.buffer,
                   "t_max_battery_s": lp["t_max_battery_s"]}
+        if self.spine_spares is None:
+            from .spine import Spares
+            self.spine_spares = Spares(self.spine, self.sc.num("policy.bridge_order_lead_s") + 2.0 * self.plan_period)
+        if self.spine_spares.lost:
+            on_pad = {f.sysid: bool(f.tel and f.tel["on_ground"]) for f in self.fleet.values()}
+            alive = {f.sysid for f in self.fleet.values() if f.tel is not None and not f.lost
+                     and t - f.t_tel <= self.hb_timeout}
+            self.events.extend(self.spine_spares.step(t, on_pad, alive, self.plan_refresh))
         for f in self.fleet.values():
             if f.tel is None or f.lost:
                 continue
-            sig = (len(known), len(img_sites), round(lp["r_safe_m"], 1), round(lp["r_comm_m"], 1))
-            if sig != f.sent_sig or t - f.t_sent > self.plan_refresh:
+            order = self.spine_spares.orders.get(f.sysid)
+            order = order if order is not None and t < order.t_launch else None
+            sig = (len(known), len(img_sites), round(lp["r_safe_m"], 1), round(lp["r_comm_m"], 1), order is not None)
+            if sig != f.sent_sig or t - f.t_sent > self.plan_refresh or (order is not None and t - f.t_sent >= 1.0):
                 f.version += 1
                 plan = Plan(f.name, f.version, None, False, False, known, known_ids, params, imaged_ids=img_ids,
-                            imaged_sites=img_sites)
+                            imaged_sites=img_sites, spine=order)
                 self.outbox.append(Packet("plan", self.id, f.name, int(self.sc.get("comms.packet_bytes.report")), t,
                                           payload=plan))
                 f.sent_sig, f.t_sent = sig, t
@@ -1315,6 +1326,10 @@ class GCSBrain:
         it is judged lost at once (the GCS issued the command), and its landing route is planned here, where every
         bridge is known, and handed to it over the panel's channel (`take_switch_routes`)."""
         f = self.fleet.get(name)
+        if f is not None and self.spine_spares is not None:          # brief B16: a spare does its work
+            self.spine_spares.lose(f.sysid, t)
+            self.events.append({"t": t, "ev": "spine_lost", "drone": name, "why": "switched_off"})
+            return
         if f is None or self.turns is None:
             return
         tel = f.tel

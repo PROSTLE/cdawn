@@ -160,6 +160,7 @@ class Agent:
         self._climb_cache: tuple[tuple[float, float], float] | None = None
         self.conv: cv.Schedule | None = None     # conveyor mode (policy.mode: conveyor, 07 D92): the clock schedule
         self.spine = None                        # spine mode (policy.mode: spine, brief B16): the plan (spine.Plan)
+        self.spine_track = None                  # ... a spare's order from the GCS, flown instead of its own (none)
         self.conv_entry: int | None = None       # the step this drone flies (its own turn on the roster)
         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
         self.conv_out = None                     # 07 D142: its landing on open ground after a T_MAX_BATTERY drop
@@ -296,6 +297,12 @@ class Agent:
                 self.air.sep = min(self.sep, self.conv.inp.min_sep_m)
             return
         if self.spine is not None:           # brief B16: the GCS sends no task; the clock track is the drone's own
+            tr = getattr(plan, "spine", None)
+            if tr is not None and tr.sysid == self.sysid and self.spine_track is None and not self.switched_off \
+                    and self.state == "PAD_READY" and t < tr.t_launch - self.cfg.response_delay:
+                self.spine_track = tr                    # a spare's order: a lost drone's work (spine.spare_track)
+                self.events.append({"t": t, "ev": "spine_spare_taken", "drone": self.name, "role": tr.role,
+                                    "t_launch": round(tr.t_launch, 1)})
             if "r_safe_m" in self.params and "buffer_m" in self.params:
                 self.sep = self.params["r_safe_m"] + self.params["buffer_m"]
                 self.air.sep = min(self.sep, self.spine.inp.sep)     # as 07 D197: never wider than the plan's spacing

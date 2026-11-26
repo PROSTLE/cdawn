@@ -91,3 +91,40 @@ def test_loop_state_matches_the_crossbar_legs(planned):
             j = int(tr.role.split()[1]) - 1
             a, b = spine.bar_pos(inp, fr, lp, j, float(t)), tr.pos(inp, float(t))
             assert math.dist(a, b) < 0.5
+
+
+@pytest.mark.parametrize("role", ["spine 1", "spine 12", "bar 1"])
+def test_a_spare_takes_a_lost_drones_work_clear_of_every_track(role):
+    inp = _inp(100.0)
+    p, _why = spine.plan(inp)
+    lost = next(tr for tr in p.tracks.values() if tr.role == role)
+    spare = p.meta["spares"][0]
+    for t_lost, on_pad in ((lost.t_launch - 60.0, True), (p.meta["t_form"] + 30.0, False)):
+        others = [o for s, o in p.tracks.items() if s != lost.sysid or not on_pad]
+        tr = spine.spare_track(p, lost, spare, t_lost, others, 9.0, on_pad)
+        assert tr is not None
+        assert tr.t_launch >= t_lost + 9.0
+        assert spine._clear(inp, tr, others)
+        assert spine.energy_s(inp, tr) <= inp.t_max_s - inp.landing_reserve_s
+        assert all(abs(tr.t_launch - o.t_launch) >= inp.takeoff_cycle_s for o in others)
+        # it does the same work: over the lost drone's point (one layer up when the lost drone may still fly there)
+        t = spine._station_legs(tr)[0].t1
+        a, b = tr.pos(inp, t), lost.pos(inp, t)
+        assert math.dist(a[:2], b[:2]) < 0.5 and a[2] - b[2] == pytest.approx(0.0 if on_pad else inp.layer_gap)
+
+
+def test_early_shift_only_where_the_shape_does_not_reach():
+    from dataclasses import replace
+    p50, _ = spine.plan(replace(_inp(50.0), early=True))
+    p100, _ = spine.plan(replace(_inp(100.0), early=True))
+    assert p100.early == {}                                  # at R_COMM 100 the shape covers the whole length
+    assert p50.early and p50.meta["samples_below_sep"] == 0
+    inp = p50.inp
+    for sid, tr in p50.early.items():
+        late = p50.tracks[sid]
+        assert tr.to_pad and tr.spot == tr.pad
+        assert tr.t_land + inp.swap_s <= late.t_launch       # down and charged before its late launch
+        u_min = min(p50.fr.uw(*lg.a[:2])[0] for lg in tr.legs if lg.kind == "sweep")
+        assert u_min > p50.meta["u_hi_m"]                    # never searches where the shape will (no early claim there)
+    first_late = min(tr.t_launch for tr in p50.tracks.values())
+    assert max(tr.t_land for tr in p50.early.values()) + inp.landing_budget_s <= first_late + 1e-6
