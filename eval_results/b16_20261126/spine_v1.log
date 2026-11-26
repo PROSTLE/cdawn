@@ -1,0 +1,8 @@
+spine_baseline_r50_s1 found 5/10 in10s 5 conn 0.8156 minsep 30.0 sortie 1095.2 fence 63.7 bad 0/0/0/0/0 home False (339.3 s)
+spine_fail1_r50_s1 found 5/10 in10s 5 conn 0.8156 minsep 30.0 sortie 1095.2 fence 63.7 bad 0/0/0/0/0 home False (339.5 s)
+spine_baseline_r100_s1 found 10/10 in10s 10 conn 0.7739 minsep 30.0 sortie 1116.4 fence 27.36 bad 0/0/0/0/0 home False (354.6 s)
+spine_fail1_r100_s1 found 10/10 in10s 10 conn 0.7739 minsep 30.0 sortie 1116.4 fence 27.36 bad 0/0/0/0/0 home False (354.7 s)
+spine_fail1_r50_s2 found 5/10 in10s 5 conn 0.8155 minsep 30.0 sortie 1095.2 fence 65.91 bad 0/0/0/0/0 home False (336.6 s)
+spine_baseline_r50_s2 found 5/10 in10s 5 conn 0.8155 minsep 30.0 sortie 1095.2 fence 65.91 bad 0/0/0/0/0 home False (338.6 s)
+spine_baseline_r100_s2 found 10/10 in10s 10 conn 0.7739 minsep 30.0 sortie 1116.2 fence 27.78 bad 0/0/0/0/0 home False (351.6 s)
+spine_fail1_r100_s2 found 10/10 in10s 10 conn 0.7739 minsep 30.0 sortie 1116.2 fence 27.78 bad 0/0/0/0/0 home False (352.5 s)
