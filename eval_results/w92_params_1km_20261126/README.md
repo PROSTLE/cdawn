@@ -374,3 +374,95 @@ Tests: pytest on `tests/test_server*.py`, `test_no_hardcode.py`, `test_fairplay.
 
 Not covered: F4 (no successor after a rise on 1 km) is unchanged, so the cap after a successor is adopted is shown
 only by reading the code, not by a flight. `uavsim`: not flown, because its console cap did not change.
+
+## F5 fix (2026-11-26, twin, 07 D240, D241)
+
+Branch `w92-f5-tmax-live`, cut from `w92-f3-rsafe-cap` (`fd4d438`, which holds the F1–F3 fixes). Code `4f79fb6`
+(schedule, GCS, drone) and `0e4bac3` (outer-search spot rule), test `f87947a`.
+
+**Cause (from the step-3 logs, seed 1).** Pieces were not sized for the old T_MAX: at the drop (300.8 s) the planner
+re-cut them for 600 s (`residual_early` 6 parts). The planner simply ordered nothing after 300 s, for two reasons:
+
+1. **The GCS stayed on the old schedule for the whole run.** It moves to the successor only when no drone holding the
+   old line's tag is airborne (`gcs._conveyor_turns`). Two outer-search pieces recalled by the drop landed on
+   open-ground spots out of radio range (uav_22 at 396 s, uav_19 at 452 s), so their last telemetry at the GCS said
+   EXCURSION, airborne, for good. The GCS planned line `26.038` (the unwind, whose `successor` is set) to 2400 s.
+   `residual.Planner.step` orders nothing while a successor waits, so it never ordered again. The drones took the
+   10-minute line by themselves (entries tagged `952.451` from 926.6 s). A replay in the twin shows the GCS's
+   `turns.s` still `26.038` at 1220 s, with uav_19 and uav_22 "airborne in EXCURSION".
+2. **A drop's successor lost the spares.** It was built from the old roster (18 sysids), and `Schedule.build` makes
+   that its `fleet_sysids`. After the drop the planner and the bridge planner no longer counted drones 19–24 as part of
+   the fleet.
+
+Seed 2 on the base commit escaped cause 1 (its land-outs were heard) and found 4 sites. Seeds 1 and 3 found 1.
+
+**Fix (D240).**
+* `gcs._conveyor_turns`: a drone in EXCURSION, LANDING_OUT or LANDED_OUT flies no turn and no longer holds the GCS
+  on the old line (`NO_TURN_STATES`).
+* `Schedule._drop`: the successor keeps the whole fleet (`fleet_sysids`); its roster is unchanged.
+* `residual._order`: a drone with a turn left takes only a piece that brings it back to its own pad. The first re-flight
+  gave uav_14, which held entry 21 from a hand-over at the drop, a piece that landed out at 1631 s. Entry 21 (1981 s)
+  flew empty, no bridge could take it, and the route to the mast fell from 0.94 to 0.38 after 2000 s.
+* **Rise.** `Schedule.with_tmax` used to return the schedule unchanged on a rise (`_with_rise` now). Every drone sees
+  a rise in its battery at the same tick, as a drop, so this needs no message. From the effect step the line ends as
+  the end rule ends a line (`with_line_end`: from the far end, the drones nearest the mast last, no sortie longer).
+  The line for the new limit (`formation.design_fit`, with the whole fleet) launches after the old line's last
+  landing. A rise on a line with a pending successor goes to the successor. A drop that the line in force already
+  fits, but a later line does not, cuts the later line (`_next_within`). The GCS acts once per value; a kept rise is
+  logged `conveyor_tmax_kept`. The drone recalls a bridge or a piece only on a drop of its own line, the same test the
+  GCS uses.
+* **D241: after a drop, a rise changes nothing.** The drop leaves drones on open ground for good, so too few are left
+  for the 18-drone line. The first rise flights after a drop gave the 20-minute line empty steps (10, 13, 16, 18):
+  route to the mast 0.358, against 0.627 with the 10-minute line flown on (seed 1).
+
+**Tests.** `tests/test_conveyor_tmax_live.py`:
+* the GCS takes the successor while a drone heard last in EXCURSION, LANDING_OUT or LANDED_OUT is "airborne" with the
+  old tag; it keeps the old line while a drone in WORKING is; with `NO_TURN_STATES` emptied the first case fails;
+* a rise ends the line from the far end, keeps every past take-off and sortie, and the longer line follows after the
+  last landing, one object for every drone;
+* a rise after a drop changes nothing;
+* a drop after a rise cuts the line that has not started.
+
+`tests/test_conveyor_protocol.py`'s "a rise changes nothing" now asserts the rise schedule. Full `pytest -q` on the fix with the spot rule: 690 passed, 3 skipped (21 min wall, flights running beside it); this
+includes the server, `no_hardcode`, `fairplay`, residual and conveyor tests.
+
+**Flights.** `run_f5.sh` (four lanes, at most 4 at a time): `fly_w92.py`, `uavsim_forest_1000`, conveyor,
+`baseline`, fleet 24, R_COMM 50, R_SAFE 20, seeds 1–3. Fix flights on `f87947a` with the spot rule in the working tree
+(committed unchanged as `0e4bac3`). Base flights on `fd4d438` (worktree `../cdawn_w92_f5base`). Records are in
+`records_f5/` and `records_f5/base_fd4d438/`. `records_f5/try1`–`try3` and `probe/` are superseded trial flights of
+this session (earlier states of the fix), kept as flown. Tables: `table_f5.md` (`summarise_f5.py`) and `conn_f5.md`
+(`conn_split_f5.py`; per seed the rows are the fix's drop, the base's drop, the rise, and the 10-minute start).
+"T_MAX in force" for a sortie is the smallest limit in force between its take-off and its landing.
+
+| case | code | sites found s1 / s2 / s3 | inside 10 s | route to the mast | its line drones only | outer launches (after 300 s) | longest sortie vs T_MAX in force (s) | hard-constraint events |
+|---|---|---|---|---|---|---|---|---|
+| T_MAX 20 → 10 at 300 s | base `fd4d438` | 1 / 4 / 1 | 1 / 1 / 0 | 0.723 / 0.667 / 0.723 | 0.782 | 4 (0) / 8 (4) / 4 (0) | 574.4 vs 600 | 0 |
+| T_MAX 20 → 10 at 300 s | fix | **3 / 4 / 3** | 0 / 1 / 0 | 0.637 | 0.783 | 11 (7) | 574.4 vs 600 | **0** |
+| T_MAX 20 → 10 → 20 (300 s, 900 s) | fix | 3 / 4 / 3 (as the drop; 900.2 s `conveyor_tmax_kept`, D241) | 0 / 1 / 0 | 0.637 | 0.783 | 11 (7) | 574.4 vs 1200 (600 for sorties in 300–900 s) | **0** |
+| T_MAX 10 min start, flown on | fix | 5 / 2 / 3 | 1 / 1 / 1 | 0.734 | 0.947 | 14 (7) | 574.4 vs 600 | 0 |
+| T_MAX 10 → 20 at 300 s | fix | **7 / 7 / 7** | 0 / 2 / 1 | 0.553 | 0.656 / 0.687 / 0.687 | 10–11 (3–4) | 1151.8 vs 1200 | **0** |
+| undisturbed (T_MAX 20) | fix | 8 / 10 / 7 | 5 / 3 / 5 | 0.827 | — | 7 (3) | 1174.2–1174.6 vs 1200 | 0 |
+
+The smallest margin (T_MAX in force − sortie) over every sortie of every flight is 25.4 s. The line take-offs after the
+drop are 35, as before.
+
+* **Drop.** Sites go from 1 / 4 / 1 to 3 / 4 / 3. The line drones' route to the mast is unchanged (0.783 against 0.782).
+  The overall share falls (0.637 against 0.667–0.723) because the outer search flies about 5100 drone-seconds out of
+  radio range against 1560–3680, the same trade 07 D226 accepted. Reports inside 10 s: 1 against 2 over three seeds.
+  A 10-minute piece searches 133–227 s, against 372–680 s for a 20-minute one.
+* **Rise.** Twin, 10-minute start: sites go from 5 / 2 / 3 to 7 / 7 / 7, and reports inside 10 s stay at 3 over three
+  seeds. The cost is the route to the mast, 0.553 against 0.734. While the old line ends and the new one fills, the share
+  is 0.64–0.84 (450–900 s). The 20-minute line then has two empty steps a cycle (12 and 14 on seed 1), and its share is
+  0.07–0.68 from 1200 to 1900 s. By the time it launched, seven drones were already down on open-ground spots from the
+  10-minute line's pieces (uav_11–14, 17, 18, 23) and one was flying a piece, which leaves 16 for an 18-drone line.
+  The schedule cannot know this: every drone builds it from the same numbers, and only the GCS knows who is on a spot.
+  Follow-up (not built): make a turn nobody can take a pause step (07 D205's skip, today only for a switched-off drone),
+  so the hole does not ride out from the gate.
+
+**Regression** (`pair_f5.txt`, `pair_f2.py`, provenance line dropped): undisturbed R_COMM 50 seeds 1–3 on the fix against
+`8be7946` (`../cdawn_w92pair_8be7946/runs/w92/rc50_rs20_tm20_n24_baseline_s{1,2,3}_pair/`). Hashes `5bf7018f4c09`,
+`d733c39d7b88` and `401df191f0be`: **event-identical on all three.**
+
+Not covered: `uavsim` (FLIGHTS_PENDING rows 7 and 8); R_COMM 100; a drop during a rise's refill (the schedule test
+covers the cut; no flight); seeds beyond 3; the GCS seeing the change on a different tick from the drones (as for a
+drop, 07 D118; here both act at 300.2 s / 900.2 s).

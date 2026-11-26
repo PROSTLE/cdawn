@@ -47,7 +47,7 @@ if dest.exists():
 params = {"R_COMM": a.rcomm, "R_SAFE": a.rsafe, "T_MAX_BATTERY": a.tmax}
 rec = {"tag": TAG, "mode": "conveyor", "scenario": SCEN, "seed": a.seed, "profile": a.profile, "fleet": a.fleet,
        "params": params, "changes_asked": CHANGES}
-REACT = ("conveyor_change_kept", "conveyor_change_announced", "conveyor_tmax_gcs", "conveyor_change",
+REACT = ("conveyor_change_kept", "conveyor_change_announced", "conveyor_tmax_gcs", "conveyor_tmax_kept", "conveyor_change",
          "sortie_limit_drop", "bridge_recalled_gcs")
 t0 = time.time()
 try:

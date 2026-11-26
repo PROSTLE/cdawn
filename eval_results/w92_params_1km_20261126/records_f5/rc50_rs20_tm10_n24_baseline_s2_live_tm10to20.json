@@ -1,0 +1,192 @@
+{
+ "tag": "rc50_rs20_tm10_n24_baseline_s2_live_tm10to20",
+ "mode": "conveyor",
+ "scenario": "uavsim_forest_1000",
+ "seed": 2,
+ "profile": "baseline",
+ "fleet": 24,
+ "params": {
+  "R_COMM": 50.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 10.0
+ },
+ "changes_asked": [
+  {
+   "t": 300,
+   "name": "t_max_battery_min",
+   "value": 20
+  }
+ ],
+ "console": {
+  "accepted": true,
+  "fleet": 24,
+  "wall_s": 35.0
+ },
+ "make_sim_wall_s": 0.3,
+ "line": {
+  "gcs_has_line": true,
+  "mode": "conveyor",
+  "feasible": true,
+  "reason": "apron",
+  "search_slots": 6,
+  "search_slots_full": 6,
+  "link_slots": 1,
+  "airborne": 7,
+  "period_s": 64.88,
+  "fill_period_s": 24.43,
+  "fleet_needed": 11,
+  "fleet": 24,
+  "built_for_r_comm_m": 50.0,
+  "max_hop_m": 47.5,
+  "covered_fraction": 0.1145,
+  "apron_mode": "sequential",
+  "sortie_s": 580.0,
+  "pass_s": 133.5,
+  "timed": true,
+  "full_area_reachable_simultaneously": false,
+  "split": false,
+  "sweep_mps": 6.0,
+  "sweep_band": null,
+  "pivot": {
+   "xy": [
+    -567.5,
+    0.0
+   ],
+   "half_angle_deg": 78.8,
+   "ray_m": 285.0
+  },
+  "note": "pivot line: 1 link + 6 ray slots turning +-79 deg about (-568, 0), 11% of the area, fleet needed 11: finds outside it are reported by store-and-forward"
+ },
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 7,
+  "completion_rate": 0.7,
+  "false_reports": 0,
+  "in_deadline": 2,
+  "priority_score": 0.1204,
+  "spawn_to_detect_mean_s": 551.2,
+  "detect_to_gcs_p50_s": 124.62,
+  "detect_to_gcs_p95_s": 519.23,
+  "geoloc_err_mean_m": 0.84,
+  "connectivity": 0.553,
+  "downtime_s": 12133.0,
+  "outages": 54,
+  "longest_outage_s": 962.0,
+  "relay_reallocations": 29,
+  "planned_reallocations": 25,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [],
+  "conveyor_losses": [],
+  "conveyor_steps": {
+   "flown": 29,
+   "handed_over": 4,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 5
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1151.8,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 89,
+  "safety_interventions_acting": 72,
+  "all_home": false,
+  "min_sep_m": 24.35,
+  "fence_margin_m": 27.79
+ },
+ "schedule_flown": [],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "changes": [
+  {
+   "t": 300.0,
+   "name": "t_max_battery_min",
+   "value": 20.0,
+   "in_force": 20.0,
+   "slider": [
+    10.0,
+    20.0
+   ],
+   "console_offers": true,
+   "console_refusal": null
+  }
+ ],
+ "phases": [
+  {
+   "from_s": 0.0,
+   "r_safe_m": 20.0,
+   "t_max_s": 600.0,
+   "closest_pair_m": 25.19,
+   "at_s": 295.0,
+   "holds_r_safe": true
+  },
+  {
+   "from_s": 300.0,
+   "r_safe_m": 20.0,
+   "t_max_s": 1200.0,
+   "closest_pair_m": 24.35,
+   "at_s": 530.0,
+   "holds_r_safe": true
+  }
+ ],
+ "reactions": [
+  {
+   "t": 300.2,
+   "ev": "conveyor_tmax_gcs",
+   "t_max_s": 1200.0,
+   "effect_step": 10,
+   "kind": "t_max_rise",
+   "successor_t0": 882.4
+  }
+ ],
+ "reaction_counts": {
+  "conveyor_change_kept": 0,
+  "conveyor_change_announced": 0,
+  "conveyor_tmax_gcs": 1,
+  "conveyor_tmax_kept": 0,
+  "conveyor_change": 0,
+  "sortie_limit_drop": 0,
+  "bridge_recalled_gcs": 0
+ },
+ "hard_events": [],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 7,
+   "period_s": 64.883,
+   "tag": 26.038,
+   "line_end_s": 1933.547,
+   "first_step_s": 26.038,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "line_takeoffs": 29,
+ "outer_launches": 11,
+ "run_dir": "runs/w92/rc50_rs20_tm10_n24_baseline_s2_live_tm10to20/uavsim_forest_1000_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY10_n24_vary_s2_20261126T160449",
+ "provenance": {
+  "code_version": "f87947a-dirty",
+  "scenario_sha256": "2ebfecaafa6c97303ea48068eb2451a336744b75fcd4c7b400f4d2e1626eb361",
+  "seed": 2,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 50.0,
+   "T_MAX_BATTERY_s": 600.0
+  }
+ },
+ "wall_s": 232.1
+}
