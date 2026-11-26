@@ -1,0 +1,8 @@
+--root ../../../cdawn_w92merge --out records/w92merge --rcomm 50 --seed 1 --tag chk
+--root ../../../cdawn_w92merge --out records/w92merge --rcomm 100 --seed 1 --tag chk
+--root ../../../cdawn_w92merge --out records/w92merge --rcomm 100 --rsafe 15 --seed 1 --tag chk
+--root ../../../cdawn_w92tip --out records/w92tip --rcomm 50 --seed 1 --tag chk
+--root ../../../cdawn_w92tip --out records/w92tip --rcomm 100 --seed 1 --tag chk
+--root ../../../cdawn_w92tip --out records/w92tip --rcomm 100 --rsafe 15 --seed 1 --tag chk
+--root ../../../cdawn_w92merge --out records/w92merge --rcomm 50 --tmax 10 --seed 1 --changes '[{"t":300,"name":"t_max_battery_min","value":20}]' --tag chk_tm10to20
+--root ../../../cdawn_w92tip --out records/w92tip --rcomm 50 --tmax 10 --seed 1 --changes '[{"t":300,"name":"t_max_battery_min","value":20}]' --tag chk_tm10to20

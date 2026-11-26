@@ -1,0 +1,5 @@
+rc100_rs15_tm20_n24_baseline_s1_chk console ok line True found 8/10 in10s 6 conn 0.8281 minsep 20.02 sortie 1172.0 fence 27.76 bad 0/0/0/0/0 home False (144.7 s)
+rc50_rs20_tm10_n24_baseline_s1_chk_tm10to20 console ok line True found 6/10 in10s 4 conn 0.824 minsep 24.71 sortie 1174.0 fence 26.63 bad 0/0/0/0/0 home False (155.3 s)
+rc100_rs20_tm20_n24_baseline_s1_chk console ok line True found 10/10 in10s 7 conn 0.793 minsep 23.55 sortie 1174.4 fence 24.93 bad 0/0/0/0/0 home False (250.5 s)
+rc100_rs20_tm20_n24_baseline_s1_chk console ok line True found 10/10 in10s 7 conn 0.793 minsep 23.55 sortie 1174.4 fence 24.93 bad 0/0/0/0/0 home False (252.7 s)
+QUEUE DONE
