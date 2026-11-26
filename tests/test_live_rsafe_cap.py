@@ -57,3 +57,23 @@ def test_t_max_slider_floor_is_10_min(tmp_path):
     c = _controller(tmp_path)
     lo, hi = c.init_payload()["console"]["t_max_slider_min"]
     assert (lo, hi) == (10.0, 20.0)
+
+
+def test_second_live_rise_is_refused_and_the_cap_does_not_grow(tmp_path):
+    """W9.2 F3 (07 D239): the cap came from `air.sep`, which the GCS sets to the live R_SAFE + buffer on its next plan
+    tick, so after a live rise to 24 m it read 28 m while the line in force still held pairs only at 25 m. A second
+    rise to 26 m was accepted. The cap now comes from the line in force (`line_spacing`)."""
+    c = _controller(tmp_path)
+    assert c.sim.gcs.turns is not None                               # the console's 500 m run flies the conveyor
+    top0 = c.init_payload()["console"]["r_safe_live_max_m"]
+    built = server.line_spacing(c.sim)
+    assert built == c.sim.air.sep and top0 == server.r_safe_live_top(built, c.sim.sc.get("console.r_safe_slider_m")[1])
+    assert c.command({"cmd": "set_param", "name": "r_safe", "value": top0}) == {"value": top0}
+    t_end = c.sim.t + 30.0
+    while c.sim.t < t_end:                                          # plan ticks: the GCS takes the live value
+        c.sim.step()
+    assert c.sim.air.sep == top0 + c.sim.gcs.buffer > built          # the old source of the cap moved ...
+    assert server.line_spacing(c.sim) == built                       # ... the line in force did not
+    assert c.init_payload()["console"]["r_safe_live_max_m"] == top0
+    res = c.command({"cmd": "set_param", "name": "r_safe", "value": top0 + 2})
+    assert "error" in res and f"{top0:.0f} m" in res["error"] and c.sim.live.r_safe_m == top0
