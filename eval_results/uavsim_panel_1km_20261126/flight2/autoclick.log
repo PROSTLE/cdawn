@@ -1,0 +1,27 @@
+autoclick.sh start 2026-11-26T08:35:02Z
+autoclick.sh start 2026-11-26T09:42:51Z
+panel_listening in /workspace/test/cdawn_runs/panel2_20261126T100625Z at 2026-11-26T10:16:11Z
+2026-11-26T10:16:16Z autoclick {'url': 'ws://127.0.0.1:8766/ws', 'name': 'ardupilot_iris_gimbal_15', 't_click': 900.0, 't_give_up': 1300.0, 'slot': 6.0, 'tol': 1.5, 'watch_s': 120.0, 'dry_run': False}
+2026-11-26T10:16:16Z connected to ws://127.0.0.1:8766/ws
+2026-11-26T10:16:48Z mission 2.3 s; ardupilot_iris_gimbal_15 phase GROUND slot None
+2026-11-26T10:26:48Z mission 39.8 s; ardupilot_iris_gimbal_15 phase GROUND slot None
+2026-11-26T10:36:48Z mission 81.5 s; ardupilot_iris_gimbal_15 phase GROUND slot None
+2026-11-26T10:46:48Z mission 126.3 s; ardupilot_iris_gimbal_15 phase GROUND slot None
+2026-11-26T10:56:48Z mission 176.3 s; ardupilot_iris_gimbal_15 phase GROUND slot None
+2026-11-26T11:06:48Z mission 229.6 s; ardupilot_iris_gimbal_15 phase None slot None
+2026-11-26T11:16:48Z mission 287.7 s; ardupilot_iris_gimbal_15 phase GROUND slot None
+2026-11-26T11:26:48Z mission 353.4 s; ardupilot_iris_gimbal_15 phase GROUND slot None
+2026-11-26T11:36:48Z mission 421.1 s; ardupilot_iris_gimbal_15 phase GROUND slot None
+2026-11-26T11:46:48Z mission 493.2 s; ardupilot_iris_gimbal_15 phase AIR slot None
+2026-11-26T11:56:48Z mission 566.2 s; ardupilot_iris_gimbal_15 phase AIR slot 1.0
+2026-11-26T12:06:48Z mission 639.3 s; ardupilot_iris_gimbal_15 phase AIR slot 2.0
+2026-11-26T12:16:48Z mission 711.3 s; ardupilot_iris_gimbal_15 phase AIR slot 3.0
+2026-11-26T12:26:48Z mission 781.2 s; ardupilot_iris_gimbal_15 phase AIR slot 4.0
+2026-11-26T12:36:48Z mission 850.0 s; ardupilot_iris_gimbal_15 phase AIR slot 5.0
+2026-11-26T12:43:43Z FIRE at mission 900.16 s: ardupilot_iris_gimbal_15 phase AIR state WORKING task slot:sweep slot 6.0 search hops 6
+2026-11-26T12:43:43Z ACK {"type": "ack", "cmd": "fail_uav", "ok": true, "queued": true, "note": "applied at the runner's next tick; a refusal appears in the log"}
+2026-11-26T12:43:45Z console log t=900.4: Operator switched off ardupilot_iris_gimbal_15 (search slot at 6 m)
+2026-11-26T12:43:45Z console log t=900.4: GCS declared ardupilot_iris_gimbal_15 lost (switched_off, silent 0.2 s); its work re-planned
+2026-11-26T12:43:52Z console log t=901.2: ardupilot_iris_gimbal_18 takes over ardupilot_iris_gimbal_15's turn on the line (step 34)
+2026-11-26T12:45:43Z DONE
+autoclick.py exit=0 2026-11-26T12:45:43Z

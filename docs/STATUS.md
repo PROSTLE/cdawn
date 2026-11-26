@@ -1,6 +1,6 @@
 # STATUS — where the project stands
 
-Last updated: **2026-11-26** · code at the commit that carries this file · **8 days to
+Last updated: **2026-11-27** · code at the commit that carries this file · **5 days to
 the 02 Dec 2026 deadline** · no internal checkpoints or freezes (07 D221); the hand-in on 2026-12-02 is the only fixed date · from 2026-11-17 13:00
 IST every session is the same model: read CLAUDE.md §8 before anything else.
 
@@ -28,6 +28,8 @@ before B13 (no line designed).
 Fleet curve (baseline, seeds 1–5, `fleet_d470922/table.md`): sites found 3.0 / 3.6 / 4.8 at fleet 18 / 20 / 22 and
 `R_COMM` 50, 2.8 / 3.8 / 5.8 at 100; 0 hard-constraint events. Every drone beyond the line's 18 is an outer-search drone, so
 sites found follow the outer search's launches.
+
+**Fault recovery on 1 km, flown in `uavsim` (2026-11-25/27, `eval_results/uavsim_panel_1km_20261126/`, FLIGHTS_PENDING row 0c):** two full flights on `c120f9e` with one drone switched off from our console (no inject file): at mission 2729 s (clicked) and at 900 s (sent by script through the console, the twin's pick: entry 16, a search slot). **Both pass every hard-constraint check** (24.93 / 24.95 m, longest sortie 1161.6 s, the victim landed 0.06 / 0.02 m from its planned spot). At 900 s: the turn handed on at once, recovery (07 D121) 591.8 s, 7 sites, 5 inside 10 s, route to the mast 79.4 % (twin: 591.9 s, 7, 5, 0.7836; flight A undisturbed 8, 6, 83.0 %).
 
 ## Scoreboard
 
