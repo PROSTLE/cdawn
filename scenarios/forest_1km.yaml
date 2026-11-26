@@ -207,6 +207,9 @@ policy:                          # defaults; models/policy_theta.json (M10) over
   bridge_wait_s: 10.0            # A: silence before the GCS orders a bridge (twice the heartbeat timeout)
   bridge_order_lead_s: 3.0       # A: the launch is at least this long after the order is first sent (plan reaches the pad)
   bridge_reach_fraction: 0.95    # A: both neighbours of the hole within this fraction of R_COMM of the relay layer
+  spine_hop_fraction: 0.9        # A (brief B16, B16-1): spine relays this fraction of R_COMM apart (hovering relays
+                                 #   track to under a metre, B10; the 0.95 link reach above leaves the root its margin)
+  spine_spares: 0                # A (B16-1): drones the spine plan keeps on their pads (none: every drone flies once)
   bridge_takeoff_slack_s: 3.0    # A: beyond vehicle.takeoff.arm_to_air_s (9.0 s, uavsim relaunch) before it must be up
   residual: true                 # A (brief B12, 07 D212): after the last site appears, drones search the area the line
                                  #   never passes over, once, on checked routes (cdawn/autonomy/residual.py)

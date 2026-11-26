@@ -151,6 +151,16 @@ class Simulation:
                                                    self.live.t_max_battery_s)
             for ag in self.agents.values():
                 ag.attach_conveyor(self.conveyor)
+        self.spine = None
+        if self.mode == "spine":          # brief B16 (B16-1): the spine and the crossbar, every drone on its own clock track
+            from ..autonomy.spine import plan_from_scenario as spine_plan
+            self.spine, why = spine_plan(sc, self.manifest, self.live.r_comm_m, self.live.r_safe_m,
+                                         self.live.t_max_battery_s, self.air.fence_box())
+            if self.spine is None:
+                raise RuntimeError(f"spine: no plan ({why})")
+            for ag in self.agents.values():
+                ag.attach_spine(self.spine)
+            self.gcs.spine = self.spine
         self.t = 0.0
         self.dt = sc.num("mission.sim_dt_s")
         self.duration = sc.num("mission.duration_s")
@@ -264,7 +274,7 @@ class Simulation:
         if not v.alive:
             return
         ag = self.agents[name]
-        if self.conveyor is None or getattr(ag, "conv", None) is None:
+        if (self.conveyor is None or getattr(ag, "conv", None) is None) and getattr(ag, "spine", None) is None:
             return self.crash_uav(name)
         where = self._slot_of(name)
         v.radio_ok, v.status = False, "switched_off"

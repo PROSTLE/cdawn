@@ -157,6 +157,7 @@ class GCSBrain:
         # from the same inputs, and the launch turns it hands over. `attach_conveyor` replaces it (a backend
         # whose clock starts elsewhere must give the GCS the drones' own schedule)
         self.turns = None
+        self.spine = None                      # brief B16: the spine plan the drones fly (set by the backend)
         self._conv_geo: tuple[float, float] | None = None   # R_COMM, R_SAFE the conveyor's newest line is built for
         self.antenna = sc.num("comms.gcs_antenna_m")
         self._conv_lost: dict[str, float] = {}           # judged lost (silent where a route was expected), when
@@ -512,6 +513,8 @@ class GCSBrain:
         self.t_last_plan = t
         if self.turns is not None:                      # conveyor mode: no frontier planning (B02 step 7, 07 D121)
             return self._conveyor_plan(t)
+        if self.spine is not None:                      # brief B16: every drone flies its own clock track
+            return self._spine_plan(t)
         lp = self.live.snapshot()
         r_comm, r_safe = lp["r_comm_m"], lp["r_safe_m"]
         self.air.sep = r_safe + self.buffer
@@ -870,6 +873,31 @@ class GCSBrain:
         self.status = {"t": t, "mode": "conveyor", "airborne": len(airborne), "found": len(self.found),
                        "lost": [f.name for f in self.fleet.values() if f.lost],
                        "handovers": len(self.turns.log), "line": self.turns.s.tag, "bridges": len(self.bridges)}
+        self.events.append({"t": t, "ev": "plan_status", **{k: v for k, v in self.status.items() if k != "t"}})
+        return self._flush()
+
+    def _spine_plan(self, t: float) -> list[Packet]:
+        """Brief B16: the drones fly the spine plan on the clock (`spine.py`), so nothing is planned here; the GCS sends
+        the finds whose image is in (a drone stops re-sending those) and the live parameters."""
+        lp = self.live.snapshot()
+        known = [f["xy"] for f in self.found]
+        known_ids = [f["marker_id"] for f in self.found if f["marker_id"] is not None]
+        img_ids, img_sites = self._imaged()
+        params = {"r_safe_m": lp["r_safe_m"], "r_comm_m": lp["r_comm_m"], "buffer_m": self.buffer,
+                  "t_max_battery_s": lp["t_max_battery_s"]}
+        for f in self.fleet.values():
+            if f.tel is None or f.lost:
+                continue
+            sig = (len(known), len(img_sites), round(lp["r_safe_m"], 1), round(lp["r_comm_m"], 1))
+            if sig != f.sent_sig or t - f.t_sent > self.plan_refresh:
+                f.version += 1
+                plan = Plan(f.name, f.version, None, False, False, known, known_ids, params, imaged_ids=img_ids,
+                            imaged_sites=img_sites)
+                self.outbox.append(Packet("plan", self.id, f.name, int(self.sc.get("comms.packet_bytes.report")), t,
+                                          payload=plan))
+                f.sent_sig, f.t_sent = sig, t
+        airborne = [f for f in self.fleet.values() if f.tel and not f.tel["on_ground"] and not f.lost]
+        self.status = {"t": t, "mode": "spine", "airborne": len(airborne), "found": len(self.found)}
         self.events.append({"t": t, "ev": "plan_status", **{k: v for k, v in self.status.items() if k != "t"}})
         return self._flush()
 

@@ -24,6 +24,11 @@ fail3:
 relay_loss:
   - {t: 600, cmd: fail, role: RLY, vary_t: [-150, 450], pick: random}
 
+# brief B16: one loss during the last 15 minutes, while the last sites appear and are reported (the profiles above all
+# fail a drone at 450-1050 s). For comparing designs whose drones fly at different times; not in the check sets
+fail1_late:
+  - {t: 1800, cmd: fail, role: any, vary_t: [-300, 300], pick: random}
+
 ber_1e-4:
   - {t: 300, cmd: set_param, name: ber, value: 1.0e-4}
 

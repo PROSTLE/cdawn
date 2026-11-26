@@ -159,6 +159,7 @@ class Agent:
         self.params: dict = {}
         self._climb_cache: tuple[tuple[float, float], float] | None = None
         self.conv: cv.Schedule | None = None     # conveyor mode (policy.mode: conveyor, 07 D92): the clock schedule
+        self.spine = None                        # spine mode (policy.mode: spine, brief B16): the plan (spine.Plan)
         self.conv_entry: int | None = None       # the step this drone flies (its own turn on the roster)
         self.conv_slot: tuple | None = None      # (phase, slot coordinate or None, task label) as last flown
         self.conv_out = None                     # 07 D142: its landing on open ground after a T_MAX_BATTERY drop
@@ -181,6 +182,10 @@ class Agent:
         self._conv_drop_t: float | None = None   # when its charge vanished on the pad: a drop it could not read yet
         self._conv_late: float | None = None     # its take-off's lag behind the clock, once handed over (07 D127)
         self._conv_hold_logged: int | None = None
+
+    def attach_spine(self, plan) -> None:
+        """Fly the spine plan (brief B16, `spine.py`): its own track on the clock, or stay on the pad (a spare)."""
+        self.spine = plan
 
     def attach_conveyor(self, sched: "cv.Schedule") -> None:
         """Fly the conveyor line on the clock (brief B02 step 3). Spares (no turn on the roster) stay
@@ -290,6 +295,11 @@ class Agent:
                 # the successor line, planned at the new value, brings its own spacing
                 self.air.sep = min(self.sep, self.conv.inp.min_sep_m)
             return
+        if self.spine is not None:           # brief B16: the GCS sends no task; the clock track is the drone's own
+            if "r_safe_m" in self.params and "buffer_m" in self.params:
+                self.sep = self.params["r_safe_m"] + self.params["buffer_m"]
+                self.air.sep = min(self.sep, self.spine.inp.sep)     # as 07 D197: never wider than the plan's spacing
+            return
         if "r_safe_m" in self.params and "buffer_m" in self.params:
             self.sep = self.params["r_safe_m"] + self.params["buffer_m"]     # live R_SAFE (S22, S25)
             self.air.sep = self.sep
@@ -379,7 +389,7 @@ class Agent:
             if self.confirm is not None and math.dist(self.confirm["xy"], obs.est_xy) < self.cfg.ignore_radius * 2:
                 self._end_confirm(t, "confirmed_marker")
             return
-        if isinstance(obs, CandidateObs) and self.conv is None:      # conveyor: no confirm orbit (the decode is it)
+        if isinstance(obs, CandidateObs) and self.conv is None and self.spine is None:   # clock modes: the decode is it
             self._on_candidate(obs, t)
 
     def _near_known(self, xy) -> bool:
@@ -576,6 +586,9 @@ class Agent:
             return None
         if self.conv is not None:
             return self._conveyor_step(t, own, pos, beacons, connected)
+        if self.spine is not None:                       # brief B16: the spine and the crossbar
+            from .spine import fly as spine_fly
+            return spine_fly(self, t, own, pos, beacons, connected)
         if own.on_ground:
             if self.state == "LANDING":
                 self._go("CHARGING", t, "touchdown")
