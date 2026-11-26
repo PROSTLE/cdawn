@@ -1097,7 +1097,11 @@ class Planner:
                          climb_s_per_m=climb_s_per_m(g), memo=memo)
                 if r is None:
                     continue
-                if nxt is not None and s.takeoff_at(nxt) < r.ready_s(s):
+                if nxt is not None and (s.takeoff_at(nxt) < r.ready_s(s) or r.spot is not None):
+                    # W9.2 F5 (07 D240): a drone with a turn left takes only a piece that brings it back to its pad: on
+                    # an open-ground spot it never launches again and its turn flies empty (twin, R_COMM 50 seed 1 after
+                    # a T_MAX drop: uav_14, handed entry 21 at the drop, landed out at 1631 s; entry 21 at 1981 s never
+                    # flew, no bridge, route to the mast 0.94 -> 0.38 from 2000 s)
                     continue
                 self.routes[k] = r
                 g._bridge_busy[x] = r.ready_s(s)
