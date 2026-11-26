@@ -982,12 +982,47 @@ class GCSBrain:
                     continue
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
-        gone = {f.sysid for f in self.fleet.values() if f.name in self._switched}    # 07 D204
+        gone = set(self._never_launch())                 # 07 D204; 07 D242: and the drones down on open ground
         for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable,
                                              ready=busy, gone=gone, lead_s=self.bridge_lead):
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
                                 "to": names.get(b)})
         return k.message(t)
+
+    def _never_launch(self) -> dict[int, tuple[str, str]]:
+        """Drones that never launch again, sysid -> (name, why): switched off from the panel (07 D204), or landing or
+        landed on open ground (07 D242: `LAND_OUT_STATES` is final, the agent never leaves it, so telemetry heard
+        once in it stays true however old)."""
+        out = {}
+        for f in self.fleet.values():
+            if f.name in self._switched:
+                out[f.sysid] = (f.name, "switched_off")
+            elif f.tel is not None and f.tel.get("state") in LAND_OUT_STATES:
+                out[f.sysid] = (f.name, "landed_out")
+        return out
+
+    def _routes_clear_with(self, new, t: float) -> bool:
+        """07 D242: every outer-search piece ordered or flying (`residual.Planner.flying`) is still clear of the
+        schedule `new` (a skip) from now to its landing, by its own route check (`residual._RouteCheck`: every
+        scheduled drone from every pad a turn may fly from, `bridge.CHECK_DT_S` samples, R_SAFE + buffer). Each was
+        checked against the schedule without the skip; on 1 km pieces fly from the start to the end, so D205's rule
+        (no skip while a route checked without it is flown) would never skip. The other routes do not move."""
+        if self.residual is None:
+            return True
+        from . import bridge as br
+        from . import residual as rs
+        rts = [r for r in self.residual.flying() if t < r.t_land]
+        if not rts:
+            return True
+        view = self.turns.view(new)
+        spares = [x for x in new.fleet_sysids if x not in new.roster.sysids]
+        sep = self.live.snapshot()["r_safe_m"] + self.buffer
+        memo = br._Memo(new)
+        for r in rts:
+            chk = rs._RouteCheck(new, r.sysid, t, view.owner, (), spares, self.residual.slack_s, sep, memo=memo)
+            if not chk.clear(r, max(t, r.t0), r.t_land):
+                return False
+        return True
 
     def _conveyor_skips(self, t: float) -> bool:
         """Fault recovery step 3 (07 D205): a turn of a drone switched off from the panel that no drone could take
@@ -1001,12 +1036,18 @@ class GCSBrain:
         effect, and every roster repeats it.
         Not while a bridge or a switched-off drone's landing route is planned or flown: those routes were checked
         against the schedule without it. Only a switched-off drone's turn: a drone only judged lost may still
-        launch on it. Returns True if a skip was added."""
+        launch on it. Returns True if a skip was added.
+        W9.2 F5 follow-up (07 D242): also a turn of a drone down on open ground (`LAND_OUT_STATES`: it never launches
+        again, like a switched-off one), and an outer-search piece no longer needs to be down first: each one ordered
+        or flying is checked again against the schedule with the skip, and the skip waits while one is not clear
+        (`_routes_clear_with`). Twin, R_COMM 50 on the 1 km mirror, T_MAX 10 -> 20 min at 300 s: seven drones were
+        down on spots from the 10-minute line's pieces when the 20-minute line launched, and its steps 12 and 14 flew
+        empty, route to the mast 0.07-0.68 from 1200 to 1900 s."""
         k = self.turns
         if k is None:
             return False
         s = k.s
-        gone = {f.sysid: f.name for f in self.fleet.values() if f.name in self._switched}
+        gone = self._never_launch()                      # 07 D242: switched off, or down on open ground
         if not gone or self.bridges or self._replaced or self._switch_pending \
                 or any(r.t_land > t for r in self.switch_routes.values()) \
                 or any(f.tel is not None and not f.tel["on_ground"] and f.tel["state"] in LAND_OUT_STATES
@@ -1035,9 +1076,14 @@ class GCSBrain:
                        if s.launches_on(e) and s.exit_step(e) > j}
             if on_line & (set(self._unheard_airborne(t)) | set(self._cut_off_before(t, t_step))):
                 return False                             # tried again next cycle while the window lasts
+            if not self._routes_clear_with(new, t):
+                return False                             # 07 D242: a piece checked without the skip would meet it
             k.s = new
-            self.events.append({"t": t, "ev": "conveyor_skip", "step": j, "owner": gone[o], "t_step": round(t_step, 2),
-                                "leaver": new.pause_exit[j], "n_line": new.n_line(j)})
+            ev = {"t": t, "ev": "conveyor_skip", "step": j, "owner": gone[o][0], "t_step": round(t_step, 2),
+                  "leaver": new.pause_exit[j], "n_line": new.n_line(j)}
+            if gone[o][1] != "switched_off":
+                ev["why"] = gone[o][1]                   # 07 D242 (a switched-off owner's event as before)
+            self.events.append(ev)
             return True
         return False
 

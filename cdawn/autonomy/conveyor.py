@@ -390,24 +390,43 @@ class Schedule:
         sortie gets longer and every landing window is unchanged. The drones that enter after j fly as before, and
         the line is whole again once they reach the far end. Every point flown is a slot of the line, and the moves
         are the pause step and the exit from an inner slot that a T_MAX_BATTERY drop and the end rule already fly.
-        Only on the full line after the fill, with no drop in force, one skip at a time."""
+        With no drop in force.
+        W9.2 F5 follow-up (07 D242): also on a fill step (nobody leaves during the fill, so nobody leaves on it: the
+        line fills one slot shorter and the drones before j leave from one slot nearer the mast, at the step they
+        would have left), and while an earlier skip still shortens the line (each skip shortens it by one more slot
+        for n_slots steps; every drone still leaves at its own step, n_slots after its entry, from a slot one nearer
+        the mast for each skip it was on the line for). Before, both were refused: a live T_MAX rise from 10 to 20
+        min left the 20-minute line's fill steps 12 and 14 to two drones down on open-ground spots, both flew empty,
+        and the route to the mast was 0.07-0.68 from 1200 to 1900 s (twin, R_COMM 50 seed 1 on the 1 km mirror)."""
         return self.derived(("with_skip", repr(int(j))), lambda: self._with_skip(int(j)))
+
+    def _skips_on(self, b: int) -> int:
+        """Skips that shorten the line at step b (07 D242): each does for n_slots steps from its own."""
+        n = self.ch.n_slots
+        return sum(1 for p in self.skips if p <= b < p + n)
 
     def _with_skip(self, j: int) -> "Schedule":
         n = self.ch.n_slots
-        if (j in self.skips or j <= self.clock.n_fill or not self.launches_on(j) or self.fast
-                or self.n_line(j) != n or any(j0 > j and k != 0 for j0, k in self.line)
-                or any(j - n < p for p in self.pause_exit if self.n_line(p) != 0)):
+        if j in self.skips or not self.launches_on(j) or self.fast or self.n_line(j) < 2:
             return self
-        leaver = next((e for e in range(max(1, j - n - 4), j)
-                       if e not in self.exit_by_entry and self.exit_step(e) == j), None)
-        if leaver is None:
+        # no drop in force: at j and after it the line is the full line, less the skips on it (or the end rule's 0)
+        if any(self.n_line(b) != 0 and self.n_line(b) + self._skips_on(b) != n
+               for b in sorted({j} | {j0 for j0, _ in self.line if j0 > j})):
             return self
+        leaving = [e for e in range(max(1, j - n - 4), j) if e not in self.exit_by_entry and self.exit_step(e) == j]
+        if j <= self.clock.n_fill:
+            if leaving:
+                return self
+            leaver = None                               # 07 D242: a fill step, nobody leaves on it
+        elif not leaving:
+            return self
+        else:
+            leaver = leaving[0]
         new = Schedule.__new__(Schedule)
         new.__dict__.update(self.__dict__)
         new.skips = self.skips + (j,)
         new.pause_exit = {**self.pause_exit, j: leaver}
-        new.exit_by_entry = {e: p for p, e in new.pause_exit.items()}
+        new.exit_by_entry = {e: p for p, e in new.pause_exit.items() if e is not None}
         pts = sorted({j0 for j0, _ in self.line} | {j, j + n})
         new.line = tuple((b, self.n_line(b) - (1 if j <= b < j + n and self.n_line(b) > 0 else 0)) for b in pts)
         new._exit = {}
