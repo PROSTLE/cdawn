@@ -461,7 +461,7 @@ def clock_fleet(world: World, n_drones: int | None = None, seed: int = 1, drop: 
     from ..autonomy.conveyor import ClockPilot, Schedule
     sysids = sorted(world.pads)[: (n_drones or world.ch.n_slots + 6)]
     sched = Schedule.build(world.ch, world.inp, world.timing, world.timing.takeoff_s, sysids,
-                           world.descent_mps, world.landing_budget_s, world.swap_s)
+                           world.descent_mps, world.landing_budget_s, world.swap_s, tuple(world.pads))
     sched.t_eff = world.t_eff_s
     pilots = [ClockPilot(s, world.pads[s], sched, heard_max_age_s=world.beacon_s) for s in sysids]
     fleet = Fleet(pilots, sched.clock.next_step)

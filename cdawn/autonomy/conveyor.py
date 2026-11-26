@@ -189,6 +189,8 @@ class Schedule:
         self.t_eff = t_eff
         self.fleet_sysids: tuple[int, ...] = roster.sysids
         self.pads: dict[int, tuple[float, float]] = {}  # sysid -> pad (manifest): where another drone's schedule is
+        self.pad_sysids: tuple[int, ...] = ()           # sysid of each pad in `inp.pads_xy` order (07 D236)
+        self._overlap_m: list[list[bool]] | None = None
         self.descent = descent_mps
         self.landing_budget = landing_budget_s
         self.swap = swap_s
@@ -223,12 +225,58 @@ class Schedule:
 
     @staticmethod
     def build(ch, inp, timing, t0: float, sysids, descent_mps: float, landing_budget_s: float,
-              swap_s: float) -> "Schedule":
-        """Roster: the first `fleet_needed` sysids in order (the rest are spares)."""
-        ids = tuple(sorted(sysids))[: max(ch.fleet_needed, ch.n_slots + 1)]
+              swap_s: float, pad_sysids=None) -> "Schedule":
+        """Roster: the first `fleet_needed` sysids in order (the rest are spares). On an overlap apron
+        (`Chain.apron_mode` "overlap", a take-off during a landing on a far pad) the roster is the line's checked
+        `launch_order` instead, mapped to drones by `pad_sysids` (the sysid of each pad in `inp.pads_xy` order):
+        any other order puts take-offs beside landings (07 D236; twin, R_COMM 100 + R_SAFE 15 on the 1 km
+        mirror: 13 pairs at 12.0 m a flight in sysid order). An overlap line with no such map, or whose order
+        needs a drone outside `sysids`, is refused (ValueError)."""
+        pool = tuple(sorted(sysids))
+        if ch.feasible and ch.apron_mode == "overlap":
+            if not pad_sysids or len(pad_sysids) != len(inp.pads_xy):
+                raise ValueError("overlap apron: no pad-to-drone map to fly its launch order")
+            ids = tuple(pad_sysids[p] for p in ch.launch_order)
+            missing = sorted(x for x in ids if x not in pool)
+            if missing:
+                raise ValueError(f"overlap apron: its launch order needs drones {missing} outside the fleet")
+        else:
+            ids = pool[: max(ch.fleet_needed, ch.n_slots + 1)]
         s = Schedule(ch, inp, timing, t0, Roster(ids), descent_mps, landing_budget_s, swap_s)
-        s.fleet_sysids = tuple(sorted(sysids))
+        s.fleet_sysids = pool
+        s.pad_sysids = tuple(pad_sysids or ())
         return s
+
+    def pad_fits(self, j: int, x: int, owner) -> bool:
+        """07 D236: may drone `x` launch on step j as far as the apron goes? On a sequential apron always; on an
+        overlap apron only if its pad is clear of the landing during its take-off (the drone that launched at
+        j - lag) and its own landing is clear of the take-off at j + lag (`formation.overlap_matrix`), with
+        `owner(k)` the drone holding step k. A hand-over to another drone moves the take-off to that drone's pad."""
+        if self.ch.apron_mode != "overlap":
+            return True
+        if self._overlap_m is None:
+            self._overlap_m = fm.overlap_matrix(self.ch, self.inp)
+        m, lag = self._overlap_m, self.ch.overlap_lag
+
+        def pad(k: int) -> int | None:
+            y = owner(k)
+            return self.pad_sysids.index(y) if y in self.pad_sysids else None
+
+        def flies(k: int) -> bool:
+            return k >= 1 and self.launches_on(k) and (self.last_entry is None or k <= self.last_entry)
+
+        a = self.pad_sysids.index(x) if x in self.pad_sysids else None
+        if a is None or lag <= 0:
+            return False
+        if flies(j - lag):
+            b = pad(j - lag)
+            if b is None or not m[a][b]:
+                return False
+        if flies(j + lag):
+            c = pad(j + lag)
+            if c is None or not m[c][a]:
+                return False
+        return True
 
     @property
     def tag(self) -> float:
@@ -571,8 +619,9 @@ class Schedule:
         inp2, ch2 = fm.design_fit(replace(self.inp, t_max_s=t_max_s))   # 07 D208, D210: the fallback spacing if none flies
         tm2 = fm.step_timing(ch2, inp2)
         try:
-            succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s, self.roster.sysids,
-                                  self.descent, self.landing_budget, self.swap)
+            succ = Schedule.build(ch2, inp2, tm2, max(free, t_c) + tm2.takeoff_s,
+                                  self.fleet_sysids if ch2.apron_mode == "overlap" else self.roster.sysids,
+                                  self.descent, self.landing_budget, self.swap, self.pad_sysids)
             succ.t_eff = self.t_eff
             succ.pads = self.pads
             succ.t_origin = self.t_origin
@@ -651,7 +700,7 @@ class Schedule:
         tm = fm.step_timing(ch, inp)
         try:
             old.successor = Schedule.build(ch, inp, tm, max(free, t_a + effect_s) + tm.takeoff_s, sysids,
-                                           self.descent, self.landing_budget, self.swap)
+                                           self.descent, self.landing_budget, self.swap, self.pad_sysids)
             old.successor.t_eff = self.t_eff
             old.successor.pads = self.pads
             old.successor.t_origin = self.t_origin
@@ -1159,6 +1208,8 @@ class TurnKeeper:
         for s in self.chain():
             view = self.view(s)
             ov = self.ov.setdefault(s.tag, {})
+            def live(k, s=s, ov=ov):                        # the owner with this update's own hand-overs (07 D236)
+                return ov.get(k, s.roster.owner(k))
             J0 = s.effect_step(t + self.t_eff)
             n = s.ch.n_slots
             for j in range(max(1, J0 - 4 * n - 4), J0):           # turns it can no longer change
@@ -1174,7 +1225,7 @@ class TurnKeeper:
                         # off on its pad: 3338-5725 drone-seconds with no route, `fault_recovery_20261122`)
                         busy_until = s.ready_at(j)
                         ok = [x for x in free if x in fit and x not in gone and free[x] <= tk + 1e-6
-                              and x not in ready
+                              and x not in ready and s.pad_fits(j, x, live)
                               and not any(s.launches_on(j2) and view.owner(j2) == x
                                           and s.takeoff_at(j2) < busy_until for j2 in range(j + 1, J0))]
                         if ok:
@@ -1203,7 +1254,8 @@ class TurnKeeper:
                 # on the condition that its turns come after it; taking another moved the turn it held to nobody
                 # (twin, I35 gate `combined` s4 at R_COMM 100: the spare took turn 30 and left its turn 33 empty, a hole
                 # three entries nearer the mast; connectivity 0.950 -> 0.880)
-                ok = [x for x in free if x in fit and free[x] <= tk + 1e-6 and (x not in ready or x in (cur, base))]
+                ok = [x for x in free if x in fit and free[x] <= tk + 1e-6 and (x not in ready or x in (cur, base))
+                      and s.pad_fits(j, x, live)]
                 if base in ok:
                     pick = base
                 elif cur in ok:
@@ -1234,9 +1286,9 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
     tm = fm.step_timing(ch, inp)
     if not (ch.feasible and tm.ok):                     # no mission: say why, at the widest spacing tried (07 D199)
         raise ValueError(fm.refusal(inp, fm.spacing_fallback(sc)))
-    sysids = [v.sysid for v in manifest.vehicles]
+    sysids = [v.sysid for v in manifest.vehicles]       # in `inp.pads_xy` order (`formation.inputs_from_scenario`)
     s = Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
-                       sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"))
+                       sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"), pad_sysids=sysids)
     s.t_eff = sc.num("policy.change_effect_s")          # T_eff of 07 D99 (D118)
     s.pads = {v.sysid: (float(v.spawn_enu[0]), float(v.spawn_enu[1])) for v in manifest.vehicles}
     return s.with_line_end(line_end_s(sc, ch))
