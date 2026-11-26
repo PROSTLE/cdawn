@@ -937,7 +937,8 @@ class GCSBrain:
                 movable.setdefault(tag, set()).add(f.sysid)
             if f.battery_fault:
                 continue
-            if tel["state"] in LAND_OUT_STATES:
+            if tel["state"] in LAND_OUT_STATES or self._down_out(f.sysid):
+                # 07 D242: or sent down on a spot by an outer-search piece, though last heard airborne on it.
                 # B05 F3: a drone landing or landed on open ground (07 D142, D145, D175) cannot launch again, so its
                 # turns go to drones on their pads. It kept them: after a T_MAX_BATTERY drop at 900 s (R_COMM 50) the
                 # successor gave entries 10, 12 and 15 to the three drones that landed out, none flew, and the chain to
@@ -982,17 +983,14 @@ class GCSBrain:
                     continue
             fit.add(f.sysid)
         names = {f.sysid: f.name for f in self.fleet.values()}
-        # 07 D204; 07 D242: and the drones heard down on open ground. Not those only known down from the GCS's own piece
-        # orders (`_down_out`): handing their turns over took the drone that flew the next piece (twin, R_COMM 50,
-        # T_MAX 10 -> 20 min: route to the mast 0.824 but sites 6 / 5 against 7 / 7); their turns are skipped instead
-        gone = set(self._never_launch(planned=False))
+        gone = set(self._never_launch())                 # 07 D204; 07 D242: and the drones down on open ground
         for (tc, tag, j, a, b) in k.update(t, [f.sysid for f in self.fleet.values()], fit, movable,
                                              ready=busy, gone=gone, lead_s=self.bridge_lead):
             self.events.append({"t": t, "ev": "turn_handover", "tag": tag, "step": j, "from": names.get(a),
                                 "to": names.get(b)})
         return k.message(t)
 
-    def _never_launch(self, planned: bool = True) -> dict[int, tuple[str, str]]:
+    def _never_launch(self) -> dict[int, tuple[str, str]]:
         """Drones that never launch again, sysid -> (name, why): switched off from the panel (07 D204), or landing or
         landed on open ground (07 D242: `LAND_OUT_STATES` is final, the agent never leaves it, so telemetry heard
         once in it stays true however old)."""
@@ -1000,7 +998,7 @@ class GCSBrain:
         for f in self.fleet.values():
             if f.name in self._switched:
                 out[f.sysid] = (f.name, "switched_off")
-            elif (f.tel is not None and f.tel.get("state") in LAND_OUT_STATES) or (planned and self._down_out(f.sysid)):
+            elif (f.tel is not None and f.tel.get("state") in LAND_OUT_STATES) or self._down_out(f.sysid):
                 out[f.sysid] = (f.name, "landed_out")
         return out
 
