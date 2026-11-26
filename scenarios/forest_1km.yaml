@@ -211,8 +211,9 @@ policy:                          # defaults; models/policy_theta.json (M10) over
                                  #   track to under a metre, B10; the 0.95 link reach above leaves the root its margin)
   spine_spares: 1                # A (B16-1): at least this many drones stay on their pads for a lost drone's work (a
                                  #   lost first relay cut every other drone off: twin R_COMM 50 fail1 seed 3, 0 of 10)
-  spine_early: false             # A (B16-2): before the late shape, drones sweep the area it never reaches and land to
-                                 #   relaunch into it (off: measured on branch b16-open-design first)
+  spine_early: true              # A (B16-2): before the late shape, drones sweep the area it never reaches and land to
+                                 #   relaunch into it (twin R_COMM 50, seeds 1-5: sites 5.0 -> 6.8, inside 10 s 5.0 both,
+                                 #   route to the mast 0.81 -> 0.68; plans nothing at R_COMM 100; eval_results/b16_20261126/)
   bridge_takeoff_slack_s: 3.0    # A: beyond vehicle.takeoff.arm_to_air_s (9.0 s, uavsim relaunch) before it must be up
   residual: true                 # A (brief B12, 07 D212): after the last site appears, drones search the area the line
                                  #   never passes over, once, on checked routes (cdawn/autonomy/residual.py)
