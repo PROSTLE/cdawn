@@ -466,3 +466,93 @@ drop are 35, as before.
 Not covered: `uavsim` (FLIGHTS_PENDING rows 7 and 8); R_COMM 100; a drop during a rise's refill (the schedule test
 covers the cut; no flight); seeds beyond 3; the GCS seeing the change on a different tick from the drones (as for a
 drop, 07 D118; here both act at 300.2 s / 900.2 s).
+
+## F5 follow-up: the land-out skip (2026-11-26, twin, 07 D242)
+
+Branch `w92-f5-landout-skip`, cut from `w92-f5-tmax-live` (`169cea6`). Code `89d218f` (schedule and GCS skip),
+`fd293b2` (what the GCS knows), tests `5decb5d`, `dfaac9a`. `bc0747c` (an alternative) was flown and reverted by
+`02e93ba`, so the code at the branch head is `dfaac9a`'s.
+
+**Task.** After a live T_MAX rise from a 10-minute start (10 → 20 min at 300 s, R_COMM 50) the 20-minute line flew steps
+12 and 14 empty every cycle, and the route to the mast was 0.07–0.68 from 1200 to 1900 s (§F5 fix). Make a step whose
+owner is down on open ground, and which no hand-over can take, a pause step, as 07 D205 does for a switched-off drone.
+
+**What it took (three causes, found in turn by replaying seed 1 with the skip decision logged).**
+1. *The empty steps were fill steps, two apart.* The 20-minute line has 14 slots and fills on steps 1–14; D205's
+   `Schedule.with_skip` refused fill steps and a second skip within 14 steps. A fill skip has no leaver (nobody leaves
+   during the fill); the line fills one slot shorter and every drone still leaves at its own step, n_slots after its
+   entry. Each skip shortens the line by one more slot for n_slots steps; D205's other refusals stay (a drop in force, a
+   fast unwind, the same step twice, nobody launching). Harness (`ClockPilot`, every pair every tick, 500 m mirror at
+   R_COMM 50 and 100): skips on fill steps n−2 and n, on n−1 and n+3, and two apart in rotation: 0 ticks below the
+   separation (closest 25.00 m), longest sortie 1167.0 s of 1180.0, every exit step and landing window unchanged, slots
+   1 .. k held with no hole at every step (`tests/test_conveyor_skip.py`).
+2. *The GCS did not know who was down.* The first batch on `89d218f` flew no skip (`records_f5skip/try1_89d218f/`,
+   5 flights, stopped). Four of the seven pieces came down on their spots out of radio range, so the GCS last heard them
+   airborne, for good (seed 1 at 1000 s: uav_11 and uav_13 in EXCURSION, as in 07 D240, uav_14 and uav_23 in
+   LANDING_OUT). The two in EXCURSION, owners of steps 12 and 14, were taken for drones that may still launch: they kept
+   their turns and counted as "fit" to take others; the two landing kept D205's "drone landing out" guard on for good. `residual.Planner.down_out` now records each drone the GCS's own
+   piece orders sent down on a spot (its telemetry showed it took the order, and the planned landing is past; a drone on a
+   piece flies to that spot and LANDED_OUT is final). The GCS counts those drones as landed out: not fit for a turn, their
+   turns handed over or skipped, and D205's "no skip while a drone is landing out" guard no longer waits for a landing that
+   is over.
+3. *The shortage moves.* With the land-outs known, the hand-overs fill steps 12–17 from the drones on their pads, and the
+   two-drone shortage lands on step 18, left to the drone flying step 17 (`TurnKeeper` keeps the owner when nobody is
+   free). `gcs._busy_on_line` skips a step whose owner is heard flying an earlier turn that keeps it on the line at that
+   step (from its telemetry; a drone on its pad that missed its turn may still fly a later one).
+
+D205's guards are kept: every drone on the line at the step heard and none cut off; no skip while a bridge, a switched-off
+drone's landing or a drone landing out is planned or flown. **One relaxed, with a check in its place:** an outer-search
+piece no longer has to be down first (on 1 km pieces fly from the start to the end, so D205's rule would never skip;
+D205 predates the pieces, 07 D212, and ignored them). Each piece ordered or flying is checked again against the schedule
+with the skip, sample by sample from now to its landing (`gcs._routes_clear_with`, the planner's own `_RouteCheck`), and
+the skip waits while one is not clear. 07 D204's late hand-over also takes a land-out owner's turn (it never launches
+again).
+
+**Flights.** `run_f5skip.sh` (run_f5.sh's four lanes, records to `records_f5skip/<commit>/`, at most 4 at a time),
+`fly_w92.py`, `uavsim_forest_1000`, conveyor, `baseline`, fleet 24, R_COMM 50, R_SAFE 20, seeds 1–3. Tables:
+`table_f5skip.md` (`summarise_f5.py`), `window_f5skip.md` (`window_f5skip.py`: share of airborne drone-samples with a
+route to the mast from the twin's `topology` events; over the whole flight it gives the metric's own 0.553 / 0.824 /
+0.790, a check). Rise flights (T_MAX 10 → 20 min at 300 s):
+
+| code | skips (step, why), every seed | sites found s1 / s2 / s3 | inside 10 s | route to the mast | route 1200–1900 s | longest sortie vs T_MAX in force | hard-constraint events |
+|---|---|---|---|---|---|---|---|
+| before, `169cea6` (§F5 fix) | none; steps 12 and 14 empty | **7 / 7 / 7** | 0 / 2 / 1 | 0.553 / 0.553 / 0.553 | 0.352 / 0.355 / 0.355 | 1151.8 vs 1200 | 0 |
+| **branch, `dfaac9a`** | 18 `busy_on_line` | 6 / 5 / 4 | **4 / 4 / 3** | **0.824 / 0.824 / 0.824** | **0.952 / 0.952 / 0.952** | 1174.2 vs 1200 | **0** |
+| alternative, `bc0747c` (reverted) | 12, 14 (s2, s3 also 13) `landed_out` | 6 / 5 / 5 | 3 / 2 / 2 | 0.790 / 0.755 / 0.755 | 0.887 / 0.821 / 0.821 | 1151.8 vs 1200 | 0 |
+
+Drop (20 → 10 min) and drop-then-rise flights are as on `169cea6` (3 / 4 / 3 sites, route to the mast 0.637, 0 events);
+`dfaac9a` changes nothing there. Every flight of both batches: 0 hard-constraint events, every sortie within the T_MAX in
+force (smallest margin 25.4 s). **Undisturbed R_COMM 50 seeds 1–3 event-identical to `8be7946`** on `dfaac9a` and on
+`bc0747c` (hashes `5bf7018f4c09`, `d733c39d7b88`, `401df191f0be`; `pair_f5skip.txt`).
+
+**Gate missed: sites.** The route to the mast is recovered (0.553 → 0.824; 0.35 → 0.95 from 1200 to 1900 s) and reports
+inside 10 s rise (3 → 11 over three seeds), but sites found fall from 7 / 7 / 7 to 6 / 5 / 4. Not noise: the lost sites
+are the ones the shortage used to pay for. With 16 drones left for an 18-drone cycle something stays unflown, and
+each choice loses something (reports by marker, `records_f5/`, `records_f5skip/`):
+* *Before:* steps 12 and 14 flew empty. Their holes rode out but the far slots stayed full, so the far end of the line
+  still found markers 6 and 7 (seed 1: 7 reported 159 s late, cut off), and uav_22, left without a line turn, flew a
+  piece from 856 s that found marker 0 (seed 1) and markers 2 and 4 (seed 2).
+* *`dfaac9a`:* the GCS hands the land-outs' turns to the drones on their pads, uav_22 among them; the line is whole but
+  that piece never flies (markers 0, 2, 4 lost); the line's own finds are reported inside 10 s.
+* *`bc0747c`* (the land-outs' turns known only from the GCS's own orders skipped instead of handed over, so uav_22
+  keeps its piece): the piece's sites come back, but the pause steps leave the far slot empty for 14 steps and the
+  far-end markers 6 and 7 are lost. Fewer sites than `dfaac9a` on no seed, more on seed 3, a worse route on every seed.
+  Reverted: `dfaac9a` is better on route and reports inside 10 s and is the simpler rule (the GCS uses what it knows).
+
+So "route clearly above 0.553" and "sites not below 7 / 7 / 7" cannot both be met by a skip: a pause step trades the
+far end of the line for the route, and a hand-over trades the next piece for it. Which trade wins is the team's call
+(mission completion and communication resilience are both 25 %); the branch holds `dfaac9a`. Untried: keeping one drone
+back for the outer search while the line is short anyway (as 07 D213 keeps the last free spare for a bridge).
+
+**Tests.** `tests/test_conveyor_skip.py`: D205's "one skip at a time, not in the fill" assertion now asserts D242
+(a second skip and a fill skip accepted, a drop in force refused); new: fill and close-together skips fly clear in the
+harness at R_COMM 50 and 100 with every exit unchanged; a LANDED_OUT owner's turn is skipped in the twin with no drone
+free, logged `why: landed_out` (fails with the GCS part of D242 taken out); the GCS counts a drone its piece sent down
+on a spot as never launching (not one that never took the order, nor one back on its pad), and an owner busy on the
+line (not one on its pad). On `dfaac9a`: 204 passed, 1 skipped (bridge, conveyor, land-out, residual, switch-off,
+fault-recovery, overlap-order (F1), server tabs, no_hardcode and fairplay files), plus `test_start_range_fallback.py` 7
+passed on `89d218f`. Full `pytest -q` not run (about 24 min on this Mac).
+
+Not covered: `uavsim`; R_COMM 100; seeds beyond 3; the re-check of a piece against a skip has not been exercised with a
+piece that fails it (no flight here had one); a skip of a busy owner's step during an outer-search piece's landing on
+the apron. Logs: `runs/w92/` (dfaac9a), `runs/w92_bc0747c/` (gitignored).
