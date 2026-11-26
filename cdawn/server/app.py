@@ -112,7 +112,8 @@ def console_run(cfg: dict) -> dict:
         if fleet is None:
             ok, ch, why = start(man)
             if not ok:
-                raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m ({why})")
+                from ..autonomy.conveyor import no_line_flag
+                raise ValueError(no_line_flag(r_comm, why))       # the twin and the runner log the same (07 D238)
             fleet = min(ch.fleet_needed + int(sc.num("console.spares")), len(w.pads))
             if not flies(fleet):    # one check, not a search over fleets: that took 509 s at T_MAX 8 (B11 round 4)
                 raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m on the {fleet} pads the fleet stands on")

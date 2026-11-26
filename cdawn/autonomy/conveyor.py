@@ -1276,16 +1276,42 @@ class TurnKeeper:
         return made
 
 
+def no_line_flag(r_comm_m: float, why: str) -> str:
+    """The sentence that flags a start with no conveyor line as not possible (S32): the console's New run says it, and
+    the twin and the `uavsim` runner write it into the run's own log (`NoLine.event`, W9.2 F2, 07 D238)."""
+    return f"no conveyor line fits at R_COMM {r_comm_m:.0f} m ({why})"
+
+
+class NoLine(ValueError):
+    """`schedule_from_scenario` found no line that flies for the evaluator values at the start (07 D238, W9.2 F2: R_COMM
+    30 or 40 on the 1 km forest). `str(e)` is the refusal, the check that failed (07 D199, D200), as before; `event`
+    is what the twin and the `uavsim` runner log instead of ending the run with a traceback. Nothing here sets a lower
+    bound on R_COMM: the refusal is the designer failing, at whatever values the evaluator gives."""
+
+    def __init__(self, reason: str, r_comm_m: float, r_safe_m: float, t_max_s: float, fleet: int):
+        super().__init__(reason)
+        self.reason, self.r_comm_m, self.r_safe_m, self.t_max_s, self.fleet = reason, r_comm_m, r_safe_m, t_max_s, fleet
+
+    def event(self, t: float) -> dict:
+        """`mission_not_possible`: the console's flag, the check that failed and the values in force. No drone
+        launches; the run ends with every drone on its pad (never armed, never RTL: S6)."""
+        return {"t": t, "ev": "mission_not_possible", "flag": no_line_flag(self.r_comm_m, self.reason),
+                "reason": self.reason, "R_COMM": self.r_comm_m, "R_SAFE": self.r_safe_m,
+                "T_MAX_BATTERY_s": self.t_max_s, "fleet": self.fleet}
+
+
 def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max_s: float,
                            fleet: int | None = None) -> Schedule:
     """The schedule every drone builds on board from what it holds: the scenario, the manifest and the
     evaluator parameters at the start (docs/04). Step 1's take-off is at mission time 0. Parameters
-    are fixed for the run (brief B02 steps 1-3; a live change is an open point for step 4)."""
+    are fixed for the run (brief B02 steps 1-3; a live change is an open point for step 4). Raises `NoLine` (a
+    ValueError) when no line flies."""
     inp, ch = fm.design_start(fm.inputs_from_scenario(sc, manifest, r_comm_m, r_safe_m, t_max_s, fleet),   # 07 D208, D209
                               sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None))
     tm = fm.step_timing(ch, inp)
     if not (ch.feasible and tm.ok):                     # no mission: say why, at the widest spacing tried (07 D199)
-        raise ValueError(fm.refusal(inp, fm.spacing_fallback(sc)))
+        raise NoLine(fm.refusal(inp, fm.spacing_fallback(sc)), r_comm_m, r_safe_m, t_max_s,
+                     len(manifest.vehicles) if fleet is None else int(fleet))
     sysids = [v.sysid for v in manifest.vehicles]       # in `inp.pads_xy` order (`formation.inputs_from_scenario`)
     s = Schedule.build(ch, inp, tm, tm.takeoff_s, sysids, sc.num("vehicle.descent_max_mps"),
                        sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"), pad_sysids=sysids)
