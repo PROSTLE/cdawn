@@ -281,3 +281,47 @@ Findings, all twin:
    is follow-up work.
 
 `uavsim`: not flown.
+
+## F2 fix: a start with no line ends with the flag, not a traceback (2026-11-26, twin, 07 D238)
+
+Code `2359c8a` on branch `w92-f2-clean-flag`, cut from `fd673d2`. Nothing tries to fly a line below the range: the
+organisers give no lower bound on R_COMM (S21 caps it at 100 m) and S32 allows an infeasible input to be flagged as
+not possible, so the fix only makes the refusal clean. There is no fixed threshold: the refusal is the designer failing at
+the values given, as before.
+
+* `conveyor.schedule_from_scenario` raises `NoLine`, a `ValueError` whose text is the refusal as before (07 D200), so the
+  console and `tests/test_rsafe_refusal.py` are unchanged. `NoLine.event(t)` is one `mission_not_possible` event:
+  `flag` (the console's sentence, `conveyor.no_line_flag`, which `app.console_run` now calls too), `reason` (the check
+  that failed), `R_COMM`, `R_SAFE`, `T_MAX_BATTERY_s` and `fleet` in force.
+* Twin (`Simulation.__init__`): logs the event at t 0 after provenance, attaches no schedule, and sets the run's
+  duration to 0. `run()` ends at once and `finish()` writes `mission_end` with every drone on its pad. A caller that
+  steps on anyway only moves the clock.
+* `uavsim` runner (`connect()`): logs the event and returns before the camera feed starts or any link connects, so no
+  drone is armed, put in GUIDED or sent a setpoint (never RTL, S6). `main()` prints the event, skips the injector and
+  `--schedule-only`, and ends through `finish("mission_not_possible")` with exit code 0 (no `runner_error`).
+
+Flights (`fly_w92.py`, `uavsim_forest_1000`, conveyor, `baseline`, seed 1, fleet 24, records in `records_f2/`, logs in
+`runs/w92/`, which is gitignored):
+
+| start | code | console (New run, fleet 24 given) | run's log | line take-offs | outer launches | airborne s | all home |
+|---|---|---|---|---|---|---|---|
+| R_COMM 30 | `2359c8a` | flagged | `provenance`, `mission_not_possible`, `mission_end` | 0 | 0 | 0.0 | yes |
+| R_COMM 40 | `2359c8a` | flagged | `provenance`, `mission_not_possible`, `mission_end` | 0 | 0 | 0.0 | yes |
+
+Flag in the R_COMM 40 log: "no conveyor line fits at R_COMM 40 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at
+0.95: two drones come within 17.6 m, below R_SAFE + buffer)". At R_COMM 30 the check is "gate relay cannot stand
+R_SAFE + buffer clear of the pads within the radio spacing". These are the same reasons the batch's tracebacks carried
+(`records/rc30_*`, `rc40_*`). With a fleet typed in, the console uses its other sentence, "fleet 24 cannot fly the
+conveyor line at R_COMM 40 m (…)", with the same reason in brackets. The log uses the sentence the console gives with no
+fleet typed, which is how a scripted start from `params.yaml` reads. Wall time is spent on the design: 385–394 s, cold.
+
+**Regression, R_COMM 50 seed 1** (`pair_f2.py`, `pair_f2.txt`): `2359c8a` against `fd673d2` (detached worktree), both
+6688 events + 64 judge lines, hash `5bf7018f4c09` with the provenance line dropped: **event-identical**. Both flights:
+8/10 sites, 5 inside 10 s, route to the mast 0.8265, closest pair 25.0 m, 0 hard-constraint events.
+
+Tests: `tests/test_no_line_start.py`. The twin at R_COMM 40 on 1 km (with no range search, so the refusal is fast) logs
+the flag, launches nothing and ends with every drone home; its log file holds provenance → flag → end. The runner on
+the fake fleet (`R_SAFE` 35) connects nothing, sends no command and `main()` exits 0. The full range search at R_COMM
+30 / 40 runs with `CDAWN_SLOW=1`.
+
+`uavsim`: not flown. No drone moves, and the runner path is tested on the fake fleet.
