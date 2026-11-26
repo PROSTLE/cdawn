@@ -541,8 +541,14 @@ each choice loses something (reports by marker, `records_f5/`, `records_f5skip/`
 
 So "route clearly above 0.553" and "sites not below 7 / 7 / 7" cannot both be met by a skip: a pause step trades the
 far end of the line for the route, and a hand-over trades the next piece for it. Which trade wins is the team's call
-(mission completion and communication resilience are both 25 %); the branch holds `dfaac9a`. Untried: keeping one drone
-back for the outer search while the line is short anyway (as 07 D213 keeps the last free spare for a bridge).
+(mission completion and communication resilience are both 25 %); the branch holds `dfaac9a`. Keeping one drone back
+for the outer search while the line is short anyway is in effect what `bc0747c` flew (uav_22 kept its piece, the two
+turns it would have taken became pause steps): no more sites, a worse route.
+
+**Decision (2026-11-26, the user left the choice to this session): keep `dfaac9a`, the whole line.** By the scored
+criteria: communication resilience (25 %) gains most (reports inside 10 s 3 of 21 → 11 of 15), relay and role
+management (20 %) gains the route to the mast (0.553 → 0.824), and mission completion (25 %) loses about 2 sites a
+flight, only in this live-change case (a T_MAX rise from a 10-minute start); every undisturbed flight is unchanged.
 
 **Tests.** `tests/test_conveyor_skip.py`: D205's "one skip at a time, not in the fill" assertion now asserts D242
 (a second skip and a fill skip accepted, a drop in force refused); new: fill and close-together skips fly clear in the
