@@ -9,7 +9,7 @@
 // its role colour and the sites the swarm reported. Nothing here is computed from anything the 3D view does not
 // already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
-import { attention, droneText, dronePrio, badgeText, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK, labelOrder } from './labels.js';
+import { attention, droneText, dronePrio, badgeText, resting, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK, labelOrder } from './labels.js';
 const ICON = Object.fromEntries(Object.entries(SITE_ICON).map(([k, d]) => [k, new Path2D(d)]));
 const PIN = new Path2D(PIN_BODY), MARK = Object.fromEntries(Object.entries(PIN_MARK).map(([k, d]) => [k, new Path2D(d)]));
 const PIN_S = 0.75;                       // the pin at 18 x 22.5 px, its tip on the site
@@ -280,6 +280,7 @@ export function createMap(host, ctx) {
         circle(px, py, 5); g.lineWidth = 2; g.strokeStyle = hollow ? col : INK; g.stroke(); if (!hollow) { g.fillStyle = col; g.fill(); } g.lineWidth = 1;
       }
       const why = S.labelMode === 'compact' ? attention(d, st, { sel: S.sel, hover, away: S.away }) : null;
+      if (resting(d) && !isSel && hover !== d.name) continue;          // landed out: the dot only, no badge or tag
       if (S.labelMode === 'full' || why) label(labels, `d:${d.name}`, droneText(d, st, ctx.uavName(d.name), S.labelMode, S.away), px, py,
         why ? dronePrio(why) : d.role === 'RLY' ? 4 : 5, off ? '#ff8a84' : '#e6edf3', 'drone', col);
       else if (S.labelMode === 'compact' && !o.parked) {          // numbered badge, fixed beside the aircraft
