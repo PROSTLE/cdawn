@@ -939,8 +939,9 @@ def add_early(plan: Plan) -> None:
     if not lanes:
         return
     first_late = min(tr.t_launch for tr in plan.tracks.values())
-    # the drones that launch latest in the late shape, crossbar searchers first (losing one there costs a lane)
-    cands = sorted(plan.tracks.values(), key=lambda tr: (tr.kind != "sweep", -tr.t_launch))
+    # crossbar searchers, the outermost first: an early drone lost before its late launch leaves only its own lane
+    # empty (searcher j relays the ones beyond it, so losing the root would cut the whole row; relays never)
+    cands = sorted((tr for tr in plan.tracks.values() if tr.kind == "sweep"), key=lambda tr: -int(tr.role.split()[1]))
     e_lim = inp.t_max_s - inp.landing_reserve_s - ENERGY_MARGIN_S
     best = None
     for e in range(min(len(cands), len(lanes)), 0, -1):

@@ -126,5 +126,7 @@ def test_early_shift_only_where_the_shape_does_not_reach():
         assert tr.t_land + inp.swap_s <= late.t_launch       # down and charged before its late launch
         u_min = min(p50.fr.uw(*lg.a[:2])[0] for lg in tr.legs if lg.kind == "sweep")
         assert u_min > p50.meta["u_hi_m"]                    # never searches where the shape will (no early claim there)
+    n = p50.meta["n"]
+    assert sorted(int(p50.tracks[sid].role.split()[1]) for sid in p50.early) == list(range(n - len(p50.early) + 1, n + 1))
     first_late = min(tr.t_launch for tr in p50.tracks.values())
     assert max(tr.t_land for tr in p50.early.values()) + inp.landing_budget_s <= first_late + 1e-6
