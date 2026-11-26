@@ -1045,8 +1045,15 @@ class Planner:
                 continue                                 # it does not hear the GCS
             if x in spares and not free - {x}:
                 continue                                 # 07 D213: the last free spare stays for a bridge
+            nxt = _next_turn(s, view, x, t, self._end())
+            if nxt is not None and s.ch.apron_mode == "overlap":
+                # 07 D236: on an overlap apron a piece lands on open ground and strands the drone's later turns, and no
+                # other pad may take them beside the landing then (`Schedule.pad_fits`); the turn flew empty and cut the
+                # line (twin, R_COMM 100 + R_SAFE 15 on the 1 km mirror: entries 16 and 32 lost, route to the mast
+                # 0.823 -> 0.611). A drone with a turn left takes no piece there
+                continue
             cands.append(x)
-            nxts[x] = _next_turn(s, view, x, t, self._end())
+            nxts[x] = nxt
         # 07 D213: drones with no turn left first, then spares, then drones that land before their next turn
         cands.sort(key=lambda x: (nxts[x] is not None, x in spares, x))
         # 07 D232: one memo of the schedule's `where` for every route this cycle plans (B14 flight B in `uavsim`: a
