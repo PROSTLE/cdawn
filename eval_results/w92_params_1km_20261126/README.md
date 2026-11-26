@@ -230,3 +230,54 @@ and the conveyor tests.
 
 `uavsim`: not flown. R_COMM 100 + R_SAFE 15 is the flight that would show it (FLIGHTS_PENDING).
 
+
+## F1 fix: paired check before merge (2026-11-26, twin, 07 D237)
+
+80 flights in pairs, `0f7bbf6` (before the fix) against `8be7946` (the fix), flown from two detached worktrees with
+`fly_w92.py` (`jobs_pair.txt`, `run_pair.sh`). Each pair has the same seed and profile. `pair_f1.py` recomputes every
+number from each run's `events.jsonl` + `judge.jsonl`, using `metrics.from_logs`, `mission_end.min_sep_m` and the
+judge's hard-constraint events. It asserts that the record's own numbers match. It also calls two flights
+event-identical when both logs hash the same, with the provenance line (commit, wall clock) dropped. The full
+per-seed tables are in `pair_f1.md` and the records in `records_pair/<commit>/`. The logs are under each worktree's
+`runs/w92/` (gitignored). Before this check, three flights at R_COMM 50 seed 1 gave byte-identical logs on
+`0f7bbf6`, `c260cef` and `8be7946`, so a pair that differs differs because of the code.
+
+| set (twin) | flights per commit | sites found / flight | inside 10 s / flight | route to the mast | closest pair, worst (m) | hard-constraint events | event-identical |
+|---|---|---|---|---|---|---|---|
+| R_COMM 100, R_SAFE 15, `baseline`, seeds 1–10 (overlap apron) | 10 | 9.70 → 9.40 (−0.30) | 7.10 → 7.80 | 0.823 → 0.828 | 12.0 → 18.14 | 130 → 0 | 0 / 10 |
+| R_COMM 100, R_SAFE 15, `fail1`, seeds 1–10 (overlap apron) | 10 | 9.60 → 9.40 (−0.20) | 7.10 → 7.20 | 0.818 → **0.787** | 12.0 → 18.14 | 123 → 0 | 0 / 10 |
+| R_COMM 50, R_SAFE 20, `baseline`, seeds 1–5 (sequential) | 5 | 8.20 → 8.20 | 4.40 → 4.40 | 0.826 → 0.826 | 25.0 → 25.0 | 0 → 0 | **5 / 5** |
+| R_COMM 50, R_SAFE 20, `fail1`, seeds 1–5 (sequential) | 5 | 8.00 → 8.00 | 3.40 → 3.40 | 0.723 → 0.723 | 25.0 → 25.0 | 0 → 0 | **5 / 5** |
+| R_COMM 100, R_SAFE 20, `baseline`, seeds 1–5 (sequential) | 5 | 9.80 → 9.80 | 7.80 → 7.80 | 0.793 → 0.793 | 22.77 → 22.77 | 0 → 0 | **5 / 5** |
+| R_COMM 100, R_SAFE 20, `fail1`, seeds 1–5 (sequential) | 5 | 9.80 → 9.80 | 6.20 → 6.20 | 0.741 → 0.741 | 22.77 → 22.77 | 0 → 0 | **5 / 5** |
+
+Findings, all twin:
+
+1. **R_SAFE holds on the overlap apron.** In all 20 flights the hard-constraint events fall from 12–13 a flight to 0.
+   The closest pair is at least 18.14 m against R_SAFE 15. On seed 8 (both profiles) it is 18.14 m; on every other
+   flight it is 19.61 m or more.
+2. **Sites drop by 0.30 and 0.20 a flight.** That is under the 0.5 trigger, so no bisect was run. The overlap logs
+   first differ at t = 10.4 s, where `0f7bbf6` orders `uav_16`, a line drone, on an outer-search piece and `8be7946`
+   gives it none (the outer-search guard). After that the flights diverge as a whole.
+3. **Sequential aprons are unchanged.** All 20 sequential flights are event-identical between the two commits.
+4. **On `fail1`, a lost line drone's turn now often goes unflown (new; costs route to the mast).** Line take-offs are
+   34 instead of 35 on 6 of 10 seeds, and `turn_handover` events fall from 6 of 10 seeds to 2. Route to the mast
+   drops by 0.031 on average, and by 0.07–0.09 on seeds 4, 7 and 8. A bridge covers the hole only late (seed 4:
+   `uav_11` switched off at 672 s, its turn at 1480 s unflown, a bridge for entry 27 ordered for 1998 s).
+   The cause comes from four diagnostic flights, `fail1` seeds 2 and 4, in `records_diag/`:
+
+   | variant (twin, `fail1`) | seed | hand-overs | line take-offs | route to the mast | closest pair (m) | hard-constraint events |
+   |---|---|---|---|---|---|---|
+   | `8be7946` (the fix) | 2 / 4 | 0 / 0 | 34 / 34 | 0.788 / 0.723 | 20.02 / 20.02 | 0 / 0 |
+   | `c260cef` (launch order + pad check, no outer-search guard) | 2 / 4 | 0 / 0 | 32 / 32 | 0.577 / 0.599 | 18.01 / 18.06 | 0 / 0 |
+   | `8be7946` with the hand-over pad check turned off (scratch copy, never committed) | 2 / 4 | 1 / 1 | 35 / 35 | 0.825 / 0.818 | **13.42 / 6.0** | **1 / 1** |
+
+   The hand-over pad check is what refuses the hand-over. Each refused hand-over would have been unsafe: with the
+   check off, the drone that takes the turn lifts off 13.44 m (seed 2: `uav_3` taking off beside `uav_11` landing) or
+   6.08 m (seed 4: `uav_8` beside `uav_7`) from a drone landing on the next pad. The outer-search guard is not the
+   cause, because without it the turns are stranded as well (32 take-offs). This is the known gap of the F1 fix
+   ("with no fit pad free, a turn stays empty"), now measured. It stays as it is (07 D237): a hard constraint is not
+   traded for a turn. A hand-over that is safe there, either a spare whose pad fits or the turn moved by one step,
+   is follow-up work.
+
+`uavsim`: not flown.
