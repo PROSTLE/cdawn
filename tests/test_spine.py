@@ -153,3 +153,22 @@ def test_a_lost_first_relay_goes_home_and_a_spare_takes_its_station(r_comm):
     t = (spine._station_legs(order)[0].t0 + lost.legs[-1].t0) / 2.0
     assert math.dist(order.pos(inp, t), lost.pos(inp, t)) < 0.5
     assert home.t_land < lost.t_land
+
+
+def test_a_spare_for_an_early_drone_keeps_clear_of_the_early_landings():
+    # twin R_COMM 50, early shift, fail1 seed 5 on `5204547`: an early drone switched off at 641.6 s, its spare
+    # launched at 965 s beside another early drone landing on its pad: 19.97 m (R_SAFE 20)
+    from dataclasses import replace
+    inp = replace(_inp(50.0), early=True)
+    p, _why = spine.plan(inp)
+    assert p.early and p.meta["spares"]
+    for lost_sid, etr in p.early.items():
+        t_l = (etr.t_launch + etr.t_desc) / 2.0              # during its early sweep
+        sp = spine.Spares(p, 9.0)
+        sp.lose(lost_sid, t_l)
+        sp.step(t_l, {s: s not in p.tracks for s, _ in inp.pads}, {s for s, _ in inp.pads}, 10.0)
+        for order in sp.orders.values():
+            others = [tr for tr in p.all_tracks() if tr.sysid != lost_sid or tr is etr]
+            assert spine._clear(inp, order, others)
+            assert all(not (o.t_desc - inp.landing_budget_s < order.t_launch < o.t_land + inp.landing_budget_s)
+                       for o in p.early.values())

@@ -1123,10 +1123,12 @@ def spare_track(plan: Plan, lost: Track, spare_sid: int, t_now: float, others: l
     t_work_end = work[-1].t1
     e_lim = inp.t_max_s - inp.landing_reserve_s - ENERGY_MARGIN_S
     launches = [o.t_launch for o in others]
+    landings = [(o.t_desc, o.t_land) for o in others if o.to_pad]
     climb = inp.arm_to_air_s + fm.leg_time(z2 - inp.handoff_m, inp.climb_mps, inp.a_max_mps2)
     t0 = t_now + lead_s
     while t0 <= t_now + lead_s + SPARE_TRY_SPAN_S:
-        if any(abs(t0 - tl) < inp.takeoff_cycle_s for tl in launches):
+        if any(abs(t0 - tl) < inp.takeoff_cycle_s for tl in launches) or \
+                any(a - inp.landing_budget_s < t0 < b + inp.landing_budget_s for a, b in landings):
             t0 += SPARE_TRY_STEP_S
             continue
         t_top = t0 + climb
@@ -1275,9 +1277,10 @@ class Spares:
             busy = set(self.orders) | set(self.lost) | set(pl.tracks)
             free = [s for s, _p in pl.inp.pads if s not in busy and s in alive and on_pad.get(s, False)]
             never_flew = t < tr.t_launch
+            early = list(pl.early.values())                # B16-2's sorties land on the apron too
             if not never_flew and sid not in self.vacated:
                 others_v = [self.flown(s) for s in pl.tracks if s != sid] + list(self.orders.values()) \
-                    + [v for s, v in self.vacated.items() if s != sid]
+                    + [v for s, v in self.vacated.items() if s != sid] + early
                 v = vacate_track(pl, tr, t, others_v, self.lead_s)
                 if v is not None:
                     self.vacated[sid] = v
@@ -1286,8 +1289,10 @@ class Spares:
                                 "leaves_s": round(next(lg.t0 for lg in v.legs if lg.t0 >= t - 1e-6 and
                                                        lg not in tr.legs), 1), "t_land": round(v.t_land, 1)})
             vac = sid in self.vacated
+            # every track still to fly, the early sorties included: a spare launched at 965 s beside an early drone
+            # landing on its pad came within 19.97 m of it (twin R_COMM 50, early shift, fail1 seed 5, `5204547`)
             others = [self.flown(s) for s in pl.tracks if s != sid] + list(self.orders.values()) \
-                + [v for s, v in self.vacated.items() if s != sid] + ([] if never_flew else [self.flown(sid)])
+                + [v for s, v in self.vacated.items() if s != sid] + ([] if never_flew else [self.flown(sid)]) + early
             for sp in free:
                 got = spare_track(pl, tr, sp, t, others, self.lead_s, never_flew, vac)
                 if got is not None:
