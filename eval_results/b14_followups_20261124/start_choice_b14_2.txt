@@ -1,0 +1,2 @@
+R_COMM 100: 244.86 s wall; pivot True (1, 0, 1, 1.0) spacing 0.95, 1+10 slots, cover 0.6869, period 90.85; chain+timing+inputs sha bf65e3bac0b4d80c
+R_COMM 50: 210.37 s wall; pivot True (0, 0, 0, 1.0) spacing 0.95, 1+13 slots, cover 0.5018, period 73.98; chain+timing+inputs sha 0a19024f9c675ced

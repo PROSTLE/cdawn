@@ -1,0 +1,25 @@
+ardupilot_iris_gimbal_0      start ( -606.00, -15.00) end ( -606.06, -15.13, 0.20)  pad offset   0.15 m  ON PAD
+ardupilot_iris_gimbal_1      start ( -606.00,  -9.00) end ( -605.96,  -9.04, 0.20)  pad offset   0.06 m  ON PAD
+ardupilot_iris_gimbal_10     start ( -612.00,   9.00) end ( -611.93,   8.94, 0.20)  pad offset   0.09 m  ON PAD
+ardupilot_iris_gimbal_11     start ( -612.00,  15.00) end ( -611.91,  14.99, 0.20)  pad offset   0.09 m  ON PAD
+ardupilot_iris_gimbal_12     start ( -618.00, -15.00) end ( -617.92, -14.96, 0.20)  pad offset   0.09 m  ON PAD
+ardupilot_iris_gimbal_13     start ( -618.00,  -9.00) end ( -617.96,  -8.91, 0.20)  pad offset   0.10 m  ON PAD
+ardupilot_iris_gimbal_14     start ( -618.00,  -3.00) end ( -617.93,  -2.94, 0.20)  pad offset   0.09 m  ON PAD
+ardupilot_iris_gimbal_15     start ( -618.00,   3.00) end ( -617.90,   2.99, 0.20)  pad offset   0.10 m  ON PAD
+ardupilot_iris_gimbal_16     start ( -618.00,   9.00) end ( -617.92,   8.94, 0.20)  pad offset   0.10 m  ON PAD
+ardupilot_iris_gimbal_17     start ( -618.00,  15.00) end ( -617.93,  15.00, 0.20)  pad offset   0.07 m  ON PAD
+ardupilot_iris_gimbal_18     start ( -624.00, -15.00) end ( -549.00,  50.01, 0.20)  pad offset  99.25 m  spot ( -549.00,  50.00) offset   0.01 m  ON SPOT (excursion_to_spot)
+ardupilot_iris_gimbal_19     start ( -624.00,  -9.00) end ( -574.01,  74.97, 0.20)  pad offset  97.73 m  spot ( -574.00,  75.00) offset   0.03 m  ON SPOT (excursion_to_spot)
+ardupilot_iris_gimbal_2      start ( -606.00,  -3.00) end ( -605.96,  -3.05, 0.20)  pad offset   0.07 m  ON PAD
+ardupilot_iris_gimbal_20     start ( -624.00,  -3.00) end ( -623.99,  99.99, 0.20)  pad offset 102.99 m  spot ( -624.00, 100.00) offset   0.02 m  ON SPOT (excursion_to_spot)
+ardupilot_iris_gimbal_21     start ( -624.00,   3.00) end ( -624.00,   3.01, 0.20)  pad offset   0.01 m  ON PAD
+ardupilot_iris_gimbal_22     start ( -624.00,   9.00) end ( -624.00,  74.98, 0.20)  pad offset  65.98 m  spot ( -624.00,  75.00) offset   0.02 m  ON SPOT (excursion_to_spot)
+ardupilot_iris_gimbal_23     start ( -624.00,  15.00) end ( -598.99,  74.99, 0.20)  pad offset  65.00 m  spot ( -599.00,  75.00) offset   0.01 m  ON SPOT (excursion_to_spot)
+ardupilot_iris_gimbal_3      start ( -606.00,   3.00) end ( -605.93,   2.99, 0.20)  pad offset   0.07 m  ON PAD
+ardupilot_iris_gimbal_4      start ( -606.00,   9.00) end ( -605.93,   9.00, 0.20)  pad offset   0.07 m  ON PAD
+ardupilot_iris_gimbal_5      start ( -606.00,  15.00) end ( -605.94,  15.03, 0.20)  pad offset   0.07 m  ON PAD
+ardupilot_iris_gimbal_6      start ( -612.00, -15.00) end ( -611.94, -14.96, 0.20)  pad offset   0.07 m  ON PAD
+ardupilot_iris_gimbal_7      start ( -612.00,  -9.00) end ( -611.93,  -8.98, 0.20)  pad offset   0.07 m  ON PAD
+ardupilot_iris_gimbal_8      start ( -612.00,  -3.00) end ( -611.94,  -3.03, 0.20)  pad offset   0.07 m  ON PAD
+ardupilot_iris_gimbal_9      start ( -612.00,   3.00) end ( -611.95,   2.94, 0.20)  pad offset   0.07 m  ON PAD
+H4 (tolerance 1 m; the organisers' pad radius is 1.6 m): PASS; 19 on their pads, 5 on their planned spots, 0 failed

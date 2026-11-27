@@ -1,0 +1,4 @@
+R_COMM 100 baseline n=5 raw=5 found 9.80 inside 7.80 conn 0.792 minsep 22.77 sortie 1174.4 fence 24.71 hard 0 codes ['3c8aabf']
+    per seed found/inside: s1 10/7 s2 10/8 s3 9/6 s4 10/9 s5 10/9
+R_COMM 100 fail1    n=5 raw=5 found 9.80 inside 6.20 conn 0.740 minsep 22.77 sortie 1174.4 fence 24.71 hard 0 codes ['3c8aabf']
+    per seed found/inside: s1 10/7 s2 10/5 s3 9/6 s4 10/8 s5 10/5

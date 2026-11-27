@@ -98,7 +98,12 @@ def uncovered(ch: fm.Chain, inp: fm.ChainInputs) -> Area:
     hx, hw = inp.footprint_across_m / 2.0, inp.footprint_along_m / 2.0
     qs = np.arange(1.0, ch.n_slots + 1e-9, 1.0 / SLOT_SAMPLES)
     grid = np.zeros((nu, nw), bool)
-    for j, w in enumerate(cw):
+    if ch.pivot:                                     # brief B14: the pivot line's footprints, cell by cell
+        from . import pivot as pv
+        U, W = np.meshgrid(cu, cw, indexing="ij")
+        a = u_near + sign * U
+        grid = ~pv.covered_xy(ch, inp, *((a, W) if axis == 0 else (W, a)))
+    for j, w in enumerate(cw if not ch.pivot else ()):
         wc = min(max(float(w), ch.w_lo), ch.w_hi)
         pts = np.asarray(fm._points(ch, wc, list(qs)), float)
         pu = sign * (pts[:, axis] - u_near)
@@ -355,8 +360,10 @@ class Excursion:
         return None if q is None or q[2] <= 1.0 else ("p", q)
 
     def dist_to(self, s, t: float, p, col, pad) -> float:
-        """Distance from a point p (or the column `col` = (lo, hi) over `pad`) to this route at t."""
-        it = self.item_at(s, t)
+        """Distance from a point p (or the column `col` = (lo, hi) over `pad`) to this route at t. Through a
+        `bridge._Memo`'s cache when `s` is one (07 D232)."""
+        ri = getattr(s, "route_item", None)
+        it = ri(self, t) if ri is not None else self.item_at(s, t)
         if it is None:
             return math.inf
         if it[0] == "p":

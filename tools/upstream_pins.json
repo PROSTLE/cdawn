@@ -1,6 +1,6 @@
 {
   "_comment": "Pinned organiser facts. tools/check_upstream.py re-extracts each item and reports DRIFT. Update only after updating docs/03_SOURCE_OF_TRUTH.md.",
-  "verified_on": "2026-11-24",
+  "verified_on": "2026-11-25",
   "repos": {
     "uavsim": {
       "url": "https://github.com/NirmanJaiswal36/uavsim.git",
@@ -100,7 +100,7 @@
     },
     "meity_grand_challenge": {
       "url": "https://github.com/TheAmanAnsari/meity_grand_challenge.git",
-      "pinned_commit": "d42d39e",
+      "pinned_commit": "1c84ba1",
       "items": [
         {
           "ledger": "S22",

@@ -1,0 +1,35 @@
+B14 review: pivot on the merged tree 29d5e8a against main's band with 07 D226/D227 (roll_66f9f91), seeds 1-5, twin.
+Paired by seed: sites found / inside 10 s / route to the mast; diff = pivot - band
+
+R_COMM 50 baseline s1: pivot 8/5/0.827  band 4/2/0.800
+R_COMM 50 baseline s2: pivot 10/3/0.827  band 9/3/0.802
+R_COMM 50 baseline s3: pivot 7/5/0.827  band 8/4/0.677
+R_COMM 50 baseline s4: pivot 9/6/0.827  band 8/4/0.676
+R_COMM 50 baseline s5: pivot 7/3/0.827  band 9/2/0.800
+  sites diff [4, 1, -1, 1, -2] mean +0.60 sd 2.30; worse on 2, same 0, more 3
+  inside-10 s diff [3, 0, 1, 2, 1] mean +1.40; worse on 0
+
+R_COMM 50 fail1    s1: pivot 8/5/0.830  band 4/2/0.732
+R_COMM 50 fail1    s2: pivot 10/3/0.721  band 9/3/0.697
+R_COMM 50 fail1    s3: pivot 7/3/0.687  band 8/2/0.686
+R_COMM 50 fail1    s4: pivot 8/5/0.814  band 7/5/0.674
+R_COMM 50 fail1    s5: pivot 7/1/0.564  band 6/1/0.699
+  sites diff [4, 1, -1, 1, 1] mean +1.20 sd 1.79; worse on 1, same 0, more 4
+  inside-10 s diff [3, 0, 1, 0, 0] mean +0.80; worse on 0
+
+R_COMM 100 baseline s1: pivot 8/6/0.932  band 4/1/0.874
+R_COMM 100 baseline s2: pivot 10/10/0.932  band 7/3/0.874
+R_COMM 100 baseline s3: pivot 7/7/0.932  band 7/4/0.874
+R_COMM 100 baseline s4: pivot 9/9/0.932  band 7/4/0.874
+R_COMM 100 baseline s5: pivot 8/7/0.932  band 6/2/0.874
+  sites diff [4, 3, 0, 2, 2] mean +2.20 sd 1.48; worse on 0, same 1, more 4
+  inside-10 s diff [5, 7, 3, 5, 5] mean +5.00; worse on 0
+
+R_COMM 100 fail1    s1: pivot 5/5/0.915  band 3/1/0.878
+R_COMM 100 fail1    s2: pivot 10/9/0.897  band 7/3/0.799
+R_COMM 100 fail1    s3: pivot 7/6/0.905  band 7/3/0.792
+R_COMM 100 fail1    s4: pivot 9/8/0.938  band 7/4/0.851
+R_COMM 100 fail1    s5: pivot 8/6/0.899  band 6/1/0.765
+  sites diff [2, 3, 0, 2, 2] mean +1.80 sd 1.10; worse on 0, same 1, more 4
+  inside-10 s diff [4, 6, 3, 4, 5] mean +4.40; worse on 0
+

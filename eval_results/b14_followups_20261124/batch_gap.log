@@ -1,0 +1,11 @@
+conveyor_fail1_r100_s2_gap found 10/10 in10s 5 conn 0.7278 minsep 23.27 sortie 1174.4 fence 25.58 bad 0/0/0/0/0 home False (629.4 s)
+conveyor_fail1_r100_s1_gap found 10/10 in10s 7 conn 0.7917 minsep 23.55 sortie 1174.4 fence 24.93 bad 0/0/0/0/0 home False (804.7 s)
+conveyor_baseline_r100_s3_gap found 9/10 in10s 6 conn 0.7924 minsep 23.61 sortie 1174.4 fence 25.66 bad 0/0/0/0/0 home False (806.2 s)
+conveyor_baseline_r100_s2_gap found 10/10 in10s 8 conn 0.7924 minsep 23.27 sortie 1174.4 fence 25.58 bad 0/0/0/0/0 home False (811.7 s)
+conveyor_baseline_r100_s1_gap found 10/10 in10s 7 conn 0.7924 minsep 23.55 sortie 1174.4 fence 24.93 bad 0/0/0/0/0 home False (811.9 s)
+conveyor_fail1_r100_s3_gap found 9/10 in10s 6 conn 0.7181 minsep 23.61 sortie 1174.4 fence 25.66 bad 0/0/0/0/0 home False (581.8 s)
+conveyor_fail1_r100_s5_gap found 10/10 in10s 5 conn 0.6886 minsep 22.77 sortie 1174.4 fence 25.23 bad 0/0/0/0/0 home False (549.2 s)
+conveyor_fail1_r100_s4_gap found 10/10 in10s 8 conn 0.7727 minsep 22.78 sortie 1174.4 fence 24.71 bad 0/0/0/0/0 home False (558.8 s)
+conveyor_baseline_r100_s4_gap found 10/10 in10s 9 conn 0.7923 minsep 22.78 sortie 1174.4 fence 24.71 bad 0/0/0/0/0 home False (683.8 s)
+conveyor_baseline_r100_s5_gap found 10/10 in10s 9 conn 0.7924 minsep 22.77 sortie 1174.4 fence 25.23 bad 0/0/0/0/0 home False (679.7 s)
+ALL_DONE
