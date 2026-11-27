@@ -1,6 +1,6 @@
 # B15 · Find more sites beyond the relay line on the 1 km forest
 
-Status: **done, awaiting review** (2026-11-27, branch `fix` at the commit that carries this line: the B15 work and the B14 pivot line in one tree; twin only) · written 2026-11-24 for a separate worker on branch `b15-outer-search`, brought up to date with `main` `9ff166d`, where B13's 1 km work is merged) ·
+Status: **merged into `main` 2026-11-28 on the user's decision (07 D248), not reviewed; not flown in `uavsim`** (merged through branch `b15-merge` with the merge fixes `8b2e0ce` and `0cb778d`; the merge gate failed on R_COMM 100 `baseline` reports inside 10 s, 7.20 → 6.60, and Q4, 10 → 9 sites, twin; `eval_results/b15_merge_20261127/README.md`; the merged-tree `uavsim` flight is FLIGHTS_PENDING row M1). Before: done, awaiting review (2026-11-27, branch `fix`: the B15 work and the B14 pivot line in one tree; twin only) · written 2026-11-24 for a separate worker on branch `b15-outer-search`, brought up to date with `main` `9ff166d`, where B13's 1 km work is merged) ·
 criteria: mission completion (25 %), then reports inside 10 s (25 %), on the scored 1 km world (03 S68, S69, C13) ·
 machine: any (twin; no `uavsim` needed).
 
