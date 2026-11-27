@@ -154,3 +154,14 @@ drone landed at 396.1 s); (2) reports inside 10 s at R_COMM 100 `baseline` 7.20 
 Q4 dry runs. A merge bug was fixed on `b15-merge` (`8b2e0ce`: `_RouteCheck` takes `main`'s shared memo again; without it
 the GCS stopped at the first D242 skip or D247 turn while a piece flew). B15-1's lanes fly at 9.09 m/s on this manifest,
 inside `uavsim`'s measured 0–10 m/s decode range.
+
+**Re-check after the recall fix (2026-11-28, twin only): gate still failed, not merged.** `0cb778d`: each piece carries a
+reserve open-ground spot the GCS picked with every spot taken (07 D228), sent in its order, and `recall` lands a piece
+there when its way home after a live T_MAX drop misses the new limit. The Q2 dry run now has 0 hard-constraint events
+(was 1, the flat battery) and 6 sites against `main`'s 4. Seeded cells as before: sites 9.80 / 9.70 / 9.80 / 9.80 against
+8.60 / 8.40 / 9.80 / 9.80, inside 10 s 5.60 / 5.10 / 6.60 / 6.40 against 5.50 / 5.00 / 7.20 / 6.30, 0 hard-constraint
+events. Still failing: R_COMM 100 `baseline` inside 10 s (7.20 → 6.60) and Q4 one site fewer (10 → 9). The first is the
+outer search finding sites earlier than the line but out of radio range: the image reaches the GCS 40–330 s later (on
+the 97 sites both trees found, 10.4 s earlier on average, but 32 reported late against 26). Tables:
+`eval_results/b15_merge_20261127/README.md` (re-check section), `gate_table_0cb778d.md`,
+`eval_results/b15_merge_20261128/latency_r100_baseline.md`.

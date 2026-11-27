@@ -81,3 +81,52 @@ other run would have stopped too), so they alone were flown again; the stopped r
   both `TurnKeeper.update` hand-over filters keep `main`'s `pad_fits` (07 D236) and add B15's `blocked`. Every B15 order
   (early and late wave) goes through `Planner._order`, which carries D236 and D240; D242's `down_out` is set in the
   shared books loop. STATUS and FLIGHTS_PENDING are `main`'s; B15's 06 and 07 rows appended.
+
+## Re-check after the recall fix (`0cb778d`, 2026-11-28, twin only) — gate still FAILED, not merged
+
+`0cb778d` fixes failure 1. Each outer-search piece is planned with a **reserve spot** of its own: its landing spot, or for a
+pad-bound piece the nearest free spot to its climb point, two separations from every spot taken or reserved (07 D228,
+`bridge.taken_spots` now counts reserves). The reserve is sent in the order over the radio. At a live T_MAX drop whose
+way home lands past the new limit, `residual.recall` cuts the piece where it is and flies it to its reserve (waiting
+over it for a clear descent), down inside the limit less its climbs (07 D227), or at least sooner than the way kept. The
+drone (`on_tmax`) and the GCS (`Planner._on_schedule`) pass the same inputs, the route's `slack_s` and the climb cost of
+one power model, so both compute the same route. A first version chose the nearest free spot inside `recall` instead.
+It put two recalled drones on one spot (0.0 m, a planner probe at R_COMM 100 with a drop at 300 s): the drone cannot know
+the others' routes. Tests: `tests/test_residual_waves.py` (reserve per route, recall inside the limit, same inputs);
+related files 166 passed, 1 xfailed; full suite 740 passed, 3 skipped, 1 xfailed (`../b15_merge_20261128/pytest_0cb778d.txt`).
+
+Merged side flown again on `0cb778d` (40 seeded flights `merged_0cb778d/`, six Q runs `q_merged_0cb778d/`); `main`'s
+records reused. `python gate.py main_a384b63 merged_0cb778d > gate_table_0cb778d.md`:
+
+| R_COMM | profile | sites found main → merged | inside 10 s | route to the mast | closest pair (m) | hard events |
+|---|---|---|---|---|---|---|
+| 50 | baseline | 8.60 → **9.80** | 5.50 → 5.60 | 0.826 → 0.796 | 25.00 / 25.00 | 0 / 0 |
+| 50 | fail1 | 8.40 → **9.70** | 5.00 → 5.10 | 0.785 → 0.757 | 25.00 / 25.00 | 0 / 0 |
+| 100 | baseline | 9.80 → 9.80 | 7.20 → **6.60** | 0.793 → 0.800 | 22.77 / 23.81 | 0 / 0 |
+| 100 | fail1 | 9.80 → 9.80 | 6.30 → 6.40 | 0.759 → 0.781 | 22.77 / 23.81 | 0 / 0 |
+
+| Q run | sites | inside 10 s | route to the mast | closest pair (m) | hard events |
+|---|---|---|---|---|---|
+| Q1 | 7 → 10 | 6 → 6 | 0.793 → 0.764 | 25.0 / 25.0 | 0 / 0 |
+| Q2 | 4 → **6** | 0 → 0 | 0.637 → 0.602 | 25.01 / 24.73 | 0 / **0** (was 1) |
+| Q3 | 9 → 9 | 6 → 6 | 0.649 → 0.665 | 21.86 / 25.0 | 0 / 0 |
+| Q4 | 10 → **9** | 8 → 8 | 0.828 → 0.836 | 20.05 / 18.97 | 0 / 0 |
+| Q5 | 4 → 7 | 3 → 5 | 0.824 → 0.825 | 25.02 / 25.01 | 0 / 0 |
+| Q6 | 5 → 5 | 5 → 5 | 0.899 → 0.899 | 30.01 / 30.01 | 0 / 0 |
+
+In Q2 `uav_22` is recalled at 300.2 s onto its reserve (-624, 75) and lands at 475.2 s (sortie 461.0 s of 600 s);
+before, it ran flat at 590.2 s.
+
+**What still fails the gate:**
+
+- **(2) R_COMM 100 `baseline` reports inside 10 s: 7.20 → 6.60** (seeds 1, 4, 7, 8 worse, none better; unchanged by
+  the fix). Traced per site (`../b15_merge_20261128/latency_r100_baseline.md`, `latency_by_site.py`). B15's outer search
+  finds sites that main's line finds later (seed 1, marker 2: 553.6 s against 1004.8 s), but out of radio range: the image
+  reaches the GCS only when the drone is back in range, 40–330 s later. Of the 97 sites both trees found, the merged tree
+  has the image at the GCS earlier on 37 and later on 12, 10.4 s earlier on average (1147.2 s against 1157.6 s). Sites
+  first reported by an outer-search drone more than 10 s after detection: 26 on main, 32 merged. At R_COMM 50 the same
+  count is 31 → 42 (`latency_r50_baseline.md`), there with 12 more sites found. Not fixed here; a fix would change how an
+  outer-search drone reports a site it finds out of range (B15-4's report points).
+- **(3) Q4 (R_SAFE 15 at R_COMM 100): 10 → 9 sites** (n = 1). The site missed is marker 3, appearing at 1761.4 s at
+  (-137, -8), inside the line's area; main's line found it at 1928.4 s (uav_9), and the merged tree had not reported it
+  when the dry run ended at 2400 s. Not traced further.

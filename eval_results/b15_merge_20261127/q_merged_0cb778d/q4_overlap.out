@@ -1,0 +1,30 @@
+{
+ "tag": "q4_overlap",
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 15.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "applied": [],
+ "run_dir": "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/eval_results/b15_merge_20261127/q_merged_0cb778d/twin_logs_q4_overlap/uavsim_forest_1000_baseline_R_COMM100_R_SAFE15_T_MAX_BATTERY20_n24_s1_20261128T004815",
+ "connectivity": 0.836,
+ "sites_found": 9,
+ "in_deadline": 8,
+ "detect_to_gcs_p95_s": 85.34,
+ "min_sep_m": 18.97,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1172.0,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 8,
+ "line_takeoffs": 35,
+ "outer_launches": 12
+}
