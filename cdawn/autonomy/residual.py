@@ -193,6 +193,13 @@ def lanes(area: Area, ch: fm.Chain, inp: fm.ChainInputs) -> list[list[tuple[tupl
             nxt, used = [], set()
             for r0, r1 in runs:
                 a, b = min(max(r0, w_a), w_b), min(max(r1, w_a), w_b)
+                if b - a <= 1e-6:
+                    # a stretch wholly beyond the clamp (or one cell long) is a point: a pass of half a camera frame
+                    # each way inside the clamp, so the drone flies over it on the search layer (twin, B14 pivot line
+                    # at R_COMM 50: a 0 m lane at the south edge had no search leg and `sizing` raised StopIteration)
+                    a, b = max(w_a, a - gap / 2.0), min(w_b, b + gap / 2.0)
+                    if b - a <= 1e-6:
+                        continue
                 # the stretch continues the first strip whose last stretch it overlaps along w, else starts one
                 k = next((k for k in active if k not in used and a <= strips[k][-1][2] + 1e-9
                           and strips[k][-1][1] <= b + 1e-9), None)

@@ -345,3 +345,21 @@ def test_a_schedule_on_the_runners_clock_plans_the_same_sweep_shifted(dt):
     s = _sched(50.0).shifted(dt)
     t_c = s.clock.step_time(s.clock.n_fill + s.ch.n_slots)
     assert s.with_tmax(t_c, EP.t_max_battery_s * 0.75).successor.t_origin == pytest.approx(dt)
+
+
+def test_a_stretch_beyond_the_clamp_is_still_a_lane():
+    """A stretch of cells wholly beyond where the footprint reaches the area's edge clamps to one point; it is flown as
+    a pass on the search layer, not a lane of 0 m (twin, the B14 pivot line at R_COMM 50: `sizing` raised
+    StopIteration on a chunk whose only lane was 0 m long)."""
+    from types import SimpleNamespace
+    inp = SimpleNamespace(footprint_across_m=20.0, lane_overlap=0.0, footprint_along_m=40.0)
+    ch = SimpleNamespace(w_lo=-80.0, w_hi=80.0)
+    area = rs.Area(axis=0, sign=1.0, u_near=0.0, width=100.0, w_min=-100.0, w_max=100.0, cu=(10.0,), cw=(90.0, 95.0),
+                   open=((0, 0), (0, 1)), cell_m2=25.0)
+    pat = rs.lanes(area, ch, inp)
+    segs = [seg for patch in pat for seg in patch]
+    assert segs and all(math.dist(p, q) > 1.0 for p, q in segs)
+    assert all(-80.0 - 1e-9 <= y <= 80.0 + 1e-9 for p, q in segs for y in (p[1], q[1]))
+    s = _sched(50.0)
+    z = rs.sizing(s, rs._flat(pat), next(iter(s.pads.values())), 3.0, rep=REP)
+    assert z.lanes_s > 0.0
