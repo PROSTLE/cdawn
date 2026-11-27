@@ -1,4 +1,4 @@
-# The 1 km queue in `uavsim` (07 D245): Q0 and Q2 flown (2026-11-27)
+# The 1 km queue in `uavsim` (07 D245): Q0 and Q2 flown, Q1 flying (2026-11-27)
 
 Rows of [`docs/FLIGHTS_PENDING.md`](../../docs/FLIGHTS_PENDING.md). Chain `q_chain.sh` on the simulator machine (Q0, then Q2
 60 s after it), started detached in the organisers' container at 2026-11-27 02:17:53 UTC on `main` `352382e`, script
@@ -63,3 +63,12 @@ row L expected `camera_header_stamp` in the start record. The start note names t
 tree on the machine has no `.git`; its `COMMIT` file says `352382e`). The full `mission_log/` (56 MB `mission.jsonl`,
 the 5 report frames and their `_marked.png`) stays on the machine beside the run (`/workspace/test/cdawn_runs/
 q2_20261127T022803Z/mission_log/`), not in the repository.
+
+## Q1: comms outage 600–690 s, bit-error rate 1e-3 900–1100 s, new region (−300, −300) at 1300 s — flying
+
+`params_r50.yaml`, `inject_q1_all.jsonl`, code `d7b3d0d` (07 D246 + D247 merged; the tree copied with `git archive`, its
+`COMMIT` file says `d7b3d0d`). Started detached 16:43:34 UTC (`q_flight.sh q1 params_r50.yaml inject_q1_all.jsonl 14 18
+0.5018 4200 20 1200`); `uavsim up` done 16:46:49; schedule check passed 16:50:10 (`n_slots` 14, `fleet_needed` 18,
+`covered_fraction` 0.5018, as the twin); runner `t_start` 34.744 s (flight A's 38.742 s, on which the twin dry run placed
+the markers: they appear 4.0 s later in mission time here); `inject_schedule` holds the five commands; first line
+take-off at mission 0.2 s. Expected `ALL_DONE` about 02:50–03:30 UTC on 28 Nov (estimate from Q2's 10 h 08 min).
