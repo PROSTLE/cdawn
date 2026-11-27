@@ -604,9 +604,21 @@ def _home(s, legs, dest, z_hi) -> tuple[Leg, ...]:
     return tuple(legs) + tuple(lb.out)
 
 
-def _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s, t_from):
+def _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s, t_from, max_wait=math.inf,
+          seen=None):
     """The first clear landing of a route whose `legs` end on the cruise layer: by a climb point onto its pad (it
-    waits over the point for a gap on the apron), else on an open-ground spot. None if neither is clear in time."""
+    waits over the point for a gap on the apron, at most `max_wait` s), else on an open-ground spot. None if neither
+    is clear in time. `seen` (pad-only): the answers of this `plan` call's checks of the hover over a climb point and
+    of the descent from it, by (climb point, time): after the way home every route of one drone is the same hover and
+    the same descent, so one call need not check them again for each way out and report point (`chk` is fixed)."""
+    def ok(kind, cp, key, cand, a, b):
+        if seen is None:
+            return chk.clear(cand, a, b)
+        k = (kind, cp, key)
+        if k not in seen:
+            seen[k] = chk.clear(cand, a, b)
+        return seen[k]
+
     for cp in cps:
         hl = _home(s, legs, cp, tm["z_hi"])
         r = _make(s, part, sysid, pad, t0, tm, hl, math.inf, cp, slack_s)
@@ -616,14 +628,14 @@ def _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s,
         kw = int(math.ceil(r.t_home / br.CHECK_DT_S))
         while True:
             cand = replace(r, t_down=td)
-            if cand.t_land > deadline + 1e-6:
+            if cand.t_land > deadline + 1e-6 or td > r.t_home + max_wait + 1e-9:
                 break
             k_td = int(math.ceil(td / br.CHECK_DT_S))
-            while kw < k_td and chk.clear(cand, kw * br.CHECK_DT_S, kw * br.CHECK_DT_S):
+            while kw < k_td and ok("h", cp, kw, cand, kw * br.CHECK_DT_S, kw * br.CHECK_DT_S):
                 kw += 1
             if kw < k_td:
                 break
-            if chk.clear(cand, td, cand.t_land):
+            if ok("l", cp, td, cand, td, cand.t_land):
                 return cand
             td += START_DT_S
     for q in spots:
@@ -642,7 +654,8 @@ def free_spots(pts, taken, sep_m: float) -> list:
 
 def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), spares=(), slack_s: float = 3.0,
          search_from: float = 0.0, land_by: float = math.inf, sep_m: float = 0.0, taken=(), *,
-         rep: Report, launch_by: float = math.inf, climb_s_per_m: float = 0.0, memo=None) -> Excursion | None:
+         rep: Report, launch_by: float = math.inf, climb_s_per_m: float = 0.0, memo=None,
+         land_out: bool = True, pad_wait_s: float = math.inf) -> Excursion | None:
     """An excursion over `patches` flown by `sysid` from its pad, launched no earlier than `t_order`, down by
     `land_by` inside its battery limit, reaching its first lane no earlier than `search_from`; clear of the schedule
     `s` and of `others`; or None. Climb points and landing spots are `land_out.candidate_spots` (a landing spot also
@@ -687,11 +700,20 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
     # ArduCopter's tracking errors are larger (3.1-7.5 m past a waiting point, B08)
     spots = sorted(free_spots(pts, taken, m),
                    key=lambda q: math.dist(end_xy, q))[:SPOTS_TRIED]
+    if not land_out:
+        spots = []                                       # pad-only: a piece is taken only if its own pad is clear
     shortest = min(lg[-1].t1 for _, lg, _ in protos) + tm["spot_descent_s"]
     if shortest > limit + 1e-9:
         return None
     to_first = min(f for _, _, f in protos)
     t0 = math.ceil(max(t_order, search_from - to_first) / START_DT_S) * START_DT_S
+    seen = {}
+    if not land_out:
+        # pad-only: with no open-ground fallback a launch with no pad gap at its end fails only after every later
+        # launch is tried, each waiting to its battery deadline (twin R_COMM 100: planning cycles of hours). Wait at
+        # most `pad_wait_s` over the climb point (what the pieces are sized for) and try launches that far ahead; the
+        # next planning cycle tries again
+        launch_by = min(launch_by, t0 + pad_wait_s)
     while t0 + shortest <= land_by + 1e-9 and t0 <= launch_by + 1e-9:     # launch_by: 07 D223's earlier rounds
         for cp, proto, first in protos:
             # 07 D227: the take-off from the ground and every climb of the way out, the lanes and the report (the
@@ -704,7 +726,8 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
             r = _make(s, part, sysid, pad, t0, tm, legs, math.inf, cp, slack_s)
             if not chk.clear(r, t0, r.t_top) or not chk.clear(r, r.t_top, legs[-1].t1):
                 continue
-            got = _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s, legs[-1].t1)
+            got = _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s, legs[-1].t1,
+                        max_wait=math.inf if land_out else pad_wait_s, seen=None if land_out else seen)
             if got is not None:
                 return got
         t0 += START_DT_S
@@ -838,6 +861,7 @@ class Planner:
     _early: list = field(default_factory=list)
     _piece_round: list = field(default_factory=list)    # 07 D226: each earlier piece's flight number (from 1)
     _early_until: float = -math.inf          # the final round's launch, less a swap (logged; 07 D226: no longer a cap)
+    land_out: bool = True                    # False: pieces land only on their own pad, never on open ground
 
     @classmethod
     def from_scenario(cls, sc) -> "Planner | None":
@@ -847,7 +871,7 @@ class Planner:
         return cls(t_search=float(sc.get("sites.timing.window_s")[1]), t_end=sc.num("mission.duration_s"),
                    max_parts=int(sc.num(p + "residual_max_drones")), lead_s=sc.num(p + "bridge_order_lead_s"),
                    slack_s=sc.num(p + "bridge_takeoff_slack_s"), refresh_s=sc.num(p + "plan_refresh_s"),
-                   rep=Report.from_scenario(sc))
+                   rep=Report.from_scenario(sc), land_out=bool(sc.opt(p + "residual_land_out", True)))
 
     def order_for(self, sysid: int, t: float) -> Excursion | None:
         return next((r for r in self.routes.values() if r.sysid == sysid and t < r.t0), None)
@@ -964,7 +988,8 @@ class Planner:
             # came down on a spot); else onto its pad after up to a period waiting over the point for a gap. `plan`
             # still tries its pad first and checks the real landing
             from .land_out import candidate_spots
-            tail = tm["spot_descent_s"] if candidate_spots(s) else \
+            # pad-only (`land_out` False): sized for the pad landing and its wait for a gap, as when no spot exists
+            tail = tm["spot_descent_s"] if self.land_out and candidate_spots(s) else \
                 tm["drop_s"] + tm["pad_descent_s"] + tm["land_hold_s"] + s.ch.period_s
             budget = min(s.inp.t_max_s - s.inp.landing_reserve_s, self._end() - launch) - tail
             self._parts = split(s, pat, pad, self.slack_s, max(budget, 0.0), self.max_parts, rep=self.rep,
@@ -1102,7 +1127,7 @@ class Planner:
                          # rotates no spare's take-off is clear (any later turn may move to any spare's pad, 07 D99, and
                          # every pad is within R_SAFE + buffer of another), so in practice the pieces go before the fill
                          launch_by=math.inf if parts is None else t + self.lead_s + self.refresh_s,
-                         climb_s_per_m=climb_s_per_m(g), memo=memo)
+                         climb_s_per_m=climb_s_per_m(g), memo=memo, land_out=self.land_out, pad_wait_s=s.ch.period_s)
                 if r is None:
                     continue
                 if nxt is not None and (s.takeoff_at(nxt) < r.ready_s(s) or r.spot is not None):
