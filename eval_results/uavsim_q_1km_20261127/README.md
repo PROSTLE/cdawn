@@ -72,3 +72,11 @@ q2_20261127T022803Z/mission_log/`), not in the repository.
 `covered_fraction` 0.5018, as the twin); runner `t_start` 34.744 s (flight A's 38.742 s, on which the twin dry run placed
 the markers: they appear 4.0 s later in mission time here); `inject_schedule` holds the five commands; first line
 take-off at mission 0.2 s. Expected `ALL_DONE` about 02:50–03:30 UTC on 28 Nov (estimate from Q2's 10 h 08 min).
+
+## M1: the B15 merge, undisturbed R_COMM 50 (07 D248) — queued after Q1
+
+`m1_wait.sh`, started detached in the container 2026-11-27 22:25:35 UTC, waits for `ALL_DONE` in Q1's log, then 60 s,
+then runs `q_flight.sh m1 params_r50.yaml - 14 18 0.5018 4200 20 1200` with `CODE=/workspace/test/cdawn_m1`: the tree of
+`main` `477d5e4` (the commit that adds row M1; code as `379bbb0`), copied with `git archive`, `COMMIT` file `477d5e4`.
+`q_flight.sh` is the same at `d7b3d0d` and `477d5e4`; its schedule check stops the flight unless the line is 14 slots,
+fleet 18, 0.5018 of the area.
