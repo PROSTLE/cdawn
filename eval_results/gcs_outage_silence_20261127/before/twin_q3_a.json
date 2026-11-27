@@ -1,0 +1,346 @@
+{
+ "tag": "q3_a",
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "inject": [
+  {
+   "t": 900,
+   "cmd": "fail_uav",
+   "entry": 12
+  }
+ ],
+ "applied": [
+  {
+   "t_asked": 900,
+   "t": 900.0,
+   "cmd": "fail_uav",
+   "entry": 12,
+   "victim": {
+    "twin": "uav_11",
+    "uavsim": "ardupilot_iris_gimbal_11",
+    "entry": 12,
+    "slot": 6.09,
+    "kind": "search"
+   }
+  }
+ ],
+ "run_dir": "twin/twin_logs_q3_a/uavsim_forest_1000_baseline_R_COMM100_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261127T124210",
+ "connectivity": 0.7658,
+ "sites_found": 9,
+ "in_deadline": 9,
+ "detect_to_gcs_p95_s": 0.87,
+ "min_sep_m": 21.86,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [
+  454.3
+ ],
+ "conveyor_losses": [
+  {
+   "t": 900.0,
+   "drone": "uav_11",
+   "phase": "station",
+   "slot": 6.09,
+   "slot_kind": "search",
+   "recovery_s": 454.3,
+   "never": false,
+   "after_line_end": false
+  }
+ ],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 9,
+ "reports": {
+  "0": [
+   577.02,
+   0.219
+  ],
+  "1": [
+   1069.01,
+   0.213
+  ],
+  "3": [
+   1904.41,
+   0.211
+  ],
+  "4": [
+   279.62,
+   0.215
+  ],
+  "5": [
+   2109.22,
+   0.222
+  ],
+  "6": [
+   1583.02,
+   0.222
+  ],
+  "7": [
+   1970.62,
+   0.224
+  ],
+  "8": [
+   855.22,
+   0.224
+  ],
+  "9": [
+   1579.42,
+   0.217
+  ]
+ },
+ "line_takeoffs": 32,
+ "outer_launches": 10,
+ "reactions": [
+  {
+   "t": 900.0,
+   "ev": "disturbance",
+   "kind": "uav_failure",
+   "drone": "uav_11"
+  },
+  {
+   "t": 900.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "switched_off"
+  },
+  {
+   "t": 901.0,
+   "ev": "switch_off_route",
+   "drone": "uav_11",
+   "entry": 12
+  },
+  {
+   "t": 907.0,
+   "ev": "turn_handover",
+   "to": "uav_16"
+  },
+  {
+   "t": 911.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 921.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 931.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 941.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 951.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 961.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 971.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 981.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 991.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1001.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1011.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1021.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1031.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1041.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1051.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1061.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1071.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1081.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1091.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1101.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1111.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1121.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1131.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1141.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1151.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1161.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1171.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1181.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1191.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1201.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1211.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1221.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1231.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1241.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1251.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1261.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1271.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1281.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1291.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1301.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1311.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1321.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1331.0,
+   "ev": "bridge_none",
+   "entry": 12
+  },
+  {
+   "t": 1671.0,
+   "ev": "residual_resized"
+  }
+ ]
+}

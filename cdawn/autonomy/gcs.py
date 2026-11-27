@@ -124,6 +124,10 @@ class GCSBrain:
         self.meas_min = int(sc.get("health.beacon_measure_min"))
         self.miss_p = sc.num("health.hear_miss_p")
         self._tel_gaps: list[tuple[float, int]] = []
+        # 07 D246: stretches of mission time the GCS itself was down (not stepped: a GCS outage, S51, or a stalled
+        # runner tick, as 07 D231), when it could hear nothing; silence inside them is no evidence against a drone
+        self._t_step_prev: float | None = None
+        self._deaf: list[tuple[float, float]] = []
         self.cusum_h = sc.num("health.battery_cusum_threshold")
         self.cusum_k = sc.num("health.battery_cusum_drift")
         self.cusum_window = sc.num("health.battery_window_s")
@@ -245,7 +249,8 @@ class GCSBrain:
             return
         if f.tel is None or t_rx - f.t_tel > self.hb_timeout:
             self._heard_from[f.name] = t_rx               # heard again after a silence: a new unbroken stretch
-        if f.tel is not None and tel["t"] > f.tel["t"] and t_rx - f.t_tel <= self.meas_window:
+        if f.tel is not None and tel["t"] > f.tel["t"] and t_rx - f.t_tel <= self.meas_window \
+                and not self._deaf_s(f.t_tel, t_rx):    # 07 D246: periods the GCS was down are no delivery loss
             self._tel_gaps.append((t_rx, max(1, round((tel["t"] - f.tel["t"]) / self.tel_period))))
             if t_rx - self._tel_gaps[0][0] > self.meas_window:
                 self._tel_gaps = [g for g in self._tel_gaps if t_rx - g[0] <= self.meas_window]
@@ -513,7 +518,23 @@ class GCSBrain:
         spare = tel["battery_j"] - self.k_safety * e_home
         return max(0.0, spare / self.power.power(self.search_speed, 0.0))
 
+    def _deaf_s(self, t0: float, t1: float) -> float:
+        """07 D246: seconds of (t0, t1) the GCS was down (`_deaf`)."""
+        return sum(max(0.0, min(b, t1) - max(a, t0)) for a, b in self._deaf)
+
+    def silence_s(self, f: FleetEntry, t: float) -> float:
+        """07 D246: how long the GCS has listened for `f` without hearing it: the time since its last telemetry less
+        the time the GCS was down. A GCS outage of 600-690 s otherwise judged four drones on their pads lost at
+        690.2 s, silent 90.2 s, the outage's own length (twin, R_COMM 50, flight A's layout,
+        `eval_results/flights_1km_20261127/` finding 1); the runner's own stalls are the same fault (07 D231)."""
+        return t - f.t_tel - (self._deaf_s(f.t_tel, t) if self._deaf else 0.0)
+
     def step(self, t: float) -> list[Packet]:
+        if self._t_step_prev is not None and t - self._t_step_prev > self.tel_period:
+            # 07 D246: not stepped for longer than a telemetry period: down (an outage) or stalled, deaf meanwhile
+            self._deaf.append((self._t_step_prev, t))
+            self.events.append({"t": t, "ev": "gcs_resumed", "down_s": round(t - self._t_step_prev, 1)})
+        self._t_step_prev = t
         self.belief.births(t)
         self._conveyor_tmax(t)
         if t - self.t_last_plan < self.plan_period:
@@ -532,7 +553,7 @@ class GCSBrain:
         for f in self.fleet.values():
             if f.tel is None or f.lost or f.tel["on_ground"]:
                 continue
-            silence = t - f.t_tel
+            silence = self.silence_s(f, t)              # 07 D246: less the time the GCS was down
             if silence <= self.hb_timeout:
                 continue
             exhausted_by = (f.usable_at_tel + math.dist(f.tel["pos"][:2], f.spawn[:2]) / v_ret + self.landing_reserve
@@ -540,7 +561,7 @@ class GCSBrain:
             why = None
             if f.name in predicted:
                 why = "silent_while_route_expected"
-            elif silence > exhausted_by:
+            elif t - f.t_tel > exhausted_by:             # the battery drains whether the GCS listens or not
                 why = "silent_past_endurance"
             if why:
                 f.lost = True
@@ -955,7 +976,7 @@ class GCSBrain:
                     fit.add(f.sysid)
                     busy[f.sysid] = self._bridge_busy[f.sysid]
                 continue
-            silent = t - f.t_tel > self.silence_limit_s(t)
+            silent = self.silence_s(f, t) > self.silence_limit_s(t)     # 07 D246: not while the GCS was down
             if f.name in self._conv_lost and f.t_tel <= self._conv_lost[f.name] and f.name not in self._cut:
                 continue                                 # judged lost below: until it is heard again
             if f.name not in self._cut:                  # 07 D198: a cut-off drone stays judged lost and keeps its turns
@@ -1438,7 +1459,7 @@ class GCSBrain:
         if not f.lost:
             f.lost = True
             self.events.append({"t": t, "ev": "drone_lost_detected", "drone": f.name, "why": why,
-                                "silence_s": round(t - f.t_tel, 1), "last_task": None})
+                                "silence_s": round(self.silence_s(f, t), 1), "last_task": None})
 
     def _predicted_connected(self, r_comm: float) -> set[str]:
         """Drones that *should* have a route to the GCS given their last reported positions."""

@@ -1,0 +1,9 @@
+DIFFERENT: 6587 against 6580 events; first difference at event 1818
+  before: {"drone": "uav_0", "ev": "drone_lost_detected", "last_task": null, "silence_s": 90.2, "t": 690.2, "why": "silent_on_pad"}
+  after:  {"down_s": 90.2, "ev": "gcs_resumed", "t": 690.2}
+  before: {"drone": "uav_17", "ev": "drone_lost_detected", "last_task": null, "silence_s": 90.2, "t": 690.2, "why": "silent_on_pad"}
+  after:  {"airborne": 20, "bridges": 0, "ev": "plan_status", "found": 1, "handovers": 0, "line": 26.038, "lost": [], "mode": "conveyor", "t": 690.2}
+  before: {"drone": "uav_20", "ev": "drone_lost_detected", "last_task": null, "silence_s": 90.2, "t": 690.2, "why": "silent_on_pad"}
+  after:  {"drones": {"uav_0": {"batt": 0.9969, "connected": true, "hops": 1, "pos": [-606.0, -15.0, 2.0], "radio": true, "state": "TAKEOFF", "status": "ok", "task": null, "task_kind": null}, "uav_1": {"batt": 0.5097, "connected": true, "hops": 1, "pos": [-606.0, -9.0, 0.0], "radio": true, "state": "CHARGING"
+  only before, by kind: {'drone_lost_detected': 4, 'drone_recovered': 4, 'plan_status': 1, 'gcs_image_complete': 1, 'detection': 1, 'gcs_report': 1, 'mission_end': 1}
+  only after, by kind:  {'gcs_resumed': 1, 'plan_status': 1, 'gcs_image_complete': 1, 'detection': 1, 'gcs_report': 1, 'mission_end': 1}
