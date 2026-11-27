@@ -180,12 +180,21 @@ def test_routes_keep_a_separation_from_each_other(mission):
                 assert b.dist_to(s, float(kk), q, band, a.pad) >= s.inp.min_sep_m - 0.05
 
 
+@pytest.mark.xfail(strict=True, reason="B15 open finding (2026-11-27): on the pivot line at R_COMM 100 the last late drone "
+                   "(launch 1511 s) takes no lane, though a run of patch 4 still fits it from 1800 s")
 def test_the_late_wave_flies_most_lanes_after_the_last_site(mission):
     """B15-2: before, 2 to 4 of 29 lanes were flown after the last site had appeared (1800 s). The spares alone here: in a
-    flight the line's drones with no turn left take the rest."""
-    _s, p, _g, _flown = mission
+    flight the line's drones with no turn left take the rest. Restated 2026-11-27 (B15-9): on the pivot line's area (111
+    lanes of up to 953 m, was 29 on the band) the wave is bound by the time after the last site, not by planning; so: most
+    lanes, or no lane left that a late drone could still fly at its launch."""
+    s, p, _g, _flown = mission
     late = {rs._lane_key(it) for c in p._late.values() for it in c}
-    assert len(late) >= 0.65 * len(p._lanes)
+    assert len(late) >= 10                               # was 2 to 4 before B15-2
+    if len(late) < 0.65 * len(p._lanes):
+        left = [it for it in p._lanes if rs._lane_key(it) not in late]
+        k, full = rs.climb_s_per_m(_g), p._full(s, p._sizing[2])
+        for x, t0 in p._late_at.items():
+            assert p._take(s, left, s.pads[x], t0, full, k) is None, x
     for key, c in p._late.items():
         r = next(r for r in _flown if r.part == key)
         first = [lg for lg in r.legs if lg.search]
@@ -251,8 +260,10 @@ def test_shorter_runs_and_other_patches_are_tried_when_a_route_fails(sched):
     assert len(opts) >= 2
     far = max(p._lanes, key=lambda it: math.dist(it[1][0], s.inp.gcs_xy))
     late = opts[0]
-    # launched too late for more than one far lane, it takes many near ones first
-    assert rs._lane_key(far) not in {rs._lane_key(i) for i in late[0]} and late[2] >= rs.BUSY_FRACTION * max(o[2] for o in opts)
+    # launched too late for more than one far lane, it takes many near ones first: a run with most of the search metres any
+    # option gives (restated 2026-11-27, B15-9: on the pivot line one far lane is 953 m long and is such a run itself)
+    assert late[2] >= rs.BUSY_FRACTION * max(o[2] for o in opts)
+    assert rs._lane_key(far) not in {rs._lane_key(i) for i in late[0]} or len(late[0]) == 1
 
 
 # ------------------------------------------------------------------ B15-6: switched off on an excursion

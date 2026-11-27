@@ -78,6 +78,7 @@ GATE_FRACTIONS = (1.0, 0.85, 0.7)       # gate distance from the mast as a fract
 ORDER_SEARCH_NODES = 20000              # give up looking for a launch order after this many tries
 MEAN_WAIT_FACTOR = 2.0 / 3.0            # mean wait for a uniformly placed site under a back-and-forth sweep, in pass times
 TOL_M = 1e-6
+FRACTION_SCALE = 10 ** 3                # B15-9: a spacing fraction for a higher range is rounded down to 3 decimals
 ENTRY_GRID_M = 2.0                      # grid on which `entry_point` looks for the entrant's waiting point
 ENTRY_MARGIN_M = 1.0                    # extra clearance of that point beyond R_SAFE + buffer (grid resolution)
 ENTRY_LEAD_DT_S = 0.25                  # grid on which `entry_lead` tries how early the entrant may leave it
@@ -1461,7 +1462,7 @@ def _design_start_search(inp: ChainInputs, r_comm_ceiling_m: float, step_m: floa
     k = 1
     while inp.r_comm_m + k * step_m <= r_comm_ceiling_m + 1e-9:
         r = inp.r_comm_m + k * step_m
-        f = min(top, math.floor(inp.r_comm_m / r * 1000.0) / 1000.0)
+        f = min(top, math.floor(inp.r_comm_m / r * FRACTION_SCALE) / FRACTION_SCALE)
         if f < inp.spacing_fraction - 1e-9:
             break                                        # every hop of a line for a range this long is too long
         best = fit_partial(replace(inp, r_comm_m=r, spacing_fraction=f, spacing_fallback=()))
