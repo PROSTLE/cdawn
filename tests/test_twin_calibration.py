@@ -13,6 +13,9 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+if not (ROOT / "eval_results" / "uavsim_w15_20261116").exists():
+    pytest.skip("the measured evidence is not in this checkout (the twin's Docker image excludes eval_results)",
+                allow_module_level=True)
 sys.path.insert(0, str(ROOT / "tools"))
 
 import twin_calibration as cal  # noqa: E402

@@ -1,0 +1,71 @@
+.s...................................................................... [ 11%]
+..............................s......................................... [ 23%]
+........................................................................ [ 35%]
+........................................................................ [ 47%]
+....................................................................F... [ 59%]
+............................................F....F...................... [ 71%]
+...................................ss...s......s........................ [ 82%]
+........................................................................ [ 94%]
+.......sss......................                                         [100%]
+================================== FAILURES ===================================
+___________________ test_no_world_literals_in_decision_code ___________________
+
+    def test_no_world_literals_in_decision_code():
+        findings, _ = _filtered()
+>       assert not findings, "hardcoded environment values:\n" + "\n".join(str(f) for f in findings)
+E       AssertionError: hardcoded environment values:
+E         cdawn/autonomy/formation.py:1464: 1000.0 — area/GCS bound (S1/S2)
+E         cdawn/autonomy/formation.py:1464: 1000.0 — area/GCS bound (S1/S2)
+E       assert not [Finding(file='cdawn/autonomy/formation.py', line=1464, value='1000.0', rule='area/GCS bound (S1/S2)'), Finding(file='cdawn/autonomy/formation.py', line=1464, value='1000.0', rule='area/GCS bound (S1/S2)')]
+
+tests\test_no_hardcode.py:23: AssertionError
+___________ test_the_late_wave_flies_most_lanes_after_the_last_site ___________
+
+mission = (<cdawn.autonomy.conveyor.Schedule object at 0x0000021C4BEC0410>, Planner(t_search=1800.0, t_end=2400.0, max_parts=2, ...8886, tag=26.254, recalled=False, slack_s=3.0, spot=(-549.0, 50.0), zs=20.0, drop_s=0.0, over_s=0.0, t_cut=-inf), ...])
+
+    def test_the_late_wave_flies_most_lanes_after_the_last_site(mission):
+        """B15-2: before, 2 to 4 of 29 lanes were flown after the last site had appeared (1800 s). The spares alone here: in a
+        flight the line's drones with no turn left take the rest."""
+        _s, p, _g, _flown = mission
+        late = {rs._lane_key(it) for c in p._late.values() for it in c}
+>       assert len(late) >= 0.65 * len(p._lanes)
+E       assert 50 >= (0.65 * 111)
+E        +  where 50 = len({(0, (49.90916757473326, -476.63888413017645), (49.90916757473326, -453.2777682603529)), (0, (102.86103021299994, -476..., -453.2777682603529)), (0, (314.66848076606664, -476.63888413017645), (314.66848076606664, -459.30232558139534)), ...})
+E        +  and   111 = len([(0, ((473.52406868086666, 476.63888413017645), (473.52406868086666, -476.63888413017645))), (0, ((420.5722060426, -47... -476.63888413017645))), (0, ((208.7647554895333, -476.63888413017645), (208.7647554895333, -453.2777682603529))), ...])
+E        +    where [(0, ((473.52406868086666, 476.63888413017645), (473.52406868086666, -476.63888413017645))), (0, ((420.5722060426, -47... -476.63888413017645))), (0, ((208.7647554895333, -476.63888413017645), (208.7647554895333, -453.2777682603529))), ...] = Planner(t_search=1800.0, t_end=2400.0, max_parts=2, lead_s=3.0, slack_s=3.0, refresh_s=10.0, rep=Report(range_fraction...406868086666, -476.63888413017645), (-473.52406868086666, -319.7674418604651)))], 5: []}, _gone=set(), _off={}, _rot=0)._lanes
+
+tests\test_residual_waves.py:188: AssertionError
+______ test_shorter_runs_and_other_patches_are_tried_when_a_route_fails _______
+
+sched = (<cdawn.autonomy.conveyor.Schedule object at 0x0000021C4BEC0410>, 0.2005650175447818, Planner(t_search=1800.0, t_end=2....0, 19: 1374.0, 22: 1420.0, 20: 1465.0, 15: 1511.0, 18: 1557.0, 21: 1599.0}, _looked={}, _gone=set(), _off={}, _rot=0))
+
+    def test_shorter_runs_and_other_patches_are_tried_when_a_route_fails(sched):
+        """Twin, R_COMM 50 seed 6 `fail1`: the same two chunks were tried every cycle from 1891 s to 2100 s, none clear, and
+        four sites were missed. The choices now include each patch's run, from either end, and shorter ones."""
+        s, k, _p = sched
+        spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+        g, p = _fake_gcs(s, k, spares), rs.Planner.from_scenario(load_scenario(SCEN))
+        p.step(g, 0.0)
+        opts = p._options(s, p._lanes, s.pads[spares[0]], 1900.0, p._full(s, p._sizing[2]), k)
+        assert len(opts) >= 2
+        far = max(p._lanes, key=lambda it: math.dist(it[1][0], s.inp.gcs_xy))
+        late = opts[0]
+        # launched too late for more than one far lane, it takes many near ones first
+>       assert rs._lane_key(far) not in {rs._lane_key(i) for i in late[0]} and late[2] >= rs.BUSY_FRACTION * max(o[2] for o in opts)
+E       assert ((0, (473.52406868086666, -476.63888413017645), (473.52406868086666, 476.63888413017645)) not in {(0, (473.52406868086666, -476.63888413017645), (473.52406868086666, 476.63888413017645))})
+E        +  where (0, (473.52406868086666, -476.63888413017645), (473.52406868086666, 476.63888413017645)) = <function _lane_key at 0x0000021C4D9CCE00>((0, ((473.52406868086666, 476.63888413017645), (473.52406868086666, -476.63888413017645))))
+E        +    where <function _lane_key at 0x0000021C4D9CCE00> = rs._lane_key
+
+tests\test_residual_waves.py:255: AssertionError
+============================== warnings summary ===============================
+..\cdawn\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <local> StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_no_hardcode.py::test_no_world_literals_in_decision_code - A...
+FAILED tests/test_residual_waves.py::test_the_late_wave_flies_most_lanes_after_the_last_site
+FAILED tests/test_residual_waves.py::test_shorter_runs_and_other_patches_are_tried_when_a_route_fails
+3 failed, 596 passed, 23 skipped, 1 warning in 7675.56s (2:07:55)
+exit 1

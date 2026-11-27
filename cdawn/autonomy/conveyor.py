@@ -1313,14 +1313,16 @@ class TurnKeeper:
 
     def update(self, t: float, pool, fit: set[int], movable: dict[float, set[int]],
                ready: dict[int, float] | None = None, gone: set[int] | frozenset = frozenset(),
-               lead_s: float = 0.0) -> list[tuple]:
+               lead_s: float = 0.0, blocked=None) -> list[tuple]:
         """Re-plan the turns from the first step whose take-off is at least T_eff away. `pool`: every
         drone the GCS may give a turn to; `fit`: those it expects to fly one (alive, heard, hearing the
         GCS, no fault); `movable[tag]`: those that have shown a roster for that schedule; `ready`: when a fit
         drone busy off the schedule (a bridge or a rejoin, 07 D198) is on its pad and charged again, so it gets
         no turn before then and keeps only its own. `gone`: drones the GCS itself switched off (the panel, 07 D145):
         they never launch again, so their turns inside T_eff are handed over too, to a drone that can still hear the
-        roster `lead_s` before the take-off (07 D204). Returns the changes made (also in `log`)."""
+        roster `lead_s` before the take-off (07 D204). `blocked(s, j, x)` (07 D224): True when turn j flown from drone x's
+        pad would pass an outer-search drone already ordered (`residual`): x is then not given j; None: no such check.
+        Returns the changes made (also in `log`)."""
         if t < self.silent_until:
             return []
         made = []
@@ -1348,6 +1350,7 @@ class TurnKeeper:
                         busy_until = s.ready_at(j)
                         ok = [x for x in free if x in fit and x not in gone and free[x] <= tk + 1e-6
                               and x not in ready and s.pad_fits(j, x, live)
+                              and not (blocked is not None and blocked(s, j, x))
                               and not any(s.launches_on(j2) and view.owner(j2) == x
                                           and s.takeoff_at(j2) < busy_until for j2 in range(j + 1, J0))]
                         if ok:
@@ -1377,7 +1380,8 @@ class TurnKeeper:
                 # (twin, I35 gate `combined` s4 at R_COMM 100: the spare took turn 30 and left its turn 33 empty, a hole
                 # three entries nearer the mast; connectivity 0.950 -> 0.880)
                 ok = [x for x in free if x in fit and free[x] <= tk + 1e-6 and (x not in ready or x in (cur, base))
-                      and s.pad_fits(j, x, live)]
+                      and s.pad_fits(j, x, live)
+                      and (x == cur or blocked is None or not blocked(s, j, x))]      # 07 D224
                 if base in ok:
                     pick = base
                 elif cur in ok:

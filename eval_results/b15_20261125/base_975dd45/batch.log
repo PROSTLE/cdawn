@@ -1,0 +1,4 @@
+conveyor_baseline_r100_s2 found 7/10 in10s 3 conn 0.8729 minsep 23.77 sortie 1174.6 fence 27.88 bad 0/0/0/0/0 home False (788.1 s)
+conveyor_baseline_r100_s1 found 4/10 in10s 1 conn 0.8729 minsep 24.04 sortie 1174.6 fence 27.77 bad 0/0/0/0/0 home False (793.4 s)
+conveyor_baseline_r50_s1 found 4/10 in10s 2 conn 0.8081 minsep 25.01 sortie 1174.4 fence 27.76 bad 0/0/0/0/0 home False (1992.2 s)
+conveyor_baseline_r50_s2 found 9/10 in10s 3 conn 0.8098 minsep 25.01 sortie 1174.2 fence 27.88 bad 0/0/0/0/0 home False (1996.8 s)

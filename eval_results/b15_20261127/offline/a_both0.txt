@@ -1,0 +1,27 @@
+ABLATE end_margin 0 extra_buffers 0 plan_blocks -
+  t 0 step 9.5 s [('residual_early', None, None), ('residual_area', None, None), ('excursion_ordered', 10000, None), ('excursion_none', 10001, 5), ('excursion_none', 10002, 5), ('excursion_none', 10003, 5), ('excursion_none', 10004, 5)]
+  t 20 step 1.3 s [('excursion_ordered', 10001, None), ('excursion_none', 10002, 4), ('excursion_none', 10003, 4), ('excursion_none', 10004, 4)]
+  t 60 step 0.2 s [('excursion_ordered', 10002, None), ('excursion_none', 10003, 3), ('excursion_none', 10004, 3)]
+  t 100 step 0.8 s [('excursion_ordered', 10003, None), ('excursion_none', 10004, 2)]
+  t 250 step 0.3 s [('excursion_ordered', 10004, None)]
+  t 1330 step 1.2 s [('excursion_none', 0, 4)]
+  t 1340 step 1.3 s [('excursion_none', 0, 4)]
+  t 1350 step 1.2 s [('excursion_none', 0, 4)]
+  t 1360 step 1.9 s [('excursion_ordered', 0, None)]
+  t 1410 step 1.3 s [('excursion_ordered', 1, None)]
+  t 1490 step 0.7 s [('excursion_ordered', 2, None)]
+  t 1810 step 1.2 s [('excursion_ordered', 3, None)]
+  t 1880 step 0.9 s [('excursion_ordered', 4, None)]
+{'t': 0.0, 'ev': 'residual_early', 'parts': 5, 'lanes_flown': 30, 'until': 1105.9, 'late_launch': {19: 1334.0, 20: 1497.0, 21: 1941.0, 22: 1816.0, 23: 1890.0, 24: 1372.0}, 'late_lanes': {19: 3, 24: 3, 20: 7, 22: 8, 23: 6, 21: 3}, 'late_needs': [19, 20, 22, 23, 24], 'late_lanes_left': 0, 'early_s': [662.4, 753.7, 731.5, 745.1, 738.9]}
+{'t': 0.0, 'ev': 'residual_area', 'r_comm_m': 50.0, 'r_safe_m': 20.0, 't_max_s': 1200.0, 'area_m2': 707950.2, 'left_out_m2': 0.0, 'patches': 2, 'lanes': 30, 'search_m': 14246.9, 'parts': 2, 'lanes_flown': 4}
+part  10000 drone 23 t0      3 home    643 land    718 search   228 PAD told 614
+part  10001 drone 24 t0     27 home    757 land    966 search   346 PAD told 729
+part  10002 drone 19 t0     64 home    767 land    890 search   346 PAD told 739
+part  10003 drone 21 t0    113 home    831 land    866 search   426 spot told 793
+part  10004 drone 20 t0    259 home    980 land   1336 search   426 PAD told 951
+part      0 drone 24 t0   1372 home   2304 land   2378 search   433 PAD told 2276
+part      1 drone 19 t0   1423 home   2353 land   2389 search   559 spot told 2317
+part      2 drone 20 t0   1497 home   2430 land   2466 search   620 spot told 2398
+part      3 drone 22 t0   1816 home   2273 land   2309 search   184 spot told 2232
+part      4 drone 23 t0   1890 home   2412 land   2448 search   257 spot told 2380
+outer sites found 0.946  (missed: never-flown-after 0.054); appear->seen mean 569 s; appear->told 930 s; out-of-home drone-s 7285; flights 10; wall 29 s

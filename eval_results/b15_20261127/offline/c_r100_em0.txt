@@ -1,0 +1,37 @@
+ABLATE end_margin 0 extra_buffers - plan_blocks -
+  t 0 step 22.8 s [('residual_early', None, None), ('residual_area', None, None), ('excursion_ordered', 10000, None), ('excursion_effort', 10000, None)]
+  t 20 step 0.8 s [('excursion_ordered', 10001, None), ('excursion_none', 10002, 8), ('excursion_none', 10003, 8), ('excursion_none', 10004, 8), ('excursion_none', 10005, 8), ('excursion_none', 10006, 8), ('excursion_none', 10007, 8), ('excursion_none', 10008, 8)]
+  t 50 step 1.0 s [('excursion_ordered', 10002, None), ('excursion_none', 10003, 7), ('excursion_none', 10004, 7), ('excursion_none', 10005, 7), ('excursion_none', 10006, 7), ('excursion_none', 10007, 7), ('excursion_none', 10008, 7)]
+  t 70 step 1.4 s [('excursion_ordered', 10003, None), ('excursion_none', 10004, 6), ('excursion_none', 10005, 6), ('excursion_none', 10006, 6), ('excursion_none', 10007, 6), ('excursion_none', 10008, 6)]
+  t 100 step 0.7 s [('excursion_ordered', 10004, None), ('excursion_none', 10005, 5), ('excursion_none', 10006, 5), ('excursion_none', 10007, 5), ('excursion_none', 10008, 5)]
+  t 120 step 0.8 s [('excursion_ordered', 10005, None), ('excursion_none', 10006, 4), ('excursion_none', 10007, 4), ('excursion_none', 10008, 4)]
+  t 140 step 4.0 s [('excursion_none', 10006, 4), ('excursion_none', 10007, 4), ('excursion_none', 10008, 4)]
+  t 150 step 4.1 s [('excursion_none', 10006, 4), ('excursion_none', 10007, 4), ('excursion_none', 10008, 4), ('excursion_effort', 10008, None)]
+  t 230 step 4.4 s [('excursion_none', 10006, 4), ('excursion_ordered', 10007, None), ('excursion_none', 10008, 3)]
+  t 260 step 0.7 s [('excursion_ordered', 10006, None), ('excursion_none', 10008, 2)]
+  t 1320 step 1.2 s [('excursion_ordered', 0, None)]
+  t 1370 step 1.4 s [('excursion_ordered', 1, None)]
+  t 1410 step 1.2 s [('excursion_ordered', 2, None)]
+  t 1460 step 0.4 s [('excursion_ordered', 3, None)]
+  t 1500 step 2.9 s [('excursion_ordered', 4, None)]
+  t 1550 step 3.5 s [('excursion_effort', 5, None)]
+  t 1560 step 16.8 s [('excursion_none', 5, 2)]
+  t 1570 step 1.1 s [('excursion_none', 5, 2)]
+  t 1590 step 1.6 s [('excursion_ordered', 5, None)]
+{'t': 0.0, 'ev': 'residual_early', 'parts': 9, 'lanes_flown': 111, 'until': 1105.9, 'late_launch{'t': 0.0, 'ev': 'residual_early', 'parts': 9, 'lanes_flown': 111, 'until': 1105.9, 'late_launch': {15: 1511.0, 18: 1557.0, 19: 1374.0, 20: 1465.0, 21: 1599.0, 22: 1420.0, 24: 1326.0}, 'late_lanes': {24: 9, 19: 8, 22: 9, 20: 8, 15: 8, 18: 8, 21: 8}, 'late_needs': [15, 18, 19, 20, 21, 22, 24], 'late_lanes_left': 53, 'early_s': [653.5, 773.2, 681.6, 776.0, 700.6, 707.4, 774.3, 687.7, 756.6]}
+{'t': 0.0, 'ev': 'residual_area', 'r_comm_m': 100.0, 'r_safe_m': 20.0, 't_max_s': 1200.0, 'area_m2': 317468.9, 'left_out_m2': 1352.1, 'patches': 21, 'lanes': 111, 'search_m': 16969.2, 'parts': 2, 'lanes_flown': 13}
+part  10000 drone 17 t0      3 home    639 land    675 search   317 spot told 630
+part  10001 drone 18 t0     27 home    739 land   1005 search   346 PAD told 725
+part  10002 drone 19 t0     59 home    681 land    754 search   256 PAD told 667
+part  10003 drone 20 t0     82 home    841 land    914 search   356 PAD told 827
+part  10004 drone 21 t0    104 home    861 land   1078 search   340 PAD told 821
+part  10005 drone 23 t0    128 home    775 land    811 search   333 spot told 766
+part  10007 drone 16 t0    240 home    833 land    869 search   117 spot told 803
+part  10006 drone 24 t0    264 home    922 land   1117 search   359 PAD told 910
+part      0 drone 24 t0   1326 home   2249 land   2322 search   415 PAD told 2235
+part      1 drone 19 t0   1379 home   2077 land   2151 search   268 PAD told 2063
+part      2 drone 22 t0   1420 home   2141 land   2259 search   331 PAD told 2114
+part      3 drone 20 t0   1463 home   2000 land   2093 search   192 PAD told 1986
+part      4 drone 15 t0   1511 home   2131 land   2359 search   252 PAD told 2102
+part      5 drone 18 t0   1603 home   2118 land   2434 search   262 PAD told 2108
+outer sites found 0.821  (missed: never-flown-after 0.179); appear->seen mean 553 s; appear->told 887 s; out-of-home drone-s 9398; flights 14; wall 94 s

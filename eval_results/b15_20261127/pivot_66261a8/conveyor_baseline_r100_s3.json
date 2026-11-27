@@ -1,0 +1,12 @@
+{
+ "tag": "conveyor_baseline_r100_s3",
+ "mode": "conveyor",
+ "R_COMM": 100.0,
+ "seed": 3,
+ "profile": "baseline",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "error": "Traceback (most recent call last):\n  File \"<repo>\\eval_results\\km1000_20261123\\fly.py\", line 48, in <module>\n    sim.step()\n    ~~~~~~~~^^\n  File \"<repo>\\cdawn\\twin\\sim.py\", line 491, in step\n    for p in self.gcs.step(t):\n             ~~~~~~~~~~~~~^^^\n  File \"<repo>\\cdawn\\autonomy\\gcs.py\", line 521, in step\n    return self._conveyor_plan(t)\n           ~~~~~~~~~~~~~~~~~~~^^^\n  File \"<repo>\\cdawn\\autonomy\\gcs.py\", line 852, in _conveyor_plan\n    self.residual.step(self, t)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1358, in step\n    \"\"\"B15-5: the late wave's reports are in this long before the mission's end (`policy.residual_end_margin_s`).\"\"\"\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1448, in _on_schedule\n    budget = min(s.inp.t_max_s - s.inp.landing_reserve_s, self._end() - launch) - tail\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1560, in _size_waves\n    break\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1590, in _forecast\n    \"late_needs\": sorted(self._keep), \"late_lanes_left\": len(left),\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1512, in _take\n    late = min(q[1] for q in got) > self._search() + 1e-9        # launched too late to be there when the last site appears\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1499, in _options\n    cur = cur + [it]\n            ~~^~~~~~\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1473, in _run\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 712, in final_orientation\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 712, in <lambda>\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 626, in sizing\nStopIteration\n",
+ "wall_s": 1172.4
+}

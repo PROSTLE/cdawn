@@ -753,7 +753,13 @@ async def ws(sock: WebSocket):
     async def reader():
         nonlocal since, version
         while True:
-            msg = json.loads(await sock.receive_text())
+            try:
+                msg = json.loads(await sock.receive_text())
+                if not isinstance(msg, dict):
+                    raise ValueError("not an object")
+            except ValueError as e:                      # a bad message is answered, not the end of the panel's connection
+                await sock.send_text(json.dumps({"type": "ack", "cmd": None, "error": f"bad message: {e}"}))
+                continue
             res = await asyncio.to_thread(c.command, msg)
             if res.get("reinit"):
                 since = 0
@@ -792,6 +798,8 @@ def main() -> None:
     import uvicorn
     host = os.environ.get("CDAWN_HOST", "127.0.0.1")
     port = int(os.environ.get("CDAWN_PORT", "8765"))
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        print(f"console on {host}:{port}, open to the network with no login", flush=True)
     uvicorn.run(app, host=host, port=port, log_level="warning")
 
 
