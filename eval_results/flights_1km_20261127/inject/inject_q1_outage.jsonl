@@ -1,0 +1,3 @@
+# Q1 solo: comms outage (S51) as the twin's gcs_outage profile, 600-690 s (scenarios/eval_profiles.yaml)
+{"t": 600, "cmd": "gcs_outage", "on": true}
+{"t": 690, "cmd": "gcs_outage", "on": false}

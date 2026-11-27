@@ -1,0 +1,401 @@
+{
+ "t": 1300.0,
+ "turn_lead_s": 10.0,
+ "turn_possible": true,
+ "rows": [
+  {
+   "x": -450,
+   "y": -450,
+   "over_s": 25.5,
+   "over_turned_s": 541.0
+  },
+  {
+   "x": -450,
+   "y": -300,
+   "over_s": 12.5,
+   "over_turned_s": 528.0
+  },
+  {
+   "x": -450,
+   "y": -150,
+   "over_s": 0.0,
+   "over_turned_s": 0.0
+  },
+  {
+   "x": -450,
+   "y": 0,
+   "over_s": 155.5,
+   "over_turned_s": 110.0
+  },
+  {
+   "x": -450,
+   "y": 150,
+   "over_s": 257.0,
+   "over_turned_s": 211.5
+  },
+  {
+   "x": -450,
+   "y": 300,
+   "over_s": 293.0,
+   "over_turned_s": 247.5
+  },
+  {
+   "x": -450,
+   "y": 450,
+   "over_s": 306.0,
+   "over_turned_s": 260.5
+  },
+  {
+   "x": -300,
+   "y": -450,
+   "over_s": 0.0,
+   "over_turned_s": 0.0
+  },
+  {
+   "x": -300,
+   "y": -300,
+   "over_s": 83.0,
+   "over_turned_s": 37.5
+  },
+  {
+   "x": -300,
+   "y": -150,
+   "over_s": 116.0,
+   "over_turned_s": 70.5
+  },
+  {
+   "x": -300,
+   "y": 0,
+   "over_s": 167.0,
+   "over_turned_s": 121.5
+  },
+  {
+   "x": -300,
+   "y": 150,
+   "over_s": 221.0,
+   "over_turned_s": 175.5
+  },
+  {
+   "x": -300,
+   "y": 300,
+   "over_s": 257.0,
+   "over_turned_s": 211.5
+  },
+  {
+   "x": -300,
+   "y": 450,
+   "over_s": 279.0,
+   "over_turned_s": 233.5
+  },
+  {
+   "x": -150,
+   "y": -450,
+   "over_s": 87.5,
+   "over_turned_s": 42.0
+  },
+  {
+   "x": -150,
+   "y": -300,
+   "over_s": 107.5,
+   "over_turned_s": 62.0
+  },
+  {
+   "x": -150,
+   "y": -150,
+   "over_s": 135.5,
+   "over_turned_s": 90.0
+  },
+  {
+   "x": -150,
+   "y": 0,
+   "over_s": 170.5,
+   "over_turned_s": 125.0
+  },
+  {
+   "x": -150,
+   "y": 150,
+   "over_s": 206.5,
+   "over_turned_s": 161.0
+  },
+  {
+   "x": -150,
+   "y": 300,
+   "over_s": 235.5,
+   "over_turned_s": 190.0
+  },
+  {
+   "x": -150,
+   "y": 450,
+   "over_s": 257.0,
+   "over_turned_s": 211.5
+  },
+  {
+   "x": 0,
+   "y": -450,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 0,
+   "y": -300,
+   "over_s": 122.5,
+   "over_turned_s": 77.0
+  },
+  {
+   "x": 0,
+   "y": -150,
+   "over_s": 145.5,
+   "over_turned_s": 100.0
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "over_s": 172.0,
+   "over_turned_s": 126.5
+  },
+  {
+   "x": 0,
+   "y": 150,
+   "over_s": 198.5,
+   "over_turned_s": 153.0
+  },
+  {
+   "x": 0,
+   "y": 300,
+   "over_s": 222.5,
+   "over_turned_s": 177.0
+  },
+  {
+   "x": 0,
+   "y": 450,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 150,
+   "y": -450,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 150,
+   "y": -300,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 150,
+   "y": -150,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 150,
+   "y": 0,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 150,
+   "y": 150,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 150,
+   "y": 300,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 150,
+   "y": 450,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 300,
+   "y": -450,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 300,
+   "y": -300,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 300,
+   "y": -150,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 300,
+   "y": 0,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 300,
+   "y": 150,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 300,
+   "y": 300,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 300,
+   "y": 450,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 450,
+   "y": -450,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 450,
+   "y": -300,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 450,
+   "y": -150,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 450,
+   "y": 0,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 450,
+   "y": 150,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 450,
+   "y": 300,
+   "over_s": null,
+   "over_turned_s": null
+  },
+  {
+   "x": 450,
+   "y": 450,
+   "over_s": null,
+   "over_turned_s": null
+  }
+ ],
+ "on_station": [
+  {
+   "twin": "uav_7",
+   "uavsim": "ardupilot_iris_gimbal_7",
+   "entry": 26,
+   "slot": 1.0,
+   "kind": "link"
+  },
+  {
+   "twin": "uav_6",
+   "uavsim": "ardupilot_iris_gimbal_6",
+   "entry": 25,
+   "slot": 2.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_5",
+   "uavsim": "ardupilot_iris_gimbal_5",
+   "entry": 24,
+   "slot": 3.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_4",
+   "uavsim": "ardupilot_iris_gimbal_4",
+   "entry": 23,
+   "slot": 4.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_3",
+   "uavsim": "ardupilot_iris_gimbal_3",
+   "entry": 22,
+   "slot": 5.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_2",
+   "uavsim": "ardupilot_iris_gimbal_2",
+   "entry": 21,
+   "slot": 6.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_1",
+   "uavsim": "ardupilot_iris_gimbal_1",
+   "entry": 20,
+   "slot": 7.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_0",
+   "uavsim": "ardupilot_iris_gimbal_0",
+   "entry": 19,
+   "slot": 8.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_17",
+   "uavsim": "ardupilot_iris_gimbal_17",
+   "entry": 18,
+   "slot": 9.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_16",
+   "uavsim": "ardupilot_iris_gimbal_16",
+   "entry": 17,
+   "slot": 10.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_15",
+   "uavsim": "ardupilot_iris_gimbal_15",
+   "entry": 16,
+   "slot": 11.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_14",
+   "uavsim": "ardupilot_iris_gimbal_14",
+   "entry": 15,
+   "slot": 12.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_13",
+   "uavsim": "ardupilot_iris_gimbal_13",
+   "entry": 14,
+   "slot": 13.0,
+   "kind": "search"
+  },
+  {
+   "twin": "uav_12",
+   "uavsim": "ardupilot_iris_gimbal_12",
+   "entry": 13,
+   "slot": 14.0,
+   "kind": "search"
+  }
+ ]
+}

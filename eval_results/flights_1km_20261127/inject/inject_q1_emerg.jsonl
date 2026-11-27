@@ -1,0 +1,2 @@
+# Q1 solo: a new high-priority region (S58) at (-300, -300) at 1300 s; twin probe at 1300 s: footprint over it in 83.0 s, 37.5 s with the turn (probe_probe1300.json)
+{"t": 1300, "cmd": "emergency", "x": -300, "y": -300}

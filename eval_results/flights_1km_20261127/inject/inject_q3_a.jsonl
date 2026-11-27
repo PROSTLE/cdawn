@@ -1,0 +1,2 @@
+# Q3 solo a: R_COMM 100, switch off the drone on station flying line entry 12 at 900 s (twin r100 list: gimbal_11, search slot 6.09)
+{"t": 900, "cmd": "fail_uav", "entry": 12}

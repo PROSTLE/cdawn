@@ -1,0 +1,3 @@
+# Q3: two switch-offs at R_COMM 100 on different drones and windows (07 D245): search entry 12 at 900 s, gate link entry 24 at 1500 s
+{"t": 900, "cmd": "fail_uav", "entry": 12}
+{"t": 1500, "cmd": "fail_uav", "entry": 24}

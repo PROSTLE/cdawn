@@ -1,0 +1,2 @@
+# Q5: start at T_MAX_BATTERY 10 min, rise to 20 min at 300 s (07 D240 rise, D242 pause steps, D243 whole line kept)
+{"t": 300, "cmd": "set_param", "name": "t_max_battery_min", "value": 20}

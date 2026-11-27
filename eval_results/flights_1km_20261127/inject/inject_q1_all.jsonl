@@ -1,0 +1,6 @@
+# Q1: the organisers' three disturbances on 1 km at R_COMM 50, one window each (07 D245): comms outage 600-690 s (S51), bit-error slider 1e-3 900-1100 s (S25), new region at 1300 s (S58)
+{"t": 600, "cmd": "gcs_outage", "on": true}
+{"t": 690, "cmd": "gcs_outage", "on": false}
+{"t": 900, "cmd": "set_param", "name": "ber", "value": 0.001}
+{"t": 1100, "cmd": "set_param", "name": "ber", "value": 0.0}
+{"t": 1300, "cmd": "emergency", "x": -300, "y": -300}

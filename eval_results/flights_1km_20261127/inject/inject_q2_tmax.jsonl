@@ -1,0 +1,3 @@
+# Q3: T_MAX_BATTERY 20 -> 10 min at 300 s (07 D240), then 10 -> 20 at 900 s, kept by 07 D244 (no rise after a drop)
+{"t": 300, "cmd": "set_param", "name": "t_max_battery_min", "value": 10}
+{"t": 900, "cmd": "set_param", "name": "t_max_battery_min", "value": 20}

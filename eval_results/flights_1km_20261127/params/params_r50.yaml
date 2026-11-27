@@ -1,0 +1,4 @@
+# r50: the organisers' params.yaml keys (03 S22) with the values this flight starts at
+R_SAFE: 20
+R_COMM: 50
+T_MAX_BATTERY: 20

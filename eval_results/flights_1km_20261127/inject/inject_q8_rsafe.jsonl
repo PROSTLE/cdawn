@@ -1,0 +1,2 @@
+# Q8 (reserve): live R_SAFE 20 -> 24 m at 300 s at R_COMM 100, the live slider's top (07 D215, D239)
+{"t": 300, "cmd": "set_param", "name": "r_safe", "value": 24}

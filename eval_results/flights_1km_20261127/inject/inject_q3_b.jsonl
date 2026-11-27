@@ -1,0 +1,2 @@
+# Q3 solo b: R_COMM 100, switch off the gate link drone (line entry 24) at 1500 s (twin r100 list: gimbal_9, link slot 1.0)
+{"t": 1500, "cmd": "fail_uav", "entry": 24}
