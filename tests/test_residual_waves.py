@@ -312,3 +312,18 @@ def test_a_planning_cycle_is_bounded(sched):
     r = rs.plan(s, 1, [p0._sizing[0][0][:3]], x, 0.0, s.roster.owner, (), (), 3.0, sep_m=25.0, rep=p0.rep, launch_by=200.0,
                 meter=m)
     assert r is None and m.spent()
+
+
+def test_the_gcs_route_check_takes_a_shared_memo(mission):
+    """B15 merge (07 D248): `GCSBrain._routes_clear_with` (07 D242 skips, D247 turns) builds `_RouteCheck` with a shared
+    `bridge._Memo`; B15's rewrite of `_RouteCheck` had dropped the argument, and the GCS stopped with a TypeError at the
+    first skip or emergency turn while a piece flew (twin, R_COMM 100 fail1 seed 7; Q1's dry run at 1300 s). The answers
+    are the same with and without the memo."""
+    s, _p, _g, flown = mission
+    assert flown
+    spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
+    memo = br._Memo(s)
+    for r in flown[:4]:
+        args = (s, r.sysid, r.t0, s.roster.owner, (), spares, 3.0, s.inp.min_sep_m)
+        with_memo = rs._RouteCheck(*args, memo=memo).clear(r, r.t0, r.t_land)
+        assert with_memo == rs._RouteCheck(*args).clear(r, r.t0, r.t_land)

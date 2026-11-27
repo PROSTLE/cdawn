@@ -793,9 +793,11 @@ class _RouteCheck:
     """Separation of an excursion route against the schedule and other routes, by `bridge.CHECK_DT_S` samples
     (`bridge._Check`'s traffic and its `hits`: the apron as columns, every pad a turn may fly from)."""
 
-    def __init__(self, s, sysid: int, t_order: float, owner, others, spares, slack_s: float, sep_m: float):
+    def __init__(self, s, sysid: int, t_order: float, owner, others, spares, slack_s: float, sep_m: float, memo=None):
+        # `memo` (07 D232): a `bridge._Memo` of `s` shared by the checks of one cycle; the GCS's skip and turn checks pass
+        # one (07 D242, D247: `GCSBrain._routes_clear_with`). It changes no answer
         e_ref = max(1, s.clock.last_step(t_order))
-        self.chk = br._Check(s, e_ref, sysid, t_order, owner, others, spares, slack_s)
+        self.chk = br._Check(s, e_ref, sysid, t_order, owner, others, spares, slack_s, memo=memo)
         self.chk.m = max(self.chk.m, sep_m)
         self.s = s
         # B15-2 (planning time only, the answers are `bridge._Check.hits`'s): what is scheduled, and the other excursions,
