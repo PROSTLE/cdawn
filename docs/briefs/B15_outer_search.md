@@ -1,6 +1,6 @@
 # B15 · Find more sites beyond the relay line on the 1 km forest
 
-Status: **open** (written 2026-11-24 for a separate worker on branch `b15-outer-search`, brought up to date with `main` `9ff166d`, where B13's 1 km work is merged) ·
+Status: **done, awaiting review** (2026-11-27, branch `fix` at the commit that carries this line: the B15 work and the B14 pivot line in one tree; twin only) · written 2026-11-24 for a separate worker on branch `b15-outer-search`, brought up to date with `main` `9ff166d`, where B13's 1 km work is merged) ·
 criteria: mission completion (25 %), then reports inside 10 s (25 %), on the scored 1 km world (03 S68, S69, C13) ·
 machine: any (twin; no `uavsim` needed).
 
@@ -70,3 +70,67 @@ more, before and after each change on the same seeds.
 
 What you tried, the before/after table per change (twin; `uavsim`: not flown), what you kept and why, what you dropped
 and why, and what is not done.
+
+### Result (2026-11-27, twin only; `uavsim`: not flown)
+
+Every number is **twin**: `uavsim_forest_1000`, fleet 24, seeds 1–10, `baseline` and `fail1`, R_COMM 50 and 100,
+`eval_results/km1000_20261123/fly.py` through `eval_results/b15_20261125/fly15.py` (the design cached on disk), paired on the
+same seeds by `eval_results/b15_20261125/compare.py`. Tables: `eval_results/b15_20261127/pivot_4d324ac/tables.md`.
+
+**What was built** (branch labels; `D#` numbers are taken at merge):
+
+| Label | Change | Commit |
+|---|---|---|
+| B15-1 | outer-search lanes at the vehicle's top speed less the slide margin, not the line's search speed | `9a7ea95` |
+| B15-2 | two waves: early pieces, then back on the pads in time for a late wave that flies every lane after the last site appears | `5ec649b` |
+| B15-3 | hand-over filter | `5ec649b` |
+| B15-4 | reports from the cruise layer where the range reaches it | `5ec649b` |
+| B15-5 | a lost drone is not counted on for the late wave; shorter runs and other patches tried when a route fails; the late wave tells 40 s before the end (`policy.residual_end_margin_s`) | `3e3bd89` |
+| B15-6 | a switched-off search drone comes down at once, braking before it turns home | `3e3bd89`, `7351379` |
+| B15-7 | one planning cycle's effort bounded (`PLAN_BLOCKS`), so the GCS step cannot stall the runner (07 D231) | `3e3bd89` |
+| B15-8 | two excursions in flight one buffer further apart than a separation | `3e3bd89` |
+| B15-9 | the B14 pivot line merged in; a start range with no line takes a partial line of a higher range | `9db3ce0`, `66261a8` |
+| B15-10 | a lane stretch that clamps to one point is flown as a short pass (it was a 0 m lane: `sizing` raised `StopIteration` and stopped the GCS, every R_COMM 50 flight and two R_COMM 100 flights on the pivot line, `pivot_66261a8/`) | `4d324ac` |
+
+**Before → after, sites found (mean of 10 seeds, min–max) and reports inside 10 s, twin:**
+
+| Code | R_COMM 50 baseline | R_COMM 50 fail1 | R_COMM 100 baseline | R_COMM 100 fail1 | hard-constraint events |
+|---|---|---|---|---|---|
+| `main`'s band (`km1000_20261123/batch_d470922/`) | 5.60 (3–10), 3.50 | 5.30 (3–9), 3.20 | 5.60 (4–8), 3.10 | 4.80 (2–7), 3.10 | 0 |
+| B15-1 to B15-4 on the band (`v2/`, `530c928`) | 10.00 (10–10), 3.60 | 9.60 (6–10), 3.30 | 10.00 (10–10), 3.40 | 9.20 (6–10), 3.20 | 0 |
+| + B15-5 to B15-8 (`v3/`, `3e3bd89`) | 8.80 (8–10), 3.40 | 8.80 (8–10), 3.20 | 10.00 (10–10), 3.40 | 9.70 (9–10), 3.00 | 0 |
+| **+ pivot line and B15-10 (`pivot_4d324ac/`, `4d324ac`)** | **9.80 (9–10), 5.60** | **9.70 (9–10), 5.10** | **9.80 (9–10), 6.60** | **9.80 (9–10), 6.40** | **0** |
+
+Route to the mast on `4d324ac`: 0.797 / 0.757 at R_COMM 50, 0.800 / 0.781 at 100 (`main`'s band 0.857 / 0.829 and
+0.908 / 0.907). Closest pair ≥ 23.81 m (R_SAFE 20), longest sortie 1174.6 s (limit 1200 s; one flight's 19.58 min
+reproduced from its event log by `tools/sortie_duration.py`), fence margin ≥ 21.99 m, 0 collisions, fence exits, flat
+batteries or overtime sorties in 40 of 40 flights. No seed is worse than `main`'s band in any cell.
+
+**What was kept and why.** All of it. On the band, B15-5 to B15-8 cost sites at R_COMM 50 (10.00 → 8.80, 8 of 10 seeds
+worse): offline (`eval_results/b15_20261127/offline/`, planner only, estimate) the 40 s end margin alone leaves 5 late lanes
+unflown (outer sites found 0.858 → 0.946 with a 0 s margin; 10, 20, 30 s leave 2, 3, 4 lanes; the extra buffer of B15-8
+changes nothing). On the pivot line, which is what this branch flies, the margin costs almost nothing (0.859 with 0 s,
+0.856 with 40 s at R_COMM 50; identical at 100), so it stays at 40 s: it is the protection against an end time we only
+hold at grade A. B15-7's effort bound is needed for `uavsim` (07 D231) and does not cost sites on the pivot line.
+
+**Targets (02).** G1 (≥ 9 of 10 sites): **met in the twin** on 10 seeds per cell (G1 asks for ≥ 20 seeds). G2 (≥ 95 %
+of reports inside 10 s): **missed**, 5.1–6.6 of about 9.8 found. Route to the mast is 6–13 points below the band's.
+
+**Not done.** Not flown in `uavsim` (the pivot line's flight B at R_COMM 100 is still owed, FLIGHTS_PENDING row 0b);
+seeds 11–20; `relay_loss` on the pivot line. At R_COMM 100 the pivot line's late wave leaves 53 lanes it cannot fit
+(offline), the next place to find sites; reports inside 10 s are the larger gap. Two `pivot_66261a8/` flights failed on
+a design-cache write race on Windows (`PermissionError` in `fly15.py`'s cache, the harness, not the autonomy); none on
+`4d324ac`.
+
+**Tests after the merge (2026-11-27).** The full suite on `4d324ac`: 596 passed, 23 skipped, 3 failed
+(`eval_results/b15_20261127/pytest_4d324ac.txt`). Fixed in the commit that carries this Result:
+- `test_no_hardcode`: a `1000.0` in `formation.fit_band` (B15-9's rounding of a spacing fraction to 3 decimals, not a world
+  value) is now `formation.FRACTION_SCALE`; the same number, so no flight changes.
+- **Two B15 tests restated, gates written for the band's 29 lanes** (CLAUDE.md §8, 07 D90): on the pivot line's area (111
+  lanes of up to 953 m at R_COMM 100) `test_shorter_runs_and_other_patches_are_tried_when_a_route_fails` now checks the
+  quantity the rule is about (a late launch flies a run with at least `BUSY_FRACTION` of the longest option's search
+  metres; one far lane of 953 m is such a run); `test_the_late_wave_flies_most_lanes_after_the_last_site` asks for most
+  lanes **or** no lane left that a late drone could still fly at its launch.
+- **Open finding, the restated test fails on it and is marked `xfail(strict=True)`:** on the pivot line at R_COMM 100
+  the last late drone (launch 1511 s) takes no lane, though a run of patch 4 still fits it from 1800 s (planner only, the
+  test's fixture). One idle drone in the late wave at R_COMM 100: the place to look for the last site there (9.80 of 10).

@@ -1,0 +1,12 @@
+{
+ "tag": "conveyor_fail1_r50_s3",
+ "mode": "conveyor",
+ "R_COMM": 50.0,
+ "seed": 3,
+ "profile": "fail1",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "error": "Traceback (most recent call last):\n  File \"<repo>\\eval_results\\km1000_20261123\\fly.py\", line 48, in <module>\n    sim.step()\n    ~~~~~~~~^^\n  File \"<repo>\\cdawn\\twin\\sim.py\", line 491, in step\n    for p in self.gcs.step(t):\n             ~~~~~~~~~~~~~^^^\n  File \"<repo>\\cdawn\\autonomy\\gcs.py\", line 521, in step\n    return self._conveyor_plan(t)\n           ~~~~~~~~~~~~~~~~~~~^^^\n  File \"<repo>\\cdawn\\autonomy\\gcs.py\", line 852, in _conveyor_plan\n    self.residual.step(self, t)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1358, in step\n    self._on_schedule(g, s, t)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1448, in _on_schedule\n    self._size_waves(g, s, t, view, pat, pad, tail)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1560, in _size_waves\n    pieces = self._forecast(s, self._late_at, flat, full, k)\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1590, in _forecast\n    got = self._take(s, left, s.pads[x], at[x], full, k) if left else None\n          ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1512, in _take\n    got = self._options(s, left, pad, t0, full, k)\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1499, in _options\n    q = self._run(s, lanes_, pad, t0, full, k)\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 1473, in _run\n    c = final_orientation(s, left[:n], pad, self.slack_s, rep=self.rep)\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 712, in final_orientation\n    return min((list(chunk), _reversed(chunk)), key=lambda c: sizing(s, c, pad, slack_s, rep=rep).report_s)\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 712, in <lambda>\n    return min((list(chunk), _reversed(chunk)), key=lambda c: sizing(s, c, pad, slack_s, rep=rep).report_s)\n                                                              ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>\\cdawn\\autonomy\\residual.py\", line 626, in sizing\n    first = next(lg.t0 for lg in core if lg.search)\nStopIteration\n",
+ "wall_s": 19.6
+}

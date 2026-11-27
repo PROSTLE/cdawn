@@ -1,6 +1,6 @@
 # STATUS — where the project stands
 
-Last updated: **2026-11-25** · code at the commit that carries this file · **8 days to
+Last updated: **2026-11-27** (B15 result on branch `fix`: the pivot line and the outer search in one tree, twin, brief B15 `## Result`; awaiting review) · code at the commit that carries this file · **5 days to
 the 02 Dec 2026 deadline** · no internal checkpoints or freezes (07 D221); the hand-in on 2026-12-02 is the only fixed date · from 2026-11-17 13:00
 IST every session is the same model: read CLAUDE.md §8 before anything else.
 
@@ -22,6 +22,8 @@ before B13 (no line designed).
 | + pieces fly again until the end, climbs charged (07 D226, D227) | 100 | baseline / fail1 | 6.90 (4–9) / 6.60 (3–8) | 3.10 / 2.90 | 0.874 / 0.836 | 23.77 | 1174.6 | 0 |
 | + landing spots two separations apart (07 D228, `spots_126428b/`) | 50 | baseline / fail1 | 7.80 (4–10) / 7.20 (4–10) | 3.50 / 3.30 | 0.784 / 0.754 | 25.01 | 1174.6 | 0 |
 | + landing spots two separations apart (07 D228) | 100 | baseline / fail1 | 6.90 (4–9) / 6.60 (3–8) | 3.10 / 2.90 | 0.873 / 0.836 | 23.77 | 1174.6 | 0 |
+| **B14 pivot line + B15 outer search (branch `fix`, `4d324ac`, not merged, not reviewed; `b15_20261127/pivot_4d324ac/`)** | 50 | baseline / fail1 | **9.80 (9–10) / 9.70 (9–10)** | 5.60 / 5.10 | 0.797 / 0.757 | 25.00 | 1174.6 | 0 |
+| **B14 pivot line + B15 outer search (`4d324ac`)** | 100 | baseline / fail1 | **9.80 (9–10) / 9.80 (9–10)** | 6.60 / 6.40 | 0.800 / 0.781 | 23.81 | 1174.6 | 0 |
 | frontier fallback (before B13) | 50 | baseline / fail1 | 7.50 / 7.40 | 0.00 / 0.00 | 0.120 / 0.119 | 9.84 | 1121.4 | 43 / 38 per 10 flights |
 | frontier fallback (before B13) | 100 | baseline / fail1 | 5.50 / 5.30 | 0.20 / 0.50 | 0.434 / 0.440 | 8.53 | 1103.2 | 15 / 23 per 10 flights |
 
