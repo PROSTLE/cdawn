@@ -1,0 +1,45 @@
+events 9080; t_start (runner) 34.796; mission = runner - t_start
+schedule: {"n_slots": 14, "n_link": 1, "split": false, "covered_fraction": 0.5018, "period_s": 73.98, "fleet_needed": 18, "relay_spacing_fraction": 0.95, "design_wall_s": 0.001, "takeoff_s": 26.04, "landing_budget_s": 36.5}
+
+== line take-offs: 37; first at mission 0.22, last 2019.33; drones 18
+== outer-search launches: 7; drones ['ardupilot_iris_gimbal_18', 'ardupilot_iris_gimbal_19', 'ardupilot_iris_gimbal_20', 'ardupilot_iris_gimbal_21', 'ardupilot_iris_gimbal_22', 'ardupilot_iris_gimbal_23']
+  mission 14.4 ardupilot_iris_gimbal_22 {"part": 10000}
+  mission 38.35 ardupilot_iris_gimbal_23 {"part": 10001}
+  mission 66.29 ardupilot_iris_gimbal_18 {"part": 10003}
+  mission 118.36 ardupilot_iris_gimbal_19 {"part": 10002}
+  mission 865.29 ardupilot_iris_gimbal_20 {"part": 20003}
+  mission 1231.4 ardupilot_iris_gimbal_18 {"part": 20000}
+  mission 1817.24 ardupilot_iris_gimbal_21 {"part": 0}
+excursion_ordered 7
+excursion_to_spot 5
+excursion_landed_out 0
+excursion_none 314
+residual_area 1
+residual_early 1
+
+== reports: 7 markers [0, 1, 2, 3, 4, 5, 8]; inside 10 s: 5; reported by mission 2400 s: 7 (inside 10 s 5)
+  marker 4: detected mission 368.8, reported mission 368.82, latency 0.013 s
+  marker 0: detected mission 477.8, reported mission 671.11, latency 193.309 s
+  marker 8: detected mission 750.3, reported mission 750.47, latency 0.17 s
+  marker 1: detected mission 903.7, reported mission 903.86, latency 0.153 s
+  marker 3: detected mission 1780.3, reported mission 1815.59, latency 35.283 s
+  marker 2: detected mission 1880.6, reported mission 1880.61, latency 0.007 s
+  marker 5: detected mission 2193.8, reported mission 2193.72, latency -0.082 s
+
+conveyor_turn_missed 0
+conveyor_turn_withheld 0
+conveyor_launch_held 0
+conveyor_landed_out 6
+drone_lost_detected 1
+battery_fault_detected 0
+runner_error 0
+runner_slow_step 9
+bridge_ordered 0
+safety_intervention 0
+sortie_end 44
+  slowest steps (wall s, part, mission): [(3.832, 'gcs', 854.4), (2.623, 'gcs', 1219.04), (2.5, 'gcs', 104.4), (2.094, 'gcs', 114.83), (1.931, 'gcs', 31.49)]
+  slow steps by part: {'gcs': 9}
+state records 3357; largest gaps (sim s, at mission): [(1.12, 1219.04), (1.09, 854.4), (1.07, 0.22)]
+sortie_end: 44; longest 1170.96 s; how {'landed': 38, 'landed_out': 6}
+
+== mission_end at mission 3199.33: {"why": "all_home_after_line_end", "network": {"telemetry": {"originated": 73276, "delivered": 67527, "dropped": 4304, "pdr": 0.9215432065069054, "lat_p50_ms": 2.256000000215863, "lat_p95_ms": 2.256000000215863}, "plan": {"originated": 7685, "delivered": 7100, "dropped": 440, "pdr": 0.9238776837996097, "lat_p50_ms": 2.1600000000034925, "lat_p95_ms": 113585.44400000012}, "coverage": {"originated": 16191, "delivered": 16191, "dropped": 0, "pdr": 1.0, "lat_p50_ms": 12.095999999928608, "lat_p95_ms": 33.26400000014473}, "report": {"originated": 22, "delivered": 22, "dropped": 0, "pdr": 1.0, "lat_p50_ms": 30.240000000048894, "lat_p95_ms": 184246.27599999987}, "image": {"originated": 352, "delivered": 352, "dropped": 0, "pdr": 1.0, "lat_p50_ms": 483.1520000001319, "lat_p95_ms": 192093.09600000005}}, "safety_interventions": 71, "safety_interventions_acting": 64, "safety_intervention_list": [{"drone": "ardupilot_iris_gimbal_1", "t": 593.99, "min_cpa_m": 25.02, "dv": [0.0, 0.0, 1.5], "tag": "home"}, {"drone": "ardupilot_iris_gimbal_16", "t": 593.99, "min_cpa_m": 25.01, "dv": [1.22, 5.34, 0.0], "tag": "takeoff"}, {"drone": "ardupilot_iris_gimbal_19", "t": 973.833, "min_cpa_m": 24.91, "dv": [0.01, -0.0, 0.0], "tag": "excursion"}, {"drone": "ardupilot_iris_gimbal_20", "t": 1148.402, "min_cpa_m": 26.06, "dv": [-0.04, 1.35, 0.0], "tag": "excursion"}, {"drone": "ardupilot_iris_gimbal_20", "t": 1148.627, "min_cpa_m": 24.48, "dv": [-0.03, 1.46, 0.0], "tag": "excursion"}, {"drone": "ardupilot_i
