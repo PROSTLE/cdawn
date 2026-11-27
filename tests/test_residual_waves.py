@@ -327,3 +327,58 @@ def test_the_gcs_route_check_takes_a_shared_memo(mission):
         args = (s, r.sysid, r.t0, s.roster.owner, (), spares, 3.0, s.inp.min_sep_m)
         with_memo = rs._RouteCheck(*args, memo=memo).clear(r, r.t0, r.t_land)
         assert with_memo == rs._RouteCheck(*args).clear(r, r.t0, r.t_land)
+
+
+def _recalled(mission, t_c: float, t_max_s: float):
+    s, _p, _g, flown = mission
+    s2 = s.with_tmax(t_c, t_max_s)
+    k = rs.climb_s_per_m(types.SimpleNamespace(power=_g.power))
+    out = []
+    for r in flown:
+        if r.t0 < t_c < r.t_down:
+            out.append((r, rs.recall(s2, r, t_c, s2.roster.owner, slack_s=r.slack_s, climb_s_per_m=k), s2))
+    return out
+
+
+def test_every_route_carries_a_reserve_spot_of_its_own(mission):
+    """B15 merge: each piece is planned with a reserve open-ground spot (its own spot if it lands on one), two separations
+    from every other piece's spot and reserve (07 D228), so a recall after a T_MAX drop can land there without the drone
+    knowing the others' routes."""
+    s, _p, _g, flown = mission
+    m = s.inp.min_sep_m
+    for i, a in enumerate(flown):
+        assert a.reserve is not None
+        if a.spot is not None:
+            assert a.reserve == a.spot
+        for b in flown[i + 1:]:
+            if a.sysid != b.sysid and not (a.t_land < b.t0 or b.t_land < a.t0):     # in the air at the same time
+                assert math.dist(a.reserve, b.reserve) >= 2.0 * m - 1e-6
+
+
+def test_a_recall_with_no_pad_gap_in_time_lands_on_its_reserve_inside_the_new_limit(mission):
+    """B15 merge: in the Q2 dry run (twin, T_MAX 20 -> 10 min at 300 s) a piece held for its pad found no pad descent inside
+    the new limit, `recall` took one at 684.4 s and the drone hovered over its climb point until it ran flat at 590.2 s
+    (`eval_results/b15_merge_20261127/q2_flat_battery.txt`). Now such a piece comes down on its reserve spot: at a drop
+    to 10 min at 300 s every piece in the air lands inside the new limit, pieces bound for a pad among them, and no two
+    recalled pieces share a spot or neighbouring spots."""
+    got = _recalled(mission, 300.0, 600.0)
+    assert got
+    to_spot = 0
+    for r, r2, s2 in got:
+        assert r2 is not None
+        assert r2.t_land <= r.t0 + s2.inp.t_max_s - s2.inp.landing_reserve_s + 1e-6
+        to_spot += r.spot is None and r2.spot is not None
+    assert to_spot >= 1                                  # a pad-bound piece moved onto its reserve
+    spots = [r2.spot for _r, r2, _s in got if r2.spot is not None]
+    m = got[0][2].inp.min_sep_m
+    assert all(math.dist(a, b) >= 2.0 * m - 1e-6 for i, a in enumerate(spots) for b in spots[i + 1:])
+
+
+def test_the_drone_and_the_gcs_recall_with_the_same_inputs():
+    """B15 merge: `recall` is a pure function the drone (`on_tmax`) and the GCS (`Planner._on_schedule`) call each with its
+    own copy of the route; both pass the route's `slack_s` and the climb cost of the same power model."""
+    sim = Simulation(SCEN, seed=1, fleet=24, log_dir=False, overrides={"policy": {"mode": "conveyor"}},
+                     params_override={"R_COMM": 50.0})
+    k = rs.climb_s_per_m(sim.gcs)
+    assert k > 0.0
+    assert all(rs.climb_s_per_m(ag) == k for ag in sim.agents.values())

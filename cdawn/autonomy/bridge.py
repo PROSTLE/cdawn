@@ -614,8 +614,11 @@ def _with(r: Route, **kw) -> Route:
 
 
 def taken_spots(routes) -> list[tuple[float, float]]:
-    """07 D175: the open-ground spots the routes land on (a drone landed there stays there)."""
-    return [tuple(r.spot) for r in routes if getattr(r, "spot", None) is not None]
+    """07 D175: the open-ground spots the routes land on (a drone landed there stays there), and the reserve spots outer-
+    search routes may come down on after a T_MAX_BATTERY drop (`residual.Excursion.reserve`, B15 merge)."""
+    out = [tuple(r.spot) for r in routes if getattr(r, "spot", None) is not None]
+    return out + [tuple(q) for r in routes if (q := getattr(r, "reserve", None)) is not None
+                  and q != getattr(r, "spot", None)]
 
 
 def recall(s: "cv.Schedule", r: Route, t_c: float, owner, others_routes=(), spares=(),

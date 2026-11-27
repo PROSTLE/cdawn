@@ -275,6 +275,10 @@ class Excursion:
     drop_s: float = 0.0                      # pad: cruise -> search layer over cp_in
     over_s: float = 0.0                      # pad: cp_in -> over its pad at the search layer
     t_cut: float = -math.inf                 # B15-6: switched off in flight: from here its route differs from the order's
+    # B15 merge: its own open-ground spot if a live T_MAX_BATTERY drop leaves no way home inside the new limit (`recall`).
+    # Chosen by the GCS when it plans the route, two separations from every spot taken and reserved (07 D228), and sent
+    # in the order over the radio, so the drone and the GCS recall onto the same spot and no two drones share one
+    reserve: tuple[float, float] | None = None
 
     @property
     def t_desc(self) -> float:
@@ -305,6 +309,7 @@ class Excursion:
         return {"part": self.part, "sysid": self.sysid, "t0": round(self.t0, 2), "t_home": round(self.t_home, 2),
                 "t_land": round(self.t_land, 2), "search_s": round(self.search_s(), 1), "z": round(self.z, 1),
                 "spot": None if self.spot is None else [round(c, 1) for c in self.spot],
+                "reserve": None if self.reserve is None else [round(c, 1) for c in self.reserve],
                 "report": None if rh is None else {"xy": [round(c, 1) for c in rh.a[:2]], "t": round(rh.t0, 1)},
                 **({"recalled": True} if self.recalled else {})}
 
@@ -1093,7 +1098,10 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
                 continue
             got = _land(s, chk, part, sysid, pad, t0, tm, legs, deadline, cps, spots, slack_s, legs[-1].t1)
             if got is not None:
-                return got
+                if got.spot is not None:
+                    return replace(got, reserve=got.spot)
+                rs_ = sorted(free_spots(pts, taken, m), key=lambda q: math.dist(got.cp_in, q))
+                return replace(got, reserve=rs_[0] if rs_ else None)
         t0 += START_DT_S
     return None
 
@@ -1123,13 +1131,22 @@ def earliest_launch(s, sysid: int, t_order: float, owner, others=(), spares=(), 
     return None
 
 
-def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: float = 3.0) -> Excursion | None:
+def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: float = 3.0,
+           climb_s_per_m: float = 0.0) -> Excursion | None:
     """The excursion when the schedule becomes `s` at `t_c` (a live T_MAX_BATTERY drop): not launched, the order is
     dropped (the GCS plans again from the new line). Launched: if it still lands inside the new battery limit from its
     launch it flies on unchanged; otherwise, over the uncovered area it leaves the lanes now (up to the cruise layer
     where it is) for its landing point, and on its way out or home it keeps its path; it comes down at the first
-    descent clear of the new schedule inside the new limit, else the first clear one, else as planned (`recalled`
-    says it was changed). A pure function, so the drone and the GCS agree."""
+    descent clear of the new schedule inside the new limit. Where the way kept lands past the limit (B15 merge,
+    `eval_results/b15_merge_20261127/`): cut where it is and at the cruise layer straight to its own `reserve` spot, if that
+    route is clear of the new schedule and of the drones the drop gives up (not onto their spots) and is down inside the
+    limit less its climbs (`climb_s_per_m`, 07 D227), or at least sooner than the way kept; else the way kept: the first
+    clear pad descent, else as planned (`recalled` says it was changed). Before, a piece held for its pad (B15-2) whose
+    pad had no gap in time hovered over its climb point until a gap past the limit and ran flat (twin, Q2 dry run, T_MAX
+    20 -> 10 min at 300 s: uav_22, 590.2 s). The reserve is the GCS's choice made with every spot taken (`plan`), so two
+    recalled drones never share a spot; the nearest free spot, chosen here, put two on one (twin, R_COMM 100, a drop at
+    300 s). A pure function of (schedule, route, time, roster, `slack_s`, `climb_s_per_m`), so the drone and the GCS
+    agree: both pass the route's own `slack_s` and the climb cost of the same power model."""
     if t_c < r.t0:
         return None
     if t_c >= r.t_down:
@@ -1148,19 +1165,43 @@ def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: fl
         legs = _home(s, kept, r.cp_in, tm["z_hi"])
     base = replace(r, legs=legs, t_down=math.inf, recalled=True, tag=s.tag)
     if base.spot is not None:
-        return replace(base, t_down=base.t_home)
-    chk = _RouteCheck(s, r.sysid, t_c, owner, others, spares, slack_s, 0.0)
-    td = math.ceil(max(base.t_home, t_c) / START_DT_S) * START_DT_S
-    first_clear = None
-    for _ in range(int(max(limit - td, 0.0) / START_DT_S) + int(2.0 * s.ch.period_s / START_DT_S) + 1):
-        cand = replace(base, t_down=td)
-        if chk.clear(cand, max(t_c, base.t_home), cand.t_land):
-            if cand.t_land <= limit + 1e-6:
-                return cand
-            first_clear = first_clear or cand
-            break
-        td += START_DT_S
-    return first_clear or replace(base, t_down=math.ceil(max(base.t_home, t_c) / START_DT_S) * START_DT_S)
+        kept_way = replace(base, t_down=base.t_home)
+        if kept_way.t_land <= limit + 1e-6:
+            return kept_way
+    else:
+        chk = _RouteCheck(s, r.sysid, t_c, owner, others, spares, slack_s, 0.0)
+        td = math.ceil(max(base.t_home, t_c) / START_DT_S) * START_DT_S
+        first_clear = None
+        for _ in range(int(max(limit - td, 0.0) / START_DT_S) + int(2.0 * s.ch.period_s / START_DT_S) + 1):
+            cand = replace(base, t_down=td)
+            if chk.clear(cand, max(t_c, base.t_home), cand.t_land):
+                if cand.t_land <= limit + 1e-6:
+                    return cand
+                first_clear = first_clear or cand
+                break
+            td += START_DT_S
+        kept_way = first_clear or replace(base, t_down=math.ceil(max(base.t_home, t_c) / START_DT_S) * START_DT_S)
+    # open ground (B15 merge): its way kept lands past the limit (a pad with no gap in time, or a spot behind lanes it
+    # would still fly, cut only on a lane): from where it is straight to its reserve spot if that is down inside the limit
+    # less its climbs, else if it lands earlier than the way kept. Not onto a spot a drone the drop gives up lands on
+    if r.reserve is not None and t_c > r.t_top and (p := r.pos(s, t_c)) is not None:
+        from .land_out import plan as land_out_plan
+        gone = tuple(land_out_plan(s, s.changes[-1][3], lambda k: s.pads.get(owner(k)), t_c).values()) \
+            if s.changes else ()
+        m = inp.min_sep_m
+        near = [g for g in gone if g.spot is not None and math.dist(g.spot, r.reserve) < 2.0 * m - 1e-6]
+        if all(math.dist(g.spot, r.reserve) >= m - 1e-6 for g in near):
+            # beside a given-up drone's spot (one separation, `candidate_spots`' grid) only once that drone is down: two
+            # descents at once on neighbouring spots came 23.35 m close (07 D228)
+            chk_out = _RouteCheck(s, r.sysid, t_c, owner, tuple(others) + gone, spares, slack_s, 0.0)
+            up = lambda n: s.zs + sum(max(0.0, lg.b[2] - lg.a[2]) for lg in n.legs)
+            fits = lambda n: (n.t_land <= limit - climb_s_per_m * up(n) + 1e-6 or n.t_land < kept_way.t_land - 1e-6) \
+                and all(g.t_land <= n.t_desc + 1e-6 for g in near)
+            out = _to_spot(s, r, t_c, p, tm, chk_out, [r.reserve], slack_s, fits,
+                           wait_until=max(limit, kept_way.t_land) - tm["spot_descent_s"])
+            if out is not None:
+                return out
+    return kept_way
 
 
 def _cut(cur: Leg, t: float, a: float) -> Leg:
@@ -1191,19 +1232,34 @@ def abort(s, r: Excursion, t_order: float, owner, others=(), slack_s: float = 3.
     p = r.pos(s, t_order)
     if p is None:
         return None
-    cur = next((lg for lg in r.legs if lg.t0 <= t_order <= lg.t1), None)
-    kept = tuple(lg for lg in r.legs if lg.t1 <= t_order)
-    here = kept + ((_cut(cur, t_order, s.inp.a_max_mps2),) if cur is not None else (Leg(r.t_home, t_order, p, p, 0.0),))
-    stop = here[-1].b
     chk = _RouteCheck(s, r.sysid, t_order, owner, others, (), slack_s, sep_m)
     m = max(s.inp.min_sep_m, sep_m)
-    for q in sorted(free_spots(candidate_spots(s), taken, m), key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
+    return _to_spot(s, r, t_order, p, tm, chk, free_spots(candidate_spots(s), taken, m), slack_s,
+                    lambda n: n.t_land <= r.t0 + s.inp.t_max_s)
+
+
+def _to_spot(s, r: Excursion, t: float, p, tm, chk, spots, slack_s: float, fits, wait_until: float = -math.inf) \
+        -> Excursion | None:
+    """`r` cut at `t` (where it is, `p`): up to the cruise layer in place, at the cruise layer to the nearest of `spots`
+    (SPOTS_TRIED of them) and down there, as 07 D142's land-outs: at once, or (`wait_until`) after waiting over the spot
+    on the cruise layer for a descent starting by then, START_DT_S apart; the first route that `fits` and is clear by
+    `chk` from `t` to its landing, or None. Shared by `abort` (B15-6, no wait) and `recall`'s open-ground fallback."""
+    cur = next((lg for lg in r.legs if lg.t0 <= t <= lg.t1), None)
+    kept = tuple(lg for lg in r.legs if lg.t1 <= t)
+    here = kept + ((_cut(cur, t, s.inp.a_max_mps2),) if cur is not None else (Leg(r.t_home, t, p, p, 0.0),))
+    stop = here[-1].b
+    for q in sorted(spots, key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
         hl = _home(s, here, q, tm["z_hi"])
-        n = replace(_make(s, r.part, r.sysid, r.pad, r.t0, tm, hl, 0.0, q, slack_s, spot=q), t_top=r.t_top, t_cut=t_order,
+        n = replace(_make(s, r.part, r.sysid, r.pad, r.t0, tm, hl, 0.0, q, slack_s, spot=q), t_top=r.t_top, t_cut=t,
                     recalled=True)
-        n = replace(n, t_down=n.t_home)
-        if n.t_land <= r.t0 + s.inp.t_max_s and chk.clear(n, t_order, n.t_land):
-            return n
+        td = n.t_home
+        while True:
+            c = replace(n, t_down=td)
+            if fits(c) and chk.clear(c, t, c.t_land):
+                return c
+            td = math.ceil((td + 1e-9) / START_DT_S) * START_DT_S
+            if td > wait_until + 1e-9:
+                break
     return None
 
 
@@ -1423,7 +1479,7 @@ class Planner:
         # force until it is flown out (the GCS orders nothing while a successor waits)
         if old is not None and self.routes and s.inp.t_max_s < old.inp.t_max_s - 1e-6:
             for k, r in list(self.routes.items()):
-                r2 = recall(s, r, t, view.owner, slack_s=self.slack_s)
+                r2 = recall(s, r, t, view.owner, slack_s=r.slack_s, climb_s_per_m=climb_s_per_m(g))   # as `on_tmax`
                 g.events.append({"t": t, "ev": "excursion_recalled_gcs", "part": k, "dropped": r2 is None})
                 if r2 is None:
                     del self.routes[k]
@@ -1687,8 +1743,8 @@ class Planner:
         out = {}
         for x, v in self._late_at.items():
             f = by.get(x)
-            if x in flown or f is None or f.tel is None or f.lost or f.battery_fault \
-                    or f.tel.get("state") in ("LANDING_OUT", "LANDED_OUT"):
+            if x in flown or x in self.down_out or f is None or f.tel is None or f.lost or f.battery_fault \
+                    or f.tel.get("state") in ("LANDING_OUT", "LANDED_OUT"):     # 07 D242: down out of range too
                 continue
             ready = max(v, g._bridge_busy.get(x, -math.inf))
             if ready < t - 2.0 * s.ch.period_s or _next_turn(s, view, x, t, self._end()) is not None:
@@ -1823,6 +1879,8 @@ class Planner:
                     self._late[k], self._looked[k] = chunk
                 if r.spot is not None:                   # the next piece ordered this cycle lands elsewhere: the
                     taken.append(tuple(r.spot))          # route check does not see a drone already down on its spot
+                if r.reserve is not None and r.reserve != r.spot:
+                    taken.append(tuple(r.reserve))       # B15 merge: its reserve spot is no one else's
                 g.events.append({"t": t, "ev": "excursion_ordered", "drone": by_sysid[x].name, **r.as_dict()})
                 break
             else:
@@ -1877,9 +1935,10 @@ def on_bridge(ag, t: float) -> None:
 def on_tmax(ag, new, t_c: float, t: float) -> None:
     """A live T_MAX_BATTERY drop seen by the drone (`agent._conveyor_tmax`): the same `recall` as the GCS."""
     r = ag.conv_excursion
-    r2 = recall(new, r, t_c, ag._roster_view().owner)
+    r2 = recall(new, r, t_c, ag._roster_view().owner, slack_s=r.slack_s, climb_s_per_m=climb_s_per_m(ag))
     ag.events.append({"t": t, "ev": "excursion_recalled", "drone": ag.name, "part": r.part, "dropped": r2 is None,
-                      **({} if r2 is None else {"t_land": round(r2.t_land, 2)})})
+                      **({} if r2 is None else {"t_land": round(r2.t_land, 2)}),
+                      **({"spot": [round(c, 1) for c in r2.spot]} if r2 is not None and r2.spot is not None else {})})
     ag.conv_excursion = r2
 
 
