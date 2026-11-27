@@ -1,0 +1,120 @@
+{
+ "tag": "q2_tmax",
+ "params": {
+  "R_COMM": 50.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "inject": [
+  {
+   "t": 300,
+   "cmd": "set_param",
+   "name": "t_max_battery_min",
+   "value": 10
+  },
+  {
+   "t": 900,
+   "cmd": "set_param",
+   "name": "t_max_battery_min",
+   "value": 20
+  }
+ ],
+ "applied": [
+  {
+   "t_asked": 300,
+   "t": 300.0,
+   "cmd": "set_param",
+   "name": "t_max_battery_min",
+   "value": 10.0
+  },
+  {
+   "t_asked": 900,
+   "t": 900.0,
+   "cmd": "set_param",
+   "name": "t_max_battery_min",
+   "value": 20.0
+  }
+ ],
+ "run_dir": "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/eval_results/b15_merge_20261127/q_merged_3382683/twin_logs_q2_tmax/uavsim_forest_1000_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261127T224228",
+ "connectivity": 0.6136,
+ "sites_found": 3,
+ "in_deadline": 0,
+ "detect_to_gcs_p95_s": 181.95,
+ "min_sep_m": 24.73,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 1,
+ "longest_sortie_s": 576.0,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 1,
+ "reports_by_2400": 3,
+ "inside_10s_by_2400": 0,
+ "reports": {
+  "2": [
+   2115.0,
+   183.204
+  ],
+  "5": [
+   2175.41,
+   170.606
+  ],
+  "8": [
+   2115.0,
+   118.004
+  ]
+ },
+ "line_takeoffs": 35,
+ "outer_launches": 13,
+ "reactions": [
+  {
+   "t": 300.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "T_MAX_BATTERY",
+   "value": 10.0
+  },
+  {
+   "t": 300.2,
+   "ev": "conveyor_land_out_planned",
+   "drone": "uav_9",
+   "entry": 10
+  },
+  {
+   "t": 300.2,
+   "ev": "conveyor_land_out_planned",
+   "drone": "uav_12",
+   "entry": 13
+  },
+  {
+   "t": 300.2,
+   "ev": "conveyor_tmax_gcs",
+   "kind": "t_max_unwind"
+  },
+  {
+   "t": 302.8,
+   "ev": "turn_handover",
+   "to": "uav_13"
+  },
+  {
+   "t": 302.8,
+   "ev": "turn_handover",
+   "to": "uav_14"
+  },
+  {
+   "t": 900.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "T_MAX_BATTERY",
+   "value": 20.0
+  },
+  {
+   "t": 900.2,
+   "ev": "conveyor_tmax_kept"
+  }
+ ]
+}

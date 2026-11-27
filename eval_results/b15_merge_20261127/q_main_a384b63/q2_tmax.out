@@ -1,0 +1,45 @@
+{
+ "tag": "q2_tmax",
+ "params": {
+  "R_COMM": 50.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "applied": [
+  {
+   "t_asked": 300,
+   "t": 300.0,
+   "cmd": "set_param",
+   "name": "t_max_battery_min",
+   "value": 10.0
+  },
+  {
+   "t_asked": 900,
+   "t": 900.0,
+   "cmd": "set_param",
+   "name": "t_max_battery_min",
+   "value": 20.0
+  }
+ ],
+ "run_dir": "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/eval_results/b15_merge_20261127/q_main_a384b63/twin_logs_q2_tmax/uavsim_forest_1000_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261127T223029",
+ "connectivity": 0.6368,
+ "sites_found": 4,
+ "in_deadline": 0,
+ "detect_to_gcs_p95_s": 197.44,
+ "min_sep_m": 25.01,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 574.4,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 4,
+ "inside_10s_by_2400": 0,
+ "line_takeoffs": 35,
+ "outer_launches": 11
+}

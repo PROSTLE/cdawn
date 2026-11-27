@@ -134,3 +134,23 @@ a design-cache write race on Windows (`PermissionError` in `fly15.py`'s cache, t
 - **Open finding, the restated test fails on it and is marked `xfail(strict=True)`:** on the pivot line at R_COMM 100
   the last late drone (launch 1511 s) takes no lane, though a run of patch 4 still fits it from 1800 s (planner only, the
   test's fixture). One idle drone in the late wave at R_COMM 100: the place to look for the last site there (9.80 of 10).
+
+### Merge check against `main` (2026-11-28, twin only): gate failed, not merged
+
+Branch `b15-merge` = `origin/main` `4fd3cee` + this branch's `1ef6369`, checked paired by seed against `main`'s tip
+(`a384b63`), not against the old band: `eval_results/b15_merge_20261127/README.md` and `gate_table.md`. Twin, fleet 24, seeds
+1–10, `main` → merged:
+
+| R_COMM | profile | sites found | inside 10 s | route to the mast | hard-constraint events |
+|---|---|---|---|---|---|
+| 50 | baseline | 8.60 → 9.80 | 5.50 → 5.60 | 0.826 → 0.797 | 0 / 0 |
+| 50 | fail1 | 8.40 → 9.70 | 5.00 → 5.10 | 0.785 → 0.757 | 0 / 0 |
+| 100 | baseline | 9.80 → 9.80 | 7.20 → 6.60 | 0.793 → 0.800 | 0 / 0 |
+| 100 | fail1 | 9.80 → 9.80 | 6.30 → 6.40 | 0.759 → 0.781 | 0 / 0 |
+
+**Why not merged:** (1) in the Q2 dry run (live T_MAX 20 → 10 min at 300 s) an early-wave piece held for a pad landing ran
+flat at 590.2 s: `residual.recall` found no pad descent inside the new limit and took one at 684.4 s (on `main` the same
+drone landed at 396.1 s); (2) reports inside 10 s at R_COMM 100 `baseline` 7.20 → 6.60; (3) one site fewer in the Q2 and
+Q4 dry runs. A merge bug was fixed on `b15-merge` (`8b2e0ce`: `_RouteCheck` takes `main`'s shared memo again; without it
+the GCS stopped at the first D242 skip or D247 turn while a piece flew). B15-1's lanes fly at 9.09 m/s on this manifest,
+inside `uavsim`'s measured 0–10 m/s decode range.

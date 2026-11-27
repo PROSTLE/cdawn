@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/eval_results/flights_1km_20261127/fly_twin_combo.py", line 156, in <module>
+    r = batch.run_one(job)
+  File "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/eval/batch.py", line 145, in run_one
+    sim.step()
+    ~~~~~~~~^^
+  File "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/eval_results/flights_1km_20261127/fly_twin_combo.py", line 145, in step
+    apply(sim, todo.pop(0))
+    ~~~~~^^^^^^^^^^^^^^^^^^
+  File "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/eval_results/flights_1km_20261127/fly_twin_combo.py", line 101, in apply
+    sim.emergency(float(c["x"]), float(c["y"]), spawn_site=False); rec.update(x=c["x"], y=c["y"])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/twin/sim.py", line 388, in emergency
+    self.gcs.emergency(x, y, self.t)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/autonomy/gcs.py", line 390, in emergency
+    self._turn_toward(x, y, t, t)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/autonomy/gcs.py", line 503, in _turn_toward
+    if helps and not unheard and not self._routes_clear_with(turned, t):
+                                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/autonomy/gcs.py", line 1098, in _routes_clear_with
+    chk = rs._RouteCheck(new, r.sysid, t, view.owner, (), spares, self.residual.slack_s, sep, memo=memo)
+TypeError: _RouteCheck.__init__() got an unexpected keyword argument 'memo'

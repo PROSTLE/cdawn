@@ -315,7 +315,7 @@ def test_a_planning_cycle_is_bounded(sched):
 
 
 def test_the_gcs_route_check_takes_a_shared_memo(mission):
-    """B15 merge (07 D248): `GCSBrain._routes_clear_with` (07 D242 skips, D247 turns) builds `_RouteCheck` with a shared
+    """B15 merge (`eval_results/b15_merge_20261127/`): `GCSBrain._routes_clear_with` (07 D242 skips, D247 turns) builds `_RouteCheck` with a shared
     `bridge._Memo`; B15's rewrite of `_RouteCheck` had dropped the argument, and the GCS stopped with a TypeError at the
     first skip or emergency turn while a piece flew (twin, R_COMM 100 fail1 seed 7; Q1's dry run at 1300 s). The answers
     are the same with and without the memo."""

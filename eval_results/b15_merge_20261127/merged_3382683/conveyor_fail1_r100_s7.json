@@ -1,0 +1,12 @@
+{
+ "tag": "conveyor_fail1_r100_s7",
+ "mode": "conveyor",
+ "R_COMM": 100.0,
+ "seed": 7,
+ "profile": "fail1",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "error": "Traceback (most recent call last):\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_b15merge/eval_results/b15_merge_20261127/../km1000_20261123/fly.py\", line 48, in <module>\n    sim.step()\n    ~~~~~~~~^^\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/twin/sim.py\", line 531, in step\n    for p in self.gcs.step(t):\n             ~~~~~~~~~~~~~^^^\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/autonomy/gcs.py\", line 590, in step\n    return self._conveyor_plan(t)\n           ~~~~~~~~~~~~~~~~~~~^^^\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/autonomy/gcs.py\", line 933, in _conveyor_plan\n    if roster is not None and self._conveyor_skips(t):            # 07 D205: the roster carries the new skip\n                              ~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/autonomy/gcs.py\", line 1178, in _conveyor_skips\n    if not self._routes_clear_with(new, t):\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^\n  File \"/Users/aryankalra/Desktop/iitb/cdawn_b15merge/cdawn/autonomy/gcs.py\", line 1098, in _routes_clear_with\n    chk = rs._RouteCheck(new, r.sysid, t, view.owner, (), spares, self.residual.slack_s, sep, memo=memo)\nTypeError: _RouteCheck.__init__() got an unexpected keyword argument 'memo'\n",
+ "wall_s": 144.8
+}

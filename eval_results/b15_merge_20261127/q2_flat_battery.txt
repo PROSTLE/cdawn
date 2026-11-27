@@ -1,0 +1,52 @@
+Twin only. Q2 dry run (live T_MAX 20 -> 10 min at 300 s, 10 -> 20 at 900 s; R_COMM 50; flight A's layout), merged tree 3382683.
+Source: q_merged_3382683/twin_logs_q2_tmax/uavsim_forest_1000_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261127T224228/ (events.jsonl, judge.jsonl; the run logs stay local, 07 D39). Main a384b63 for comparison: q_main_a384b63/twin_logs_q2_tmax/uavsim_forest_1000_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261127T223029/
+
+judge.jsonl (merged):
+  {"ev": "out_of_charge", "t": 590.2, "drone": "uav_22", "xy": [-624.0, 75.0]}
+  {"ev": "sortie", "t": 590.2, "drone": "uav_22", "start": 14.2, "duration_s": 576.0, "end": "out_of_charge", "t_max_s": 600.0, "tolerated": false}
+
+events.jsonl, uav_22's outer-search piece (merged):
+  {"t": 10.4, "ev": "excursion_ordered", "drone": "uav_22", "part": 10000, "sysid": 23, "t0": 14.0, "t_home": 764.01, "t_land": 966.43, "search_s": 346.4, "z": 70.0, "spot": null, "report": {"xy": [-615.0, 40.6], "t": 720.6}}
+  {"t": 14.0, "ev": "excursion_launch", "drone": "uav_22", "part": 10000}
+  {"t": 300.0, "ev": "disturbance", "kind": "param", "name": "T_MAX_BATTERY", "value": 10.0}
+  {"t": 300.2, "ev": "excursion_recalled", "drone": "uav_22", "part": 10000, "dropped": false, "t_land": 684.43}
+  {"t": 300.8, "ev": "excursion_recalled_gcs", "part": 10000, "dropped": false}
+  {"t": 300.8, "ev": "excursion_recalled_gcs", "part": 10001, "dropped": false}
+  {"t": 300.8, "ev": "excursion_recalled_gcs", "part": 10002, "dropped": false}
+  {"t": 900.0, "ev": "disturbance", "kind": "param", "name": "T_MAX_BATTERY", "value": 20.0}
+
+uav_22 every 10 s from 290 s (merged): t, pos, state, battery fraction
+  290.8 [473.52, 200.02, 20.0] EXCURSION 0.758
+  300.8 [473.52, 290.8, 20.0] EXCURSION 0.499
+  310.8 [473.52, 302.08, 38.29] EXCURSION 0.476
+  320.8 [473.52, 302.03, 68.18] EXCURSION 0.449
+  330.8 [409.47, 288.78, 70.0] EXCURSION 0.432
+  340.8 [311.58, 268.53, 70.0] EXCURSION 0.416
+  350.8 [213.65, 248.27, 70.0] EXCURSION 0.399
+  360.8 [115.72, 228.01, 70.0] EXCURSION 0.382
+  370.8 [17.8, 207.76, 70.0] EXCURSION 0.366
+  380.8 [-80.13, 187.5, 70.0] EXCURSION 0.349
+  390.8 [-178.06, 167.24, 70.0] EXCURSION 0.332
+  400.8 [-275.98, 146.99, 70.0] EXCURSION 0.316
+  410.8 [-373.91, 126.73, 70.0] EXCURSION 0.299
+  420.8 [-471.84, 106.48, 70.0] EXCURSION 0.282
+  430.8 [-568.48, 88.25, 71.35] EXCURSION 0.266
+  440.8 [-627.11, 75.06, 70.0] EXCURSION 0.249
+  450.8 [-624.0, 75.0, 70.0] EXCURSION 0.232
+  460.8 [-624.0, 75.0, 70.0] EXCURSION 0.215
+  470.8 [-624.0, 75.0, 70.0] EXCURSION 0.199
+  480.8 [-624.0, 75.0, 70.0] EXCURSION 0.182
+  490.8 [-624.0, 75.0, 70.0] EXCURSION 0.166
+  500.8 [-624.0, 75.0, 70.0] EXCURSION 0.149
+  510.8 [-624.0, 75.0, 70.0] EXCURSION 0.132
+  521.0 [-624.0, 75.0, 70.0] EXCURSION 0.115
+  531.0 [-624.0, 75.0, 70.0] EXCURSION 0.099
+  541.0 [-624.0, 75.0, 70.0] EXCURSION 0.082
+  551.0 [-624.0, 75.0, 70.0] EXCURSION 0.065
+  561.0 [-624.0, 75.0, 70.0] EXCURSION 0.049
+  571.0 [-624.0, 75.0, 70.0] EXCURSION 0.032
+  581.0 [-624.0, 75.0, 70.0] EXCURSION 0.015
+  591.0 [-624.0, 75.0, 66.08] FAILED 0.000
+
+main, the same drone's recall:
+  {"t": 300.2, "ev": "excursion_recalled", "drone": "uav_22", "part": 10000, "dropped": false, "t_land": 396.13}
