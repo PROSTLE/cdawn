@@ -1,0 +1,17 @@
+e1 --rcomm 50 --inject inject/inject_e1.jsonl
+e2 --rcomm 50 --inject inject/inject_e2.jsonl
+e3 --rcomm 50 --inject inject/inject_e3.jsonl
+e4 --rcomm 50 --inject inject/inject_e4.jsonl
+e5 --rcomm 50 --inject inject/inject_e5.jsonl
+e6 --rcomm 50 --inject inject/inject_e6.jsonl
+e7 --rcomm 50 --inject inject/inject_e7.jsonl
+e8 --rcomm 50 --inject inject/inject_e8.jsonl
+e1r100 --rcomm 100 --inject inject/inject_e1.jsonl
+e3r100 --rcomm 100 --inject inject/inject_e3.jsonl
+q1_all --rcomm 50 --inject ../flights_1km_20261127/inject/inject_q1_all.jsonl
+q1_none --rcomm 50
+q1_outage --rcomm 50 --inject ../flights_1km_20261127/inject/inject_q1_outage.jsonl
+q3_ab --rcomm 100 --inject ../flights_1km_20261127/inject/inject_q3_ab.jsonl
+r100 --rcomm 100
+q4_overlap --rcomm 100 --rsafe 15
+q2_tmax --rcomm 50 --inject ../flights_1km_20261127/inject/inject_q2_tmax.jsonl

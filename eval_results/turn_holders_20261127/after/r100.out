@@ -1,0 +1,30 @@
+{
+ "tag": "r100",
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "applied": [],
+ "run_dir": "after/twin_logs_r100/uavsim_forest_1000_baseline_R_COMM100_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261127T201847",
+ "connectivity": 0.7931,
+ "sites_found": 9,
+ "in_deadline": 9,
+ "detect_to_gcs_p95_s": 0.87,
+ "min_sep_m": 21.86,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 9,
+ "line_takeoffs": 32,
+ "outer_launches": 10
+}

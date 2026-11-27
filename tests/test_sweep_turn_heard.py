@@ -153,6 +153,11 @@ def test_a_lost_link_drone_cuts_off_the_line_outboard_and_the_turn_waits(gcs):
         n0 = len(gcs.events)
         gcs.emergency(100.0, 50.0, t)
         e = _turns(gcs, n0)[0]
-        assert not e["turn"] and set(e["waiting_for"]) >= set(cut) and len(gcs.turn_marks) == 1
+        # 07 D247: a cut-off drone already off the line before t_c (flying home) flies the same either way and no
+        # longer holds the turn; every other cut-off drone still does
+        t_c = t + gcs.turn_lead
+        home = {n for n in cut if gcs._off_line_by(gcs.fleet[n], t_c)}
+        assert home < set(cut)
+        assert not e["turn"] and set(e["waiting_for"]) == set(cut) - home and len(gcs.turn_marks) == 1
     finally:
         gcs._conv_lost.pop(lost, None)

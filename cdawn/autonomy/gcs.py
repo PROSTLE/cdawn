@@ -398,7 +398,47 @@ class GCSBrain:
                       if f.tel is not None and not f.tel["on_ground"] and not f.lost
                       and f.name not in self._conv_lost and t - f.tel["t"] > self.turn_heard_s)
 
-    def _cut_off_before(self, t: float, t_c: float) -> list[str]:
+    def _on_piece(self, f, t: float) -> bool:
+        """07 D247: the drone flies an outer-search piece (07 D223) now, by the GCS's own orders: launched and not yet
+        down (`residual.Excursion.t0` <= t < `t_land`), or sent down on an open-ground spot by one (07 D242). Its route
+        is a fixed path that never reads the sweep (`Excursion.pos` takes only the vehicle's limits from the schedule),
+        so a turn changes nothing it flies; it flies a turn of the line only after it is down on its pad and charged
+        again (`Excursion.ready_s`), where it is fit for a turn only while it holds a fresh roster (`_conveyor_turns`),
+        like every drone on its pad."""
+        if self.residual is None:
+            return False
+        if self._down_out(f.sysid):
+            return True
+        return any(r.sysid == f.sysid and r.t0 <= t < r.t_land for r in self.residual.routes.values())
+
+    def _off_line_by(self, f, t_c: float) -> bool:
+        """07 D247: the drone flies the line's current schedule (its telemetry's entry and tag) and is off the line,
+        up on the return layer, before `t_c`: its exit step's time plus the climb (`Schedule.where`: from then on its
+        route home is fixed by the sweep at its exit step, `_exit_xy`, `_home_departs`). A turn at `t_c` changes
+        nothing it flies before it is on its pad again (`tests/test_sweep_turn_pieces.py` checks the two schedules'
+        points agree). Twin, flight A's layout with Q1's outage, BER and new region: `uav_12` flying home from entry 13
+        out of radio range held the turn at 1308.2 s."""
+        s = self.turns.s
+        e = f.tel.get("conv_entry")
+        if not e or f.tel.get("conv_tag", s.tag) != s.tag:
+            return False
+        return s.clock.step_time(s.exit_step(int(e))) + s.tm.climb_s <= t_c - 1e-9
+
+    def _turn_holders_unheard(self, t: float, t_c: float) -> list[str]:
+        """07 D247: the drones that hold a sweep turn (07 D164): every airborne drone not judged lost that is not
+        flying an outer-search piece (`_on_piece`) and not already off the line before the turn (`_off_line_by`):
+        line drones, entrants, drones still climbing out, bridges, land-outs, drones of another schedule.
+        Returns those not heard recently enough (`_unheard_airborne`) or cut off from the mast before `t_c`
+        (`_cut_off_before`, the pieces taken out of the chain: their relaying is not counted on). On 1 km the pieces
+        fly far outside the line's band and out of radio range for most of their flight, and D164's whole-fleet test
+        held the turn for them: twin, flight A's layout at R_COMM 50, a new region at (-300, -300) at 1300 s never
+        turned (waiting for uav_18, uav_20, then uav_12; `eval_results/flights_1km_20261127/` finding 2)."""
+        pieces = {f.name for f in self.fleet.values() if f.tel is not None and self._on_piece(f, t)}
+        home = {f.name for f in self.fleet.values() if f.tel is not None and self._off_line_by(f, t_c)}
+        unheard = (set(self._unheard_airborne(t)) | set(self._cut_off_before(t, t_c, skip=pieces))) - pieces - home
+        return sorted(unheard)
+
+    def _cut_off_before(self, t: float, t_c: float, skip=frozenset()) -> list[str]:
         """B04 review F1 (07 D164): airborne drones not judged lost that the schedule leaves without a route to the
         mast at every second from now to one second before `t_c`, once the drones judged lost are taken out of the
         chain. A roster sent now is held by the relays and delivered once a route exists, so one second with a route
@@ -411,7 +451,8 @@ class GCSBrain:
         gx, gy, gz = self.m.gcs_pose_enu[:3]
         mast = (gx, gy, gz + self.antenna)
         air = [f for f in self.fleet.values()
-               if f.tel is not None and not f.tel["on_ground"] and not f.lost and f.name not in self._conv_lost]
+               if f.tel is not None and not f.tel["on_ground"] and not f.lost and f.name not in self._conv_lost
+               and f.name not in skip]
         cut = {f.name for f in air}
         tau = t
         while cut and tau <= t_c - 1.0 + 1e-9:
@@ -445,6 +486,7 @@ class GCSBrain:
         by then) and is the sweep's own reversal: slow to rest at its acceleration, back from rest. Both futures are
         the schedule's own pure functions; the region is under a footprint when a slot point is within half the
         footprint of it, along and across track. Logs the choice either way.
+        07 D247: every airborne drone but those flying an outer-search piece (`_turn_holders_unheard`).
         B04 review F1 (07 D164): a turn that would help is sent only while every airborne drone is heard
         (`_unheard_airborne`); otherwise the mark waits and is tried again each planning cycle with a fresh `t_c`,
         until the turn is sent or no longer brings the region under a footprint sooner (then it is dropped). A drone
@@ -455,7 +497,11 @@ class GCSBrain:
         a = self._first_over(s, x, y, t)
         b = None if turned is s else self._first_over(turned, x, y, t)
         helps = b is not None and (a is None or b < a - 1.0)
-        unheard = sorted(set(self._unheard_airborne(t)) | set(self._cut_off_before(t, t_c))) if helps else []
+        unheard = self._turn_holders_unheard(t, t_c) if helps else []
+        # 07 D247: every outer-search piece ordered or flying stays clear of the turned line (its route was checked
+        # against the line without the turn); else the mark waits, as for an unheard drone
+        if helps and not unheard and not self._routes_clear_with(turned, t):
+            unheard = ["outer_search_route"]
         go = helps and not unheard
         if go:
             self.turns.s = turned
