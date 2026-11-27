@@ -1,0 +1,124 @@
+OUT=/workspace/test/cdawn_runs/q0_20261127T021753Z
+start 02:17:53
+code 352382e
+params R_SAFE: 20 R_COMM: 40 T_MAX_BATTERY: 20 
+run log    /workspace/uavsim/uavsim_runs/hackatoons_20261127T021753Z  (closed and packed by 'uavsim down')
+up done 02:21:07
+{"t": 0.0, "ev": "mission_not_possible", "flag": "no conveyor line fits at R_COMM 40 m (no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: two drones come within 17.6 m, below R_SAFE + buffer)", "reason": "no relay spacing from 0.8 to 0.95 x R_COMM flies; at 0.95: two drones come within 17.6 m, below R_SAFE + buffer", "R_COMM": 40.0, "R_SAFE": 20.0, "T_MAX_BATTERY_s": 1200.0, "fleet": 24}
+{"why": "mission_not_possible", "found": [], "decodes": {"ardupilot_iris_gimbal_0": 0, "ardupilot_iris_gimbal_1": 0, "ardupilot_iris_gimbal_2": 0, "ardupilot_iris_gimbal_3": 0, "ardupilot_iris_gimbal_4": 0, "ardupilot_iris_gimbal_5": 0, "ardupilot_iris_gimbal_6": 0, "ardupilot_iris_gimbal_7": 0, "ardupilot_iris_gimbal_8": 0, "ardupilot_iris_gimbal_9": 0, "ardupilot_iris_gimbal_10": 0, "ardupilot_iris_gimbal_11": 0, "ardupilot_iris_gimbal_12": 0, "ardupilot_iris_gimbal_13": 0, "ardupilot_iris_gimbal_14": 0, "ardupilot_iris_gimbal_15": 0, "ardupilot_iris_gimbal_16": 0, "ardupilot_iris_gimbal_17": 0, "ardupilot_iris_gimbal_18": 0, "ardupilot_iris_gimbal_19": 0, "ardupilot_iris_gimbal_20": 0, "ardupilot_iris_gimbal_21": 0, "ardupilot_iris_gimbal_22": 0, "ardupilot_iris_gimbal_23": 0}, "phases": {}, "safety_interventions": 0, "safety_interventions_acting": 0}
+runner exit=0 02:26:42
+  hand in: /workspace/uavsim/uavsim_runs/hackatoons_20261127T021753Z.tar.gz
+  sha256:  0088e6092b27464bd220411b10cbb8b856345fb705b2f8ebbf525286d113e41a
+VEHICLE                   AIRBORNE  OVER FOREST  FLOWN  MAX ALT  FIRST UP  LAST DOWN
+ardupilot_iris_gimbal_0   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_1   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_10  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_11  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_12  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_13  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_14  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_15  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_16  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_17  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_18  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_19  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_2   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_20  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_21  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_22  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_23  0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_3   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_4   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_5   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_6   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_7   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_8   0 s       0 s          0 m    0.0 m    -         -
+ardupilot_iris_gimbal_9   0 s       0 s          0 m    0.0 m    -         -
+
+closest airborne pass over each site's marker (judges' view):
+SITE    TYPE         ARUCO  MARKER ENU  CLOSEST  AT ALT  BY  AT T
+site_7  survivor     0      73,347      -        -       -   -
+site_0  wreckage     1      -46,-34     -        -       -   -
+site_3  tent         2      -406,-477   -        -       -   -
+site_8  crate        3      -137,-8     -        -       -   -
+site_1  signal_fire  4      46,112      -        -       -   -
+site_4  survivor     5      -397,468    -        -       -   -
+site_2  wreckage     6      175,-403    -        -       -   -
+site_9  tent         7      336,316     -        -       -   -
+site_6  crate        8      -358,-484   -        -       -   -
+site_5  signal_fire  9      45,-330     -        -       -   -
+
+map        /workspace/test/cdawn_runs/q0_20261127T021753Z/tracks.png
+ardupilot_iris_gimbal_0      start ( -606.00, -15.00) end ( -606.00, -15.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_1      start ( -606.00,  -9.00) end ( -606.00,  -9.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_10     start ( -612.00,   9.00) end ( -612.00,   9.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_11     start ( -612.00,  15.00) end ( -612.00,  15.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_12     start ( -618.00, -15.00) end ( -618.00, -15.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_13     start ( -618.00,  -9.00) end ( -618.00,  -9.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_14     start ( -618.00,  -3.00) end ( -618.00,  -3.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_15     start ( -618.00,   3.00) end ( -618.00,   3.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_16     start ( -618.00,   9.00) end ( -618.00,   9.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_17     start ( -618.00,  15.00) end ( -618.00,  15.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_18     start ( -624.00, -15.00) end ( -624.00, -15.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_19     start ( -624.00,  -9.00) end ( -624.00,  -9.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_2      start ( -606.00,  -3.00) end ( -606.00,  -3.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_20     start ( -624.00,  -3.00) end ( -624.00,  -3.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_21     start ( -624.00,   3.00) end ( -624.00,   3.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_22     start ( -624.00,   9.00) end ( -624.00,   9.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_23     start ( -624.00,  15.00) end ( -624.00,  15.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_3      start ( -606.00,   3.00) end ( -606.00,   3.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_4      start ( -606.00,   9.00) end ( -606.00,   9.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_5      start ( -606.00,  15.00) end ( -606.00,  15.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_6      start ( -612.00, -15.00) end ( -612.00, -15.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_7      start ( -612.00,  -9.00) end ( -612.00,  -9.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_8      start ( -612.00,  -3.00) end ( -612.00,  -3.00, 0.19)  pad offset   0.00 m  ON PAD
+ardupilot_iris_gimbal_9      start ( -612.00,   3.00) end ( -612.00,   3.00, 0.19)  pad offset   0.00 m  ON PAD
+H4 (tolerance 1 m; the organisers' pad radius is 1.6 m): PASS; 24 on their pads, 0 on their planned spots, 0 failed
+287 samples, simulation time 1.4 to 30.1 s
+  ardupilot_iris_gimbal_0: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_1: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_10: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_11: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_12: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_13: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_14: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_15: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_16: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_17: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_18: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_19: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_2: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_20: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_21: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_22: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_23: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_3: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_4: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_5: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_6: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_7: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_8: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+  ardupilot_iris_gimbal_9: airborne 0.0 s in 0 sorties (longest 0.0 s; None to None), peak 0.0 m, ends 0.0 m from its start
+bag_check exit=0
+{
+ "records": 1,
+ "by_kind": {
+  "mission": 1,
+  "report": 0,
+  "comms": 0,
+  "command": 0
+ },
+ "comms_types": {},
+ "comms_per_drone_s": 0.0,
+ "sim_time_span_s": 1.0
+}
+start None s (None); abort 0.0 s: mission_not_possible
+PROBLEM 0 mission start records
+PROBLEM the first record that is not a set-up command is not the mission start
+PROBLEM 1 mission records (start and end expected)
+3 problem(s) in /workspace/test/cdawn_runs/q0_20261127T021753Z/mission_log
+mission_log_check exit=1
+0088e6092b27464bd220411b10cbb8b856345fb705b2f8ebbf525286d113e41a  /workspace/uavsim/uavsim_runs/hackatoons_20261127T021753Z.tar.gz
+ARCHIVE=/workspace/uavsim/uavsim_runs/hackatoons_20261127T021753Z.tar.gz
+end 02:27:03
+ALL_DONE
