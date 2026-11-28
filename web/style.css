@@ -464,3 +464,6 @@ body.loading #run-toggle { pointer-events: none; color: var(--mute); }
 .tabpane[data-pane="log"] .log { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .dlrow { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 .dlrow .btn.dl { align-self: auto; font-size: 12px; white-space: normal; text-align: left; }
+
+/* 07 D256: a link styled as a button, greyed out while there is nothing to download (no href, not clickable) */
+a.btn.off { opacity: .35; cursor: not-allowed; pointer-events: none; }

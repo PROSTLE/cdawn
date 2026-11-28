@@ -854,7 +854,7 @@ function onState(st) {
   $('judge').checked = st.judge_view;
   directorEvents(st); renderCaption(st); renderBanner(st);
   updateReportedProps(LOOK, st.found, G.props, groundAt, propsDrawn);
-  checkReport(st);
+  checkReport(st); syncLogButtons(st);
 }
 const LIGHT_SHORT = { hop: 'Every hop ≤ R<sub>COMM</sub>', sep: 'Separation ≥ R<sub>SAFE</sub>', sortie: 'Sortie ≤ T<sub>MAX</sub>', fence: 'Inside the geofence', report: 'Last report ≤ 10 s' };
 function renderLights(sl) {                            // W7.3: the server computes; the browser draws (11 §4.2)
@@ -978,6 +978,21 @@ function openRunReport() {
   $('report').hidden = false; $('report-close').focus();
 }
 const closeReport = () => { $('report').hidden = true; };
+// 07 D256: the mission log buttons (Log tab, report card) follow the run. A draft has no run, so no log: greyed out
+// with a hover that says why (a click gave a bare 404 page). During a run the log so far downloads (the organisers'
+// log is for diagnosis, S71 (f)); its hover says the end record comes when every drone is down.
+function syncLogButtons(st) {
+  const state = st.draft ? 'none' : st.ended ? 'done' : 'live';
+  if (syncLogButtons.state === state) return; syncLogButtons.state = state;
+  for (const id of ['mlog-dl', 'report-log']) {
+    const a = $(id); if (!a) continue;
+    if (a.dataset.title0 === undefined) a.dataset.title0 = a.title;
+    a.classList.toggle('off', state === 'none'); a.setAttribute('aria-disabled', String(state === 'none'));
+    if (state === 'none') a.removeAttribute('href'); else a.setAttribute('href', '/download/mission_log.zip');
+    a.title = state === 'none' ? 'No run yet: the mission log starts when a run is launched'
+      : state === 'live' ? `The mission log so far: the run is still going, so it has no end record yet. ${a.dataset.title0}` : a.dataset.title0;
+  }
+}
 function checkReport(st) {
   const over = !!st.ended && !st.draft;
   $('btn-report').hidden = !over;

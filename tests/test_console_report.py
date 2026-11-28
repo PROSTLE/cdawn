@@ -112,3 +112,14 @@ def test_twin_console_writes_and_serves_the_organisers_mission_log(tmp_path):
     assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
     names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
     assert "mission_log/mission.jsonl" in names and "mission_log/README.md" in names
+
+
+def test_mission_log_button_follows_the_run():
+    """07 D256: greyed out on a draft (no log yet), the log so far during a run, the full log once it is over."""
+    js = (server.WEB / "app.js").read_text(encoding="utf-8")
+    css = (server.WEB / "style.css").read_text(encoding="utf-8")
+    fn = js[js.index("function syncLogButtons(st)"):]
+    fn = fn[:fn.index("\n}\n") + 3]
+    assert "st.draft ? 'none' : st.ended ? 'done' : 'live'" in fn
+    assert "removeAttribute('href')" in fn and "'mlog-dl', 'report-log'" in fn and "so far" in fn
+    assert "syncLogButtons(st);" in js and "a.btn.off" in css
