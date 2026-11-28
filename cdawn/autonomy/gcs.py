@@ -1402,8 +1402,12 @@ class GCSBrain:
                 avoid = others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values()) \
                     + self._excursions(None if sweep is None else x)
                 if refill:
+                    # D259: on its slot for at least one step, or it never makes the line whole sooner (the hole rides
+                    # out a step later anyway) and only takes a spare from outer search. Twin, R_COMM 50 fail1 seed 10:
+                    # a refill on its slot for under a step left 07 D121 recovery at 369.9 s and cost 2 sites (10 -> 8)
                     r = br.plan_refill(s, e, x, t + self.bridge_lead, view.owner, avoid, spares=spares,
-                                       takeoff_slack_s=self.bridge_slack, gone_from=sw.t0)
+                                       takeoff_slack_s=self.bridge_slack, gone_from=sw.t0,
+                                       min_cover_s=s.ch.period_s)
                 else:
                     r = br.plan(s, e, x, t + self.bridge_lead, view.owner, avoid,
                                 spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
