@@ -1,0 +1,19 @@
+{
+ "seed": 1734979148,
+ "R_COMM": 100.0,
+ "fleet": 20,
+ "end_s": 3302.8,
+ "on_pad": 19,
+ "parked_away": [
+  {
+   "drone": "uav_14",
+   "state": "LANDED_OUT",
+   "landed_s": 2120.4,
+   "to_pad_m": 83.5,
+   "battery_frac": 0.464,
+   "have_s_hover": 556.7,
+   "need_s_hover": 135.3,
+   "hop_fits": true
+  }
+ ]
+}

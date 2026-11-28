@@ -1,0 +1,39 @@
+{
+ "seed": 1734979148,
+ "R_COMM": 50.0,
+ "fleet": 24,
+ "end_s": 3193.8,
+ "on_pad": 21,
+ "parked_away": [
+  {
+   "drone": "uav_18",
+   "state": "LANDED_OUT",
+   "landed_s": 2384.6,
+   "to_pad_m": 148.7,
+   "battery_frac": 0.095,
+   "have_s_hover": 114.0,
+   "need_s_hover": 133.2,
+   "hop_fits": false
+  },
+  {
+   "drone": "uav_19",
+   "state": "LANDED_OUT",
+   "landed_s": 2392.4,
+   "to_pad_m": 109.0,
+   "battery_frac": 0.059,
+   "have_s_hover": 71.2,
+   "need_s_hover": 127.6,
+   "hop_fits": false
+  },
+  {
+   "drone": "uav_20",
+   "state": "LANDED_OUT",
+   "landed_s": 1130.0,
+   "to_pad_m": 128.0,
+   "battery_frac": 0.293,
+   "have_s_hover": 351.7,
+   "need_s_hover": 131.5,
+   "hop_fits": true
+  }
+ ]
+}

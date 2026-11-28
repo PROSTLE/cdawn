@@ -22,6 +22,7 @@ is imported below; read it before doing anything.
 
 Source: ledger `S48`. Rank every choice by weight × expected gain ÷ days. Innovation is 5 %: do not
 trade a scored metric for a clever feature.
+Judge a gain by what the organisers said they score (`docs/03`: S24, S30, S36, S48; S63 gives no formulas), not by our own `cdawn/eval/metrics.py`.
 
 ## 2. The session loop
 

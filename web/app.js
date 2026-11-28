@@ -392,9 +392,13 @@ function animate() {
 }
 
 // ------------------------------------------------------------------ panels
+// drones still in the air: the twin server counts them (alive, not on the ground); in uavsim, the pilot's AIR phase
+const upCount = (st) => st.up ?? st.drones.filter((d) => (d.phase != null ? d.phase === 'AIR' : d.agl > 1)).length;
+// 07 D251: past the mission time the drones still up fly home and land (both simulators fly on until all are down)
+const overTime = (st) => st.t >= S.init.duration - S.init.sim_dt;
 function phaseOf(st) {
   const win = S.init.timing.window_s[1];
-  if (st.t >= S.init.duration - S.init.sim_dt) return 'done';
+  if (overTime(st)) return st.ended || upCount(st) === 0 ? 'done' : 'land';
   if (st.t >= win) return 'final';
   if (st.drones.some((d) => d.state === 'CHARGING')) return 'rotate';
   if (st.drones.some((d) => ['SCT', 'EXC', 'RLY', 'CNF', 'MUL'].includes(d.role))) return 'search';
@@ -409,8 +413,8 @@ function renderStat(q) {
 }
 function renderSwarm(st) {
   const box = $('swarm');
-  const up = st.drones.filter((d) => !['PAD_READY', 'CHARGING'].includes(d.state) && d.status === 'ok').length;
-  $('swarm-count').textContent = `${up} up · ${st.drones.length - up} on pad / off`;
+  const up = upCount(st);                         // in the air (07 D251: a drone down on an open-ground spot is not "up")
+  $('swarm-count').textContent = `${up} up · ${st.drones.length - up} down / off`;
   const names = new Set(st.drones.map((d) => d.name));
   box.querySelectorAll('.uav').forEach((r) => { if (!names.has(r.dataset.n)) r.remove(); });
   for (const d of st.drones) {
@@ -816,14 +820,18 @@ async function useFuelForest(init) {
 function onState(st) {
   S.st = st;
   $('clock').textContent = `T+${fmtT(st.t)}`;
-  const live = $('live'); live.className = `live ${st.paused ? 'paused' : 'on'}`; $('live-text').textContent = st.backend === 'uavsim' ? 'UAVSIM LIVE' : st.paused ? 'PAUSED' : `LIVE ×${st.speed}`;
-  $('btn-play').textContent = st.paused ? (st.t > 0 ? '▶ Resume' : '▶ Launch') : '❚❚ Pause';
+  const live = $('live'); live.className = `live ${st.paused || st.ended ? 'paused' : 'on'}`;
+  $('live-text').textContent = st.ended ? 'RUN OVER' : st.backend === 'uavsim' ? 'UAVSIM LIVE' : st.paused ? 'PAUSED' : `LIVE ×${st.speed}`;
+  $('btn-play').textContent = st.ended ? '■ Run over' : st.paused ? (st.t > 0 ? '▶ Resume' : '▶ Launch') : '❚❚ Pause';
+  $('btn-play').disabled = !!st.ended; $('btn-play').title = st.ended ? 'Every drone is down: start a New run' : 'Space';
   document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', Number(b.dataset.s) === st.speed));
-  const ph = phaseOf(st), order = ['launch', 'search', 'rotate', 'final', 'done'];
+  const ph = phaseOf(st), order = ['launch', 'search', 'rotate', 'final', 'land', 'done'];
   document.querySelectorAll('#phases li').forEach((li) => { const i = order.indexOf(li.dataset.p), j = order.indexOf(ph); li.className = i === j ? 'on' : i < j ? 'done' : ''; });
   trackAway(st, S.away); updateDrones(st); updateSlots(st); updateFootprints(st); updatePaths(st); updateSites(st); updateZones(st);
   map.feed(st);
-  $('clock-left').textContent = `${fmtT(S.init.duration - st.t)} left`;
+  const up = upCount(st);                         // past the mission time: how many are still landing, not a negative clock
+  $('clock-left').textContent = !overTime(st) ? `${fmtT(S.init.duration - st.t)} left`
+    : st.ended || up === 0 ? `all down · +${fmtT(st.t - S.init.duration)}` : `landing · ${up} up · +${fmtT(st.t - S.init.duration)}`;
   renderSwarm(st); renderSel(st); renderComms(st); renderReports(st); renderKPIs(st); renderLog(st); syncControls(st);
   $('judge').checked = st.judge_view;
   directorEvents(st); renderCaption(st); renderBanner(st);

@@ -422,6 +422,7 @@ def pick_backend() -> tuple[str, str]:
 class Controller:
     draft = False                              # the page's world with no line planned (`preview`); never stepped
     progress: dict | None = None               # the step a run being planned is on, for the panel's loading card
+    end_note = 0                               # 07 D251: end-of-run log lines written so far (see `_end_notes`)
 
     def __init__(self):
         self.lock = threading.RLock()
@@ -465,6 +466,7 @@ class Controller:
             self.log, self.seq, self._ei, self._ji = [], 0, 0, 0
             self.disturbances = []
             self.covered_by: dict[int, str | None] = {}
+            self.end_note = 0                   # 07 D251: 1 once "mission time over" is logged, 2 once "run over" is
             self.paused = not start
             self.draft = draft
             self.t_metrics = -1e9
@@ -502,7 +504,7 @@ class Controller:
             last = now
             with self.lock:
                 sim = self.sim
-                if not self.paused and not self.draft and sim is not None and sim.t < sim.duration:
+                if not self.paused and not self.draft and sim is not None and self._flying(sim):
                     acc += wall * self.speed
                     budget = time.perf_counter() + 0.08
                     while acc >= sim.dt and time.perf_counter() < budget:
@@ -510,9 +512,40 @@ class Controller:
                         acc -= sim.dt
                     acc = min(acc, sim.dt * 20)      # do not build an unbounded backlog
                     self._ingest()
+                    self._end_notes(sim)
                 else:
                     acc = 0.0
             time.sleep(0.01)
+
+    @staticmethod
+    def _up(sim: Simulation) -> list[str]:
+        return [n for n, v in sim.vehicles.items() if v.alive and not v.on_ground]
+
+    def _flying(self, sim: Simulation) -> bool:
+        """07 D251: the twin flies to `mission.duration_s` and then on until every drone still alive is down, as the
+        `uavsim` runner does (`all_home_after_line_end`): before, it stopped at the duration with the line's drones frozen
+        in the air (11 of 20 in a console run, 2026-11-28). Every drone up at the duration took off before it, so it is
+        down within one sortie: the live T_MAX_BATTERY past the duration caps the wait (a drone stuck in the air)."""
+        if sim.t < sim.duration - 1e-9:
+            return True
+        return bool(self._up(sim)) and sim.t < sim.duration + sim.live.t_max_battery_s - 1e-9
+
+    def _end_notes(self, sim: Simulation) -> None:
+        """Two log lines: the mission time is over (and how many drones are still flying home), and the run is over."""
+        if self.end_note == 0 and sim.t >= sim.duration - 1e-9:
+            n = len(self._up(sim))
+            self._note(sim.t, f"Mission time over: {n} drone{'s' if n != 1 else ''} still up, flying home to land"
+                       if n else "Mission time over: every drone is down")
+            self.end_note = 1
+        if self.end_note == 1 and not self._flying(sim):
+            n = len(self._up(sim))
+            self._note(sim.t, "Run over: every drone is down" if not n else
+                       f"Run over: {n} drone{'s' if n != 1 else ''} still up after one sortie past the mission time")
+            self.end_note = 2
+
+    def _note(self, t: float, text: str) -> None:
+        self.seq += 1
+        self.log.append({"id": self.seq, "t": round(t, 1), "text": text, "cat": "tasking"})
 
     def _covered(self, e: dict) -> dict:
         """07 D250: when (s) and by which drone a drone's RGB footprint was first over this emergency, from the twin's
@@ -609,7 +642,7 @@ class Controller:
                 fd["img_lat"] = round(lat, 2) if lat is not None else None
             out = {
                 "type": "state", "backend": "twin", "t": round(s.t, 2), "paused": self.paused, "speed": self.speed,
-                "draft": self.draft,
+                "draft": self.draft, "ended": not self.draft and not self._flying(s), "up": len(self._up(s)),
                 "drones": drones, "links": links,
                 "slots": [[round(x.x, 1), round(x.y, 1), x.key] for x in gcs.slots],
                 "found": found,
