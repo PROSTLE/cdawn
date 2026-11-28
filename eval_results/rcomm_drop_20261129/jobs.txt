@@ -1,0 +1,14 @@
+w92 --rcomm 100 --seed 1 --tag drop50 --changes [{"t":300,"name":"r_comm","value":50}]
+w92 --rcomm 100 --seed 2 --tag drop50 --changes [{"t":300,"name":"r_comm","value":50}]
+w92 --rcomm 100 --seed 3 --tag drop50 --changes [{"t":300,"name":"r_comm","value":50}]
+w92 --rcomm 100 --seed 1 --tag drop50back100 --changes [{"t":300,"name":"r_comm","value":50},{"t":900,"name":"r_comm","value":100}]
+combo --rcomm 100 --seed 1 --inject inject/inject_rcomm_drop.jsonl --tag q9_s1
+combo --rcomm 100 --seed 2 --inject inject/inject_rcomm_drop.jsonl --tag q9_s2
+combo --rcomm 100 --seed 3 --inject inject/inject_rcomm_drop.jsonl --tag q9_s3
+w92 --rcomm 100 --seed 1
+w92 --rcomm 50 --seed 1
+w92 --rcomm 40 --seed 1
+w92 --rcomm 50 --seed 1 --tag rsafe24 --changes [{"t":300,"name":"r_safe","value":24}]
+w92 --rcomm 50 --seed 1 --tag tm10 --changes [{"t":300,"name":"t_max_battery_min","value":10}]
+combo --rcomm 50 --seed 1 --inject ../flights_1km_20261127/inject/inject_q1_all.jsonl --tag q1_all
+combo --rcomm 100 --seed 1 --tag r100_none
