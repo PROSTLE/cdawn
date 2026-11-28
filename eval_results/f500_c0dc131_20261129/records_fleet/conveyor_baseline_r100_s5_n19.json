@@ -1,0 +1,87 @@
+{
+ "tag": "conveyor_baseline_r100_s5_n19",
+ "mode": "conveyor",
+ "R_COMM": 100.0,
+ "seed": 5,
+ "profile": "baseline",
+ "fleet": 19,
+ "scenario": "uavsim_forest_500",
+ "overrides_extra": null,
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 10,
+  "priority_score": 0.7834,
+  "spawn_to_detect_mean_s": 165.7,
+  "detect_to_gcs_p50_s": 0.43,
+  "detect_to_gcs_p95_s": 0.64,
+  "geoloc_err_mean_m": 0.67,
+  "connectivity": 0.9784,
+  "downtime_s": 723.2,
+  "outages": 23,
+  "longest_outage_s": 38.0,
+  "relay_reallocations": 35,
+  "planned_reallocations": 35,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [],
+  "conveyor_losses": [],
+  "conveyor_steps": {
+   "flown": 35,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 653,
+  "safety_interventions_acting": 636,
+  "all_home": false,
+  "min_sep_m": 24.09,
+  "fence_margin_m": 28.45
+ },
+ "schedule_flown": [],
+ "fence_box": [
+  -493.4928556845359,
+  255.0,
+  -255.0,
+  255.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 14,
+   "period_s": 74.157,
+   "tag": 26.742,
+   "line_end_s": 1878.935,
+   "first_step_s": 26.742
+  }
+ ],
+ "run_dir": "runs/f500/conveyor_baseline_r100_s5_n19/uavsim_forest_500_baseline_R_COMM100_n19_vary_s5_20261129T023206",
+ "provenance": {
+  "code_version": "d9541db",
+  "scenario_sha256": "2c18aacccf40fac1ea6b6d562fc6814926ebebe22b06565c24015453987a9208",
+  "seed": 5,
+  "fleet": 19,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 100.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 138.1
+}

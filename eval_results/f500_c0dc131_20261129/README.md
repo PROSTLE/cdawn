@@ -36,3 +36,22 @@ open-ground spot of their own (07 D214), which the hard-constraint check allows.
 | 500 m `uavsim`, old code (B05 `flight_9907dca/`, fleet 20) | 10 / 10 | — |
 
 Limits: twin only, 5 seeds per cell, fleet 24 (the old rows flew 18–20); no `uavsim` flight of this code on 500 m.
+
+## Fleet curve (2026-11-29, [`table_fleet.md`](table_fleet.md))
+
+Fleets 19, 20 and 22 flown as above (`run_fleet.sh`, records in `records_fleet/`, 60 flights, 0 errors), with fleet 24
+from `records/`. Why: fleet size is ours to choose, but "unnecessarily large fleets are discouraged" and scalability is
+assessed (03 S34). The line needs 19 drones at R_COMM 50 and 18 at 100 (`fleet_needed`).
+
+| R_COMM | profile | fleet 19 | fleet 20 | fleet 22 | fleet 24 |
+|---|---|---|---|---|---|
+| 100 | baseline | 10.00 / 10.00 | 10.00 / 10.00 | 10.00 / 10.00 | 10.00 / 10.00 |
+| 100 | fail1 | 10.00 / 10.00 | 10.00 / 10.00 | 10.00 / 10.00 | 10.00 / 10.00 |
+| 50 | baseline | 10.00 / 10.00 | 10.00 / 10.00 | 10.00 / 9.80 | 10.00 / 10.00 |
+| 50 | fail1 | 10.00 / **9.00** (route 0.838) | 10.00 / 9.20 (0.863) | 10.00 / 9.20 (0.863) | 10.00 / 9.20 (0.862) |
+
+(sites found / reports inside 10 s, means over seeds 1–5; 0 hard-constraint events in all 80 flights.) **On 500 m the
+smallest fleet that loses nothing is 20**, the line's 19 plus one spare: fleet 19 loses reports inside 10 s and route to
+the mast when a drone fails at R_COMM 50, and 22 or 24 add nothing. That is the console's 500 m default (`spares: 1`,
+07 D144). On 1 km every drone up to the 24 pads still added sites in the last 1 km curve (`km1000_20261123/fleet_d470922/`, on the band line `d470922`, before B14 and B15; not re-run on today's code), so 1 km keeps 24.
+The rule is the same on both areas: the smallest fleet past which sites and reports inside 10 s stop improving.
