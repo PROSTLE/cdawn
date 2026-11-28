@@ -1,4 +1,4 @@
-# The 1 km queue in `uavsim` (07 D245): Q0 and Q2 flown, Q1 flying (2026-11-27)
+# The 1 km queue in `uavsim` (07 D245): Q0, Q2 and Q1 flown, M1 flying (2026-11-27 / 28)
 
 Rows of [`docs/FLIGHTS_PENDING.md`](../../docs/FLIGHTS_PENDING.md). Chain `q_chain.sh` on the simulator machine (Q0, then Q2
 60 s after it), started detached in the organisers' container at 2026-11-27 02:17:53 UTC on `main` `352382e`, script
@@ -64,19 +64,50 @@ tree on the machine has no `.git`; its `COMMIT` file says `352382e`). The full `
 the 5 report frames and their `_marked.png`) stays on the machine beside the run (`/workspace/test/cdawn_runs/
 q2_20261127T022803Z/mission_log/`), not in the repository.
 
-## Q1: comms outage 600–690 s, bit-error rate 1e-3 900–1100 s, new region (−300, −300) at 1300 s — flying
+## Q1: comms outage 600–690 s, bit-error rate 1e-3 900–1100 s, new region (−300, −300) at 1300 s — flown, passes
 
 `params_r50.yaml`, `inject_q1_all.jsonl`, code `d7b3d0d` (07 D246 + D247 merged; the tree copied with `git archive`, its
-`COMMIT` file says `d7b3d0d`). Started detached 16:43:34 UTC (`q_flight.sh q1 params_r50.yaml inject_q1_all.jsonl 14 18
-0.5018 4200 20 1200`); `uavsim up` done 16:46:49; schedule check passed 16:50:10 (`n_slots` 14, `fleet_needed` 18,
-`covered_fraction` 0.5018, as the twin); runner `t_start` 34.744 s (flight A's 38.742 s, on which the twin dry run placed
-the markers: they appear 4.0 s later in mission time here); `inject_schedule` holds the five commands; first line
-take-off at mission 0.2 s. Expected `ALL_DONE` about 02:50–03:30 UTC on 28 Nov (estimate from Q2's 10 h 08 min).
+`COMMIT` file says `d7b3d0d`). Script 16:43:34 → `ALL_DONE` 02:58:36 UTC on 28 Nov (**10 h 15 min wall**); `uavsim up`
+done 16:46:49; schedule check passed 16:50:10 (`n_slots` 14, `fleet_needed` 18, `covered_fraction` 0.5018, as the twin);
+runner 16:50:10 → 02:29:27, exit 0, `t_start` 34.744 s, mission end 3199.4 s `all_home_after_line_end` (RTF about 0.09).
+`t_start` is 4.0 s below flight A's 38.742 s, on which the twin dry run placed the markers, so markers appear 4.0 s later
+in mission time here. Archive `hackatoons_20261127T164335Z.tar.gz`, SHA-256
+`45276eec4d40dd137fcafe4ae062a2046f89dab053dfb367cab247c360769312` (the same on the machine and on the Mac). Evidence `q1/`,
+the same files as `q2/`.
 
-## M1: the B15 merge, undisturbed R_COMM 50 (07 D248) — queued after Q1
+| Check (FLIGHTS_PENDING Q1) | `uavsim` | twin (`../flights_1km_20261127/twin/twin_q1_all.json`, on `4f860a0`, before D246 / D247, unless named) |
+|---|---|---|
+| inject read | `inject_schedule` with the five commands at mission 0.0 s | — |
+| outage | `disturbance` `gcs_outage` 600.05 s, `gcs_restored` 690.05 s, `gcs_resumed` `down_s` 90.2 | 600–690 s |
+| **no drone judged lost after the outage (07 D246)** | **0 `drone_lost_detected`** in the whole flight | 4 `silent_on_pad` at 690.2 s (0 on the D246 branch) |
+| BER window | `disturbance` `param` `ber` 0.001 at 900.10 s, 0.0 at 1100.10 s; report of marker 1 at 903.88 s inside it, latency 0.03 s | — |
+| new region | `emergency_task` (−300, −300) at 1300.19 s; `sweep_turn` false, `waiting_for` `outer_search_route` | false at 1300 s |
+| **the turn goes out once the outer search allows it (07 D247)** | **`sweep_turn` true at 1313.10 s**, waited 12.9 s, `over_s` 70.0 → `over_turned_s` 50.5 | false at 1300 / 1308 / 1322 s; true at 1312.2 s on the D247 branch |
+| no line drone misses the turn | 0 `conveyor_turn_missed`, 0 `conveyor_turn_withheld` | — |
+| no sortie over 1200 s (`uavsim_bag_check.py --t-max-s 1200`, exit 0) | **longest 1161.6 s** (`gimbal_16`; pose log); 1170.97 s by the runner's `sortie_end` | 1174.6 s |
+| no pair below R_SAFE 20 | **closest airborne pair 24.92 m** (`gimbal_1` / `gimbal_16`, sim 593.9 s, over the apron, 24.9 m apart in height) | 25.0 m |
+| fence | closest pose 28.22 m inside the twin's fence box (`gimbal_23`, sim 943.4 s) | — |
+| pads and spots (`uavsim_pad_check.py --events`, H4) | **pass**: 19 on their pads, 5 on their planned spots, 0 failed | — |
+| runner gaps | largest `state` gap 1.11 s (mission 1220.94 s) ≤ 1.5 s | — |
+| faults | 0 `battery_fault_detected`, 0 `runner_error`, 0 `bridge_ordered`; 16 slow GCS steps, worst 3.78 s wall at mission 856.7 s | 0 hard-constraint events |
+| line take-offs / outer launches | 37 (18 drones) / 7 | 37 / 7 |
+| sites | **6** (markers 4, 8, 1, 0, 2, 3), **5 inside 10 s**; marker 0 reported at 1141.97 s, latency 144.6 s | **7, 6 inside 10 s** (marker 0 latency 349.8 s; marker 5 at 2156.8 s, 0.23 s) |
+| mission log (row L) | `mission_log_check.py` OK, exit 0: `start` and `end` records, 6 reports with their images | — |
+
+The one difference from the twin is marker 5 (`site_5`, signal fire at (45, −330)): the twin reported it at mission
+2156.8 s; in `uavsim` no drone detected it (18 detections, none of marker 5). Why was not traced (n = 1, the twin has no
+camera). The landing windows (H5, `tools/uavsim_apron_gap.py`) and the route to the mast were not computed. The mission
+log notes of Q2 (clock `ardupilot_time_boot_ms`, code name `cdawn-0.1.0-nogit`) hold here too; `mission_log/` stays on
+the machine (`/workspace/test/cdawn_runs/q1_20261127T164334Z/mission_log/`).
+
+## M1: the B15 merge, undisturbed R_COMM 50 (07 D248) — flying
 
 `m1_wait.sh`, started detached in the container 2026-11-27 22:25:35 UTC, waits for `ALL_DONE` in Q1's log, then 60 s,
 then runs `q_flight.sh m1 params_r50.yaml - 14 18 0.5018 4200 20 1200` with `CODE=/workspace/test/cdawn_m1`: the tree of
 `main` `477d5e4` (the commit that adds row M1; code as `379bbb0`), copied with `git archive`, `COMMIT` file `477d5e4`.
 `q_flight.sh` is the same at `d7b3d0d` and `477d5e4`; its schedule check stops the flight unless the line is 14 slots,
 fleet 18, 0.5018 of the area.
+
+`m1_wait.log`: Q1's `ALL_DONE` seen 02:58:36 UTC on 28 Nov, M1 started 02:59:36 (`cdawn_runs/m1_20261128T025936Z`);
+`uavsim up` done 03:02:50; its schedule check passed 03:10:44 (14 slots, fleet 18, 0.5018). Expected `ALL_DONE` about 13:00–13:30 UTC on 28 Nov (estimate from
+Q1's 10 h 15 min).
