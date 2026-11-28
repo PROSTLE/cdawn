@@ -80,7 +80,7 @@ def test_panel_has_the_report_card_and_shows_it_once_per_run():
     assert "report.shown !== S.init.version" in js and "checkReport(st)" in js
     # the card reads the scorecard's own numbers and headings, never recomputes them
     assert "S.slow?.metrics" in js and "#kpis .sc h3" in js and "reportText(" in js
-    # 07 D254, the user's calls: a modal over the whole window, no red on the card, no "open ground" in it
+    # 07 D254, D255, the user's calls: a modal over the whole window, no red on the card, no "open ground" in it
     assert ".report { position: fixed;" in css
     card_css = css[css.index("end-of-run report (07 D253"):]
     assert "var(--bad)" not in card_css and "#ff8a84" not in card_css

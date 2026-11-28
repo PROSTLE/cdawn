@@ -95,5 +95,7 @@ def test_log_tab_first_with_downloads():
     html = (server.WEB / "index.html").read_text(encoding="utf-8")
     tabs = html[html.index('id="tabs"'):html.index('data-pane="network"')]
     assert tabs.index('data-tab="log" class="on"') < tabs.index('data-tab="reports"') < tabs.index('data-tab="network"')
-    assert 'href="/download/events.jsonl"' in html and "Download run log (events.jsonl)" in html
+    # 07 D255: the Log tab offers the organisers' mission log only; /download/events.jsonl stays served for our tools
+    assert 'id="mlog-dl" href="/download/mission_log.zip"' in html and "Download mission log (.zip)" in html
+    assert 'href="/download/events.jsonl"' not in html
     assert "Download sitrep (.txt)" in html

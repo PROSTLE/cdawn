@@ -188,10 +188,9 @@
           <button data-cat="all" class="on">All</button><button data-cat="detection">Detections</button><button data-cat="disturbance">Disturbances</button><button data-cat="tasking">Tasking</button><button data-cat="comms">Comms</button><button data-cat="safety">Safety</button><button data-cat="energy">Energy</button>
         </div>
         <ol class="log" id="log"></ol>
-        <!-- pinned under the list (only the list scrolls), so the downloads are always in view -->
+        <!-- 07 D255: one download, the mission log; pinned under the list (only the list scrolls), always in view -->
         <div class="dlrow">
-          <a class="btn dl" id="mlog-dl" href="/download/mission_log.zip" download title="The mission log in the organisers' format (their LOGGING.md: mission.jsonl, images, README), zipped as the run wrote it">Download mission log, organisers' format (.zip)</a>
-          <a class="btn dl" id="log-dl" href="/download/events.jsonl" download title="The run's own event log (events.jsonl): every operator action, detection, report and re-tasking with its time">Download run log (events.jsonl)</a>
+          <a class="btn dl" id="mlog-dl" href="/download/mission_log.zip" download title="The run's mission log as the organisers' LOGGING.md asks (mission.jsonl, images, README), zipped as the run wrote it">Download mission log (.zip)</a>
         </div>
       </div>
       <div class="tabpane" data-pane="sitrep" hidden>
@@ -224,7 +223,7 @@
       <footer class="report-actions">
         <button class="btn" id="report-close" type="button">Close</button>
         <span class="spacer"></span>
-        <a class="btn" id="report-log" href="/download/mission_log.zip" download title="The mission log in the organisers' format (their LOGGING.md: mission.jsonl, images, README), zipped as the run wrote it">Download mission log (.zip)</a>
+        <a class="btn" id="report-log" href="/download/mission_log.zip" download title="The run's mission log as the organisers' LOGGING.md asks (mission.jsonl, images, README), zipped as the run wrote it">Download mission log (.zip)</a>
         <button class="btn" id="report-new" type="button" title="Start a new run with other settings">New run</button>
         <button class="btn primary" id="report-dl" type="button" title="This report as a text file, exactly as shown">Download report (.txt)</button>
       </footer>
