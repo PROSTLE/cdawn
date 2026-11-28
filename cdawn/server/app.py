@@ -423,6 +423,8 @@ class Controller:
     draft = False                              # the page's world with no line planned (`preview`); never stepped
     progress: dict | None = None               # the step a run being planned is on, for the panel's loading card
     end_note = 0                               # 07 D251: end-of-run log lines written so far (see `_end_notes`)
+    t_down: float | None = None                # 07 D253: when the last drone in the air landed (None while one is up)
+    had_up = False                             # some drone has been in the air this run
 
     def __init__(self):
         self.lock = threading.RLock()
@@ -467,6 +469,7 @@ class Controller:
             self.disturbances = []
             self.covered_by: dict[int, str | None] = {}
             self.end_note = 0                   # 07 D251: 1 once "mission time over" is logged, 2 once "run over" is
+            self.t_down, self.had_up = None, False     # 07 D253: for the end-of-run report
             self.paused = not start
             self.draft = draft
             self.t_metrics = -1e9
@@ -509,6 +512,7 @@ class Controller:
                     budget = time.perf_counter() + 0.08
                     while acc >= sim.dt and time.perf_counter() < budget:
                         sim.step()
+                        self._track_down(sim)
                         acc -= sim.dt
                     acc = min(acc, sim.dt * 20)      # do not build an unbounded backlog
                     self._ingest()
@@ -529,6 +533,14 @@ class Controller:
         if sim.t < sim.duration - 1e-9:
             return True
         return bool(self._up(sim)) and sim.t < sim.duration + sim.live.t_max_battery_s - 1e-9
+
+    def _track_down(self, sim: Simulation) -> None:
+        """07 D253: the mission time at which the last drone in the air touched down (the first step with none up after
+        one was), for the end-of-run report; cleared when one takes off again."""
+        if any(v.alive and not v.on_ground for v in sim.vehicles.values()):
+            self.had_up, self.t_down = True, None
+        elif self.had_up and self.t_down is None:
+            self.t_down = round(sim.t, 1)
 
     def _end_notes(self, sim: Simulation) -> None:
         """Two log lines: the mission time is over (and how many drones are still flying home), and the run is over."""
@@ -654,7 +666,10 @@ class Controller:
                 "judge_view": self.judge_view,
                 "min_sep": None if math.isinf(s.min_sep) else round(s.min_sep, 2),
                 "disturbances": self.disturbances[-8:],
+                "t_down": self.t_down,
             }
+            if out["ended"]:                   # 07 D253: the end-of-run report lists every disturbance of the run
+                out["run_disturbances"] = list(self.disturbances)
             if self.judge_view:
                 out["truth"] = [{"xy": [x.x, x.y], "id": x.marker_id, "type": x.type, "appear": x.appear_s,
                                  "spawned": x.index in s.spawned, "under": x.under_canopy, "emergency": x.emergency}

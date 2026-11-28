@@ -142,6 +142,10 @@ class UavsimController:
         self.images_n = 0
         self.last_img: float | None = None
         self.fence_wait: list = []               # airborne positions read before the fence was known
+        self.end: dict | None = None             # 07 D253: the runner's `mission_end` (mission time, why)
+        self.had_air = False                     # some drone has been in phase AIR
+        self.t_down: float | None = None         # the first logged state with none in the air after one was
+        self.n_air = 0                           # drones in phase AIR in the last logged state
         self._build_lock = threading.Lock()
         self._auto_static = start_thread         # build the static world in the background once the log names it
         from .organiser_forest import load as load_forest
@@ -249,6 +253,13 @@ class UavsimController:
                 self.params = {**self.params, "r_comm_m": e.get("r_comm", self.params.get("r_comm_m")),
                                "ber": e.get("ber", self.params.get("ber"))}
             return
+        if ev == "mission_end":                  # 07 D253: the runner has stopped; the run is over
+            self.end = {"t": round(self.mission_t(e.get("t")), 1), "why": e.get("why")}
+            why = str(e.get("why") or "")
+            self.seq += 1
+            self.log.append({"id": self.seq, "t": self.end["t"], "cat": "tasking",
+                             "text": "Run over: every drone is down" if why.startswith("all_home") else f"Run over: the runner stopped ({why or 'no reason logged'})"})
+            return
         if ev == "plan_status":
             self.plan = {k: v for k, v in e.items() if k not in ("t", "ev")}
             return
@@ -323,6 +334,11 @@ class UavsimController:
                 self.air_since.setdefault(n, t)
             elif n in self.air_since:
                 self.longest_sortie = max(self.longest_sortie, t - self.air_since.pop(n))
+        self.n_air = len(air)
+        if air:
+            self.had_air, self.t_down = True, None
+        elif self.had_air and self.t_down is None:
+            self.t_down = round(t, 1)
         names = list(air)
         for i in range(len(names)):
             for j in range(i + 1, len(names)):
@@ -431,6 +447,14 @@ class UavsimController:
                 "sortie_s": (round(t - self.air_since[n], 1)                 # this sortie so far, from the pilot's AIR phase
                              if t is not None and n in self.air_since else None)}
 
+    def ended(self) -> bool:
+        """07 D253: the run is over once the runner logs `mission_end`, or (a log cut short) once every drone is on the
+        ground after `mission.duration_s`, as the runner itself ends (`all_home_after_line_end`)."""
+        if self.end is not None:
+            return True
+        return (self.sc is not None and self.had_air and self.n_air == 0
+                and self.t_last >= self.sc.num("mission.duration_s"))
+
     def state_payload(self, since: int) -> dict:
         with self.lock:
             z0 = self.sc.num("uavsim.ground_z_m") if self.sc is not None else 0.0
@@ -451,7 +475,7 @@ class UavsimController:
                       "t": round(self.mission_t(f.get("t_detect")), 1), "lat": f.get("latency_s"),
                       "drone": f.get("drone"), "img_lat": self.img_lat.get(f.get("key"))} for f in self.found]
             topo = self.topo or {}
-            return {
+            out = {
                 "type": "state", "backend": "uavsim", "t": round(self.mission_t(st.get("t")), 2) if st.get("t") is not None else 0.0,
                 "paused": False, "speed": None, "drones": drones,
                 "links": topo.get("links", []), "links_logged": "links" in topo,
@@ -462,7 +486,12 @@ class UavsimController:
                 "judge_view": False, "disturbances": self.disturbances[-8:],
                 "min_sep": None if min_sep is None else round(min_sep, 2), "min_sep_source": "our telemetry",
                 "state_age_s": None if self.state_mtime is None else round(time.time() - self.state_mtime, 2),
+                "ended": self.ended(), "up": len(air), "t_down": self.t_down,
+                "end_why": None if self.end is None else self.end["why"],
             }
+            if out["ended"]:                   # 07 D253: the end-of-run report lists every disturbance of the run
+                out["run_disturbances"] = list(self.disturbances)
+            return out
 
     def slow_payload(self) -> dict:
         with self.lock:

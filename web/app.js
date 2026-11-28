@@ -779,6 +779,7 @@ function staticUI(init) {
 }
 function onInit(init) {
   S.init = init; S.log = []; S.sel = null; S.st = null; S.slow = null; renderLog.n = -1; nFoundSeen = 0; map.reset();
+  closeReport(); $('btn-report').hidden = true;
   if (director.active) { director.stop(); S.cam = 'auto'; controls.enabled = true; }
   for (const k of ['world', 'trees', 'gcs', 'slots', 'fp', 'paths', 'sites', 'siteRings', 'cands', 'truth', 'zones', 'props']) disposeGroup(G[k]);
   propsDrawn.clear();
@@ -836,6 +837,7 @@ function onState(st) {
   $('judge').checked = st.judge_view;
   directorEvents(st); renderCaption(st); renderBanner(st);
   updateReportedProps(LOOK, st.found, G.props, groundAt, propsDrawn);
+  checkReport(st);
 }
 const LIGHT_SHORT = { hop: 'Every hop ≤ R<sub>COMM</sub>', sep: 'Separation ≥ R<sub>SAFE</sub>', sortie: 'Sortie ≤ T<sub>MAX</sub>', fence: 'Inside the geofence', report: 'Last report ≤ 10 s' };
 function renderLights(sl) {                            // W7.3: the server computes; the browser draws (11 §4.2)
@@ -854,6 +856,125 @@ function renderBerLoss(sl) {                          // W7.5: the radio model's
   $('ber-loss').textContent = `lost per attempt: report ${f(L.report)} · image chunk ${f(L.image_chunk)}`;
 }
 function onSlow(sl) { S.slow = sl; updateOverlays(sl); $('sitrep').textContent = sl.sitrep.text; renderLights(sl); renderBerLoss(sl); }
+
+// ------------------------------------------------------------------ end-of-run report (07 D253)
+// Once the run is over (st.ended: every drone down, both simulators, 07 D251) a card over the view, once per run; the
+// Report button in the top bar reopens it. Every number is one the panel already shows (the scorecard's S.slow.metrics,
+// the compliance lights, the losses, the state's emergencies and disturbances): nothing is recomputed here. The
+// criteria's names and weights are the scorecard's own headings (S48), so the two cannot drift apart.
+const report = { shown: null, data: null };
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const xy = (p) => (p ? `(${num(p[0])}, ${num(p[1])})` : '(–)');
+function lossWords(x) {          // the scorecard's recovery figure for one loss (renderKPIs), in words
+  if (x.after_line_end) return { v: 'after the line ended', ok: null, sub: 'nothing left to recover' };
+  if (x.recovery_s != null && x.recovery_s > 0) return { v: `recovered in ${x.recovery_s} s`, ok: true, sub: 'every slot held again for a full rotation period' };
+  if (x.recovery_s === 0) return { v: 'recovered in 0 s', ok: true, sub: 'the line was never short of a drone after the loss' };
+  return { v: x.never ? 'not recovered' : '—', ok: x.never ? false : null, sub: x.never ? 'the line stayed short of a drone until it ended' : '' };
+}
+function droneEnd(d) {           // where a drone ended (07 D252: a drone that lands off its pad stays where it landed)
+  const f = S.init.fleet.find((x) => x.name === d.name), pad = f?.pad;
+  const nearPad = pad && d.pos && Math.hypot(d.pos[0] - pad[0], d.pos[1] - pad[1]) <= S.init.pad_radius * 1.5;
+  if (d.status !== 'ok') return { kind: 'off', text: `${words(d.status)} at ${xy(d.pos)}` };
+  if (PAD_STATES.includes(d.state) || (d.phase != null && d.phase !== 'AIR' && nearPad)) return { kind: 'pad', text: nearPad ? 'on its pad' : `on a pad at ${xy(d.pos)}` };
+  if (d.state === 'LANDED_OUT' || (d.phase != null && d.phase !== 'AIR')) return { kind: 'parked', text: `parked on open ground at ${xy(d.pos)}` };
+  return { kind: 'up', text: `still in the air at ${xy(d.pos)}${d.agl != null ? `, ${num(d.agl)} m up` : ''}` };
+}
+function reportData(st) {
+  const m = S.slow?.metrics || {}, p = st.params, uv = isUavsim(), nS = S.init.n_sites, nF = st.found.length;
+  const src = uv ? 'our telemetry' : 'twin judge';
+  const L = (k) => (S.slow?.compliance || []).find((x) => x.key === k);
+  const crit = [...document.querySelectorAll('#kpis .sc h3')].map((h) => ({ name: h.firstChild.textContent.trim(), weight: h.querySelector('em')?.textContent.trim() ?? '' }));
+  const row = (k, v, { sub = '', ok = null, from = src } = {}) => ({ k, v: String(v), sub, ok, src: from });
+  const up = upCount(st);
+  const run = [
+    ['World', worldName(S.init.scenario)], ['Seed', S.init.seed], ['Fleet', `${st.drones.length} aircraft`],
+    ['R_COMM', `${num(p.r_comm_m)} m`], ['R_SAFE', `${num(p.r_safe_m)} m`], ['T_MAX', `${num(p.t_max_battery_s / 60)} min`],
+    ['Simulator', (S.init.backend || 'twin').toUpperCase()], ['Mission time', fmtT(S.init.duration)],
+    ['Last drone landed', st.t_down != null ? `T+${fmtT(st.t_down)}` : up ? `${up} still up at T+${fmtT(st.t)}` : '–'],
+  ];
+  if (st.end_why) run.push(['Runner ended', words(st.end_why)]);
+  // one block per scored criterion, in the scorecard's order
+  const sep = L('sep'), sortie = L('sortie'), fence = L('fence'), minSep = sep?.num?.min_sep_m ?? st.min_sep;
+  const losses = S.slow?.losses || [];
+  const blocks = [
+    [row('Sites found', `${nF} / ${nS}`, { sub: m.priority_score != null ? `priority-weighted score ${Math.round(m.priority_score * 100)} %` : 'sites reported to the GCS' }),
+     row('Appearance to detection', m.spawn_to_detect_mean_s != null ? `${m.spawn_to_detect_mean_s} s` : uv ? 'from the pose log afterwards' : '–', { sub: 'mean time from a site appearing to its detection' })],
+    [row(`Reports with image inside ${num(S.init.deadline_s)} s`, `${m.in_deadline ?? '–'} / ${nF}`, { ok: nF ? m.in_deadline === nF : null }),
+     row('Report latency', `p50 ${m.detect_to_gcs_p50_s ?? '–'} s · p95 ${m.detect_to_gcs_p95_s ?? '–'} s`, { sub: 'report + image, detection to GCS' }),
+     row('Route to the GCS', pct(m.connectivity), { sub: 'share of airborne time' })],
+    [row('Line steps flown', `${m.relay_reallocations ?? '–'}`, { sub: `${m.planned_reallocations ?? '–'} planned` }),
+     row('Downtime', `${m.downtime_s ?? '–'} s`, { sub: `${m.outages ?? 0} outages · longest ${m.longest_outage_s ?? 0} s` })],
+    losses.length ? losses.map((x) => { const w = lossWords(x); return row(`${uavName(x.drone)} lost at T+${fmtT(x.t)}`, w.v, { sub: w.sub, ok: w.ok }); })
+      : [row('Losses', 'no loss', { sub: 'no aircraft lost' })],
+    [row('Closest pair', minSep != null ? `${minSep.toFixed(1)} m` : '–', { sub: `against R_SAFE ${num(p.r_safe_m)} m`, ok: minSep != null ? (sep?.ok ?? minSep >= p.r_safe_m) : null }),
+     row('Longest sortie', sortie ? sortie.value : '–', { sub: `against T_MAX ${num(p.t_max_battery_s / 60)} min`, ok: sortie?.ok ?? null }),
+     uv ? row('Collisions', 'from the pose log afterwards') : row('Collisions', m.collisions, { ok: m.collisions === 0 }),
+     row('Fence exits', uv ? (fence?.num?.exits ?? '–') : m.geofence_exits, { ok: uv ? (fence?.ok ?? null) : m.geofence_exits === 0 }),
+     uv ? row('Flat batteries', 'from the pose log afterwards') : row('Flat batteries', m.out_of_charge, { ok: m.out_of_charge === 0 })],
+  ];
+  const criteria = crit.map((c, i) => ({ ...c, rows: blocks[i] || [] }));
+  const ends = st.drones.map((d) => ({ name: uavName(d.name), ...droneEnd(d) }));
+  const count = (k) => ends.filter((e) => e.kind === k).length;
+  const dist = (st.run_disturbances ?? st.disturbances ?? []).map((d) => ({ t: d.t, text: bannerWhat(d) }));
+  const emerg = (st.emergencies || []).map((e) => ({ t: e.t, text: `(${num(e.x)}, ${num(e.y)}) marked at T+${fmtT(e.t ?? 0)}`,
+    covered: e.covered_t != null ? `covered at T+${fmtT(e.covered_t)}${e.covered_by ? ` by ${uavName(e.covered_by)}` : ''}, ${num(e.covered_t - (e.t ?? 0))} s after` : 'not covered', ok: e.covered_t != null }));
+  return { title: 'Run report', sub: `${worldName(S.init.scenario)} · seed ${S.init.seed} · ${(S.init.backend || 'twin').toUpperCase()} · over at T+${fmtT(st.t)}`,
+    src, run, criteria, ends, endSummary: [[count('pad'), 'on their pads'], [count('parked'), 'parked on open ground'], [count('off'), 'switched off or failed'], [count('up'), 'still in the air']].filter(([n]) => n),
+    disturbances: dist, emergencies: emerg };
+}
+const dot = (ok) => (ok == null ? '' : `<i class="${ok ? 'ok' : 'bad'}" aria-label="${ok ? 'met' : 'not met'}"></i>`);
+function renderReport(R) {
+  $('report-title').textContent = R.title; $('report-sub').textContent = R.sub;
+  const list = (rows, empty) => (rows.length ? `<ul class="rp-list">${rows.join('')}</ul>` : `<p class="empty">${empty}</p>`);
+  $('report-body').innerHTML =
+    `<dl class="rp-run">${R.run.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
+    + `<div class="rp-grid">${R.criteria.map((c) => `<section class="rp-crit"><h3>${esc(c.name)} <em>${esc(c.weight)}</em></h3><dl class="rp-rows">${
+      c.rows.map((r) => `<dt>${esc(r.k)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</dt><dd class="${r.ok == null ? '' : r.ok ? 'ok' : 'bad'}" title="from ${esc(r.src)}">${dot(r.ok)}${esc(r.v)}</dd>`).join('')
+    }</dl></section>`).join('')}</div>`
+    + `<p class="rp-src">Numbers from ${esc(R.src === 'twin judge' ? "the twin's judge (cdawn/eval/metrics.py)" : 'our telemetry, read from the runner\'s log; the judges\' numbers come from the pose log afterwards')}, as the scorecard below.</p>`
+    + `<section class="rp-sec"><h3>Where each drone ended <em>${esc(R.endSummary.map(([n, t]) => `${n} ${t}`).join(' · '))}</em></h3>${
+      list(R.ends.filter((e) => e.kind !== 'pad').map((e) => `<li><b>${esc(e.name)}</b> ${esc(e.text)}</li>`), 'Every drone is on its pad.')}${
+      R.ends.some((e) => e.kind === 'pad') ? `<p class="rp-names">On their pads: ${esc(R.ends.filter((e) => e.kind === 'pad').map((e) => e.name).join(', '))}</p>` : ''}</section>`
+    + `<section class="rp-sec"><h3>Disturbances <em>${R.disturbances.length}</em></h3>${list(R.disturbances.map((d) => `<li><time>T+${fmtT(d.t)}</time> ${esc(d.text)}</li>`), 'None applied in this run.')}</section>`
+    + `<section class="rp-sec"><h3>Emergencies <em>${R.emergencies.length}</em></h3>${list(R.emergencies.map((e) => `<li><time>T+${fmtT(e.t ?? 0)}</time> ${esc(e.text)} · <span class="${e.ok ? 'ok' : 'bad'}">${esc(e.covered)}</span></li>`), 'None marked in this run.')}</section>`;
+}
+function reportText(R) {         // exactly what the card shows, as plain text
+  const out = [`C-DAWN ${R.title}`, R.sub, '', ...R.run.map(([k, v]) => `${k}: ${v}`), ''];
+  for (const c of R.criteria) {
+    out.push(`${c.name} (${c.weight})`);
+    for (const r of c.rows) out.push(`  ${r.k}: ${r.v}${r.ok == null ? '' : r.ok ? '  [ok]' : '  [not met]'}${r.sub ? `  (${r.sub})` : ''}  [from ${r.src}]`);
+    out.push('');
+  }
+  out.push(`Where each drone ended: ${R.endSummary.map(([n, t]) => `${n} ${t}`).join(' · ')}`);
+  for (const e of R.ends) out.push(`  ${e.name}: ${e.text}`);
+  out.push('', `Disturbances: ${R.disturbances.length || 'none'}`, ...R.disturbances.map((d) => `  T+${fmtT(d.t)} ${d.text}`));
+  out.push('', `Emergencies: ${R.emergencies.length || 'none'}`, ...R.emergencies.map((e) => `  ${e.text} · ${e.covered}`));
+  return out.join('\n') + '\n';
+}
+function openRunReport() {
+  if (!S.st || !S.init) return;
+  report.data = reportData(S.st); renderReport(report.data);
+  $('report-new').hidden = $('run-toggle').disabled;          // uavsim: a run is started on the simulator machine
+  $('report').hidden = false; $('report-close').focus();
+}
+const closeReport = () => { $('report').hidden = true; };
+function checkReport(st) {
+  const over = !!st.ended && !st.draft;
+  $('btn-report').hidden = !over;
+  if (!over) { if (!$('report').hidden) closeReport(); return; }
+  // once per run (keyed by the run's version), when the slow numbers are as recent as the run's end
+  if (report.shown !== S.init.version && S.slow && S.slow.t >= st.t - 1) { report.shown = S.init.version; openRunReport(); }
+}
+$('btn-report').addEventListener('click', () => openRunReport());
+$('report-x').addEventListener('click', closeReport);
+$('report-close').addEventListener('click', closeReport);
+$('report').addEventListener('click', (e) => { if (e.target === $('report')) closeReport(); });
+$('report-new').addEventListener('click', (e) => { e.stopPropagation(); closeReport(); runOpen(true); $('f-fleet').focus(); });
+$('report-dl').addEventListener('click', () => {
+  if (!report.data) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([reportText(report.data)], { type: 'text/plain' }));
+  a.download = `report_${S.init.scenario}_seed${S.init.seed}_T${Math.round(S.st?.t ?? 0)}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
 
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
@@ -938,6 +1059,7 @@ $('run-toggle').addEventListener('click', (e) => { e.stopPropagation(); runOpen(
 document.addEventListener('click', (e) => { if (!$('runform').hidden && !e.target.closest('.runwrap')) runOpen(false); });
 function startRun(fly) {                       // New run's Start (stays paused at T+0), or Launch on a draft (flies once built)
   if (load.on) return;                                           // one start at a time
+  closeReport();
   if (ws?.readyState !== 1) { toast('Not connected to the console server yet'); return; }
   const val = (id) => ($(id).value === '' ? null : Number($(id).value));
   const sc = $('f-scenario').value, fleet = val('f-fleet');
@@ -1035,7 +1157,7 @@ $('sitrep-dl').addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); $('btn-play').click(); }
-  if (e.code === 'Escape') { if ($('loader').classList.contains('err')) { load.dismiss(); return; } if (document.body.classList.contains('cinema')) { setCinema(false); return; } if (S.cam === 'follow') { setCam('free'); return; } select(null); setMode('select'); runOpen(false); }
+  if (e.code === 'Escape') { if (!$('report').hidden) { closeReport(); return; } if ($('loader').classList.contains('err')) { load.dismiss(); return; } if (document.body.classList.contains('cinema')) { setCinema(false); return; } if (S.cam === 'follow') { setCam('free'); return; } select(null); setMode('select'); runOpen(false); }
   if (e.code === 'KeyF' && !map.active) setCam(S.cam === 'follow' ? 'free' : 'follow');
   if (e.code === 'KeyC' && !map.active) setCinema(!document.body.classList.contains('cinema'));
   if (e.code === 'KeyM') setView(map.active ? '3d' : 'map');

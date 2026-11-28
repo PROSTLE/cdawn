@@ -33,6 +33,7 @@
   </div>
   <div class="clock"><small>MISSION TIME</small><span id="clock">T+00:00</span><small id="clock-left">–</small></div>
   <div class="live" id="live"><span class="dot"></span><span id="live-text">CONNECTING</span></div>
+  <button class="btn" id="btn-report" type="button" hidden title="The end-of-run report: every scored criterion, where each drone ended, the disturbances">Report</button>
   <div class="runwrap">
     <button class="btn" id="run-toggle" type="button" aria-expanded="false">New run ▾</button>
     <form class="runform" id="runform" hidden>
@@ -157,6 +158,22 @@
           <div class="loader-actions">
             <button class="btn" id="loader-dismiss" type="button">Dismiss</button>
             <button class="btn primary" id="loader-edit" type="button">Change settings</button>
+          </div>
+        </div>
+      </div>
+      <!-- 07 D253: once the run is over (every drone down), the end-of-run report, once; the Report button reopens it -->
+      <div class="report" id="report" hidden>
+        <div class="report-card" role="dialog" aria-modal="true" aria-labelledby="report-title">
+          <div class="report-head">
+            <div><div class="report-title" id="report-title">Run report</div><div class="report-sub" id="report-sub"></div></div>
+            <button class="icon" id="report-x" type="button" title="Close (Esc)" aria-label="Close the report">×</button>
+          </div>
+          <div class="report-body" id="report-body"></div>
+          <div class="report-actions">
+            <button class="btn" id="report-close" type="button">Close</button>
+            <a class="btn" id="report-log" href="/download/events.jsonl" download title="The run's own event log (events.jsonl), the file the evaluation scripts read">Download run log</a>
+            <button class="btn" id="report-new" type="button" title="Start a new run with other settings">New run</button>
+            <button class="btn primary" id="report-dl" type="button" title="This report as a text file, exactly as shown">Download report (.txt)</button>
           </div>
         </div>
       </div>
