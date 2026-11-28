@@ -180,6 +180,7 @@ class MissionLog:
         self.counts: dict[str, int] = defaultdict(int)
         self.images: dict[str, dict] = {}           # image_id -> {"image", "image_marked", "marker_px"}
         self.ended = False
+        self.started = False
         if readme:
             (self.dir / "README.md").write_text(README.format(schema=SCHEMA), encoding="utf-8")
 
@@ -208,10 +209,18 @@ class MissionLog:
         return rec
 
     def mission(self, t: float, event: str, note: str, **extra) -> dict:
+        if event == "start":
+            self.started = True
         if event in ("end", "abort"):
             if self.ended:
                 return {}
             self.ended = True
+            if not self.started:
+                # LOGGING.md: a mission is marked by its start, then `end`, or `abort` with the reason if it stops
+                # early. A run that stops before its start was logged (an error while connecting) still opens with one
+                self.started = True
+                self._write({"kind": "mission", "sim_time": self.sim_time(t), "event": "start",
+                             "note": "no mission start was logged before the run stopped", "clock": self.clock})
         return self._write({"kind": "mission", "sim_time": self.sim_time(t), "event": event, "note": note, **extra})
 
     def end(self, t: float, why: str, **extra) -> dict:

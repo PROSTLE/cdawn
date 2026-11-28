@@ -130,3 +130,20 @@ def test_runner_main_ends_normally_with_the_flag(tmp_path, monkeypatch, capsys):
     assert len(end) == 1 and end[0]["why"] == "mission_not_possible"
     assert not any(x["ev"] == "runner_error" for x in evs)
     assert not sent and all(not c.armed for c in copters.values())
+
+
+def test_runner_refusal_writes_a_valid_mission_log(tmp_path):
+    """FLIGHTS_PENDING row L / Q0: the refused start's mission log opens with `start` (the values in force, no clock:
+    no link was read) and ends with `abort` naming why, so `tools/mission_log_check.py` passes it (it failed on Q0's
+    `abort`-only log)."""
+    from cdawn.eval import mission_log as M
+    R, r, copters, sent = _fake_runner(tmp_path, *NO_LINE)
+    r.connect()
+    r.finish("mission_not_possible")
+    _, problems = M.validate(tmp_path / "run")
+    assert problems == [], problems
+    recs = [x for x in M.read(tmp_path / "run") if x["kind"] == "mission"]
+    assert [x["event"] for x in recs] == ["start", "abort"]
+    assert "R_COMM 40.0 m" in recs[0]["note"] and recs[0]["clock"].startswith("none")
+    assert len(recs[0]["fleet"]) == 8 and recs[1]["note"] == "mission_not_possible"
+    assert not sent

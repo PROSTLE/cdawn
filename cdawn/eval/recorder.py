@@ -48,6 +48,14 @@ def code_version() -> str:
     stamped = os.environ.get("CDAWN_CODE_VERSION", "")
     if stamped and stamped != "unknown":
         return stamped
+    # a tree copied without .git to the simulator machine carries its commit in a COMMIT file (FLIGHTS_PENDING
+    # "How to fly one", step 2)
+    try:
+        commit = (Path(__file__).resolve().parents[2] / "COMMIT").read_text(encoding="utf-8").split()
+        if commit:
+            return commit[0]
+    except OSError:
+        pass
     return f"cdawn-{__version__}-nogit"
 
 

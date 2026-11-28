@@ -397,6 +397,9 @@ class Runner:
                 # connected, so no drone is armed, put in GUIDED or sent anywhere (never RTL, S6): all stay on their pads
                 self.not_possible = e.event(self.t)
                 self.rec.event(self.not_possible)
+                # the mission log opens with its start and ends with `abort` naming why (LOGGING.md); no link is read,
+                # so there is no simulation clock to stamp it with, and the record says so
+                self._log_start(clock="none: refused before any drone was connected")
                 return
         self.feed.start()
         for L in self.links.values():
@@ -414,12 +417,15 @@ class Runner:
         self.t_start = self.t
         if self.mode == "conveyor":
             self._attach_conveyor()
-        if self.mlog is not None:
-            ep = {"R_SAFE": self.live.r_safe_m, "R_COMM": self.live.r_comm_m,
-                  "T_MAX_BATTERY_s": self.live.t_max_battery_s}
-            self.mlog.mission(self.t_start, "start", provenance_note("uavsim", self.sc.name, len(self.m.vehicles), ep,
-                                                                     self.mode),
-                              clock=self.mlog.clock, fleet=[v.name for v in self.m.vehicles], policy=self.mode)
+        self._log_start()
+
+    def _log_start(self, clock: str | None = None) -> None:
+        if self.mlog is None:
+            return
+        ep = {"R_SAFE": self.live.r_safe_m, "R_COMM": self.live.r_comm_m, "T_MAX_BATTERY_s": self.live.t_max_battery_s}
+        self.mlog.mission(self.t if self.t_start is None else self.t_start, "start",
+                          provenance_note("uavsim", self.sc.name, len(self.m.vehicles), ep, self.mode),
+                          clock=clock or self.mlog.clock, fleet=[v.name for v in self.m.vehicles], policy=self.mode)
 
     def _attach_conveyor(self) -> None:
         """Brief B08 step 1: the twin's schedule (`schedule_from_scenario`, as `cdawn/twin/sim.py` builds

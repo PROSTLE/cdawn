@@ -227,3 +227,17 @@ def test_twin_writes_the_schema_and_flies_the_same(tmp_path):
     assert all(x["image_source"] == "twin_synthetic" for x in c["reports"])
     assert any(len(x["vehicles"]) >= 2 for x in c["reports"])
     assert 0.5 <= c["per_drone_s"] <= 10.0, c["per_drone_s"]
+
+
+def test_an_end_without_a_start_still_opens_with_one(tmp_path):
+    """A run that stops before its start was logged (an error while connecting) still reads start, then abort."""
+    log = M.MissionLog(tmp_path, backend="test", gcs_id="GCS", clock="test")
+    log.end(3.0, "error: ConnectionError: no heartbeat")
+    log.end(4.0, "again")                                              # one end only
+    log.close()
+    recs = M.read(tmp_path)
+    assert [(r["event"], r["sim_time"]) for r in recs] == [("start", 3.0), ("abort", 3.0)]
+    assert recs[1]["note"].startswith("error:")
+    _, problems = M.validate(tmp_path)
+    assert problems == [], problems
+
