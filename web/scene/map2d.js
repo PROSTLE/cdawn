@@ -9,7 +9,7 @@
 // its role colour and the sites the swarm reported. Nothing here is computed from anything the 3D view does not
 // already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
-import { attention, droneText, dronePrio, badgeText, resting, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK, labelOrder } from './labels.js';
+import { attention, droneText, dronePrio, badgeText, downGroupText, groupDown, resting, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK, labelOrder } from './labels.js';
 const ICON = Object.fromEntries(Object.entries(SITE_ICON).map(([k, d]) => [k, new Path2D(d)]));
 const PIN = new Path2D(PIN_BODY), MARK = Object.fromEntries(Object.entries(PIN_MARK).map(([k, d]) => [k, new Path2D(d)]));
 const PIN_S = 0.75;                       // the pin at 18 x 22.5 px, its tip on the site
@@ -272,7 +272,14 @@ export function createMap(host, ctx) {
       g.strokeStyle = 'rgba(255,197,61,.7)'; circle(X(sel.x), Y(sel.y), st.params.r_safe_m * V.k); g.stroke();
       label(labels, 'rcomm', `R_COMM ${Math.round(st.params.r_comm_m)} m`, X(sel.x), Y(sel.y) - st.params.r_comm_m * V.k, 1, 'rgba(230,237,243,.85)', 'note');
     }
-    // aircraft; names only for the selected, the hovered and the faulty one (the swarm list names the rest)
+    // down drones: a red-crossed number chip beside each red X, one shared chip where they would overlap (labels.js);
+    // drawn first so live drones' badges stay on top
+    if (S.labelMode === 'compact') {
+      const downs = D.filter((o) => o.d.status !== 'ok' && S.sel !== o.d.name && hover !== o.d.name)
+        .map((o) => ({ x: X(o.x) + 9, y: Y(o.y) - 14, num: badgeText(o.d.name) }));
+      for (const q of groupDown(downs)) downChip(q.x, q.y, q.items.length > 1 ? downGroupText(q.items.map((i) => i.num)) : `✕ ${q.items[0].num}`);
+    }
+    // aircraft; names only for the selected and the hovered one (the swarm list names the rest)
     for (const o of D) {
       const { d } = o, px = X(o.x), py = Y(o.y), isSel = S.sel === d.name, off = d.status !== 'ok';
       if (o.parked && !isSel && !off) continue;                              // on its pad: the pad shows it
@@ -291,6 +298,7 @@ export function createMap(host, ctx) {
       }
       const why = S.labelMode === 'compact' ? attention(d, st, { sel: S.sel, hover, away: S.away }) : null;
       if (resting(d) && !isSel && hover !== d.name) continue;          // landed out: the dot only, no badge or tag
+      if (why === 'down') continue;                                     // its chip is drawn above
       if (S.labelMode === 'full' || why) label(labels, `d:${d.name}`, droneText(d, st, ctx.uavName(d.name), S.labelMode, S.away), px, py,
         why ? dronePrio(why) : d.role === 'RLY' ? 4 : 5, off ? '#ff8a84' : '#e6edf3', 'drone', col);
       else if (S.labelMode === 'compact' && !o.parked) {          // numbered badge, fixed beside the aircraft
@@ -302,6 +310,13 @@ export function createMap(host, ctx) {
       }
     }
     finish(labels, D);
+  }
+  function downChip(x, y, t) {
+    g.font = '700 10px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const w = Math.max(18, g.measureText(t).width + 12);
+    g.fillStyle = 'rgba(12,15,19,.88)'; g.strokeStyle = 'rgba(255,90,82,.8)'; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(x - w / 2, y - 8, w, 16, 8); g.fill(); g.stroke();
+    g.fillStyle = '#ff8a84'; g.fillText(t, x, y + 0.5); g.textAlign = 'start'; g.lineWidth = 1;
   }
   function xMark(px, py) { g.beginPath(); g.moveTo(px - 5, py - 5); g.lineTo(px + 5, py + 5); g.moveTo(px + 5, py - 5); g.lineTo(px - 5, py + 5); g.stroke(); }
   function gcsMark(gx, gy) {

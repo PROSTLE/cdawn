@@ -251,6 +251,7 @@ p { margin: 0; }
 .label3d.bad { color: #ffc9c6; }
 .label3d.badge { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--c, #a7b3c2); color: #0c0f13; border: 1.5px solid rgba(12, 15, 19, .85);
   font: 700 10px/15px var(--sans); text-align: center; } .label3d.badge::before { display: none; }
+.label3d.badge.down { background: rgba(12, 15, 19, .88); color: #ff8a84; border-color: rgba(255, 90, 82, .8); padding: 0 6px; }   /* down: crossed number */
 .label3d.badge.away { background: rgba(12, 15, 19, .85); color: var(--c, #a7b3c2); border-color: var(--c, #a7b3c2); }   /* out of radio contact */
 .label3d.site { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; }
 .label3d.pin { background: none; border: 0; padding: 0; width: 22px; height: 28px; pointer-events: auto; cursor: pointer; }

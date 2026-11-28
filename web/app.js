@@ -10,7 +10,7 @@ import { buildOrganiserWorld, updateReportedProps } from './scene/organiser.js';
 import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
 import { createMap } from './scene/map2d.js';
-import { trackAway, attention, droneText, dronePrio, badgeText, shortName, resting, PAD_STATES, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK } from './scene/labels.js';
+import { trackAway, attention, droneText, dronePrio, badgeText, downText, downGroupText, groupDown, DOWN_PRIO, shortName, resting, PAD_STATES, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK } from './scene/labels.js';
 
 const $ = (id) => document.getElementById(id);
 // One source for role colours: the scene uses the hex, the CSS variables are set from it below.
@@ -101,8 +101,9 @@ function markLabels(prefix) { for (const [k, L] of labels) if (k.startsWith(pref
 const _v = new THREE.Vector3();
 // Every label sits right above what it names and never moves on its own (labels that dodged each other looked
 // glitchy); where two overlap, the more important is on top (z-index from its priority: 0 most important).
+const downEls = [];   // chips shared by down drones whose own chips would overlap (labels.js groupDown)
 function drawLabels() {
-  const w = viewport.clientWidth, h = viewport.clientHeight;
+  const w = viewport.clientWidth, h = viewport.clientHeight, down = [];
   for (const L of labels.values()) {
     _v.copy(L.pos).project(camera);
     if (S.labelMode === 'none' || !(_v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05)) { L.el.style.display = 'none'; continue; }
@@ -110,7 +111,22 @@ function drawLabels() {
     const x = (_v.x * 0.5 + 0.5) * w, y = (-_v.y * 0.5 + 0.5) * h;
     L.el.style.display = ''; L.el.style.zIndex = String(10 - L.prio);
     L.el.style.left = `${x - L.w / 2}px`; L.el.style.top = `${y - (L.cls.startsWith('badge') ? L.h + 4 : L.cls.startsWith('pin') ? L.h : L.h * 1.5)}px`;
+    if (L.cls === 'badge down') down.push({ L, x, y, num: L.num });
   }
+  let i = 0;
+  for (const g of groupDown(down)) {
+    if (g.items.length < 2) continue;
+    for (const it of g.items) it.L.el.style.display = 'none';
+    let el = downEls[i];
+    if (!el) { el = document.createElement('div'); el.className = 'label3d badge down group'; labelLayer.appendChild(el); downEls[i] = el; }
+    const t = downGroupText(g.items.map((it) => it.num));
+    el.style.display = '';
+    if (el.textContent !== t) { el.textContent = t; el.w = 0; }
+    if (!el.w) { el.w = el.offsetWidth; el.h = el.offsetHeight; }
+    el.style.zIndex = String(10 - DOWN_PRIO); el.style.left = `${g.x - el.w / 2}px`; el.style.top = `${g.y - el.h - 4}px`;
+    i++;
+  }
+  for (; i < downEls.length; i++) downEls[i].style.display = 'none';
 }
 
 // ------------------------------------------------------------------ dynamic layers
@@ -257,6 +273,7 @@ function updateDrones(st) {
     const why = S.labelMode === 'compact' ? attention(d, st, S) : null, bad = d.status !== 'ok' ? 'bad' : '';
     let L;
     if (S.labelMode === 'full') L = addLabel(`d:${d.name}`, droneText(d, st, uavName(d.name), 'full', S.away), A.root.position, bad, hex(col), d.role === 'RLY' ? 4 : 5);
+    else if (why === 'down') { L = addLabel(`d:${d.name}`, downText(d.name), A.root.position, 'badge down', hex(col), DOWN_PRIO); L.num = badgeText(d.name); }
     else if (why) L = addLabel(`d:${d.name}`, droneText(d, st, uavName(d.name), 'compact', S.away), A.root.position, bad, hex(col), dronePrio(why));
     else L = addLabel(`d:${d.name}`, badgeText(d.name), A.root.position, d.connected === false ? 'badge away' : 'badge', hex(col), 6);
     A.label = L;

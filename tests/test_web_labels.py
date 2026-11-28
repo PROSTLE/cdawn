@@ -30,3 +30,21 @@ def test_badges_and_names_use_the_trailing_number_for_either_naming():
     assert "uav_" not in LABELS.split("export const badgeText")[1].split("\n")[0]
     assert "replace('uav_'" not in app and "const uavName = shortName" in app
     assert r"/(\d+)$/" in LABELS
+
+
+def test_down_drones_get_a_crossed_chip_and_overlapping_chips_merge():
+    """07 D257: a down drone shows a red-crossed number chip ("✕ 3") under the live badges, not a "UAV-3 · off" tag
+    (a pile of those at one spot read as "off ff off"); chips that would overlap on screen share one, in the 3D view
+    and on the map alike. Selected or hovered, it still gets its full tag."""
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    map2d = (ROOT / "web" / "scene" / "map2d.js").read_text(encoding="utf-8")
+    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    attn = LABELS.split("export function attention")[1].split("\n}")[0]
+    assert attn.index("'selected'") < attn.index("'hover'") < attn.index("return 'down'")
+    assert "'fault'" not in LABELS
+    assert "export const downText = (name) => `✕ ${badgeText(name)}`" in LABELS
+    assert "export function groupDown(" in LABELS and "export const downGroupText" in LABELS
+    assert "export const DOWN_PRIO = 7" in LABELS            # under a live badge's 6
+    assert "why === 'down'" in app and "groupDown(down)" in app and "'badge down'" in app
+    assert "groupDown(downs)" in map2d and "if (why === 'down') continue;" in map2d
+    assert ".label3d.badge.down {" in css

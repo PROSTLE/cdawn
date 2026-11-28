@@ -1,8 +1,10 @@
 // Labels for the 3D view and the 2D map, one rule for both (display only).
 // "Compact" mode: every flying drone carries a small round badge with its number in its role colour, fixed above it,
-// hollow while it is out of radio contact. A drone gets a full name tag only when it is selected or hovered, has
-// failed, or has its radio off; the tag then says what it is doing (outer search, confirming, carrying data,
-// returning, time out of contact). "Full" is the console as it was: a fixed name tag on every flying drone. "None"
+// hollow while it is out of radio contact. A drone that is down (switched off, failed) carries a red-crossed number
+// chip ("✕ 3") instead, and down drones whose chips would overlap on screen share one chip ("✕ 0 · 3 · 17", or
+// "✕ 9 down" past three): a pile of "UAV-n · off" tags at one spot read as "off ff off". A drone gets a full name tag
+// only when it is selected or hovered, or has its radio off; the tag then says what it is doing (outer search,
+// confirming, carrying data, returning, time out of contact, off). "Full" is the console as it was: a fixed name tag on every flying drone. "None"
 // labels nothing.
 // Every label sits right above what it names and never moves on its own (labels that dodged each other read as
 // glitchy); where two overlap, the more important is drawn on top (labelOrder).
@@ -32,7 +34,7 @@ const awayFor = (d, st, away) => { const a = away?.get(d.name); return a != null
 export function attention(d, st, { sel, hover, away }) {
   if (d.name === sel) return 'selected';
   if (d.name === hover) return 'hover';
-  if (d.status !== 'ok') return 'fault';
+  if (d.status !== 'ok') return 'down';                // the crossed chip, not a tag
   if (!flying(d)) return null;
   if (d.radio === false) return 'radio';
   return null;
@@ -57,7 +59,35 @@ export function droneText(d, st, name, mode, away) {
 }
 
 /** Label priority: 0 is placed first and never hidden (with 1). */
-export function dronePrio(why) { return why === 'selected' || why === 'hover' ? 0 : why === 'fault' ? 1 : 2; }
+export function dronePrio(why) { return why === 'selected' || why === 'hover' ? 0 : 2; }
+
+// ------------------------------------------------------------------ down drones
+/** The chip of one down drone, and of a group of them (numbers sorted). */
+export const DOWN_PRIO = 7;               // under every live drone's badge (6), so the live ones stay readable
+export const downText = (name) => `✕ ${badgeText(name)}`;
+export const downGroupText = (nums) => {
+  const n = nums.slice().sort((a, b) => (+a) - (+b) || String(a).localeCompare(String(b)));
+  return n.length <= 3 ? `✕ ${n.join(' · ')}` : `✕ ${n.length} down`;
+};
+/**
+ * Down drones' chips grouped by where they fall on screen: items [{x, y, num, ...}] in px. Two chips (or groups) whose
+ * centres are closer than rx across and ry down would overlap (chips are wider than tall), so they merge, until no two
+ * do. Returns [{x, y, items}] (centre = mean of the members). At most a few dozen drones: the plain loop is cheap.
+ */
+export function groupDown(items, rx = 40, ry = 18) {
+  const groups = items.map((it) => ({ x: it.x, y: it.y, items: [it] }));
+  for (let merged = true; merged;) {
+    merged = false;
+    for (let i = 0; i < groups.length && !merged; i++) for (let j = i + 1; j < groups.length; j++) {
+      const a = groups[i], b = groups[j];
+      if (Math.abs(a.x - b.x) >= rx || Math.abs(a.y - b.y) >= ry) continue;
+      const na = a.items.length, nb = b.items.length;
+      a.x = (a.x * na + b.x * nb) / (na + nb); a.y = (a.y * na + b.y * nb) / (na + nb);
+      a.items.push(...b.items); groups.splice(j, 1); merged = true; break;
+    }
+  }
+  return groups;
+}
 
 // Site markers: one style for every type (every site counts the same); a line icon per type only to tell them apart.
 // 16 x 16 SVG path data, drawn as strokes: used as inline SVG in the 3D labels and as Path2D on the 2D map.
