@@ -79,3 +79,48 @@ def test_no_refill_while_the_lost_drone_may_still_fly_its_slot():
     assert br.plan_refill(s, e, owner(e), 713.0, owner, spares=spares, gone_from=704.0) is None
     late = s.clock.step_time(s.exit_step(e)) + 1.0                                       # its slot has left the line
     assert br.plan_refill(s, e, spares[0], late, owner, spares=spares, gone_from=704.0) is None
+
+
+def test_refill_holds_its_slot_for_min_cover():
+    """D259: the GCS asks for one step on the slot (`min_cover_s` = the period). A refill down on its slot for less than
+    that never makes the line whole sooner (the hole rides out a step later anyway) and only takes a spare from outer
+    search. Any route returned holds the slot that long; a slot that leaves the line too soon gets none."""
+    s = _sched(50.0)
+    owner = s.roster.owner
+    spares = _spares(s)
+    P = s.ch.period_s
+    short = 0
+    for t_off in (700.0, 760.0, 820.0):
+        for slot in range(1, s.ch.n_slots + 1):
+            e = _on_slot(s, t_off, float(slot))
+            r0 = br.plan_refill(s, e, spares[0], t_off + 13.0, owner, spares=spares, gone_from=t_off + 4.0)
+            rp = br.plan_refill(s, e, spares[0], t_off + 13.0, owner, spares=spares, gone_from=t_off + 4.0,
+                                min_cover_s=P)
+            if rp is not None:
+                assert rp.t_leave - rp.t_join - 2.0 * rp.layer_s >= P - 1e-6
+            if r0 is not None and r0.t_leave - r0.t_join - 2.0 * r0.layer_s < P:
+                assert rp is None
+                short += 1
+    assert short > 0                                     # the scan reached a slot too near the line's end
+
+
+def test_a_route_landing_near_the_ground_still_blocks_its_neighbours_pad():
+    """D259: a planned route (bridge, rejoin, refill) on the apron is its whole column over its pad, as the schedule's
+    own landers are, even once its planned height is under 1 m: the autopilot holds it near the ground after the planned
+    descent. Twin, R_COMM 50 fail1 seed 26: a launch from the next pad was let through 6 m beside a refill still 1.2 m up."""
+    s = _sched(50.0)
+    owner = s.roster.owner
+    spares = _spares(s)
+    e = _on_slot(s, 700.0, 3.0)
+    r = br.plan_refill(s, e, spares[0], 713.0, owner, spares=spares, gone_from=704.0)
+    assert r is not None
+    near = min(spares[1:], key=lambda y: math.dist(s.pads[y], r.pad))
+    assert math.dist(s.pads[near], r.pad) < s.inp.min_sep_m
+    low = [k for k in range(int(math.ceil(r.t_desc / br.CHECK_DT_S)), int(r.t_land / br.CHECK_DT_S) + 1)
+           if br.band(s, r, k * br.CHECK_DT_S) is not None
+           and (br.route_pos(s, r, k * br.CHECK_DT_S) or (0.0, 0.0, 0.0))[2] <= 1.0]
+    assert low                                           # samples where the old check skipped the route
+    chk = br._Check(s, e, near, r.t_desc, owner, (r,), (), gone_from=r.t0)     # the route alone, no spares (as
+    # outer search checks, `residual.plan`) and entry e cut from the schedule: only the route itself can refuse
+    for k in low:
+        assert chk.hits(None, k, (0.0, 5.0))           # a take-off column from the next pad is refused

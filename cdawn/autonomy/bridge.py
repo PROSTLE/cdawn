@@ -364,9 +364,12 @@ class _Check:
                         return True
                 continue
             q = route_pos(s, r2, t, None)
-            if q is None or q[2] <= 1.0:
-                continue
             b2 = band(s, r2, t)
+            if b2 is None and (q is None or q[2] <= 1.0):
+                continue                                 # D259: on the apron the whole column counts, as for the
+                # schedule's own drones (`_Traffic`): the autopilot holds a lander near the ground after its planned
+                # descent ends. Twin, R_COMM 50 fail1 seed 26: an outer-search piece launched 6 m beside a refill still
+                # 1.2 m up over its pad (planned height under 1 m, so skipped) and passed it at 6.0 m
             if col and b2:
                 d = _col_dist(pad, (max(col[0], 1.0), col[1]), r2.pad, (max(b2[0], 1.0), b2[1]))
             elif col:
