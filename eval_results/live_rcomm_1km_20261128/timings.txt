@@ -1,0 +1,10 @@
+R_COMM 50 -> 100: flew to 300 s in 28 s wall
+  slowest step after the change 0.0 s wall (at 300.8 s, 150 steps); GCS: []
+R_COMM 50 -> 45: flew to 300 s in 25 s wall
+  slowest step after the change 2.7 s wall (at 300.2 s, 150 steps); GCS: [('conveyor_change_kept', 'no line fits', None)]
+R_COMM 50 -> 30: flew to 300 s in 25 s wall
+  slowest step after the change 0.1 s wall (at 315.8 s, 150 steps); GCS: [('conveyor_change_kept', 'no line fits', None)]
+R_COMM 100 -> 75: flew to 300 s in 23 s wall
+  slowest step after the change 2.0 s wall (at 300.2 s, 600 steps); GCS: [('conveyor_change_announced', None, 1788.5), ('conveyor_change', None, None), ('conveyor_change', None, None), ('conveyor_change', None, None), ('conveyor_change', None, None), ('conveyor_change', None, None), ('conveyor_change', None, None), ('conveyor_change', None, None)]
+R_COMM 100 -> 50: flew to 300 s in 22 s wall
+  slowest step after the change 0.5 s wall (at 340.8 s, 600 steps); GCS: [('conveyor_change_kept', 'no line fits', None)]

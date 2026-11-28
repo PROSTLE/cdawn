@@ -346,14 +346,21 @@ body.cinema .viewmode { display: none; }
   background: rgba(14, 16, 20, .62); backdrop-filter: blur(6px) saturate(.7); -webkit-backdrop-filter: blur(6px) saturate(.7);
   animation: loader-in .18s ease-out; }
 .loader.out { opacity: 0; transition: opacity .2s ease-in; }
-.loader-card { position: relative; overflow: hidden; width: min(340px, 100%); padding: 20px 20px 16px; background: var(--panel-2);
+.loader-card { position: relative; overflow: hidden; width: min(400px, 100%); padding: 20px 20px 16px; background: var(--panel-2);
   border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: 0 20px 50px rgba(0, 0, 0, .55); }
-.loader-bar { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--line); overflow: hidden; }
-.loader-bar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--accent); border-radius: 2px;
-  animation: loader-slide 1.15s cubic-bezier(.45, 0, .25, 1) infinite; }
+/* one bar to 100 %: each step owns a share, filled as the server reports the step, easing inside a long one */
+.loader-progress { margin-top: 16px; }
+.loader-now { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; font-size: 12.5px; color: var(--ink); }
+.loader-now span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loader-now b { flex: none; font: 600 12.5px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.loader-track { position: relative; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.loader-track i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 3px; background: var(--accent); transition: width .35s ease-out; }
+.loader-track i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .28), transparent);
+  animation: loader-sheen 1.6s ease-in-out infinite; }
 .loader-title { font-size: 14px; font-weight: 600; }
 .loader-sub { margin-top: 3px; font: 500 11.5px var(--mono); color: var(--ink-2); overflow-wrap: anywhere; text-wrap: balance; }
-.loader-steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 9px; }
+.loader-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 9px; }
+.loader-steps li small { margin-left: auto; font: 500 11px var(--mono); color: var(--mute); font-variant-numeric: tabular-nums; }
 .loader-steps li { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--faint); transition: color .2s; }
 .loader-steps li::before { content: ""; flex: none; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line-2); }
 .loader-steps li.on { color: var(--ink); }
@@ -364,7 +371,7 @@ body.cinema .viewmode { display: none; }
 .loader-foot #loader-time { font: 500 11px var(--mono); font-variant-numeric: tabular-nums; flex: none; }
 .loader-actions { display: none; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 /* failed: the server refused the settings; the old run carries on underneath */
-.loader.err .loader-bar, .loader.err .loader-steps, .loader.err .loader-foot { display: none; }
+.loader.err .loader-progress, .loader.err .loader-steps, .loader.err .loader-foot { display: none; }
 .loader.err .loader-actions { display: flex; }
 .loader.err .loader-card { border-color: rgba(255, 90, 82, .45); }
 .loader.err .loader-title { color: var(--bad); }
@@ -373,10 +380,11 @@ body.loading .col-left, body.loading .col-right, body.loading .scorecard, body.l
   opacity: .45; pointer-events: none; transition: opacity .2s; }
 body.loading #run-toggle { pointer-events: none; color: var(--mute); }
 @keyframes loader-in { from { opacity: 0; } }
-@keyframes loader-slide { from { left: -40%; } to { left: 100%; } }
+@keyframes loader-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes loader-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .loader, .loader.out { animation: none; transition: none; }
-  .loader-bar::after { animation-duration: 2.4s; }
+  .loader-track i { transition: none; }
+  .loader-track i::after { animation: none; }
   .loader-steps li.on::before { animation-duration: 1.6s; }
 }

@@ -14,7 +14,7 @@ const ICON = Object.fromEntries(Object.entries(SITE_ICON).map(([k, d]) => [k, ne
 const PIN = new Path2D(PIN_BODY), MARK = Object.fromEntries(Object.entries(PIN_MARK).map(([k, d]) => [k, new Path2D(d)]));
 const PIN_S = 0.75;                       // the pin at 18 x 22.5 px, its tip on the site
 
-const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', JUDGE = '#8b5cf6', INK = '#0c0f13';
+const ROUTE_OK = '#e6edf3', WEAK = '#ffc53d', BAD = '#ff5a52', JUDGE = '#8b5cf6', INK = '#0c0f13', OK = '#3fcf8e';
 const NICE = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
 const TRAIL_S = 25;                      // seconds of trail behind each airborne drone
 const COV_RES = 2;                       // metres per pixel of the camera-coverage layer
@@ -205,7 +205,17 @@ export function createMap(host, ctx) {
     g.lineWidth = 1;
     // emergencies
     const beat = 0.5 + 0.5 * Math.sin(performance.now() / 300);
-    for (const e of st.emergencies || []) { g.strokeStyle = `rgba(255,90,82,${0.5 + 0.4 * beat})`; g.lineWidth = 2; circle(X(e.x), Y(e.y), 8 + 4 * beat); g.stroke(); g.lineWidth = 1; }
+    // open: a pulsing red ring; covered (a drone's camera footprint has been over it, 07 D250): a still green disc with a
+    // tick and the time from the mark, like a reported site (an emergency carries no marker, so it is never "reported")
+    for (const e of st.emergencies || []) {
+      const ex = X(e.x), ey = Y(e.y);
+      if (e.covered_t == null) { g.strokeStyle = `rgba(255,90,82,${0.5 + 0.4 * beat})`; g.lineWidth = 2; circle(ex, ey, 8 + 4 * beat); g.stroke(); g.lineWidth = 1; continue; }
+      g.fillStyle = OK; circle(ex, ey, 9); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
+      g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(ex - 4, ey + 0.5); g.lineTo(ex - 1, ey + 3.5); g.lineTo(ex + 4.5, ey - 3); g.stroke();
+      g.lineWidth = 1; g.lineCap = 'butt'; g.lineJoin = 'miter';
+      label(labels, `e:${e.t}`, `Emergency covered +${(e.covered_t - e.t).toFixed(0)} s`, ex, ey + 4, 2, '#e6edf3', 'site', OK);
+    }
     // radio links: the route bright, spare links faint; weak amber, failing red
     const D = drones(), at = new Map(D.map((o) => [o.d.name, o]));
     const posOf = (n) => (n === 'GCS' ? [gx, gy] : at.has(n) ? [at.get(n).x, at.get(n).y] : null);

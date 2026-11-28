@@ -230,7 +230,12 @@ function updateSites(st) {
 function updateZones(st) {
   const pool = pooled(G.zones, () => new THREE.Mesh(new THREE.SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a52, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })));
   const beat = 0.5 + 0.5 * Math.sin(performance.now() / 300), cell = S.init.belief_grid.cell;
-  for (const e of st.emergencies) { const m = pool.next(); m.material.color.setHex(0xff5a52); m.material.opacity = 0.2 + 0.15 * beat; m.scale.setScalar(cell * (1.2 + 0.4 * beat)); m.position.copy(w2t(e.x, e.y, groundAt(e.x, e.y))); }
+  // open: a pulsing red dome; covered (07 D250): a still green one, the map's tick and the log say when and by whom
+  for (const e of st.emergencies) {
+    const m = pool.next(), done = e.covered_t != null;
+    m.material.color.setHex(done ? 0x3fcf8e : 0xff5a52); m.material.opacity = done ? 0.22 : 0.2 + 0.15 * beat;
+    m.scale.setScalar(cell * (done ? 1.2 : 1.2 + 0.4 * beat)); m.position.copy(w2t(e.x, e.y, groundAt(e.x, e.y)));
+  }
   pool.done();
 }
 function updateDrones(st) {
@@ -620,32 +625,65 @@ $('banner-x').addEventListener('click', () => { banner.hidden = banner.key; $('b
 let ws = null;
 function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
 function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 3200); }
-// Run loading card over the view (page load or Start run): step 1 the server builds the world, step 2 this browser
-// builds the scene. Shown after 150 ms so a fast start does not flash it, then kept at least 400 ms so it never flickers.
+// Run loading card over the view (page load, Launch or Start run). One bar to 100 %: each step owns a share of it
+// (weight); the server reports its steps as it starts them (`progress` messages), the last is this browser's scene.
+// Inside a long step the bar eases toward the step's end (time constant tau, s) and never reaches it before the next
+// step is reported, so it never sits still or runs ahead. Shown after 150 ms so a fast start does not flash it, then
+// kept at least 400 ms so it never flickers.
+const STEPS = {      // [key, label, weight, tau]: weights from where a 1 km start spends its time (design ≈ 20 s to minutes)
+  load: [['server', 'Connecting to the console server', 55, 1.5], ['scene', 'Building the 3D scene', 45, 1.5]],
+  run: [['world', 'Reading the world and its pads', 4, 1], ['design', 'Planning the relay line for this R_COMM', 58, 40],
+        ['fleet', 'Checking the line flies on the fleet\'s own pads', 22, 30], ['sim', 'Setting up aircraft, sensors and radios', 8, 6],
+        ['scene', 'Building the 3D scene', 8, 1.5]],
+};
 const load = {
   on: false,
-  start(title, sub, step1) {
+  start(title, sub, kind) {
     clearTimeout(this.hideT); clearTimeout(this.showT); clearInterval(this.tick);
     const el = $('loader'); el.classList.remove('err', 'out');
-    $('loader-title').textContent = title; $('loader-sub').textContent = sub; $('loader-s1').textContent = step1;
+    $('loader-title').textContent = title; $('loader-sub').textContent = sub;
+    this.steps = STEPS[kind]; this.stepT = {};
+    $('loader-steps').innerHTML = this.steps.map(([k, label]) => `<li data-step="${k}">${label}<small></small></li>`).join('');
     $('loader-note').textContent = ''; $('loader-time').textContent = '';
-    this.on = true; this.t0 = performance.now(); this.shownAt = 0; this.step('server');
+    this.on = true; this.t0 = performance.now(); this.shownAt = 0; this.pct = 0; this.step(this.steps[0][0]);
     document.body.classList.add('loading'); $('run-toggle').textContent = 'Starting…';
     this.showT = setTimeout(() => this.show(), 150);
-    this.tick = setInterval(() => this.elapsed(), 500);
+    this.tick = setInterval(() => this.elapsed(), 250);
   },
   show() { clearTimeout(this.showT); if (!this.shownAt) { $('loader').hidden = false; this.shownAt = performance.now(); } },
   step(name) {
-    this.cur = name; const order = ['server', 'scene'], i = name === 'done' ? order.length : order.indexOf(name);
-    document.querySelectorAll('.loader-steps li').forEach((li) => { const j = order.indexOf(li.dataset.step); li.className = j < i ? 'done' : j === i ? 'on' : ''; });
+    const keys = this.steps.map((x) => x[0]), i = name === 'done' ? keys.length : keys.indexOf(name);
+    if (i < 0 || (this.cur && i < keys.indexOf(this.cur))) return;          // unknown or out of order: keep the bar moving forward
+    const now = performance.now();
+    if (this.cur && this.cur !== name && this.stepT[this.cur] != null) this.stepT[this.cur] = (now - this.stepT[this.cur]) / 1000;
+    this.cur = name; this.curT = now; if (i < keys.length) this.stepT[name] = now;
+    document.querySelectorAll('#loader-steps li').forEach((li) => {
+      const j = keys.indexOf(li.dataset.step), took = this.stepT[li.dataset.step];
+      li.className = j < i ? 'done' : j === i ? 'on' : '';
+      li.querySelector('small').textContent = j < i && took >= 1 ? `${took < 10 ? took.toFixed(1) : Math.round(took)} s` : '';
+    });
+    $('loader-now').textContent = i < keys.length ? `${this.steps[i][1]}…` : 'Ready';
+    this.draw();
+  },
+  draw() {
+    const keys = this.steps.map((x) => x[0]), i = this.cur === 'done' ? keys.length : keys.indexOf(this.cur);
+    let p = this.steps.slice(0, i).reduce((a, x) => a + x[2], 0);
+    if (i < keys.length) { const [, , w, tau] = this.steps[i]; p += w * 0.92 * (1 - Math.exp(-(performance.now() - this.curT) / 1000 / tau)); }
+    this.pct = Math.max(this.pct, Math.min(100, p));
+    $('loader-fill').style.width = `${this.pct.toFixed(1)}%`; $('loader-pct').textContent = `${Math.floor(this.pct)} %`;
+    $('loader-track').setAttribute('aria-valuenow', String(Math.floor(this.pct)));
   },
   elapsed() {
-    const s = (performance.now() - this.t0) / 1000;
-    $('loader-time').textContent = s >= 2 ? `${Math.floor(s)} s` : '';
-    if (this.cur === 'server' && !this.lost) $('loader-note').textContent = s > 45 ? 'Longer than usual: check the server\'s terminal' : s > 8 ? 'Larger worlds take longer to build' : '';
+    this.draw();
+    const s = (performance.now() - this.t0) / 1000, inStep = (performance.now() - this.curT) / 1000;
+    $('loader-time').textContent = s >= 2 ? fmtT(s).replace(/^0(\d):/, '$1:') : '';
+    if (this.lost) return;
+    const notes = { design: [[300, 'Longer than usual: check the server\'s terminal'], [25, 'A 1 km line takes from half a minute to a few minutes to plan']],
+                    fleet: [[240, 'Longer than usual: check the server\'s terminal']], server: [[45, 'Longer than usual: check the server\'s terminal']] };
+    $('loader-note').textContent = (notes[this.cur] || []).find(([t]) => inStep > t)?.[1] ?? '';
   },
   note(text) { $('loader-note').textContent = text; },
-  stop() { this.on = false; this.lost = false; clearTimeout(this.showT); clearInterval(this.tick); document.body.classList.remove('loading'); $('run-toggle').textContent = 'New run ▾'; },
+  stop() { this.on = false; this.lost = false; this.cur = null; clearTimeout(this.showT); clearInterval(this.tick); document.body.classList.remove('loading'); $('run-toggle').textContent = 'New run ▾'; },
   done() {
     if (!this.on) return;
     this.step('done'); this.stop();
@@ -818,6 +856,7 @@ function connect() {
       if (load.on) { load.step('scene'); load.note(''); $('loader-sub').textContent = `${worldName(m.scenario)} · seed ${m.seed}`; load.show(); await nextPaint(); }
       try { onInit(m); } finally { S.building = false; load.done(); }
     }
+    else if (m.type === 'progress') { if (load.on) load.step(m.step); }
     else if (m.type === 'waiting') { $('live-text').textContent = 'WAITING FOR RUNNER'; if (load.on) load.note(m.text); else toast(m.text); }
     // a state that arrives while the scene builds is dropped, but its log lines are kept: the first state after a
     // page load carries the run's last 80 lines, and the server will not send them again (07 D219)
@@ -882,24 +921,29 @@ $('follow-auto').addEventListener('click', () => { director.auto = !director.aut
 $('follow-cinema').addEventListener('click', () => setCinema(!document.body.classList.contains('cinema')));
 canvas.addEventListener('wheel', (e) => { if (S.cam !== 'follow') return; e.preventDefault(); director.zoom = Math.min(3, Math.max(0.4, director.zoom * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
 canvas.addEventListener('pointermove', (e) => { if (S.cam === 'follow' && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down = null; setCam('free'); } });
-$('btn-play').addEventListener('click', () => send({ cmd: S.st?.paused ? 'resume' : 'pause' }));
+// on a draft (the page's world, no line planned yet) Launch plans the run with New run's settings and flies it
+$('btn-play').addEventListener('click', () => (S.st?.draft ? startRun(true) : send({ cmd: S.st?.paused ? 'resume' : 'pause' })));
 $('speeds').innerHTML = SPEEDS.map((s) => `<button data-s="${s}">×${s}</button>`).join('');
 document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => send({ cmd: 'speed', value: Number(b.dataset.s) })));
 const runOpen = (on) => { $('runform').hidden = !on; $('run-toggle').setAttribute('aria-expanded', String(on)); };
 $('run-toggle').addEventListener('click', (e) => { e.stopPropagation(); runOpen($('runform').hidden); });
 document.addEventListener('click', (e) => { if (!$('runform').hidden && !e.target.closest('.runwrap')) runOpen(false); });
-$('runform').addEventListener('submit', (e) => {
-  e.preventDefault();
+function startRun(fly) {                       // New run's Start (stays paused at T+0), or Launch on a draft (flies once built)
   if (load.on) return;                                           // one start at a time
   if (ws?.readyState !== 1) { toast('Not connected to the console server yet'); return; }
   const val = (id) => ($(id).value === '' ? null : Number($(id).value));
-  const sc = $('f-scenario').value, seed = val('f-seed'), fleet = val('f-fleet');
-  send({ cmd: 'reset', scenario: sc, seed, fleet,
-         params: { R_COMM: val('f-rcomm'), R_SAFE: val('f-rsafe'), T_MAX_BATTERY: val('f-tmax') } });
+  const sc = $('f-scenario').value, fleet = val('f-fleet');
+  // a blank seed on a draft keeps the layout on screen; on a run in force it draws a new one
+  const seed = val('f-seed') ?? (S.st?.draft && sc === S.init?.scenario ? S.init.seed : null);
+  const params = { R_COMM: val('f-rcomm'), R_SAFE: val('f-rsafe'), T_MAX_BATTERY: val('f-tmax') };
+  send({ cmd: 'reset', scenario: sc, seed, fleet, params, start: fly });
   runOpen(false);
-  load.start('Starting a new run', [worldName(sc), `seed ${seed ?? 'random'}`, fleet ? `${fleet} aircraft` : null].filter(Boolean).join(' · '),
-             'Building the world on the server');
-});
+  const set = [params.R_COMM != null && `R_COMM ${params.R_COMM} m`, params.R_SAFE != null && `R_SAFE ${params.R_SAFE} m`,
+               params.T_MAX_BATTERY != null && `T_MAX ${params.T_MAX_BATTERY} min`].filter(Boolean);
+  load.start(fly ? 'Planning the mission' : 'Starting a new run',
+             [worldName(sc), `seed ${seed ?? 'random'}`, fleet ? `${fleet} aircraft` : null, ...set].filter(Boolean).join(' · '), 'run');
+}
+$('runform').addEventListener('submit', (e) => { e.preventDefault(); startRun(false); });
 function openReport(key) {                        // a site clicked in the 3D view or on the map: its card in Reports
   document.querySelector('#tabs button[data-tab="reports"]')?.click();
   const li = document.querySelector(`#reports li[data-site="${CSS.escape(key)}"]`); if (!li) return;
@@ -1000,6 +1044,6 @@ window.cdawn = { S, G, stage, shared, director, map, get T() { return T; }, get 
 setMode('select');
 stage.resize();
 animate();
-load.start('Loading the mission', location.host, 'Connecting to the console server');
+load.start('Loading the mission', location.host, 'load');
 await loadIris().catch((e) => console.warn('organisers\' Iris not used:', e));   // U16; the glyph if it fails
 connect();

@@ -74,10 +74,13 @@ def feasibility_line(f: dict, r_comm_m: float) -> str:
             f"and the rest reported by store-and-forward")
 
 
-def console_run(cfg: dict) -> dict:
+def console_run(cfg: dict, progress=None) -> dict:
     """Simulation arguments for a console run: the scenario's `console.policy_mode` and, for the conveyor with no
     fleet given, the analyser's fleet plus the scenario's spares (07 D144), capped at the pads. Raises ValueError
-    with a sentence for the panel when the conveyor cannot be built with the fleet asked for."""
+    with a sentence for the panel when the conveyor cannot be built with the fleet asked for. `progress(step)` is
+    told each step as it starts (`world`, `design`, `fleet`) for the panel's loading card."""
+    progress = progress or (lambda step: None)
+    progress("world")
     sc = load_scenario(cfg["scenario"])
     seed = cfg.get("seed")
     if seed is None:
@@ -109,16 +112,19 @@ def console_run(cfg: dict) -> dict:
             # line designed on every pad needed 8 drones, and on the 9 pads of the fleet it gave no line at all
             return start(parse_manifest(make_manifest(sc, w, n), "<console>"))[0]
 
+        progress("design")
         if fleet is None:
             ok, ch, why = start(man)
             if not ok:
                 from ..autonomy.conveyor import no_line_flag
                 raise ValueError(no_line_flag(r_comm, why))       # the twin and the runner log the same (07 D238)
             fleet = min(ch.fleet_needed + int(sc.num("console.spares")), len(w.pads))
+            progress("fleet")
             if not flies(fleet):    # one check, not a search over fleets: that took 509 s at T_MAX 8 (B11 round 4)
                 raise ValueError(f"no conveyor line fits at R_COMM {r_comm:.0f} m on the {fleet} pads the fleet stands on")
         else:
             ok, ch, why = start(man, int(fleet))
+            progress("fleet")
             if ok and not flies(int(fleet)):
                 raise ValueError(f"fleet {fleet} cannot fly the conveyor line at R_COMM {r_comm:.0f} m on its own pads")
             if not ok:
@@ -161,6 +167,11 @@ def hand_overs(log: list[dict]) -> list[dict]:
     """07 D219: the Network tab's "Recent hand-overs": re-tasking lines (who took whose turn, bridges, skips, re-plans),
     not the drones' own state changes ("A → B"), in both consoles."""
     return [x for x in log if x["cat"] == "tasking" and "→" not in x["text"]][-8:]
+
+
+def emergency_covered_text(x: float, y: float, drone: str | None, after_s: float) -> str:
+    """07 D250: the log line for an emergency's first coverage, the same in both simulators."""
+    return f"Emergency at ({x:.0f}, {y:.0f}) covered: {drone or 'a drone'}'s camera over it {after_s:.1f} s after the mark"
 
 
 def describe(e: dict) -> tuple[str, str] | None:
@@ -409,6 +420,9 @@ def pick_backend() -> tuple[str, str]:
 
 
 class Controller:
+    draft = False                              # the page's world with no line planned (`preview`); never stepped
+    progress: dict | None = None               # the step a run being planned is on, for the panel's loading card
+
     def __init__(self):
         self.lock = threading.RLock()
         self.speed = 4.0
@@ -424,29 +438,60 @@ class Controller:
         self.metric_cache: dict = {}
         self.sitrep_cache: dict = {}
         self.t_metrics = -1e9
-        self.reset(self.cfg)
+        self.preview(self.cfg)
         threading.Thread(target=self._loop, daemon=True).start()
 
     # ------------------------------------------------------------------ lifecycle
-    def reset(self, cfg: dict) -> None:
+    def preview(self, cfg: dict) -> None:
+        """The world the page opens on, with no line planned (`draft`): the forest and an aircraft on every pad for a
+        drawn seed, built in about 0.15 s. Planning the line (`console_run`, then the GCS's own design) took 40 s to
+        14 min on 1 km and waits until Launch or New run asks for a run with its own settings. The draft's GCS is the
+        frontier one only so that nothing is designed; a draft is never stepped."""
+        sc = load_scenario(cfg["scenario"])
+        seed = cfg.get("seed")
+        seed = int(seed if seed is not None else (sc.opt("seed", None) or secrets.randbelow(2 ** 31)))
+        sim = Simulation(sc.name, seed=seed, fleet=cfg.get("fleet") or len(build_world(sc, seed).pads), log_dir=False,
+                         overrides={"policy": {"mode": "frontier"}})
+        self._install(sim, {**cfg, "seed": seed}, start=False, draft=True)
+
+    def _install(self, sim: Simulation, cfg: dict, start: bool, draft: bool = False) -> None:
         with self.lock:
-            new = {**self.cfg, **cfg}
-            run = console_run(new)             # ValueError: the current run carries on untouched
             if self.sim is not None:
                 self.sim.finish()
-            self.cfg = new
-            params = {k: v for k, v in (self.cfg.get("params") or {}).items() if v not in (None, "")}
-            self.sim = Simulation(self.cfg["scenario"], seed=run["seed"], fleet=run["fleet"],
-                                  params_override=params or None, overrides=run["overrides"],
-                                  log_dir=self.cfg.get("log_dir"))  # None -> runs/
-            sc = self.sim.sc
+            self.sim, self.cfg = sim, cfg
+            sc = sim.sc
             self.metrics = LiveMetrics(sc.section("scoring"), list(sc.get("sites.types")),
                                        sc.num("comms.report_deadline_s"))
             self.log, self.seq, self._ei, self._ji = [], 0, 0, 0
             self.disturbances = []
-            self.paused = True
+            self.covered_by: dict[int, str | None] = {}
+            self.paused = not start
+            self.draft = draft
             self.t_metrics = -1e9
             self.version = time.time()
+
+    def _step(self, step: str) -> None:
+        self.progress = {"step": step, "n": (self.progress or {}).get("n", 0) + 1}
+
+    def reset(self, cfg: dict, start: bool = False) -> None:
+        """Plan and build a new run; `start` flies it as soon as it is built (Launch on a draft). The planning runs
+        outside `self.lock`, so the panel keeps its connection and hears each step; the run in force is replaced only
+        when the new one is built. ValueError: the current run carries on untouched."""
+        building = self.__dict__.setdefault("building", threading.Lock())     # one run planned at a time
+        if not building.acquire(blocking=False):
+            raise ValueError("another run is being planned: wait for it to finish")
+        try:
+            new = {**self.cfg, **cfg}
+            run = console_run(new, progress=self._step)
+            self._step("sim")
+            params = {k: v for k, v in (new.get("params") or {}).items() if v not in (None, "")}
+            sim = Simulation(new["scenario"], seed=run["seed"], fleet=run["fleet"],
+                             params_override=params or None, overrides=run["overrides"],
+                             log_dir=new.get("log_dir"))  # None -> runs/
+            self._install(sim, new, start)
+        finally:
+            self.progress = None
+            building.release()
 
     def _loop(self) -> None:
         last = time.perf_counter()
@@ -457,7 +502,7 @@ class Controller:
             last = now
             with self.lock:
                 sim = self.sim
-                if not self.paused and sim is not None and sim.t < sim.duration:
+                if not self.paused and not self.draft and sim is not None and sim.t < sim.duration:
                     acc += wall * self.speed
                     budget = time.perf_counter() + 0.08
                     while acc >= sim.dt and time.perf_counter() < budget:
@@ -468,6 +513,15 @@ class Controller:
                 else:
                     acc = 0.0
             time.sleep(0.01)
+
+    def _covered(self, e: dict) -> dict:
+        """07 D250: when (s) and by which drone a drone's RGB footprint was first over this emergency, from the twin's
+        judge (02 section 4, `Simulation.emergency_covered`); {} while none has been."""
+        for site in self.sim.world.sites:
+            if site.emergency and site.x == e["x"] and site.y == e["y"] and site.index in self.sim.emergency_covered:
+                t = self.sim.emergency_covered[site.index]
+                return {"covered_t": round(t, 1), "covered_by": self.covered_by.get(site.index)}
+        return {}
 
     def _ingest(self) -> None:
         sim, lm = self.sim, self.metrics
@@ -484,8 +538,15 @@ class Controller:
                 self.log.append({"id": self.seq, "t": round(e.get("t", sim.t), 1), "text": d[0], "cat": d[1]})
         jg = sim.rec.judge
         while self._ji < len(jg):
-            lm.judge(jg[self._ji])
+            j = jg[self._ji]
+            lm.judge(j)
             self._ji += 1
+            if j.get("ev") == "emergency_covered":      # 07 D250: the map's tick has a line in the log beside it
+                site = sim.world.sites[j["index"]]
+                self.covered_by[j["index"]] = j.get("drone")
+                self.seq += 1
+                self.log.append({"id": self.seq, "t": round(j["t"], 1), "cat": "detection",
+                                 "text": emergency_covered_text(site.x, site.y, j.get("drone"), j["t"] - site.appear_s)})
         if len(self.log) > 600:
             self.log = self.log[-600:]
 
@@ -493,6 +554,8 @@ class Controller:
     backend = "twin"
 
     def feasibility(self) -> dict:
+        if self.draft:
+            return {"fleet": len(self.sim.vehicles), "line": "No run planned yet: press Launch, or set R_COMM and the rest under New run"}
         return feasibility_of(self.sim)
 
     def init_payload(self) -> dict:
@@ -546,13 +609,14 @@ class Controller:
                 fd["img_lat"] = round(lat, 2) if lat is not None else None
             out = {
                 "type": "state", "backend": "twin", "t": round(s.t, 2), "paused": self.paused, "speed": self.speed,
+                "draft": self.draft,
                 "drones": drones, "links": links,
                 "slots": [[round(x.x, 1), round(x.y, 1), x.key] for x in gcs.slots],
                 "found": found,
                 "candidates": [[round(c["xy"][0], 1), round(c["xy"][1], 1), c["kind"]] for c in gcs.candidates],
                 "status": gcs.status, "params": {**s.live.snapshot(), "loss": s.net.loss}, "gcs_up": s.gcs_up,
                 "wind": s.wind[:2].tolist(),
-                "emergencies": gcs.emergencies, "apron": gcs.apron,
+                "emergencies": [{**e, **self._covered(e)} for e in gcs.emergencies], "apron": gcs.apron,
                 "log": [x for x in self.log if x["id"] > since][-80:],
                 "judge_view": self.judge_view,
                 "min_sep": None if math.isinf(s.min_sep) else round(s.min_sep, 2),
@@ -609,21 +673,23 @@ class Controller:
     # ------------------------------------------------------------------ commands
     def command(self, msg: dict) -> dict:
         c = msg.get("cmd")
+        if c == "reset":                                   # planned outside the lock: the panel stays live
+            try:
+                self.reset({k: msg.get(k) for k in ("scenario", "seed", "fleet", "params", "policy_mode") if k in msg},
+                           start=bool(msg.get("start")))
+            except ValueError as e:
+                return {"error": f"run not started: {e}"}
+            return {"reinit": True}
         with self.lock:
             s = self.sim
+            if self.draft and c not in ("pause", "speed", "judge_view"):
+                return {"error": "no run yet: press Launch to plan one with the New run settings"}
             if c == "pause":
                 self.paused = True
             elif c == "resume":
                 self.paused = False
             elif c == "speed":
                 self.speed = float(min(max(msg.get("value", 1.0), 0.1), 50.0))
-            elif c == "reset":
-                try:
-                    self.reset({k: msg.get(k) for k in ("scenario", "seed", "fleet", "params", "policy_mode")
-                                if k in msg})
-                except ValueError as e:
-                    return {"error": f"run not started: {e}"}
-                return {"reinit": True}
             elif c == "fail_uav":
                 v = s.vehicles.get(msg.get("name"))
                 if v is None:
@@ -684,7 +750,16 @@ async def revalidate_static(request, call_next):
     return response
 
 
+_CTRL_LOCK = threading.Lock()
+
+
 def controller():
+    global CTRL
+    with _CTRL_LOCK:
+        return _controller()
+
+
+def _controller():
     global CTRL
     if CTRL is None:
         backend, why = pick_backend()
@@ -740,7 +815,7 @@ def organiser_grass():
 @app.websocket("/ws")
 async def ws(sock: WebSocket):
     await sock.accept()
-    c = controller()
+    c = await asyncio.to_thread(controller)        # never on the event loop: the page and other clients stay served
     while not getattr(c, "ready", lambda: True)():     # uavsim: wait for the runner's provenance and fleet
         await sock.send_text(json.dumps({"type": "waiting", "backend": c.backend,
                                          "text": f"waiting for the runner's log in {c.run_dir}"}))
@@ -749,6 +824,7 @@ async def ws(sock: WebSocket):
     since = 0
     t_slow = 0.0
     version = c.version
+    progress_n = 0
 
     async def reader():
         nonlocal since, version
@@ -777,6 +853,10 @@ async def ws(sock: WebSocket):
                 version = c.version
                 since = 0
                 await sock.send_text(json.dumps(await asyncio.to_thread(c.init_payload)))
+            p = getattr(c, "progress", None)          # a run being planned: its step, for the loading card
+            if p and p["n"] != progress_n:
+                progress_n = p["n"]
+                await sock.send_text(json.dumps({"type": "progress", "step": p["step"]}))
             st = await asyncio.to_thread(c.state_payload, since)
             if st["log"]:
                 since = st["log"][-1]["id"]

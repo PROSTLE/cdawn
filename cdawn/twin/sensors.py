@@ -23,6 +23,21 @@ from ..models.detection import DecodeModel, logistic, motion_blur_factor, therma
 from .world import World
 
 
+def rgb_footprint_over(cam: CameraModel, agl: float, pos, vel, x: float, y: float) -> bool:
+    """Whether the ground point (x, y) lies inside the RGB footprint of camera `cam` on a drone `agl` metres above the
+    ground at `pos`, flying at `vel` (the footprint's long side along the track; heading east below 0.3 m/s). One
+    geometry for the twin's judge (`SensorSim.rgb_over`) and the console's uavsim mode, which reads it off the logged
+    poses (07 D250)."""
+    if agl < 2.0:
+        return False
+    speed = float(np.hypot(vel[0], vel[1]))
+    heading = math.atan2(vel[1], vel[0]) if speed > 0.3 else 0.0
+    c, s = math.cos(heading), math.sin(heading)
+    half_w, half_l = (d / 2 for d in cam.footprint_m(agl))
+    dx, dy = x - pos[0], y - pos[1]
+    return abs(dx * c + dy * s) <= half_l and abs(-dx * s + dy * c) <= half_w
+
+
 class SensorSim:
     def __init__(self, world: World, sc, grid: CellGrid, rng: np.random.Generator):
         self.w, self.sc, self.grid, self.rng = world, sc, grid, rng
@@ -96,16 +111,7 @@ class SensorSim:
         `vel` (the same footprint as `observe`): the judge's measure of 02 section 4's emergency response (brief B04
         step 5: marked -> the first drone's sensor footprint over it)."""
         p = np.asarray(pos, float)
-        v = np.asarray(vel, float)
-        agl = p[2] - self.w.ground_z(p[0], p[1])
-        if agl < 2.0:
-            return False
-        speed = float(np.hypot(v[0], v[1]))
-        heading = math.atan2(v[1], v[0]) if speed > 0.3 else 0.0
-        c, s = math.cos(heading), math.sin(heading)
-        half_w, half_l = (d / 2 for d in self.rgb.footprint_m(agl))
-        dx, dy = x - p[0], y - p[1]
-        return abs(dx * c + dy * s) <= half_l and abs(-dx * s + dy * c) <= half_w
+        return rgb_footprint_over(self.rgb, p[2] - self.w.ground_z(p[0], p[1]), p, np.asarray(vel, float), x, y)
 
     def observe(self, t: float, dt: float, drone: str, pos, vel, sites, carried=None) -> list:
         """Observations of one step. `carried`: the sensor kinds this vehicle has in the manifest

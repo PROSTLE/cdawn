@@ -143,16 +143,16 @@
       </div>
       <div class="lower3" id="lower3" hidden><b id="l3-name"></b><span id="l3-role"></span><small id="l3-meta"></small></div>
       <div class="toast" id="toast" hidden></div>
-      <!-- while a run starts (page load or Start run): the server builds the world, then this browser builds the scene -->
+      <!-- while a run starts (page load, Launch or Start run): the server's steps as it reports them, then this browser's scene -->
       <div class="loader" id="loader" hidden>
         <div class="loader-card" role="status" aria-live="polite">
-          <div class="loader-bar" aria-hidden="true"></div>
           <div class="loader-title" id="loader-title"></div>
           <div class="loader-sub" id="loader-sub"></div>
-          <ol class="loader-steps">
-            <li data-step="server" id="loader-s1"></li>
-            <li data-step="scene">Building the 3D scene</li>
-          </ol>
+          <div class="loader-progress">
+            <div class="loader-now"><span id="loader-now"></span><b id="loader-pct">0 %</b></div>
+            <div class="loader-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="loader-track"><i id="loader-fill"></i></div>
+          </div>
+          <ol class="loader-steps" id="loader-steps"></ol>
           <div class="loader-foot"><span id="loader-note"></span><span id="loader-time"></span></div>
           <div class="loader-actions">
             <button class="btn" id="loader-dismiss" type="button">Dismiss</button>

@@ -231,6 +231,7 @@ class UavsimController:
                 if d.get("pos") is not None:
                     self.track.setdefault(n, deque(maxlen=2)).append((float(e["t"]), d["pos"]))
             self._compliance_step(e)
+            self._emergency_step(e)
             rec = {"t": round(self.mission_t(e["t"]), 2), "mtime": mtime, "read": now, "prev_poll": self.prev_poll,
                    "airborne": sum(1 for d in (e.get("drones") or {}).values() if d.get("phase") == "AIR")}
             self.lag.append(rec)
@@ -258,8 +259,8 @@ class UavsimController:
                 self.status[e["drone"]] = "switched_off" if str(e.get("mode", "")).startswith("switch_off") else "failed"
             if e.get("kind") == "param" and e.get("name") == "loss":   # a runner whose topology lacks it
                 self.params = {**self.params, "loss": e.get("value")}
-            if e.get("kind") == "emergency":
-                self.emergencies.append({"xy": [e.get("x"), e.get("y")], "t": round(self.mission_t(e["t"]), 1)})
+            if e.get("kind") == "emergency":           # the twin's shape: the map reads x and y (07 D250)
+                self.emergencies.append({"x": e.get("x"), "y": e.get("y"), "t": round(self.mission_t(e["t"]), 1)})
         elif ev == "autopilot_silent" and e.get("drone") in self.status:
             self.status[e["drone"]] = "failed"
         elif ev == "gcs_report":
@@ -278,6 +279,38 @@ class UavsimController:
             text, cat = d
         self.seq += 1
         self.log.append({"id": self.seq, "t": round(self.mission_t(e.get("t")), 1), "text": text, "cat": cat})
+
+    def _emergency_step(self, e: dict) -> None:
+        """07 D250: an emergency not yet covered is covered at the first logged `state` in which an airborne drone's RGB
+        footprint is over it, by the twin judge's geometry (`rgb_footprint_over`, the scenario's camera, heading from
+        the last two logged positions, height above `uavsim.ground_z_m`). Read at the log's state period, so up to one
+        period later than the twin's per-step judge."""
+        open_ = [m for m in self.emergencies if "covered_t" not in m and m.get("x") is not None]
+        if not open_ or self.sc is None:
+            return
+        from ..config.geometry import CameraModel
+        from ..twin.sensors import rgb_footprint_over
+        from .app import emergency_covered_text
+        if getattr(self, "_cam", None) is None:
+            self._cam = CameraModel.from_fov(int(self.sc.get("sensors.rgb.width_px")),
+                                             int(self.sc.get("sensors.rgb.height_px")), self.sc.num("sensors.rgb.hfov_rad"))
+        t, z0 = self.mission_t(e["t"]), self.sc.num("uavsim.ground_z_m")
+        for n, d in (e.get("drones") or {}).items():
+            pos = d.get("pos")
+            if d.get("phase") != "AIR" or pos is None:
+                continue
+            tr = self.track.get(n)
+            vel = (0.0, 0.0)
+            if tr and len(tr) == 2 and tr[1][0] > tr[0][0]:
+                (ta, a), (tb, b) = tr
+                vel = ((b[0] - a[0]) / (tb - ta), (b[1] - a[1]) / (tb - ta))
+            for m in open_:
+                if "covered_t" not in m and t >= m["t"] and \
+                        rgb_footprint_over(self._cam, float(pos[2]) - z0, pos, vel, float(m["x"]), float(m["y"])):
+                    m["covered_t"], m["covered_by"] = round(t, 1), n
+                    self.seq += 1
+                    self.log.append({"id": self.seq, "t": round(t, 1), "cat": "detection",
+                                     "text": emergency_covered_text(float(m["x"]), float(m["y"]), n, t - m["t"])})
 
     def _compliance_step(self, e: dict) -> None:
         """Running numbers for the lights from one logged `state` (our telemetry): closest airborne pair, sortie
