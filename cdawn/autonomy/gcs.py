@@ -863,8 +863,14 @@ class GCSBrain:
             from dataclasses import replace as _replace
             looser = all(geo[0] >= x.inp.r_comm_m - 1e-6 and geo[1] <= x.inp.r_safe_m + 1e-6
                          for x in self.turns.chain())
+            # 07 D260: whether a line fits is asked of the line a start at the new values would fly (`Schedule.line_for`:
+            # spacing, band and pivot chosen for the new range), the one the hand-over then flies. Before, the old line's
+            # inputs at the new R_COMM: R_COMM 100 -> 50 on the 1 km mirror said no line fits where a start at 50 flies
+            # one, and the 94.86 m hops flew on out of radio (twin, seed 1: route to the mast 0.619). A schedule with no
+            # `base_inp` (built by hand) asks `formation.design` as before
             nofit = (not looser and all(geo[1] <= x.inp.r_safe_m + 1e-6 for x in self.turns.chain())
-                     and not fm.design(_replace(s.inp, r_comm_m=geo[0], r_safe_m=geo[1])).feasible)
+                     and (s.line_for(geo[0], geo[1]) is None if s.base_inp is not None
+                          else not fm.design(_replace(s.inp, r_comm_m=geo[0], r_safe_m=geo[1])).feasible))
             if looser or nofit:
                 self._conv_geo = geo
                 self.events.append({"t": t, "ev": "conveyor_change_kept", "r_comm_m": geo[0], "r_safe_m": geo[1],

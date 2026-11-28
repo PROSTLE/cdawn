@@ -177,6 +177,11 @@ class Schedule:
     step timing, the clock origin and the roster; the same on every drone."""
 
     after_drop = False      # 07 D244: built as a T_MAX_BATTERY drop's successor (a rise then changes nothing)
+    # 07 D260: what a run starts from, for the line a live R_COMM change hands over to (`line_for`): the scenario's
+    # inputs before any spacing, band or pivot was chosen, and `design_start`'s range ceiling and step. None: a
+    # schedule built by hand (the harness); a change then designs from `inp` as before
+    base_inp: "fm.ChainInputs | None" = None
+    start_args: tuple = ()
 
     def __init__(self, ch: fm.Chain, inp: fm.ChainInputs, timing: fm.StepTiming, t0: float,
                  roster: Roster, descent_mps: float, landing_budget_s: float, swap_s: float,
@@ -683,6 +688,7 @@ class Schedule:
                                   self.descent, self.landing_budget, self.swap, self.pad_sysids)
         except ValueError:
             return self
+        self._inherit(succ)
         succ.t_eff = self.t_eff
         succ.pads = self.pads
         succ.t_origin = self.t_origin
@@ -744,6 +750,7 @@ class Schedule:
             # no longer anyone's to send on the outer search or a bridge after a drop
             succ.fleet_sysids = self.fleet_sysids
             succ.after_drop = True
+            self._inherit(succ)
             succ.t_eff = self.t_eff
             succ.pads = self.pads
             succ.t_origin = self.t_origin
@@ -798,6 +805,35 @@ class Schedule:
         new._enter = {}
         return new
 
+    def line_for(self, r_comm_m: float, r_safe_m: float):
+        """07 D260: the line a run would start with at these R_COMM and R_SAFE (and this line's T_MAX_BATTERY and fleet):
+        `formation.design_start` on the scenario's own inputs (`base_inp`), so the spacing, sweep band and pivot are chosen
+        for the new range as at a start, as a T_MAX drop's successor is (`formation.design_fit`, 07 D208). Returns
+        (inputs, chain, step timing), or None when no line flies at this R_COMM itself (`design_start` would build one
+        for a longer range, whose hops do not close here: 07 D207 keeps the line in force then), or this schedule holds
+        no `base_inp`. A pure function of the schedule and the two numbers, so the GCS and every drone that hears the
+        change get the same line; once per schedule object (`derived`) and once per process and on disk (the design
+        cache)."""
+        return self.derived(("line_for", repr(r_comm_m), repr(r_safe_m)), lambda: self._line_for(r_comm_m, r_safe_m))
+
+    def _line_for(self, r_comm_m: float, r_safe_m: float):
+        base = self.base_inp
+        if base is None:
+            return None
+        raw = replace(base, r_comm_m=r_comm_m, r_safe_m=r_safe_m, t_max_s=self.inp.t_max_s)
+        inp2, ch2 = fm.design_start(fm.fit_spacing(raw, raw.spacing_fallback), *self.start_args)
+        if abs(inp2.r_comm_m - r_comm_m) > 1e-6:
+            return None
+        tm2 = fm.step_timing(ch2, inp2)
+        if not (ch2.feasible and tm2.ok):
+            return None
+        return inp2, ch2, tm2
+
+    def _inherit(self, succ: "Schedule") -> "Schedule":
+        """A successor keeps what its line started from (07 D260), as it keeps `t_eff`, `pads` and `t_origin`."""
+        succ.base_inp, succ.start_args = self.base_inp, self.start_args
+        return succ
+
     def with_change(self, t_a: float, inp: fm.ChainInputs, effect_s: float, sysids,
                     pads: dict | None = None) -> "Schedule":
         """R_COMM or R_SAFE changed; the GCS first sent the new values at `t_a` (07 D111). The line's
@@ -818,11 +854,21 @@ class Schedule:
         last = old.last_entry
         free = max(old.descent_start(e) + old.landing_budget for e in range(max(1, last - 4 * self.ch.n_slots), last + 1)) \
             if last >= 1 else t_a + effect_s
-        ch = fm.design(inp)
-        tm = fm.step_timing(ch, inp)
+        # 07 D260: when R_COMM changed, the line a start at the new values flies (`line_for`: its spacing, band and
+        # pivot chosen for the new range), as a T_MAX drop's successor is designed for its limit (07 D208). Before, the
+        # old line's inputs with the new R_COMM: at R_COMM 100 -> 50 on the 1 km mirror the R_COMM 100 pivot at 0.95
+        # does not fly at 50, so the GCS kept the 94.86 m hops out of radio (07 D207; twin, route to the mast 0.619).
+        # R_SAFE alone changed, or no line at the new R_COMM itself: designed from `inp` as before
+        got = self.line_for(inp.r_comm_m, inp.r_safe_m) if abs(inp.r_comm_m - self.inp.r_comm_m) > 1e-6 else None
+        if got is not None:
+            inp, ch, tm = got
+        else:
+            ch = fm.design(inp)
+            tm = fm.step_timing(ch, inp)
         try:
             old.successor = Schedule.build(ch, inp, tm, max(free, t_a + effect_s) + tm.takeoff_s, sysids,
                                            self.descent, self.landing_budget, self.swap, self.pad_sysids)
+            self._inherit(old.successor)
             old.successor.t_eff = self.t_eff
             old.successor.pads = self.pads
             old.successor.t_origin = self.t_origin
@@ -1432,8 +1478,9 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
     evaluator parameters at the start (docs/04). Step 1's take-off is at mission time 0. Parameters
     are fixed for the run (brief B02 steps 1-3; a live change is an open point for step 4). Raises `NoLine` (a
     ValueError) when no line flies."""
-    inp, ch = fm.design_start(fm.inputs_from_scenario(sc, manifest, r_comm_m, r_safe_m, t_max_s, fleet),   # 07 D208, D209
-                              sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None))
+    raw = fm.inputs_from_scenario(sc, manifest, r_comm_m, r_safe_m, t_max_s, fleet)
+    start_args = (sc.num("comms.r_comm_ceiling_m"), sc.opt("policy.start_range_fallback_step_m", None))
+    inp, ch = fm.design_start(raw, *start_args)                                     # 07 D208, D209
     tm = fm.step_timing(ch, inp)
     if not (ch.feasible and tm.ok):                     # no mission: say why, at the widest spacing tried (07 D199)
         raise NoLine(fm.refusal(inp, fm.spacing_fallback(sc)), r_comm_m, r_safe_m, t_max_s,
@@ -1443,6 +1490,9 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
                        sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"), pad_sysids=sysids)
     s.t_eff = sc.num("policy.change_effect_s")          # T_eff of 07 D99 (D118)
     s.pads = {v.sysid: (float(v.spawn_enu[0]), float(v.spawn_enu[1])) for v in manifest.vehicles}
+    # 07 D260: the scenario's inputs before `fit_spacing` chose a spacing, for the line a live R_COMM change hands over to
+    s.base_inp = replace(raw, spacing_fraction=sc.num("policy.relay_spacing_fraction"))
+    s.start_args = start_args
     return s.with_line_end(line_end_s(sc, ch))
 
 
