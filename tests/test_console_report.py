@@ -73,10 +73,42 @@ def test_panel_has_the_report_card_and_shows_it_once_per_run():
     html = (server.WEB / "index.html").read_text(encoding="utf-8")
     css = (server.WEB / "style.css").read_text(encoding="utf-8")
     for el in ('id="report"', 'id="btn-report"', 'id="report-dl"', 'id="report-close"', 'id="report-new"',
-               'id="report-log" href="/download/events.jsonl"'):
+               'id="report-log" href="/download/mission_log.zip"', 'id="mlog-dl" href="/download/mission_log.zip"'):
         assert el in html, el
     assert ".report-card" in css
     # once per run: keyed by the run's version, checked on every state
     assert "report.shown !== S.init.version" in js and "checkReport(st)" in js
     # the card reads the scorecard's own numbers and headings, never recomputes them
     assert "S.slow?.metrics" in js and "#kpis .sc h3" in js and "reportText(" in js
+    # 07 D254, the user's calls: a modal over the whole window, no red on the card, no "open ground" in it
+    assert ".report { position: fixed;" in css
+    card_css = css[css.index("end-of-run report (07 D253"):]
+    assert "var(--bad)" not in card_css and "#ff8a84" not in card_css
+    card_js = js[js.index("end-of-run report (07 D253)"):js.index("function openRunReport")]
+    assert "open ground" not in card_js and "'bad'" not in card_js
+
+
+def test_twin_console_writes_and_serves_the_organisers_mission_log(tmp_path):
+    import io
+    import zipfile
+    from fastapi.testclient import TestClient
+    c = _controller(tmp_path)
+    s = c.sim
+    assert s.mlog is not None                                   # the organisers' format (03 S71), written live
+    for v in s.vehicles.values():
+        v.on_ground = True
+    s.t = s.duration
+    c.end_note = 1
+    c._end_notes(s)                                             # run over: the mission log ends now, not at finish()
+    recs = [json.loads(x) for x in (s.run_dir / "mission_log" / "mission.jsonl").read_text().splitlines()]
+    assert recs[0]["kind"] == "mission" and recs[0]["event"] == "start"
+    assert recs[-1]["kind"] == "mission" and recs[-1]["event"] == "end" and recs[-1]["note"] == "all_home_after_line_end"
+    old = server.CTRL
+    server.CTRL = c
+    try:
+        r = TestClient(server.app).get("/download/mission_log.zip")
+    finally:
+        server.CTRL = old
+    assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
+    names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+    assert "mission_log/mission.jsonl" in names and "mission_log/README.md" in names

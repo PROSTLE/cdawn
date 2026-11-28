@@ -492,7 +492,8 @@ class Controller:
             params = {k: v for k, v in (new.get("params") or {}).items() if v not in (None, "")}
             sim = Simulation(new["scenario"], seed=run["seed"], fleet=run["fleet"],
                              params_override=params or None, overrides=run["overrides"],
-                             log_dir=new.get("log_dir"))  # None -> runs/
+                             log_dir=new.get("log_dir"),  # None -> runs/
+                             mission_log=True)            # 07 D253: the organisers' log (S71) for the panel's download
             self._install(sim, new, start)
         finally:
             self.progress = None
@@ -554,6 +555,9 @@ class Controller:
             self._note(sim.t, "Run over: every drone is down" if not n else
                        f"Run over: {n} drone{'s' if n != 1 else ''} still up after one sortie past the mission time")
             self.end_note = 2
+            if getattr(sim, "mlog", None) is not None:   # 07 D253: close the mission log now, as the runner does
+                sim.mlog.end(sim.t, "all_home_after_line_end" if not n else "drones still up one sortie past the "
+                             "mission time", sites_claimed=len(sim.gcs.found))
 
     def _note(self, t: float, text: str) -> None:
         self.seq += 1
@@ -847,6 +851,29 @@ def download_events():
     if p is None or not p.is_file():
         raise HTTPException(404, "this run writes no event log")
     return FileResponse(p, media_type="application/x-ndjson", filename=f"{Path(run_dir).name}_events.jsonl")
+
+
+@app.get("/download/mission_log.zip")
+def download_mission_log():
+    """07 D253: the run's mission log in the organisers' format (03 S71, 07 D241): the `mission_log/` folder
+    (`mission.jsonl`, `images/`, `README.md`) zipped as it is on disk; the `uavsim` runner writes it on every run, the
+    twin console since D253."""
+    import io
+    import zipfile
+    from fastapi import HTTPException, Response
+    c = controller()
+    run_dir = c.run_dir if c.backend == "uavsim" else getattr(c.sim, "run_dir", None)
+    d = None if run_dir is None else Path(run_dir) / "mission_log"
+    if d is None or not (d / "mission.jsonl").is_file():
+        raise HTTPException(404, "this run writes no mission log")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(d.rglob("*")):
+            if f.is_file():
+                z.write(f, Path("mission_log") / f.relative_to(d))
+    name = f"{Path(run_dir).name}_mission_log.zip"
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.get("/organiser/grass.png")

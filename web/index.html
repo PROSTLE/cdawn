@@ -161,22 +161,6 @@
           </div>
         </div>
       </div>
-      <!-- 07 D253: once the run is over (every drone down), the end-of-run report, once; the Report button reopens it -->
-      <div class="report" id="report" hidden>
-        <div class="report-card" role="dialog" aria-modal="true" aria-labelledby="report-title">
-          <div class="report-head">
-            <div><div class="report-title" id="report-title">Run report</div><div class="report-sub" id="report-sub"></div></div>
-            <button class="icon" id="report-x" type="button" title="Close (Esc)" aria-label="Close the report">×</button>
-          </div>
-          <div class="report-body" id="report-body"></div>
-          <div class="report-actions">
-            <button class="btn" id="report-close" type="button">Close</button>
-            <a class="btn" id="report-log" href="/download/events.jsonl" download title="The run's own event log (events.jsonl), the file the evaluation scripts read">Download run log</a>
-            <button class="btn" id="report-new" type="button" title="Start a new run with other settings">New run</button>
-            <button class="btn primary" id="report-dl" type="button" title="This report as a text file, exactly as shown">Download report (.txt)</button>
-          </div>
-        </div>
-      </div>
     </div>
     <div class="lights" id="lights" title="Compliance with the fixed rules (11 §4.2)"></div>
   </section>
@@ -204,7 +188,11 @@
           <button data-cat="all" class="on">All</button><button data-cat="detection">Detections</button><button data-cat="disturbance">Disturbances</button><button data-cat="tasking">Tasking</button><button data-cat="comms">Comms</button><button data-cat="safety">Safety</button><button data-cat="energy">Energy</button>
         </div>
         <ol class="log" id="log"></ol>
-        <a class="btn dl" id="log-dl" href="/download/events.jsonl" download title="The run's own event log (events.jsonl): every operator action, detection, report and re-tasking with its time; the file the evaluation scripts read">Download run log (events.jsonl)</a>
+        <!-- pinned under the list (only the list scrolls), so the downloads are always in view -->
+        <div class="dlrow">
+          <a class="btn dl" id="mlog-dl" href="/download/mission_log.zip" download title="The mission log in the organisers' format (their LOGGING.md: mission.jsonl, images, README), zipped as the run wrote it">Download mission log, organisers' format (.zip)</a>
+          <a class="btn dl" id="log-dl" href="/download/events.jsonl" download title="The run's own event log (events.jsonl): every operator action, detection, report and re-tasking with its time">Download run log (events.jsonl)</a>
+        </div>
       </div>
       <div class="tabpane" data-pane="sitrep" hidden>
         <pre class="sitrep" id="sitrep">Waiting for data…</pre>
@@ -222,6 +210,26 @@
   <div class="sc"><h3>Fault recovery <em>15 %</em></h3><b id="k-rec">–</b><span id="k-rec-sub">–</span><span id="k-pdr">–</span></div>
   <div class="sc"><h3>Safety <em>10 %</em></h3><b id="k-sep">–</b><span id="k-safety">–</span><span id="k-sortie">–</span></div>
 </footer>
+
+  <!-- 07 D253: once the run is over (every drone down), the end-of-run report over the whole window, once; the Report button reopens it -->
+  <div class="report" id="report" hidden>
+    <div class="report-card" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <header class="report-head">
+        <div class="report-eyebrow" id="report-eyebrow"></div>
+        <h2 class="report-title" id="report-title">Run report</h2>
+        <p class="report-sub" id="report-sub"></p>
+        <button class="icon report-x" id="report-x" type="button" title="Close (Esc)" aria-label="Close the report">×</button>
+      </header>
+      <div class="report-body" id="report-body"></div>
+      <footer class="report-actions">
+        <button class="btn" id="report-close" type="button">Close</button>
+        <span class="spacer"></span>
+        <a class="btn" id="report-log" href="/download/mission_log.zip" download title="The mission log in the organisers' format (their LOGGING.md: mission.jsonl, images, README), zipped as the run wrote it">Download mission log (.zip)</a>
+        <button class="btn" id="report-new" type="button" title="Start a new run with other settings">New run</button>
+        <button class="btn primary" id="report-dl" type="button" title="This report as a text file, exactly as shown">Download report (.txt)</button>
+      </footer>
+    </div>
+  </div>
 
 <script type="module" src="/static/app.js"></script>
 </body>

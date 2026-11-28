@@ -858,7 +858,7 @@ function renderBerLoss(sl) {                          // W7.5: the radio model's
 function onSlow(sl) { S.slow = sl; updateOverlays(sl); $('sitrep').textContent = sl.sitrep.text; renderLights(sl); renderBerLoss(sl); }
 
 // ------------------------------------------------------------------ end-of-run report (07 D253)
-// Once the run is over (st.ended: every drone down, both simulators, 07 D251) a card over the view, once per run; the
+// Once the run is over (st.ended: every drone down, both simulators, 07 D251) a card over the whole window, once per run; the
 // Report button in the top bar reopens it. Every number is one the panel already shows (the scorecard's S.slow.metrics,
 // the compliance lights, the losses, the state's emergencies and disturbances): nothing is recomputed here. The
 // criteria's names and weights are the scorecard's own headings (S48), so the two cannot drift apart.
@@ -870,14 +870,6 @@ function lossWords(x) {          // the scorecard's recovery figure for one loss
   if (x.recovery_s != null && x.recovery_s > 0) return { v: `recovered in ${x.recovery_s} s`, ok: true, sub: 'every slot held again for a full rotation period' };
   if (x.recovery_s === 0) return { v: 'recovered in 0 s', ok: true, sub: 'the line was never short of a drone after the loss' };
   return { v: x.never ? 'not recovered' : '—', ok: x.never ? false : null, sub: x.never ? 'the line stayed short of a drone until it ended' : '' };
-}
-function droneEnd(d) {           // where a drone ended (07 D252: a drone that lands off its pad stays where it landed)
-  const f = S.init.fleet.find((x) => x.name === d.name), pad = f?.pad;
-  const nearPad = pad && d.pos && Math.hypot(d.pos[0] - pad[0], d.pos[1] - pad[1]) <= S.init.pad_radius * 1.5;
-  if (d.status !== 'ok') return { kind: 'off', text: `${words(d.status)} at ${xy(d.pos)}` };
-  if (PAD_STATES.includes(d.state) || (d.phase != null && d.phase !== 'AIR' && nearPad)) return { kind: 'pad', text: nearPad ? 'on its pad' : `on a pad at ${xy(d.pos)}` };
-  if (d.state === 'LANDED_OUT' || (d.phase != null && d.phase !== 'AIR')) return { kind: 'parked', text: `parked on open ground at ${xy(d.pos)}` };
-  return { kind: 'up', text: `still in the air at ${xy(d.pos)}${d.agl != null ? `, ${num(d.agl)} m up` : ''}` };
 }
 function reportData(st) {
   const m = S.slow?.metrics || {}, p = st.params, uv = isUavsim(), nS = S.init.n_sites, nF = st.found.length;
@@ -913,41 +905,52 @@ function reportData(st) {
      uv ? row('Flat batteries', 'from the pose log afterwards') : row('Flat batteries', m.out_of_charge, { ok: m.out_of_charge === 0 })],
   ];
   const criteria = crit.map((c, i) => ({ ...c, rows: blocks[i] || [] }));
-  const ends = st.drones.map((d) => ({ name: uavName(d.name), ...droneEnd(d) }));
-  const count = (k) => ends.filter((e) => e.kind === k).length;
   const dist = (st.run_disturbances ?? st.disturbances ?? []).map((d) => ({ t: d.t, text: bannerWhat(d) }));
   const emerg = (st.emergencies || []).map((e) => ({ t: e.t, text: `(${num(e.x)}, ${num(e.y)}) marked at T+${fmtT(e.t ?? 0)}`,
     covered: e.covered_t != null ? `covered at T+${fmtT(e.covered_t)}${e.covered_by ? ` by ${uavName(e.covered_by)}` : ''}, ${num(e.covered_t - (e.t ?? 0))} s after` : 'not covered', ok: e.covered_t != null }));
+  const pick = (ci, k) => criteria[ci]?.rows.find((r) => r.k.startsWith(k));
+  const headline = [pick(0, 'Sites found'), pick(1, 'Reports with image'), pick(1, 'Route to the GCS'), pick(4, 'Closest pair'), pick(4, 'Longest sortie')]
+    // "19.6 of 20 min" fits the strip as "19.6 min": its limit is the line under it
+    .filter(Boolean).map((r) => ({ k: r.k.replace(/^Reports with image inside/, 'Reports inside'), v: r.v.replace(/ of [\d.]+ (min|m)$/, ' $1'), sub: r.sub, ok: r.ok }));
+  const landed = run.find(([k]) => k === 'Last drone landed')?.[1] ?? '–';
   return { title: 'Run report', sub: `${worldName(S.init.scenario)} · seed ${S.init.seed} · ${(S.init.backend || 'twin').toUpperCase()} · over at T+${fmtT(st.t)}`,
-    src, run, criteria, ends, endSummary: [[count('pad'), 'on their pads'], [count('parked'), 'parked on open ground'], [count('off'), 'switched off or failed'], [count('up'), 'still in the air']].filter(([n]) => n),
+    eyebrow: `${(S.init.backend || 'twin').toUpperCase()} · ${worldName(S.init.scenario)} · seed ${S.init.seed}`,
+    lede: `${up ? `${up} still up` : `Last drone landed ${landed}`} · mission time ${fmtT(S.init.duration)} · run over at T+${fmtT(st.t)}`,
+    headline, src, run, criteria,
     disturbances: dist, emergencies: emerg };
 }
-const dot = (ok) => (ok == null ? '' : `<i class="${ok ? 'ok' : 'bad'}" aria-label="${ok ? 'met' : 'not met'}"></i>`);
+// the user's call (2026-11-28): no red on the card; a rule met gets a green dot, anything else stays plain
+// the user's call (2026-11-28, 07 D254): no red on the card; a rule met gets a green tick, anything else stays plain
+const tick = (ok) => (ok ? '<svg class="rp-tick" viewBox="0 0 12 12" aria-label="met"><path d="M2.5 6.3 5 8.6l4.6-5"/></svg>' : '');
 function renderReport(R) {
-  $('report-title').textContent = R.title; $('report-sub').textContent = R.sub;
-  const list = (rows, empty) => (rows.length ? `<ul class="rp-list">${rows.join('')}</ul>` : `<p class="empty">${empty}</p>`);
+  $('report-eyebrow').textContent = R.eyebrow; $('report-title').textContent = R.title; $('report-sub').textContent = R.lede;
+  const side = (title, meta, body) => `<section class="rp-block"><header><h4>${esc(title)}</h4>${meta != null ? `<span>${esc(meta)}</span>` : ''}</header>${body}</section>`;
+  const items = (rows, empty) => (rows.length ? `<ul class="rp-items">${rows.join('')}</ul>` : `<p class="rp-none">${esc(empty)}</p>`);
+  const settings = R.run.filter(([k]) => !['World', 'Seed', 'Last drone landed'].includes(k));
   $('report-body').innerHTML =
-    `<dl class="rp-run">${R.run.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
-    + `<div class="rp-grid">${R.criteria.map((c) => `<section class="rp-crit"><h3>${esc(c.name)} <em>${esc(c.weight)}</em></h3><dl class="rp-rows">${
-      c.rows.map((r) => `<dt>${esc(r.k)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</dt><dd class="${r.ok == null ? '' : r.ok ? 'ok' : 'bad'}" title="from ${esc(r.src)}">${dot(r.ok)}${esc(r.v)}</dd>`).join('')
-    }</dl></section>`).join('')}</div>`
-    + `<p class="rp-src">Numbers from ${esc(R.src === 'twin judge' ? "the twin's judge (cdawn/eval/metrics.py)" : 'our telemetry, read from the runner\'s log; the judges\' numbers come from the pose log afterwards')}, as the scorecard below.</p>`
-    + `<section class="rp-sec"><h3>Where each drone ended <em>${esc(R.endSummary.map(([n, t]) => `${n} ${t}`).join(' · '))}</em></h3>${
-      list(R.ends.filter((e) => e.kind !== 'pad').map((e) => `<li><b>${esc(e.name)}</b> ${esc(e.text)}</li>`), 'Every drone is on its pad.')}${
-      R.ends.some((e) => e.kind === 'pad') ? `<p class="rp-names">On their pads: ${esc(R.ends.filter((e) => e.kind === 'pad').map((e) => e.name).join(', '))}</p>` : ''}</section>`
-    + `<section class="rp-sec"><h3>Disturbances <em>${R.disturbances.length}</em></h3>${list(R.disturbances.map((d) => `<li><time>T+${fmtT(d.t)}</time> ${esc(d.text)}</li>`), 'None applied in this run.')}</section>`
-    + `<section class="rp-sec"><h3>Emergencies <em>${R.emergencies.length}</em></h3>${list(R.emergencies.map((e) => `<li><time>T+${fmtT(e.t ?? 0)}</time> ${esc(e.text)} · <span class="${e.ok ? 'ok' : 'bad'}">${esc(e.covered)}</span></li>`), 'None marked in this run.')}</section>`;
+    // headline strip: the five numbers a reader looks for first, each one a row of the table below
+    `<div class="rp-kpis">${R.headline.map((h) => `<div class="rp-kpi"><span>${esc(h.k)}</span><b class="${h.ok ? 'ok' : ''}">${esc(h.v)}</b><small>${esc(h.sub || '')}</small></div>`).join('')}</div>`
+    + `<div class="rp-main">`
+    // the scored criteria (S48), the scorecard's names and weights, one table
+    + `<div class="rp-tablewrap"><table class="rp-table"><caption>Scored criteria <span>${esc(R.src === 'twin judge' ? "from the twin's judge" : 'from our telemetry')}</span></caption>`
+    + R.criteria.map((c) => `<tbody><tr class="rp-crit"><th scope="rowgroup">${esc(c.name)}</th><td><span class="rp-w">${esc(c.weight)}</span></td></tr>`
+      + c.rows.map((r) => `<tr><th scope="row">${esc(r.k)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</th><td class="${r.ok ? 'ok' : ''}" title="from ${esc(r.src)}">${tick(r.ok)}${esc(r.v)}</td></tr>`).join('')
+      + '</tbody>').join('')
+    + `</table><p class="rp-foot">${esc(R.src === 'twin judge' ? "Every number is the twin judge's (cdawn/eval/metrics.py), the same as the scorecard." : "Every number is from our telemetry, read from the runner's log; the judges' own numbers come from the pose log afterwards.")}</p></div>`
+    + `<aside class="rp-side">`
+    + side('Run settings', null, `<dl class="rp-dl">${settings.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`)
+    + side('Disturbances', String(R.disturbances.length), items(R.disturbances.map((d) => `<li><time>T+${fmtT(d.t)}</time>${esc(d.text)}</li>`), 'None applied in this run.'))
+    + side('Emergencies', String(R.emergencies.length), items(R.emergencies.map((e) => `<li><time>T+${fmtT(e.t ?? 0)}</time>${esc(e.text.replace(/ marked at T\+\S+$/, ''))}<small class="${e.ok ? 'ok' : ''}">${esc(e.covered)}</small></li>`), 'None marked in this run.'))
+    + `</aside></div>`;
 }
 function reportText(R) {         // exactly what the card shows, as plain text
-  const out = [`C-DAWN ${R.title}`, R.sub, '', ...R.run.map(([k, v]) => `${k}: ${v}`), ''];
+  const out = [`C-DAWN ${R.title}`, R.eyebrow, R.lede, '', ...R.headline.map((h) => `${h.k}: ${h.v}`), '', ...R.run.map(([k, v]) => `${k}: ${v}`), ''];
   for (const c of R.criteria) {
     out.push(`${c.name} (${c.weight})`);
     for (const r of c.rows) out.push(`  ${r.k}: ${r.v}${r.ok == null ? '' : r.ok ? '  [ok]' : '  [not met]'}${r.sub ? `  (${r.sub})` : ''}  [from ${r.src}]`);
     out.push('');
   }
-  out.push(`Where each drone ended: ${R.endSummary.map(([n, t]) => `${n} ${t}`).join(' · ')}`);
-  for (const e of R.ends) out.push(`  ${e.name}: ${e.text}`);
-  out.push('', `Disturbances: ${R.disturbances.length || 'none'}`, ...R.disturbances.map((d) => `  T+${fmtT(d.t)} ${d.text}`));
+  out.push(`Disturbances: ${R.disturbances.length || 'none'}`, ...R.disturbances.map((d) => `  T+${fmtT(d.t)} ${d.text}`));
   out.push('', `Emergencies: ${R.emergencies.length || 'none'}`, ...R.emergencies.map((e) => `  ${e.text} · ${e.covered}`));
   return out.join('\n') + '\n';
 }
