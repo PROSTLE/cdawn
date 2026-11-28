@@ -66,6 +66,7 @@ class Route:
     spot: tuple[float, float] | None = None   # 07 D175: it lands here on open ground instead of on its pad
     rejoin: bool = False             # 07 D195: the owner flies its own missed entry: on that entry's schedule from
                                      # `t_join + layer_s` (down from the cruise layer onto its slot) to its landing
+    refill: bool = False             # D259: a spare flies a switched-off drone's entry as a rejoin (`plan_refill`)
 
     @property
     def t_land(self) -> float:
@@ -83,7 +84,7 @@ class Route:
         return {"entry": self.entry, "sysid": self.sysid, "t0": round(self.t0, 2), "t_join": round(self.t_join, 2),
                 "t_leave": round(self.t_leave, 2), "t_land": round(self.t_land, 2), "z": round(self.z, 2),
                 "z_relay": round(self.z_relay or self.z, 2), "high": [[round(a, 1), round(b, 1)] for a, b in self.high],
-                **({"rejoin": True} if self.rejoin else {})}
+                **({"rejoin": True} if self.rejoin else {}), **({"refill": True} if self.refill else {})}
 
 
 def _lerp(a, b, k):
@@ -175,8 +176,9 @@ class _Traffic:
     over the pad near the ground for seconds after the planned descent ends: a spare launched beside such a lander
     passed it at 12.0 m in the first batch, `fail1_t900` at 100). Items: ("p", xyz) or ("c", pad, hi)."""
 
-    def __init__(self, s: "cv.Schedule", pads: dict[int, list], slack_s: float):
+    def __init__(self, s: "cv.Schedule", pads: dict[int, list], slack_s: float, cut: dict | None = None):
         self.s, self.pads, self.slack = s, pads, slack_s
+        self.cut = cut or {}                             # D259: entry -> no longer traffic from this time on
         self._c: dict[int, list] = {}
         # (entry, pad) -> earliest time seen back on its pad after its take-off. `Schedule.where` keeps a drone on its
         # pad from its touchdown on (every later branch is passed and its descent height only falls), so from then
@@ -192,7 +194,7 @@ class _Traffic:
             shared = getattr(s, "_t", None)              # 07 D232: the memo's, across the checks of one cycle
             for e, pl in self.pads.items():
                 t_to = s.takeoff_at(e)
-                if t < t_to - 1e-9:
+                if t < t_to - 1e-9 or t >= self.cut.get(e, math.inf):
                     continue
                 ds = s.descent_start(e)
                 for pad in pl:
@@ -305,7 +307,7 @@ class _Check:
     fly from) and `others_routes`, by `CHECK_DT_S` samples: `plan`'s own, shared with `recall` (07 D175)."""
 
     def __init__(self, s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_routes=(), spares=(),
-                 takeoff_slack_s: float = 3.0, memo: "_Memo | None" = None):
+                 takeoff_slack_s: float = 3.0, memo: "_Memo | None" = None, gone_from: float | None = None):
         # 07 D232: a caller planning many routes against the same `s` in one cycle may share one memo between them
         assert memo is None or memo._s is s, "a memo of another schedule"
         self.s, self.others = (memo if memo is not None else _Memo(s)), tuple(others_routes)
@@ -328,7 +330,10 @@ class _Check:
             movable = s.t_eff is not None and s.takeoff_at(j) >= t_order + s.t_eff - 1e-9
             pads[j] = ([p0] if p0 is not None else []) + ([p for p in spare_pads if p != p0] if movable else [])
         self.own = own
-        self.traffic = _Traffic(self.s, pads, takeoff_slack_s)     # 07 D232: through the memo (was `s` itself)
+        # D259: entry e's own schedule is traffic only until `gone_from` (a switched-off drone leaves it on its landing
+        # route then, which is in `others_routes`); from then on its slot is free for a refill
+        cut = {} if gone_from is None else {e: gone_from}
+        self.traffic = _Traffic(self.s, pads, takeoff_slack_s, cut)     # 07 D232: through the memo (was `s` itself)
         self.lost_pad = own.get(e) or self.pad
 
     def hits(self, p, k, col=None) -> bool:
@@ -607,6 +612,26 @@ def _plan_rejoin(s: "cv.Schedule", e: int, sysid: int, t_order: float, chk: _Che
                 return r
         t0 += START_DT_S
     return None
+
+
+def plan_refill(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_routes=(), spares=(),
+                takeoff_slack_s: float = 3.0, gone_from: float = math.inf, min_cover_s: float = 0.0) -> Route | None:
+    """D259: spare `sysid` takes over entry `e` of a drone switched off from the panel (07 D145), in its slot: the
+    route of a rejoin (07 D195, `_plan_rejoin`) flown from the spare's pad, so from `t_join + layer_s` it is on entry
+    e's own schedule at the search layer (slot, exit, home leg) and lands on its own pad in e's landing window. A bridge
+    one separation above the slot (`plan`) cannot reach both neighbours on a line spaced at the reach fraction; a drone
+    in the slot can, and it holds the slot (07 D121). Entry e's own schedule stays in the check until `gone_from`, when
+    the switched-off drone leaves it on its landing route (in `others_routes`, as the GCS planned it); a drone only
+    judged lost by silence may still fly that schedule, so the GCS never asks for this then. The same separation check
+    as every route here (every scheduled drone from every pad it may fly from, every other route), the same battery
+    limit (a later take-off than e's own on the same landing). None if no launch before e's exit is clear."""
+    if owner(e) == sysid or sysid not in s.pads:
+        return None
+    if s.clock.step_time(s.exit_step(e)) <= t_order:
+        return None
+    chk = _Check(s, e, sysid, t_order, owner, others_routes, spares, takeoff_slack_s, gone_from=gone_from)
+    r = _plan_rejoin(s, e, sysid, t_order, chk, s.zs + 2.0 * s.inp.min_sep_m, takeoff_slack_s, None, min_cover_s)
+    return None if r is None else _with(r, refill=True)
 
 
 def _with(r: Route, **kw) -> Route:

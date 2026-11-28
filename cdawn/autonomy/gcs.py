@@ -1352,10 +1352,18 @@ class GCSBrain:
             # when no free spare can bridge (`sorted` is stable: the spares keep their order otherwise)
             sp = spares if self.residual is None else \
                 sorted(spares, key=lambda y: self.residual.waiting(y, t, self.bridge_lead) is not None)
-            for x in (sp if f.lost else [f.sysid, *sp]):     # 07 D195: its owner first (a rejoin)
+            # D259: the slot of a drone switched off from the panel (07 D145) is refilled in place by a spare, on the
+            # lost entry's own schedule: the GCS planned the switched-off drone's landing route itself, so it knows when
+            # that drone leaves the slot (the route's launch). A bridge above the slot (07 D144) relays to nobody on a
+            # line spaced at the reach fraction (twin, 1 km: no bridge in any loss, D259). Not for a drone judged lost
+            # by silence alone: it may still fly that slot with a dead radio
+            sw = self.switch_routes.get(f.name) if f.lost and q is not None and f.name in self._switched else None
+
+            def candidate(x, refill):
+                """Spare (or owner) x's route for this hole, with what ordering it needs; None if x cannot fly one."""
                 g = by_sysid.get(x)
                 if g is None or g.tel is None or not g.tel["on_ground"] or g.tel.get("state") != "PAD_READY":
-                    continue
+                    return None
                 # 07 D198, inside out (as D195's missed entries): a spare not yet launched on a bridge over a slot
                 # outboard of this lost drone's slot may bridge this one instead; outboard of an empty slot its bridge
                 # has no route to the mast. Twin, B05 Flight 1's case: freed by the two rules above, the spare was
@@ -1365,15 +1373,15 @@ class GCSBrain:
                 swap = (old is not None and f.lost and q is not None and old.entry < e and x not in self._replaced
                         and g.tel.get("conv_bridge") == old.entry and t + self.bridge_lead < old.t0 - self.bridge_lead)
                 if old is not None and not swap:
-                    continue
+                    return None
                 # 07 D213: a sweep order (B12) not yet near its launch does not keep a drone from a bridge: the bridge wins
                 sweep = None if self.residual is None or old is not None else self.residual.waiting(x, t, self.bridge_lead)
                 if x not in heard or (not swap and sweep is None and t < self._bridge_busy.get(x, -math.inf)) \
                         or g.battery_fault:
-                    continue
+                    return None
                 rh = g.tel.get("roster_h")
                 if rh is None or rh < t - self.t_eff / 2.0:
-                    continue                             # it does not hear the GCS
+                    return None                             # it does not hear the GCS
                 end = s.last_landing_s()
                 # the schedule's own search, which stops at the line's last launch: the open scan never ended for a
                 # drone with no launch turn left (the console froze after a bit-error rate of 1 ended, twin 2026-11-23)
@@ -1391,32 +1399,47 @@ class GCSBrain:
                 if inb is not None and inb.sysid != x:
                     land_by = min(land_by, inb.t_land)
                 others = tuple(b for b in self.bridges.values() if b is not old or not swap)
-                r = br.plan(s, e, x, t + self.bridge_lead, view.owner,
-                            others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values())
-                            + self._excursions(None if sweep is None else x),
-                            spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
-                            land_by=land_by)
+                avoid = others + tuple(self.switch_routes.values()) + tuple(o for o, _ in self._replaced.values()) \
+                    + self._excursions(None if sweep is None else x)
+                if refill:
+                    r = br.plan_refill(s, e, x, t + self.bridge_lead, view.owner, avoid, spares=spares,
+                                       takeoff_slack_s=self.bridge_slack, gone_from=sw.t0)
+                else:
+                    r = br.plan(s, e, x, t + self.bridge_lead, view.owner, avoid,
+                                spares=spares, reach_fraction=self.bridge_reach, takeoff_slack_s=self.bridge_slack,
+                                land_by=land_by)
                 if r is None:
-                    continue
-                if end is not None and r.t_land + s.landing_budget > end:
-                    continue                             # 07 D155: it would still be landing after the line's last drone
+                    return None
+                if not r.refill and end is not None and r.t_land + s.landing_budget > end:
+                    return None                             # 07 D155: it would still be landing after the line's last drone
+                    # (a refill lands in its entry's own landing window, part of the line's schedule)
                 ready = r.ready_s(s)
                 if nxt is not None and s.takeoff_at(nxt) < ready:
-                    continue                             # it holds a turn before the bridge is over
-                if sweep is not None:
-                    self.residual.yield_to_bridge(self, x, t)
-                if swap:
-                    del self.bridges[old.entry]
-                    self._replaced[x] = (old, t)
-                    self.events.append({"t": t, "ev": "bridge_replaced", "drone": g.name, "entry": old.entry,
-                                        "by": e})
-                self.bridges[e] = r
-                self._bridge_busy[x] = ready
-                self.events.append({"t": t, "ev": "bridge_ordered", "drone": g.name, "lost": f.name, "slot": q,
-                                    **r.as_dict()})
-                break
-            else:
+                    return None                             # it holds a turn before the bridge is over
+                return r, x, g, old, swap, sweep, ready
+
+            order = sp if f.lost else [f.sysid, *sp]     # 07 D195: its owner first (a rejoin)
+            got = None
+            if sw is not None:                           # D259: every free spare; the one on the slot first
+                cands = [c for c in (candidate(x, True) for x in order) if c is not None]
+                got = min(cands, key=lambda c: c[0].t_join + c[0].layer_s, default=None)
+            if got is None:
+                got = next((c for c in (candidate(x, False) for x in order) if c is not None), None)
+            if got is None:
                 self.events.append({"t": t, "ev": "bridge_none", "lost": f.name, "entry": e, "slot": q})
+                continue
+            r, x, g, old, swap, sweep, ready = got
+            if sweep is not None:
+                self.residual.yield_to_bridge(self, x, t)
+            if swap:
+                del self.bridges[old.entry]
+                self._replaced[x] = (old, t)
+                self.events.append({"t": t, "ev": "bridge_replaced", "drone": g.name, "entry": old.entry,
+                                    "by": e})
+            self.bridges[e] = r
+            self._bridge_busy[x] = ready
+            self.events.append({"t": t, "ev": "bridge_ordered", "drone": g.name, "lost": f.name, "slot": q,
+                                **r.as_dict()})
 
     def _excursion_block(self, s, j: int, x: int, exc: tuple) -> bool:
         """07 D224: would turn j, flown from drone x's pad, come within R_SAFE + buffer of an outer-search drone already

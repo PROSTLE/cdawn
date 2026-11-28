@@ -1117,7 +1117,7 @@ class Agent:
         z0 = float(self.home[2])
         pad = (float(self.home[0]), float(self.home[1]))
         if own.on_ground:
-            if self.state in ("LANDING", "BRIDGE") or (self.state == "TAKEOFF" and t > r.t_top):
+            if self.state in ("LANDING", "BRIDGE", "WORKING") or (self.state == "TAKEOFF" and t > r.t_top):
                 self._go("CHARGING", t, "touchdown")
                 self.conv_bridge = None
                 self._conv_ready = t + s.swap
@@ -1132,6 +1132,17 @@ class Agent:
             self._go("BRIDGE", t, "airborne")
         self.task = None
         lead = self.cfg.response_delay
+        # D259: a refill on the switched-off drone's slot holds it (07 D121 counts drones on station): on station from
+        # down on the slot (`t_join + layer_s`) until the entry climbs out, a bridge again on its way home
+        slot = None
+        if r.refill and t >= r.t_join + r.layer_s and self.state in ("BRIDGE", "WORKING"):
+            sp_e = s.where(t, r.entry, pad)
+            if sp_e.phase == cv.STATION:
+                slot = sp_e
+        if slot is not None and self.state == "BRIDGE":
+            self._go("WORKING", t, "refill_on_station")
+        elif slot is None and self.state == "WORKING":
+            self._go("BRIDGE", t, "refill_off_station")
         p = route_pos(s, r, t + lead)
         nx = route_pos(s, r, t + lead + 0.5)
         if p is None:
@@ -1139,7 +1150,7 @@ class Agent:
         if nx is None:
             nx = (pad[0], pad[1], 0.0)
         down = t + lead >= r.t_desc
-        if down and self.state == "BRIDGE":
+        if down and self.state in ("BRIDGE", "WORKING"):
             self._go("LANDING", t, "bridge_home")
         target = np.array([p[0], p[1], z0 + p[2]])
         ff = (np.array(nx) - np.array(p)) / 0.5
@@ -1154,7 +1165,8 @@ class Agent:
         v_des[2] = max(-self.cfg.descent_max, min(self.cfg.climb_max, v_des[2]))
         landing = self.state in ("LANDING", "TAKEOFF")
         floor = -1e9 if landing else self._floor(pos[0], pos[1], self._look_r())
-        self.conv_slot = ("bridge", None, "relay")
+        self.conv_slot = ("bridge", None, "relay") if slot is None else \
+            ("station", slot.q, "relay" if fm.is_link(s.ch, s.w_at(t), slot.q) else "sweep")
         sp = self.safety.filter(t, self.sysid, pos, v_des, beacons, floor, landing=landing, on_final=on_final,
                                 floor_margin=self.cfg.clearance, v_now=own.vel, v_cap=self.cfg.v_max,
                                 own_landing=self.state == "LANDING",
