@@ -572,7 +572,8 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
 
 
 def _plan_rejoin(s: "cv.Schedule", e: int, sysid: int, t_order: float, chk: _Check, z_hi: float,
-                 takeoff_slack_s: float, max_wait_s: float | None, min_cover_s: float) -> Route | None:
+                 takeoff_slack_s: float, max_wait_s: float | None, min_cover_s: float,
+                 low: bool = False) -> Route | None:
     """07 D195: the owner of entry `e`, which missed that turn (held on its pad, 07 D149), flies it late. It takes off
     and flies out at a cruise layer (checked: its take-off column, the way out), meets its slot point there and comes
     straight down onto it on the slot's own track (checked: the descent), and from then on flies
@@ -583,7 +584,12 @@ def _plan_rejoin(s: "cv.Schedule", e: int, sysid: int, t_order: float, chk: _Che
     line's drones fly home, so it is clear only before the first exits or between them (the check decides); a lower
     cruise layer is a shorter climb, and the take-off column over a pad in the middle of the apron is free for only one
     short window a period (a 35 s climb to 70 m at `R_COMM` 50 used the whole window, so one late launch a period).
-    It flies only while the slot has at least `min_cover_s` on station after it is down on it."""
+    It flies only while the slot has at least `min_cover_s` on station after it is down on it.
+    `low` (D261, a refill): at each launch time, after those two, the search layer itself, as the line's own entrants
+    fly out to the waiting point: a climb to the slot's height and straight out onto the slot. A climb to the return
+    layer or above meets every drone flying home over the apron at that layer, and with the landings and take-offs of
+    the pads beside it that left no launch time a period clear (twin, Q3 with both losses at R_COMM 100: the gate link's
+    refill ordered at 1511 s had its first clear launch at 2184 s, after the line's end)."""
     inp = s.inp
     a = inp.a_max_mps2
     pad = s.pads[sysid]
@@ -595,6 +601,9 @@ def _plan_rejoin(s: "cv.Schedule", e: int, sysid: int, t_order: float, chk: _Che
     cruise = [(z, inp.arm_to_air_s + takeoff_slack_s + fm.leg_time(z - inp.takeoff_handoff_m, inp.climb_max_mps, a),
                fm.leg_time(z - s.zs, inp.climb_max_mps, a))
               for z in sorted({s.zr, z_hi}) if z > s.zs + 1e-9]
+    if low:                                              # D261: tried last, so a route found before is kept
+        cruise.append((s.zs, inp.arm_to_air_s + takeoff_slack_s
+                       + fm.leg_time(max(0.0, s.zs - inp.takeoff_handoff_m), inp.climb_max_mps, a), 0.0))
     t0 = math.ceil(t_order / START_DT_S) * START_DT_S
     while t0 <= t_order + max_wait:
         if t_desc + s.landing_budget > t0 + limit + 1e-6:
@@ -633,7 +642,8 @@ def plan_refill(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, oth
     if s.clock.step_time(s.exit_step(e)) <= t_order:
         return None
     chk = _Check(s, e, sysid, t_order, owner, others_routes, spares, takeoff_slack_s, gone_from=gone_from)
-    r = _plan_rejoin(s, e, sysid, t_order, chk, s.zs + 2.0 * s.inp.min_sep_m, takeoff_slack_s, None, min_cover_s)
+    r = _plan_rejoin(s, e, sysid, t_order, chk, s.zs + 2.0 * s.inp.min_sep_m, takeoff_slack_s, None, min_cover_s,
+                     low=True)
     return None if r is None else _with(r, refill=True)
 
 
