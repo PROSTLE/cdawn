@@ -1,4 +1,4 @@
-# The 1 km queue in `uavsim` (07 D245): Q0, Q2 and Q1 flown, M1 flying (2026-11-27 / 28)
+# The 1 km queue in `uavsim` (07 D245): Q0, Q2, Q1 and M1 flown (2026-11-27 / 28)
 
 Rows of [`docs/FLIGHTS_PENDING.md`](../../docs/FLIGHTS_PENDING.md). Chain `q_chain.sh` on the simulator machine (Q0, then Q2
 60 s after it), started detached in the organisers' container at 2026-11-27 02:17:53 UTC on `main` `352382e`, script
@@ -100,7 +100,7 @@ camera). The landing windows (H5, `tools/uavsim_apron_gap.py`) and the route to 
 log notes of Q2 (clock `ardupilot_time_boot_ms`, code name `cdawn-0.1.0-nogit`) hold here too; `mission_log/` stays on
 the machine (`/workspace/test/cdawn_runs/q1_20261127T164334Z/mission_log/`).
 
-## M1: the B15 merge, undisturbed R_COMM 50 (07 D248) — flying
+## M1: the B15 merge, undisturbed R_COMM 50 (07 D248) — flown, passes every hard-constraint check
 
 `m1_wait.sh`, started detached in the container 2026-11-27 22:25:35 UTC, waits for `ALL_DONE` in Q1's log, then 60 s,
 then runs `q_flight.sh m1 params_r50.yaml - 14 18 0.5018 4200 20 1200` with `CODE=/workspace/test/cdawn_m1`: the tree of
@@ -109,5 +109,32 @@ then runs `q_flight.sh m1 params_r50.yaml - 14 18 0.5018 4200 20 1200` with `COD
 fleet 18, 0.5018 of the area.
 
 `m1_wait.log`: Q1's `ALL_DONE` seen 02:58:36 UTC on 28 Nov, M1 started 02:59:36 (`cdawn_runs/m1_20261128T025936Z`);
-`uavsim up` done 03:02:50; its schedule check passed 03:10:44 (14 slots, fleet 18, 0.5018). Expected `ALL_DONE` about 13:00–13:30 UTC on 28 Nov (estimate from
-Q1's 10 h 15 min).
+`uavsim up` done 03:02:50; its schedule check passed 03:10:44 (14 slots, fleet 18, 0.5018). Runner 03:10:44 → 12:50:55,
+exit 0, `t_start` 50.832 s, mission end 3199.28 s `all_home_after_line_end`; `ALL_DONE` 13:21:40 UTC (**10 h 22 min wall**).
+Archive `hackatoons_20261128T025936Z.tar.gz`, SHA-256
+`dcbf5e636f019a5b298e8954f07d7c81217596c0f0dbca656139d8bf88f6f7c6` (the same on the machine and on the Mac). Evidence `m1/`:
+the files of `q1/` plus `conveyor_check.*` and `apron_gap.*` (`tools/uavsim_conveyor_check.py`, `tools/uavsim_apron_gap.py`
+with `../flights_1km_20261127/params/params_r50.yaml` and the run's manifest) and `excursion_check.txt` (every outer-search
+launch against the order its drone took, and each outer-search landing against its piece's planned `t_land`). The check
+tools are unchanged between `477d5e4` and the commit that adds this section (only `cdawn/server` and `cdawn/twin` moved).
+
+| Check (FLIGHTS_PENDING M1: every hard-constraint check) | `uavsim` | twin (`../b15_merge_20261128/q_merged_379bbb0/twin_q1_none.json`, code `379bbb0`) |
+|---|---|---|
+| no pair below R_SAFE 20 (`uavsim_bag_check.py --r-safe 20`, exit 0) | **closest airborne pair 24.94 m** (`gimbal_1` / `gimbal_16`, sim 610.1 s, over the apron, 24.9 m apart in height) | 25.0 m |
+| no sortie over 1200 s (`--t-max-s 1200`) | **longest 1161.5 s** (pose log); 1171.05 s by the runner's `sortie_end` | 1174.6 s |
+| pads and spots (`uavsim_pad_check.py --events`, H4) | **pass**: 21 on their pads, 3 on their planned spots, 0 failed | — |
+| fence | **closest pose 28.12 m inside** the twin's fence box (`gimbal_20`, sim 818.3 s) | — |
+| landings (H5, 07 D180: line landings ≤ 34.5 s from the scheduled descent start to the disarm, bridge landings ≤ their hold − 2 s) | **37 line landings 27.01–27.99 s**, 0 bridge landings. The tool's FAIL line is its own pairing: it reads `gimbal_1`'s outer-search landing (piece 4, disarm mission 2623.69 s) as a second landing of its last line entry 20, so 718.67 s; its one "overlap" is `gimbal_0`'s take-off at mission 2019.4 s while `gimbal_1` sat disarmed on the pad 6 m away (on the ground from 1932.6 s to its launch at 2090.4 s) | 0 hard-constraint events |
+| outer-search landings (no H5 rule covers them; `excursion_check.txt`) | 6 on their own pads, disarm 21.1–22.0 s before the piece's planned `t_land`; **3 on their reserve spots, disarm 2.60–3.14 s after it** (for a spot `t_land` is the modelled touchdown with no margin, `residual.py` `land_hold_s = descent_s`; each spot was that piece's own, 109–149 m from its own pad) | — |
+| `excursion_launch` with a reserve spot in each piece's order | **9 of 9** (pieces 10000–10003 and 0–4) | 9 launches |
+| mission log (row L) | `mission_log_check.py` OK, exit 0: `start` and `end` records, 10 reports with their images | — |
+| runner gaps, faults | largest `state` gap 1.09 s ≤ 1.5 s; 0 `drone_lost_detected`, 0 `battery_fault_detected`, 0 `runner_error`, 0 `bridge_ordered`; 2 slow GCS steps, worst 2.73 s wall at mission 0.21 s | 0 hard-constraint events |
+| line take-offs / outer launches | 37 (18 drones) / 9 | 37 / 9 |
+| sites | **10** (markers 4, 8, 0, 1, 3, 2, 9, 5, 6, 7), **6 inside 10 s**; late: marker 0 257.0 s, 9 323.8 s, 6 720.3 s, 7 743.0 s | 10, 6 inside 10 s |
+
+**Verdict (07 D248): every hard-constraint check passes, so B15 stays on `main` and Q7 flies on it.** Two things this flight
+shows that no gate covered: the three reserve-spot landings came down about 3 s after their modelled touchdown (no rule
+sets a window for a spot nobody else uses), and markers 6 and 7, detected by outer-search drones at mission 1549–1550 s,
+reached the GCS 720–743 s later, as the twin's late outer-search images (07 D248). The route to the mast was not computed.
+The mission log notes of Q2 (clock `ardupilot_time_boot_ms`, code name `cdawn-0.1.0-nogit`) hold here too; `mission_log/`
+stays on the machine (`/workspace/test/cdawn_runs/m1_20261128T025936Z/mission_log/`).
