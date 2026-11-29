@@ -1,0 +1,14 @@
+## tools/verify_all.py --ledger (A5)
+A5 ledger citations  PASS     40 distinct S# cited, all present in 03 (71 in ledger)
+rc=0
+## A2 hardcode audit
+3 passed in 0.66s
+## A3 fair-play audit
+10 passed in 0.15s
+## A4 upstream drift
+   ok   S7   uavsim/docs/MANUAL.md: `127.0.0.1:<14651 + 10·i>`
+
+no drift: every pinned organiser fact still matches upstream
+rc=0
+## A1 unit tests (all): pytest_d0bfd16.txt
+761 passed, 3 skipped, 1 xfailed, 1 warning in 5511.95s (1:31:51)
