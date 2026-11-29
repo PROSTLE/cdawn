@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "/Users/aryankalra/Desktop/iitb/cdawn_fastrefill/tools/verify_all.py", line 77, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/aryankalra/Desktop/iitb/cdawn_fastrefill/tools/verify_all.py", line 58, in main
+    code, last = run([sys.executable, "-m", "pytest", "-q"])
+                 ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/aryankalra/Desktop/iitb/cdawn_fastrefill/tools/verify_all.py", line 40, in run
+    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/subprocess.py", line 556, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/subprocess.py", line 1222, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/subprocess.py", line 2129, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/subprocess.py", line 1269, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/Users/aryankalra/Desktop/iitb/cdawn/.venv/bin/python', '-m', 'pytest', '-q']' timed out after 1800 seconds
+verify_all exit 1
+--- rerun of the parts other than A1 (A1 = full pytest, see pytest_7d8cfb9.txt: 762 passed) ---
+A5 ledger citations  PASS     40 distinct S# cited, all present in 03 (71 in ledger)
+13 passed in 1.17s
+A4 upstream: ['   ok   S7   uavsim/docs/MANUAL.md: `127.0.0.1:<14651 + 10·i>`', '', 'no drift: every pinned organiser fact still matches upstream'] exit 0

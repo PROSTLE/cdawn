@@ -1,0 +1,199 @@
+{
+ "tag": "q1_all",
+ "params": {
+  "R_COMM": 50.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "inject": [
+  {
+   "t": 600,
+   "cmd": "gcs_outage",
+   "on": true
+  },
+  {
+   "t": 690,
+   "cmd": "gcs_outage",
+   "on": false
+  },
+  {
+   "t": 900,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 0.001
+  },
+  {
+   "t": 1100,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 0.0
+  },
+  {
+   "t": 1300,
+   "cmd": "emergency",
+   "x": -300,
+   "y": -300
+  }
+ ],
+ "applied": [
+  {
+   "t_asked": 600,
+   "t": 600.0,
+   "cmd": "gcs_outage",
+   "on": true
+  },
+  {
+   "t_asked": 690,
+   "t": 690.0,
+   "cmd": "gcs_outage",
+   "on": false
+  },
+  {
+   "t_asked": 900,
+   "t": 900.0,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 0.001
+  },
+  {
+   "t_asked": 1100,
+   "t": 1100.0,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 0.0
+  },
+  {
+   "t_asked": 1300,
+   "t": 1300.0,
+   "cmd": "emergency",
+   "x": -300,
+   "y": -300
+  }
+ ],
+ "run_dir": "/Users/aryankalra/Desktop/iitb/cdawn_fastrefill/eval_results/fast_refill_20261128/q_fix_b4adbf8/twin_logs_q1_all/uavsim_forest_1000_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261128T201617",
+ "connectivity": 0.7643,
+ "sites_found": 10,
+ "in_deadline": 6,
+ "detect_to_gcs_p95_s": 736.49,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 10,
+ "inside_10s_by_2400": 6,
+ "reports": {
+  "0": [
+   769.83,
+   257.232
+  ],
+  "1": [
+   903.63,
+   0.235
+  ],
+  "2": [
+   1880.23,
+   0.23
+  ],
+  "3": [
+   1761.62,
+   0.224
+  ],
+  "4": [
+   368.63,
+   0.23
+  ],
+  "5": [
+   2156.83,
+   0.228
+  ],
+  "6": [
+   2270.4,
+   720.204
+  ],
+  "7": [
+   2295.4,
+   749.804
+  ],
+  "8": [
+   750.03,
+   0.23
+  ],
+  "9": [
+   1991.83,
+   323.632
+  ]
+ },
+ "line_takeoffs": 37,
+ "outer_launches": 9,
+ "reactions": [
+  {
+   "t": 600.0,
+   "ev": "disturbance",
+   "kind": "gcs_outage"
+  },
+  {
+   "t": 690.0,
+   "ev": "disturbance",
+   "kind": "gcs_restored"
+  },
+  {
+   "t": 900.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "ber",
+   "value": 0.001
+  },
+  {
+   "t": 1100.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "ber",
+   "value": 0.0
+  },
+  {
+   "t": 1300.0,
+   "ev": "disturbance",
+   "kind": "emergency"
+  },
+  {
+   "t": 1300.0,
+   "ev": "emergency_task",
+   "xy": [
+    -300.0,
+    -300.0
+   ]
+  },
+  {
+   "t": 1300.0,
+   "ev": "sweep_turn",
+   "xy": [
+    -300.0,
+    -300.0
+   ],
+   "turn": false,
+   "t_c": null,
+   "over_s": 83.0,
+   "over_turned_s": 37.5
+  },
+  {
+   "t": 1322.2,
+   "ev": "sweep_turn",
+   "xy": [
+    -300.0,
+    -300.0
+   ],
+   "turn": false,
+   "t_c": null,
+   "over_s": 61.0,
+   "over_turned_s": 60.0
+  }
+ ]
+}

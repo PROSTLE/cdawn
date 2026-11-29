@@ -1,0 +1,81 @@
+{
+ "tag": "q3_ab",
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "applied": [
+  {
+   "t_asked": 900,
+   "t": 900.0,
+   "cmd": "fail_uav",
+   "entry": 12,
+   "victim": {
+    "twin": "uav_11",
+    "uavsim": "ardupilot_iris_gimbal_11",
+    "entry": 12,
+    "slot": 6.09,
+    "kind": "search"
+   }
+  },
+  {
+   "t_asked": 1500,
+   "t": 1500.0,
+   "cmd": "fail_uav",
+   "entry": 24,
+   "victim": {
+    "twin": "uav_9",
+    "uavsim": "ardupilot_iris_gimbal_9",
+    "entry": 24,
+    "slot": 1.0,
+    "kind": "link"
+   }
+  }
+ ],
+ "run_dir": "q_merged_7d8cfb9/twin_logs_q3_ab/uavsim_forest_1000_baseline_R_COMM100_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261129T040516",
+ "connectivity": 0.6848,
+ "sites_found": 9,
+ "in_deadline": 6,
+ "detect_to_gcs_p95_s": 144.19,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [
+  null,
+  null
+ ],
+ "conveyor_losses": [
+  {
+   "t": 900.0,
+   "drone": "uav_11",
+   "phase": "station",
+   "slot": 6.09,
+   "slot_kind": "search",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  },
+  {
+   "t": 1500.0,
+   "drone": "uav_9",
+   "phase": "station",
+   "slot": 1.0,
+   "slot_kind": "link",
+   "recovery_s": null,
+   "never": true,
+   "after_line_end": false
+  }
+ ],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 6,
+ "line_takeoffs": 32,
+ "outer_launches": 13
+}

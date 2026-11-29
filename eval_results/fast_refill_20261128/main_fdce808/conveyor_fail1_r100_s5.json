@@ -1,0 +1,106 @@
+{
+ "tag": "conveyor_fail1_r100_s5",
+ "mode": "conveyor",
+ "R_COMM": 100.0,
+ "seed": 5,
+ "profile": "fail1",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "metrics": {
+  "t": 2400.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 9,
+  "priority_score": 0.4699,
+  "spawn_to_detect_mean_s": 403.8,
+  "detect_to_gcs_p50_s": 0.76,
+  "detect_to_gcs_p95_s": 62.59,
+  "geoloc_err_mean_m": 0.77,
+  "connectivity": 0.8028,
+  "downtime_s": 7771.4,
+  "outages": 77,
+  "longest_outage_s": 442.0,
+  "relay_reallocations": 32,
+  "planned_reallocations": 32,
+  "recovery_mean_s": 0.0,
+  "recoveries": 1,
+  "conveyor_recovery_s": [
+   0.0
+  ],
+  "conveyor_losses": [
+   {
+    "t": 641.6,
+    "drone": "uav_15",
+    "phase": "excursion",
+    "recovery_s": 0.0,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 32,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 1318,
+  "safety_interventions_acting": 889,
+  "all_home": false,
+  "min_sep_m": 23.93,
+  "fence_margin_m": 25.89
+ },
+ "schedule_flown": [
+  {
+   "t": 641.58,
+   "cmd": "fail",
+   "role": "any",
+   "pick_u": 0.66513980422917
+  }
+ ],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 11,
+   "period_s": 90.853,
+   "tag": 26.254,
+   "line_end_s": 2216.019,
+   "first_step_s": 26.254,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "run_dir": "runs/km1000/conveyor_fail1_r100_s5/uavsim_forest_1000_fail1_R_COMM100_n24_vary_s5_20261128T205405",
+ "provenance": {
+  "code_version": "fdce808",
+  "scenario_sha256": "83a868e71fc3572b924f28b0500a370dca4414a11ca7b835eec7865b165f4be7",
+  "seed": 5,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 100.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 329.2
+}

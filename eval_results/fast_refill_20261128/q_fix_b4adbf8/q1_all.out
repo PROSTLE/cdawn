@@ -1,0 +1,64 @@
+{
+ "tag": "q1_all",
+ "params": {
+  "R_COMM": 50.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "applied": [
+  {
+   "t_asked": 600,
+   "t": 600.0,
+   "cmd": "gcs_outage",
+   "on": true
+  },
+  {
+   "t_asked": 690,
+   "t": 690.0,
+   "cmd": "gcs_outage",
+   "on": false
+  },
+  {
+   "t_asked": 900,
+   "t": 900.0,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 0.001
+  },
+  {
+   "t_asked": 1100,
+   "t": 1100.0,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 0.0
+  },
+  {
+   "t_asked": 1300,
+   "t": 1300.0,
+   "cmd": "emergency",
+   "x": -300,
+   "y": -300
+  }
+ ],
+ "run_dir": "/Users/aryankalra/Desktop/iitb/cdawn_fastrefill/eval_results/fast_refill_20261128/q_fix_b4adbf8/twin_logs_q1_all/uavsim_forest_1000_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261128T201617",
+ "connectivity": 0.7643,
+ "sites_found": 10,
+ "in_deadline": 6,
+ "detect_to_gcs_p95_s": 736.49,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.6,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 10,
+ "inside_10s_by_2400": 6,
+ "line_takeoffs": 37,
+ "outer_launches": 9
+}
