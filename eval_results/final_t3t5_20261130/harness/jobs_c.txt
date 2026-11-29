@@ -1,0 +1,3 @@
+t3_rs35 conveyor 40 1 baseline
+t3_rs35 conveyor 40 2 baseline
+t3_rs35 conveyor 40 3 baseline

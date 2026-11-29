@@ -1,0 +1,2983 @@
+{
+ "tag": "frontier_baseline_r50_s4",
+ "mode": "frontier",
+ "R_COMM": 50.0,
+ "seed": 4,
+ "profile": "baseline",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "network": {
+  "telemetry": {
+   "originated": 84000,
+   "delivered": 83443,
+   "dropped": 252,
+   "pdr": 0.9933690476190477,
+   "lat_p50_ms": 2.256000000215863,
+   "lat_p95_ms": 6044.51199999995
+  },
+  "plan": {
+   "originated": 5239,
+   "delivered": 5228,
+   "dropped": 6,
+   "pdr": 0.9979003626646307,
+   "lat_p50_ms": 2.1600000000034925,
+   "lat_p95_ms": 137014.42799999999
+  },
+  "coverage": {
+   "originated": 11932,
+   "delivered": 11756,
+   "dropped": 31,
+   "pdr": 0.9852497485752598,
+   "lat_p50_ms": 156206.04800000024,
+   "lat_p95_ms": 260828.9208
+  },
+  "candidate": {
+   "originated": 1759,
+   "delivered": 1754,
+   "dropped": 0,
+   "pdr": 0.9971574758385446,
+   "lat_p50_ms": 94904.32,
+   "lat_p95_ms": 219096.4799999998
+  },
+  "report": {
+   "originated": 97,
+   "delivered": 97,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 32206.480000000054,
+   "lat_p95_ms": 114724.32000000007
+  },
+  "image": {
+   "originated": 1552,
+   "delivered": 1552,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 32218.28800000003,
+   "lat_p95_ms": 116012.19199999991
+  }
+ },
+ "dist_events": [
+  {
+   "t": 38.6,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S03_06"
+  },
+  {
+   "t": 64.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.2,
+   "last_task": "S03_07"
+  },
+  {
+   "t": 90.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S03_08"
+  },
+  {
+   "t": 116.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S03_09"
+  },
+  {
+   "t": 142.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S03_14"
+  },
+  {
+   "t": 142.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 142.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S03_11"
+  },
+  {
+   "t": 160.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S03_04"
+  },
+  {
+   "t": 166.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S03_12"
+  },
+  {
+   "t": 192.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S02_03"
+  },
+  {
+   "t": 192.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S07_03"
+  },
+  {
+   "t": 206.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S02_15"
+  },
+  {
+   "t": 218.8,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": "S03_11"
+  },
+  {
+   "t": 230.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 18.0,
+   "last_task": "S03_11"
+  },
+  {
+   "t": 242.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S05_11"
+  },
+  {
+   "t": 268.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S07_07"
+  },
+  {
+   "t": 270.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S07_09"
+  },
+  {
+   "t": 270.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S07_07"
+  },
+  {
+   "t": 270.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_07"
+  },
+  {
+   "t": 280.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C1_249"
+  },
+  {
+   "t": 304.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_11"
+  },
+  {
+   "t": 304.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S07_09"
+  },
+  {
+   "t": 304.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C0_193"
+  },
+  {
+   "t": 314.8,
+   "ev": "out_of_contact",
+   "drone": "uav_2",
+   "task": "S11_11"
+  },
+  {
+   "t": 314.8,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": "S07_09"
+  },
+  {
+   "t": 316.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 9.0,
+   "last_task": "S11_11"
+  },
+  {
+   "t": 316.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 9.0,
+   "last_task": "S07_09"
+  },
+  {
+   "t": 326.8,
+   "ev": "out_of_contact",
+   "drone": "uav_3",
+   "task": "S07_09"
+  },
+  {
+   "t": 326.8,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": "S05_11"
+  },
+  {
+   "t": 350.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 31.0,
+   "last_task": "S07_09"
+  },
+  {
+   "t": 350.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "silent_while_route_expected",
+   "silence_s": 31.0,
+   "last_task": "S05_11"
+  },
+  {
+   "t": 366.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S03_17"
+  },
+  {
+   "t": 366.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S03_01"
+  },
+  {
+   "t": 366.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C0_193"
+  },
+  {
+   "t": 376.8,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": "S07_07"
+  },
+  {
+   "t": 406.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 36.0,
+   "last_task": "S11_11"
+  },
+  {
+   "t": 414.8,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": "S03_00"
+  },
+  {
+   "t": 414.8,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "S06_15"
+  },
+  {
+   "t": 414.8,
+   "ev": "out_of_contact",
+   "drone": "uav_8",
+   "task": "S03_18"
+  },
+  {
+   "t": 414.8,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": "confirm:C1_249"
+  },
+  {
+   "t": 416.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 8.0,
+   "last_task": "S03_00"
+  },
+  {
+   "t": 416.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 8.0,
+   "last_task": "S06_15"
+  },
+  {
+   "t": 416.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 8.0,
+   "last_task": "S03_18"
+  },
+  {
+   "t": 416.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 8.0,
+   "last_task": "confirm:C1_249"
+  },
+  {
+   "t": 432.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S03_01"
+  },
+  {
+   "t": 450.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_15"
+  },
+  {
+   "t": 458.8,
+   "ev": "out_of_contact",
+   "drone": "uav_3",
+   "task": null
+  },
+  {
+   "t": 458.8,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": "S11_03"
+  },
+  {
+   "t": 458.8,
+   "ev": "out_of_contact",
+   "drone": "uav_10",
+   "task": "S06_15"
+  },
+  {
+   "t": 458.8,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": "S07_13"
+  },
+  {
+   "t": 458.8,
+   "ev": "out_of_contact",
+   "drone": "uav_14",
+   "task": "S07_15"
+  },
+  {
+   "t": 464.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": "S11_03"
+  },
+  {
+   "t": 464.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": "S07_13"
+  },
+  {
+   "t": 464.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": "S07_15"
+  },
+  {
+   "t": 474.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S07_05"
+  },
+  {
+   "t": 474.8,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": "confirm:C1_249"
+  },
+  {
+   "t": 484.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S07_05"
+  },
+  {
+   "t": 484.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 32.0,
+   "last_task": "confirm:C7_441"
+  },
+  {
+   "t": 490.8,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": "confirm:C1_249"
+  },
+  {
+   "t": 490.8,
+   "ev": "out_of_contact",
+   "drone": "uav_15",
+   "task": "S07_11"
+  },
+  {
+   "t": 500.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 16.0,
+   "last_task": "confirm:C1_249"
+  },
+  {
+   "t": 500.8,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_while_route_expected",
+   "silence_s": 16.0,
+   "last_task": "S07_11"
+  },
+  {
+   "t": 515.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "S06_15"
+  },
+  {
+   "t": 515.0,
+   "ev": "out_of_contact",
+   "drone": "uav_2",
+   "task": "S07_15"
+  },
+  {
+   "t": 515.0,
+   "ev": "out_of_contact",
+   "drone": "uav_6",
+   "task": "S07_14"
+  },
+  {
+   "t": 515.0,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": null
+  },
+  {
+   "t": 519.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.2,
+   "last_task": "S06_15"
+  },
+  {
+   "t": 519.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.2,
+   "last_task": "S07_15"
+  },
+  {
+   "t": 519.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.2,
+   "last_task": "S07_14"
+  },
+  {
+   "t": 535.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C11_499"
+  },
+  {
+   "t": 535.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S06_15"
+  },
+  {
+   "t": 537.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "hold:uav_16"
+  },
+  {
+   "t": 541.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C7_441"
+  },
+  {
+   "t": 555.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C2_294"
+  },
+  {
+   "t": 583.0,
+   "ev": "out_of_contact",
+   "drone": "uav_8",
+   "task": "S06_15"
+  },
+  {
+   "t": 583.0,
+   "ev": "out_of_contact",
+   "drone": "uav_13",
+   "task": "S07_13"
+  },
+  {
+   "t": 583.0,
+   "ev": "out_of_contact",
+   "drone": "uav_18",
+   "task": "S07_05"
+  },
+  {
+   "t": 599.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 23.0,
+   "last_task": "S06_15"
+  },
+  {
+   "t": 599.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "silent_while_route_expected",
+   "silence_s": 23.0,
+   "last_task": "S07_13"
+  },
+  {
+   "t": 599.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_18",
+   "why": "silent_while_route_expected",
+   "silence_s": 22.0,
+   "last_task": "S07_05"
+  },
+  {
+   "t": 605.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": null
+  },
+  {
+   "t": 613.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S06_15"
+  },
+  {
+   "t": 615.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C8_450"
+  },
+  {
+   "t": 615.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S07_05"
+  },
+  {
+   "t": 615.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C14_592"
+  },
+  {
+   "t": 625.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": "S07_05"
+  },
+  {
+   "t": 625.0,
+   "ev": "out_of_contact",
+   "drone": "uav_19",
+   "task": "confirm:C9_471"
+  },
+  {
+   "t": 631.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "silent_while_route_expected",
+   "silence_s": 13.0,
+   "last_task": "S07_01"
+  },
+  {
+   "t": 631.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_while_route_expected",
+   "silence_s": 13.0,
+   "last_task": "confirm:C9_471"
+  },
+  {
+   "t": 643.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C12_597"
+  },
+  {
+   "t": 643.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S09_15"
+  },
+  {
+   "t": 643.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S07_17"
+  },
+  {
+   "t": 643.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": null
+  },
+  {
+   "t": 643.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C14_592"
+  },
+  {
+   "t": 643.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S09_03"
+  },
+  {
+   "t": 643.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S07_18"
+  },
+  {
+   "t": 655.0,
+   "ev": "out_of_contact",
+   "drone": "uav_5",
+   "task": "S07_01"
+  },
+  {
+   "t": 659.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_20",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "hold:uav_20"
+  },
+  {
+   "t": 671.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 23.0,
+   "last_task": "S07_01"
+  },
+  {
+   "t": 683.0,
+   "ev": "out_of_contact",
+   "drone": "uav_2",
+   "task": "S07_18"
+  },
+  {
+   "t": 683.0,
+   "ev": "out_of_contact",
+   "drone": "uav_6",
+   "task": "S09_15"
+  },
+  {
+   "t": 683.0,
+   "ev": "out_of_contact",
+   "drone": "uav_8",
+   "task": "S07_17"
+  },
+  {
+   "t": 683.0,
+   "ev": "out_of_contact",
+   "drone": "uav_16",
+   "task": "S07_01"
+  },
+  {
+   "t": 683.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": "confirm:C13_627"
+  },
+  {
+   "t": 685.0,
+   "ev": "out_of_contact",
+   "drone": "uav_17",
+   "task": "S07_00"
+  },
+  {
+   "t": 695.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "hold:uav_7"
+  },
+  {
+   "t": 699.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 22.0,
+   "last_task": "S07_18"
+  },
+  {
+   "t": 699.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 22.0,
+   "last_task": "S09_15"
+  },
+  {
+   "t": 699.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 22.0,
+   "last_task": "S07_17"
+  },
+  {
+   "t": 699.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "silent_while_route_expected",
+   "silence_s": 22.0,
+   "last_task": "S07_01"
+  },
+  {
+   "t": 699.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_21",
+   "why": "silent_while_route_expected",
+   "silence_s": 22.0,
+   "last_task": "confirm:C13_627"
+  },
+  {
+   "t": 703.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 25.0,
+   "last_task": "hold:uav_17"
+  },
+  {
+   "t": 715.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": "confirm:C16_665"
+  },
+  {
+   "t": 715.0,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": "S07_01"
+  },
+  {
+   "t": 715.0,
+   "ev": "out_of_contact",
+   "drone": "uav_19",
+   "task": null
+  },
+  {
+   "t": 715.0,
+   "ev": "out_of_contact",
+   "drone": "uav_22",
+   "task": "confirm:C12_508"
+  },
+  {
+   "t": 717.0,
+   "ev": "out_of_contact",
+   "drone": "uav_4",
+   "task": null
+  },
+  {
+   "t": 717.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C12_597"
+  },
+  {
+   "t": 721.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": "S07_01"
+  },
+  {
+   "t": 725.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": "confirm:C16_665"
+  },
+  {
+   "t": 727.0,
+   "ev": "out_of_contact",
+   "drone": "uav_10",
+   "task": "confirm:C12_597"
+  },
+  {
+   "t": 727.0,
+   "ev": "out_of_contact",
+   "drone": "uav_22",
+   "task": "confirm:C12_508"
+  },
+  {
+   "t": 733.0,
+   "ev": "out_of_contact",
+   "drone": "uav_4",
+   "task": "S07_18"
+  },
+  {
+   "t": 733.0,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": "confirm:C15_700"
+  },
+  {
+   "t": 733.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": "S09_15"
+  },
+  {
+   "t": 743.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "confirm:C3_318"
+  },
+  {
+   "t": 743.0,
+   "ev": "out_of_contact",
+   "drone": "uav_13",
+   "task": "S07_00"
+  },
+  {
+   "t": 743.0,
+   "ev": "out_of_contact",
+   "drone": "uav_18",
+   "task": "S11_09"
+  },
+  {
+   "t": 743.0,
+   "ev": "out_of_contact",
+   "drone": "uav_19",
+   "task": "S07_01"
+  },
+  {
+   "t": 743.0,
+   "ev": "out_of_contact",
+   "drone": "uav_23",
+   "task": "confirm:C13_508"
+  },
+  {
+   "t": 747.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "S07_00"
+  },
+  {
+   "t": 747.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_18",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "S11_09"
+  },
+  {
+   "t": 747.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "S07_01"
+  },
+  {
+   "t": 747.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_23",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "confirm:C13_508"
+  },
+  {
+   "t": 753.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "confirm:C3_318"
+  },
+  {
+   "t": 769.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "S07_01"
+  },
+  {
+   "t": 769.0,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": "S09_15"
+  },
+  {
+   "t": 783.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 21.0,
+   "last_task": "S07_01"
+  },
+  {
+   "t": 783.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 56.0,
+   "last_task": "S07_18"
+  },
+  {
+   "t": 783.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 56.0,
+   "last_task": "confirm:C15_700"
+  },
+  {
+   "t": 783.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 21.0,
+   "last_task": "confirm:C13_627"
+  },
+  {
+   "t": 783.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_21",
+   "why": "silent_while_route_expected",
+   "silence_s": 56.0,
+   "last_task": "confirm:C15_724"
+  },
+  {
+   "t": 795.0,
+   "ev": "out_of_contact",
+   "drone": "uav_5",
+   "task": "S07_01"
+  },
+  {
+   "t": 799.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": "confirm:C15_756"
+  },
+  {
+   "t": 799.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": "S11_15"
+  },
+  {
+   "t": 799.0,
+   "ev": "out_of_contact",
+   "drone": "uav_23",
+   "task": "S09_15"
+  },
+  {
+   "t": 803.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S07_18"
+  },
+  {
+   "t": 803.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_22",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C14_627"
+  },
+  {
+   "t": 823.0,
+   "ev": "out_of_contact",
+   "drone": "uav_17",
+   "task": "S09_15"
+  },
+  {
+   "t": 839.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": "confirm:C15_756"
+  },
+  {
+   "t": 839.0,
+   "ev": "out_of_contact",
+   "drone": "uav_3",
+   "task": "S11_13"
+  },
+  {
+   "t": 839.0,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": "confirm:C15_700"
+  },
+  {
+   "t": 839.0,
+   "ev": "out_of_contact",
+   "drone": "uav_10",
+   "task": "S15_11"
+  },
+  {
+   "t": 839.0,
+   "ev": "out_of_contact",
+   "drone": "uav_14",
+   "task": "S11_05"
+  },
+  {
+   "t": 839.0,
+   "ev": "out_of_contact",
+   "drone": "uav_15",
+   "task": "S11_09"
+  },
+  {
+   "t": 853.0,
+   "ev": "out_of_contact",
+   "drone": "uav_17",
+   "task": "S07_00"
+  },
+  {
+   "t": 855.0,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": "S11_14"
+  },
+  {
+   "t": 869.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 36.0,
+   "last_task": "confirm:C15_756"
+  },
+  {
+   "t": 869.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 36.0,
+   "last_task": "S11_13"
+  },
+  {
+   "t": 869.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 36.0,
+   "last_task": "S15_11"
+  },
+  {
+   "t": 869.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "silent_while_route_expected",
+   "silence_s": 76.0,
+   "last_task": "S11_15"
+  },
+  {
+   "t": 869.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 36.0,
+   "last_task": "S11_05"
+  },
+  {
+   "t": 869.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_while_route_expected",
+   "silence_s": 36.0,
+   "last_task": "S11_09"
+  },
+  {
+   "t": 869.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_23",
+   "why": "silent_while_route_expected",
+   "silence_s": 76.0,
+   "last_task": "S15_07"
+  },
+  {
+   "t": 883.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S11_13"
+  },
+  {
+   "t": 883.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S11_09"
+  },
+  {
+   "t": 883.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C15_700"
+  },
+  {
+   "t": 883.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S15_11"
+  },
+  {
+   "t": 883.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S11_15"
+  },
+  {
+   "t": 883.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S11_05"
+  },
+  {
+   "t": 883.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S12_07"
+  },
+  {
+   "t": 883.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_22",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S11_14"
+  },
+  {
+   "t": 917.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "S11_15"
+  },
+  {
+   "t": 917.0,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": "S15_03"
+  },
+  {
+   "t": 917.0,
+   "ev": "out_of_contact",
+   "drone": "uav_19",
+   "task": "S15_11"
+  },
+  {
+   "t": 937.0,
+   "ev": "out_of_contact",
+   "drone": "uav_4",
+   "task": "S11_13"
+  },
+  {
+   "t": 937.0,
+   "ev": "out_of_contact",
+   "drone": "uav_18",
+   "task": null
+  },
+  {
+   "t": 937.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": "confirm:C15_724"
+  },
+  {
+   "t": 947.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": "confirm:C15_724"
+  },
+  {
+   "t": 953.0,
+   "ev": "out_of_contact",
+   "drone": "uav_18",
+   "task": "S11_14"
+  },
+  {
+   "t": 969.0,
+   "ev": "out_of_contact",
+   "drone": "uav_18",
+   "task": "S11_15"
+  },
+  {
+   "t": 977.0,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": "confirm:C13_627"
+  },
+  {
+   "t": 979.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": "S00_01"
+  },
+  {
+   "t": 979.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "S00_00"
+  },
+  {
+   "t": 979.0,
+   "ev": "out_of_contact",
+   "drone": "uav_5",
+   "task": "S15_07"
+  },
+  {
+   "t": 979.0,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": "S11_14"
+  },
+  {
+   "t": 979.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": null
+  },
+  {
+   "t": 1011.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": "S00_16"
+  },
+  {
+   "t": 1011.0,
+   "ev": "out_of_contact",
+   "drone": "uav_23",
+   "task": "S00_02"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 63.0,
+   "last_task": "S00_01"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 63.0,
+   "last_task": "S00_00"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 104.0,
+   "last_task": "S00_18"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 63.0,
+   "last_task": "S15_07"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 63.0,
+   "last_task": "S00_17"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 124.0,
+   "last_task": "S11_05"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_while_route_expected",
+   "silence_s": 124.0,
+   "last_task": "S15_11"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_21",
+   "why": "silent_while_route_expected",
+   "silence_s": 31.0,
+   "last_task": "confirm:C13_627"
+  },
+  {
+   "t": 1035.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_23",
+   "why": "silent_while_route_expected",
+   "silence_s": 31.0,
+   "last_task": "S00_02"
+  },
+  {
+   "t": 1037.0,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": "confirm:C21_963"
+  },
+  {
+   "t": 1047.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C21_963"
+  },
+  {
+   "t": 1051.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": "confirm:C16_903"
+  },
+  {
+   "t": 1053.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C20_959"
+  },
+  {
+   "t": 1053.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C13_865"
+  },
+  {
+   "t": 1053.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S00_16"
+  },
+  {
+   "t": 1053.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C14_627"
+  },
+  {
+   "t": 1061.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": null
+  },
+  {
+   "t": 1083.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "silent_while_route_expected",
+   "silence_s": 38.0,
+   "last_task": "confirm:C16_903"
+  },
+  {
+   "t": 1089.0,
+   "ev": "out_of_contact",
+   "drone": "uav_10",
+   "task": "S00_16"
+  },
+  {
+   "t": 1089.0,
+   "ev": "out_of_contact",
+   "drone": "uav_14",
+   "task": "confirm:C21_959"
+  },
+  {
+   "t": 1089.0,
+   "ev": "out_of_contact",
+   "drone": "uav_16",
+   "task": "confirm:C17_903"
+  },
+  {
+   "t": 1089.0,
+   "ev": "out_of_contact",
+   "drone": "uav_17",
+   "task": "confirm:C14_627"
+  },
+  {
+   "t": 1089.0,
+   "ev": "out_of_contact",
+   "drone": "uav_22",
+   "task": "S00_17"
+  },
+  {
+   "t": 1091.0,
+   "ev": "out_of_contact",
+   "drone": "uav_6",
+   "task": "confirm:C12_824"
+  },
+  {
+   "t": 1091.0,
+   "ev": "out_of_contact",
+   "drone": "uav_13",
+   "task": "S00_02"
+  },
+  {
+   "t": 1109.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 24.0,
+   "last_task": "confirm:C12_824"
+  },
+  {
+   "t": 1109.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "silent_while_route_expected",
+   "silence_s": 24.0,
+   "last_task": "S00_02"
+  },
+  {
+   "t": 1121.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 39.0,
+   "last_task": "confirm:C20_959"
+  },
+  {
+   "t": 1121.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 39.0,
+   "last_task": "confirm:C21_959"
+  },
+  {
+   "t": 1121.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "silent_while_route_expected",
+   "silence_s": 39.0,
+   "last_task": "confirm:C17_903"
+  },
+  {
+   "t": 1121.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 39.0,
+   "last_task": "confirm:C14_627"
+  },
+  {
+   "t": 1121.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_22",
+   "why": "silent_while_route_expected",
+   "silence_s": 39.0,
+   "last_task": "hold:uav_22"
+  },
+  {
+   "t": 1125.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_23",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C19_931"
+  },
+  {
+   "t": 1131.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": "confirm:C13_627"
+  },
+  {
+   "t": 1133.0,
+   "ev": "out_of_contact",
+   "drone": "uav_5",
+   "task": null
+  },
+  {
+   "t": 1139.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 13.0,
+   "last_task": null
+  },
+  {
+   "t": 1141.0,
+   "ev": "out_of_contact",
+   "drone": "uav_3",
+   "task": null
+  },
+  {
+   "t": 1143.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": "confirm:C13_627"
+  },
+  {
+   "t": 1163.0,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": null
+  },
+  {
+   "t": 1163.0,
+   "ev": "out_of_contact",
+   "drone": "uav_15",
+   "task": "confirm:C14_627"
+  },
+  {
+   "t": 1165.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_while_route_expected",
+   "silence_s": 9.0,
+   "last_task": "confirm:C14_627"
+  },
+  {
+   "t": 1179.0,
+   "ev": "out_of_contact",
+   "drone": "uav_6",
+   "task": null
+  },
+  {
+   "t": 1179.0,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": null
+  },
+  {
+   "t": 1179.0,
+   "ev": "out_of_contact",
+   "drone": "uav_8",
+   "task": null
+  },
+  {
+   "t": 1179.0,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": null
+  },
+  {
+   "t": 1179.0,
+   "ev": "out_of_contact",
+   "drone": "uav_17",
+   "task": "S00_18"
+  },
+  {
+   "t": 1179.0,
+   "ev": "out_of_contact",
+   "drone": "uav_20",
+   "task": null
+  },
+  {
+   "t": 1185.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": null
+  },
+  {
+   "t": 1185.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": null
+  },
+  {
+   "t": 1185.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": null
+  },
+  {
+   "t": 1185.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": null
+  },
+  {
+   "t": 1185.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": "S00_18"
+  },
+  {
+   "t": 1185.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_20",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": null
+  },
+  {
+   "t": 1187.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": null
+  },
+  {
+   "t": 1187.0,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": "confirm:C20_931"
+  },
+  {
+   "t": 1187.0,
+   "ev": "out_of_contact",
+   "drone": "uav_18",
+   "task": "confirm:C22_963"
+  },
+  {
+   "t": 1197.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 16.0,
+   "last_task": "confirm:C20_931"
+  },
+  {
+   "t": 1197.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_18",
+   "why": "silent_while_route_expected",
+   "silence_s": 16.0,
+   "last_task": "confirm:C22_963"
+  },
+  {
+   "t": 1199.0,
+   "ev": "out_of_contact",
+   "drone": "uav_14",
+   "task": "confirm:C24_1075"
+  },
+  {
+   "t": 1203.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "confirm:C24_1075"
+  },
+  {
+   "t": 1205.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S11_17"
+  },
+  {
+   "t": 1207.0,
+   "ev": "out_of_contact",
+   "drone": "uav_21",
+   "task": "S11_17"
+  },
+  {
+   "t": 1209.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_00"
+  },
+  {
+   "t": 1209.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C13_865"
+  },
+  {
+   "t": 1235.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_17"
+  },
+  {
+   "t": 1235.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_21",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C27_1171"
+  },
+  {
+   "t": 1235.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_22",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C20_959"
+  },
+  {
+   "t": 1239.0,
+   "ev": "out_of_contact",
+   "drone": "uav_16",
+   "task": "confirm:C27_1118"
+  },
+  {
+   "t": 1239.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_23",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C12_824"
+  },
+  {
+   "t": 1257.0,
+   "ev": "out_of_contact",
+   "drone": "uav_8",
+   "task": null
+  },
+  {
+   "t": 1257.0,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": null
+  },
+  {
+   "t": 1257.0,
+   "ev": "out_of_contact",
+   "drone": "uav_10",
+   "task": null
+  },
+  {
+   "t": 1257.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": null
+  },
+  {
+   "t": 1257.0,
+   "ev": "out_of_contact",
+   "drone": "uav_20",
+   "task": null
+  },
+  {
+   "t": 1261.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_18",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S11_00"
+  },
+  {
+   "t": 1263.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C13_865"
+  },
+  {
+   "t": 1293.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_past_endurance",
+   "silence_s": 42.0,
+   "last_task": null
+  },
+  {
+   "t": 1293.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_past_endurance",
+   "silence_s": 42.0,
+   "last_task": null
+  },
+  {
+   "t": 1293.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_past_endurance",
+   "silence_s": 42.0,
+   "last_task": null
+  },
+  {
+   "t": 1295.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "silent_past_endurance",
+   "silence_s": 44.0,
+   "last_task": null
+  },
+  {
+   "t": 1329.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "silent_while_route_expected",
+   "silence_s": 96.0,
+   "last_task": "confirm:C27_1118"
+  },
+  {
+   "t": 1345.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C20_931"
+  },
+  {
+   "t": 1345.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_01"
+  },
+  {
+   "t": 1347.0,
+   "ev": "out_of_contact",
+   "drone": "uav_10",
+   "task": null
+  },
+  {
+   "t": 1347.0,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": null
+  },
+  {
+   "t": 1347.0,
+   "ev": "out_of_contact",
+   "drone": "uav_22",
+   "task": "confirm:C23_1250"
+  },
+  {
+   "t": 1351.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": null
+  },
+  {
+   "t": 1351.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_22",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "confirm:C23_1250"
+  },
+  {
+   "t": 1387.0,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": null
+  },
+  {
+   "t": 1387.0,
+   "ev": "out_of_contact",
+   "drone": "uav_22",
+   "task": "confirm:C23_1250"
+  },
+  {
+   "t": 1393.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1393.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1401.0,
+   "ev": "out_of_contact",
+   "drone": "uav_12",
+   "task": null
+  },
+  {
+   "t": 1407.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_22",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C23_1250"
+  },
+  {
+   "t": 1409.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_21",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C24_1075"
+  },
+  {
+   "t": 1433.0,
+   "ev": "out_of_contact",
+   "drone": "uav_13",
+   "task": null
+  },
+  {
+   "t": 1447.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_22",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_18"
+  },
+  {
+   "t": 1471.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_23",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C12_824"
+  },
+  {
+   "t": 1513.0,
+   "ev": "out_of_contact",
+   "drone": "uav_15",
+   "task": null
+  },
+  {
+   "t": 1513.0,
+   "ev": "out_of_contact",
+   "drone": "uav_16",
+   "task": null
+  },
+  {
+   "t": 1513.0,
+   "ev": "out_of_contact",
+   "drone": "uav_17",
+   "task": null
+  },
+  {
+   "t": 1517.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": "confirm:C22_1037"
+  },
+  {
+   "t": 1527.0,
+   "ev": "out_of_contact",
+   "drone": "uav_16",
+   "task": null
+  },
+  {
+   "t": 1527.0,
+   "ev": "out_of_contact",
+   "drone": "uav_23",
+   "task": "S15_08"
+  },
+  {
+   "t": 1537.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1537.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1537.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_18",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1567.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_23",
+   "why": "silent_while_route_expected",
+   "silence_s": 47.0,
+   "last_task": "S15_08"
+  },
+  {
+   "t": 1585.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C25_1076"
+  },
+  {
+   "t": 1587.0,
+   "ev": "out_of_contact",
+   "drone": "uav_17",
+   "task": null
+  },
+  {
+   "t": 1587.0,
+   "ev": "out_of_contact",
+   "drone": "uav_18",
+   "task": null
+  },
+  {
+   "t": 1595.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S15_09"
+  },
+  {
+   "t": 1599.0,
+   "ev": "out_of_contact",
+   "drone": "uav_18",
+   "task": null
+  },
+  {
+   "t": 1599.0,
+   "ev": "out_of_contact",
+   "drone": "uav_19",
+   "task": null
+  },
+  {
+   "t": 1611.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_18",
+   "why": "silent_while_route_expected",
+   "silence_s": 17.8,
+   "last_task": null
+  },
+  {
+   "t": 1611.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_while_route_expected",
+   "silence_s": 17.8,
+   "last_task": null
+  },
+  {
+   "t": 1623.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_21",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1623.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_22",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1631.0,
+   "ev": "out_of_contact",
+   "drone": "uav_19",
+   "task": null
+  },
+  {
+   "t": 1659.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S15_07"
+  },
+  {
+   "t": 1669.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_past_endurance",
+   "silence_s": 44.0,
+   "last_task": null
+  },
+  {
+   "t": 1695.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C27_1118"
+  },
+  {
+   "t": 1731.0,
+   "ev": "out_of_contact",
+   "drone": "uav_22",
+   "task": null
+  },
+  {
+   "t": 1733.0,
+   "ev": "out_of_contact",
+   "drone": "uav_2",
+   "task": null
+  },
+  {
+   "t": 1733.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C18_931"
+  },
+  {
+   "t": 1751.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C22_1565"
+  },
+  {
+   "t": 1765.0,
+   "ev": "out_of_contact",
+   "drone": "uav_23",
+   "task": null
+  },
+  {
+   "t": 1769.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S15_05"
+  },
+  {
+   "t": 1773.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S15_13"
+  },
+  {
+   "t": 1837.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C14_627"
+  },
+  {
+   "t": 1855.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C12_824"
+  },
+  {
+   "t": 1873.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": null
+  },
+  {
+   "t": 1873.0,
+   "ev": "out_of_contact",
+   "drone": "uav_6",
+   "task": "confirm:C21_1593"
+  },
+  {
+   "t": 1875.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C14_627"
+  },
+  {
+   "t": 1875.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 8.0,
+   "last_task": "confirm:C21_1593"
+  },
+  {
+   "t": 1893.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S15_05"
+  },
+  {
+   "t": 1893.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1893.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C28_1137"
+  },
+  {
+   "t": 1913.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S15_05"
+  },
+  {
+   "t": 1919.0,
+   "ev": "out_of_contact",
+   "drone": "uav_8",
+   "task": "S11_17"
+  },
+  {
+   "t": 1947.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C22_1374"
+  },
+  {
+   "t": 1953.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 40.0,
+   "last_task": "confirm:C23_1075"
+  },
+  {
+   "t": 1967.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C22_1565"
+  },
+  {
+   "t": 1967.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_16"
+  },
+  {
+   "t": 1967.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S15_05"
+  },
+  {
+   "t": 1975.0,
+   "ev": "out_of_contact",
+   "drone": "uav_4",
+   "task": "S11_16"
+  },
+  {
+   "t": 1981.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_18"
+  },
+  {
+   "t": 1981.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C24_1950"
+  },
+  {
+   "t": 2003.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S13_15"
+  },
+  {
+   "t": 2023.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 54.0,
+   "last_task": "confirm:C22_1756"
+  },
+  {
+   "t": 2027.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_18"
+  },
+  {
+   "t": 2027.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C22_1593"
+  },
+  {
+   "t": 2029.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": null
+  },
+  {
+   "t": 2029.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S13_15"
+  },
+  {
+   "t": 2043.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S13_15"
+  },
+  {
+   "t": 2045.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C26_1107"
+  },
+  {
+   "t": 2065.0,
+   "ev": "out_of_contact",
+   "drone": "uav_8",
+   "task": "confirm:C23_1075"
+  },
+  {
+   "t": 2065.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": "confirm:C22_1593"
+  },
+  {
+   "t": 2065.0,
+   "ev": "out_of_contact",
+   "drone": "uav_13",
+   "task": "confirm:C12_824"
+  },
+  {
+   "t": 2077.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": "confirm:C22_1593"
+  },
+  {
+   "t": 2077.0,
+   "ev": "out_of_contact",
+   "drone": "uav_13",
+   "task": "confirm:C12_824"
+  },
+  {
+   "t": 2079.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C23_1075"
+  },
+  {
+   "t": 2079.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S11_18"
+  },
+  {
+   "t": 2081.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_12",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C24_2058"
+  },
+  {
+   "t": 2095.0,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": "S11_18"
+  },
+  {
+   "t": 2095.0,
+   "ev": "out_of_contact",
+   "drone": "uav_14",
+   "task": "S15_09"
+  },
+  {
+   "t": 2125.0,
+   "ev": "out_of_contact",
+   "drone": "uav_8",
+   "task": "confirm:C23_1075"
+  },
+  {
+   "t": 2125.0,
+   "ev": "out_of_contact",
+   "drone": "uav_13",
+   "task": "S11_16"
+  },
+  {
+   "t": 2131.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 13.0,
+   "last_task": "confirm:C23_1075"
+  },
+  {
+   "t": 2131.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 42.0,
+   "last_task": "S11_18"
+  },
+  {
+   "t": 2131.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "silent_while_route_expected",
+   "silence_s": 13.0,
+   "last_task": "S11_16"
+  },
+  {
+   "t": 2131.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 42.0,
+   "last_task": "confirm:C12_824"
+  },
+  {
+   "t": 2143.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_3",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "S11_18"
+  },
+  {
+   "t": 2157.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "S11_18"
+  },
+  {
+   "t": 2157.0,
+   "ev": "out_of_contact",
+   "drone": "uav_15",
+   "task": "S14_15"
+  },
+  {
+   "t": 2177.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_while_route_expected",
+   "silence_s": 26.0,
+   "last_task": "S14_15"
+  },
+  {
+   "t": 2189.0,
+   "ev": "out_of_contact",
+   "drone": "uav_1",
+   "task": "S11_18"
+  },
+  {
+   "t": 2189.0,
+   "ev": "out_of_contact",
+   "drone": "uav_2",
+   "task": "S14_15"
+  },
+  {
+   "t": 2189.0,
+   "ev": "out_of_contact",
+   "drone": "uav_4",
+   "task": "confirm:C22_1756"
+  },
+  {
+   "t": 2189.0,
+   "ev": "out_of_contact",
+   "drone": "uav_5",
+   "task": "S15_09"
+  },
+  {
+   "t": 2189.0,
+   "ev": "out_of_contact",
+   "drone": "uav_11",
+   "task": "S15_13"
+  },
+  {
+   "t": 2193.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_1",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "S11_18"
+  },
+  {
+   "t": 2193.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_2",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "S14_15"
+  },
+  {
+   "t": 2193.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_5",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "S15_09"
+  },
+  {
+   "t": 2193.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "silent_while_route_expected",
+   "silence_s": 10.0,
+   "last_task": "S15_13"
+  },
+  {
+   "t": 2205.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C22_1756"
+  },
+  {
+   "t": 2205.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 2221.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_8",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C24_2182"
+  },
+  {
+   "t": 2221.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "confirm:C25_2182"
+  },
+  {
+   "t": 2239.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C21_1504"
+  },
+  {
+   "t": 2255.0,
+   "ev": "out_of_contact",
+   "drone": "uav_7",
+   "task": "confirm:C23_2182"
+  },
+  {
+   "t": 2255.0,
+   "ev": "out_of_contact",
+   "drone": "uav_16",
+   "task": "confirm:C25_2182"
+  },
+  {
+   "t": 2259.0,
+   "ev": "out_of_contact",
+   "drone": "uav_4",
+   "task": "S15_13"
+  },
+  {
+   "t": 2259.0,
+   "ev": "out_of_contact",
+   "drone": "uav_9",
+   "task": "S15_09"
+  },
+  {
+   "t": 2259.0,
+   "ev": "out_of_contact",
+   "drone": "uav_10",
+   "task": "S15_14"
+  },
+  {
+   "t": 2259.0,
+   "ev": "out_of_contact",
+   "drone": "uav_14",
+   "task": "confirm:C12_824"
+  },
+  {
+   "t": 2259.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_while_route_expected",
+   "silence_s": 7.0,
+   "last_task": "S15_15"
+  },
+  {
+   "t": 2259.0,
+   "ev": "out_of_contact",
+   "drone": "uav_19",
+   "task": "S15_07"
+  },
+  {
+   "t": 2275.0,
+   "ev": "out_of_contact",
+   "drone": "uav_6",
+   "task": null
+  },
+  {
+   "t": 2275.0,
+   "ev": "out_of_contact",
+   "drone": "uav_14",
+   "task": "confirm:C12_824"
+  },
+  {
+   "t": 2287.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_4",
+   "why": "silent_while_route_expected",
+   "silence_s": 34.0,
+   "last_task": "S15_13"
+  },
+  {
+   "t": 2287.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_while_route_expected",
+   "silence_s": 39.0,
+   "last_task": "confirm:C23_2182"
+  },
+  {
+   "t": 2287.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "silent_while_route_expected",
+   "silence_s": 34.0,
+   "last_task": "S15_09"
+  },
+  {
+   "t": 2287.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_10",
+   "why": "silent_while_route_expected",
+   "silence_s": 34.0,
+   "last_task": "S15_14"
+  },
+  {
+   "t": 2287.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_while_route_expected",
+   "silence_s": 18.0,
+   "last_task": "confirm:C12_824"
+  },
+  {
+   "t": 2287.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_16",
+   "why": "silent_while_route_expected",
+   "silence_s": 39.0,
+   "last_task": "confirm:C25_2182"
+  },
+  {
+   "t": 2287.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_while_route_expected",
+   "silence_s": 34.0,
+   "last_task": "S15_07"
+  },
+  {
+   "t": 2295.0,
+   "ev": "out_of_contact",
+   "drone": "uav_0",
+   "task": null
+  },
+  {
+   "t": 2295.0,
+   "ev": "out_of_contact",
+   "drone": "uav_6",
+   "task": "confirm:C25_2228"
+  },
+  {
+   "t": 2301.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "silent_while_route_expected",
+   "silence_s": 12.0,
+   "last_task": "confirm:C25_2228"
+  },
+  {
+   "t": 2313.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_0",
+   "why": "silent_while_route_expected",
+   "silence_s": 6.0,
+   "last_task": "confirm:C27_2239"
+  }
+ ],
+ "metrics": {
+  "t": 3500.0,
+  "sites_spawned": 10,
+  "sites_found": 9,
+  "completion_rate": 0.9,
+  "false_reports": 0,
+  "in_deadline": 0,
+  "priority_score": 0.1257,
+  "spawn_to_detect_mean_s": 457.7,
+  "detect_to_gcs_p50_s": 79.21,
+  "detect_to_gcs_p95_s": 119.33,
+  "geoloc_err_mean_m": 1.32,
+  "connectivity": 0.1467,
+  "downtime_s": 44076.4,
+  "outages": 545,
+  "longest_outage_s": 510.0,
+  "relay_reallocations": 0,
+  "planned_reallocations": 0,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": null,
+  "conveyor_losses": null,
+  "conveyor_steps": null,
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 7,
+  "longest_sortie_s": 1112.8,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 23805,
+  "safety_interventions_acting": 22420,
+  "all_home": false,
+  "min_sep_m": 12.11,
+  "fence_margin_m": 16.71
+ },
+ "schedule_flown": [],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [],
+ "run_dir": "runs/km1000/frontier_baseline_r50_s4/uavsim_forest_1000_baseline_R_COMM50_n24_vary_s4_20261130T045631",
+ "provenance": {
+  "code_version": "217af604cc8a23a9c0f3a3b08c205cfa0524c582",
+  "scenario_sha256": "f66f0390210eb821692ed06fb5127bd7344a1816e7eaee5c4a11ea2742735af0",
+  "seed": 4,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 50.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 146.2
+}
