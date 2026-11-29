@@ -9,11 +9,15 @@ Update this page as items close; delete lines that are done rather than letting 
 
 - **Scored world: the 1 km forest** (03 S69, C13). They run our code in their 1 km world and judge it from the logs.
   Every headline number in the report and video is 1 km, `uavsim` first, twin second.
-- **The 500 m forest is a second world, not the headline.** The same code, with no branch on area size, flying both
-  worlds is evidence that nothing is hardcoded. That matters for an unseen finale scenario (template §14) and for
-  innovation (5 %). Label every 500 m number "500 m". Never present it as "better than 1 km": 500 m is a smaller,
-  easier world. 03 S29 (500 m) was superseded by S68 and S69 (1 km), so the 500 m results support the case but cannot
-  stand in for 1 km.
+- **Which world Stage 2 is judged on is not settled beyond doubt, so cover both properly.** The Stage 2 FAQ says
+  500 m, "not 1 km" (03 S29). `uavsim`'s author answered "the final evaluation will happen on the 1km by 1km forest
+  region" when asked about "Stage 2 and the finale" (S69), and the simulator itself moved to 1 km (S68). "Final
+  evaluation" could mean the finale only. Hedge, because it costs little: the report and video give **each world its
+  own results**, with 1 km first (the latest word and the current simulator), 500 m second, and the same tables for
+  both. The code has no branch on area size, so the same commit flies both. That is also evidence that nothing is
+  hardcoded, which helps for the unseen finale scenario (template §14). Label every number with its world. Do not
+  call 500 m "better": it is a smaller world. **Ask the organisers** (one line, from the team leader's address) which
+  world Stage 2 is judged on; whatever they answer, the report already covers it.
 - **The template leads with "results under disturbance"** (§1) and wants each disturbance's detection, response,
   recovery time and mission impact (§7). It also wants mean ± std over repetitions (§10) and a robustness plot against
   1, 2 and 3 failures (§7.3). `uavsim` gives one flight per scenario, so the spread and the plot come from the twin;
@@ -39,14 +43,17 @@ again, the hand-in commit and the flights that prove it must move together.
 | 1 | Q5 T_MAX 10 → 20 live | 1 km | `1547526` | live parameter change (§7) | flying, ends about 22:00, 29 Nov |
 | 2 | Q3 two switch-offs | 1 km | `81beeb5` | UAV failure, recovery time (§7, §6) | queued, about 09:00, 30 Nov |
 | 3 | **Q7 hand-in flight** | 1 km | `81beeb5` | the hand-in log; baseline column (§10, §13.2) | queued, about 20:00, 30 Nov |
-| 4 | Q4 re-fly (`q4r`) | 1 km | `81beeb5` | D262 at R_SAFE 15 (§8) | queued, about 07:00, 1 Dec |
-| 5 | **R1 = Q9, 500 m undisturbed** (if Q7 passed) **or Q7 again** (if Q7 failed) | 500 m | `81beeb5` | same code, second world (appendix) | not queued; about 5 h, so about 12:00, 1 Dec |
+| 4 | **R1 = Q9, 500 m undisturbed** | 500 m | `81beeb5` | the hand-in code in the 500 m world (§10, second world) | queued, about 01:00, 1 Dec (about 5 h); if Q7 fails, decide then whether to stop it for a Q7 re-run |
+| 5 | Q4 re-fly (`q4r`) | 1 km | `81beeb5` | D262 at R_SAFE 15 (§8) | queued, about 12:00, 1 Dec |
 | — | Q6 R_SAFE 25 | 1 km | `81beeb5` or later | safety at a larger R_SAFE | does not fit before the hand-in unless a slot frees up |
 
-**R1's one-time set-up on the machine** (row Q9 in FLIGHTS_PENDING): clone the organisers' repository at `0875e3e`
-into `/workspace/test/uavsim_0875e3e`, add `fleet20_500m_headless.yaml`, and install the repository's newer
-`q_flight.sh` (it takes `SCEN`, `UAVSIM`, `CDAWN_SCEN`) under a new name. The machine's `q_flight.sh` is in use by the
-running flight and must not be overwritten. Do this while Q3 or Q7 flies, then queue R1 after the Q4 re-fly.
+**R1's set-up on the machine is done** (2026-11-29, row Q9 in FLIGHTS_PENDING): the organisers' repository at `0875e3e`
+in `/workspace/test/uavsim_0875e3e`, `fleet20_500m_headless.yaml`, and the repository's `q_flight.sh` as `q_flight_v2.sh`.
+Each flight starts 60 s after the one before it ends, pass or fail: Q5 → Q3 → Q7 → Q9 → Q4 re-fly.
+
+**Disturbances on 500 m:** in the twin (T4), not in `uavsim`. Repeating Q1–Q3 on 500 m would take about 15 h of machine
+time that does not exist before the hand-in. The 500 m `uavsim` flights from before 2026-11-24 (older code, B05 and
+earlier) can be cited as behaviour on 500 m, labelled with their commit.
 
 **After each flight:** copy the archive to `../uavsim_runs/`; into `eval_results/uavsim_<flight>_<date>/` the judge
 output, the check files and **`events.jsonl.gz`** (what `tools/replay_uavsim.py` replays for the video); the camera
@@ -62,10 +69,10 @@ Q4's breach (07 D262). Nothing to `--keep-logs` (disk). Each is labelled twin in
 | T1 | **Final metric batch** | 1 km | baseline, fail1, fail3, ber_1e-4, combined at R_COMM 50 and 100 | 1–10 | §10 table (mean ± std), §7 table |
 | T2 | **Robustness curve** | 1 km | baseline (0), fail1, fail2, fail3 (check the batch accepts `fail2`) at R_COMM 50 | 1–10 | §7.3 plot: sites, inside 10 s and route to the mast against failures |
 | T3 | **Evaluator settings sweep** (S22: they change R_SAFE, R_COMM, T_MAX) | 1 km | R_COMM 40, 50, 75, 100 · R_SAFE 15, 20, 25 · T_MAX 10, 20 | 1–3 | §9, §11: the plan adapts, 0 hard-constraint events, R_COMM 40 refused cleanly |
-| T4 | Same metric batch, smaller | 500 m | baseline, fail1, combined at R_COMM 50, fleet 20 | 1–5 | appendix: same code, second world |
+| T4 | **The same metric batch as T1** | 500 m | as T1, fleet 20 | 1–10 | the 500 m column of the §10 and §7 tables (the twin's 500 m flights are a few times faster than 1 km) |
 | T5 | Fixed-role baseline against ours (only if it still runs) | 1 km | baseline, fail1 | 1–5 | §12 innovation, video closing table |
 
-Order: T1 and T2 first (the report cannot be written without them), then T3, then T4 and T5 if time allows.
+Order: T1, T4 and T2 first (the report's tables for both worlds), then T3, then T5 if time allows.
 Each batch takes hours: start them the moment the report session begins.
 
 ## 5. Report (template: `../organiser_docs/stage2_report_template.docx`, never in the repository)
@@ -94,9 +101,9 @@ Each batch takes hours: start them the moment the report session begins.
 
 | When | What |
 |---|---|
-| 29 Nov evening | start T1 + T2; start the report session; commit the run guide; Q5 ends, Q3 starts |
-| 30 Nov | Q3 results in the morning; R1's set-up; draft report §1–§9 and §11–§16; T3 |
+| 29 Nov evening | start T1, T4 and T2; start the report session; commit the run guide; Q5 ends, Q3 starts |
+| 30 Nov | Q3 results in the morning; draft report §1–§9 and §11–§16; T3 |
 | 30 Nov 20:00 | Q7 (hand-in log) lands: check it, then fill §10 and §13 |
-| 1 Dec morning | Q4 re-fly lands; R1 (500 m) flies about 07:00–12:00; record the video |
+| 1 Dec morning | Q9 (500 m) landed about 01:00; Q4 re-fly lands about 12:00; record the video |
 | 1 Dec evening | report into the template, PDF, package, tag, **send** |
 | 2 Dec | spare day only |
