@@ -1,0 +1,461 @@
+{
+ "tag": "conveyor_combined_r50_s10",
+ "mode": "conveyor",
+ "R_COMM": 50.0,
+ "seed": 10,
+ "profile": "combined",
+ "fleet": 24,
+ "scenario": "uavsim_forest_500",
+ "overrides_extra": null,
+ "network": {
+  "telemetry": {
+   "originated": 78921,
+   "delivered": 77717,
+   "dropped": 903,
+   "pdr": 0.9847442379087948,
+   "lat_p50_ms": 2.256000000215863,
+   "lat_p95_ms": 2.256000000215863
+  },
+  "plan": {
+   "originated": 8073,
+   "delivered": 7971,
+   "dropped": 77,
+   "pdr": 0.9873652917131178,
+   "lat_p50_ms": 2.1600000000034925,
+   "lat_p95_ms": 10.800000000017462
+  },
+  "coverage": {
+   "originated": 16762,
+   "delivered": 16762,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 12.095999999928608,
+   "lat_p95_ms": 27.215999999953056
+  },
+  "report": {
+   "originated": 120,
+   "delivered": 120,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 223.7599999999702,
+   "lat_p95_ms": 3885.5959999999945
+  },
+  "image": {
+   "originated": 1920,
+   "delivered": 1920,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 479.24799999987044,
+   "lat_p95_ms": 4502.237599999998
+  }
+ },
+ "dist_events": [
+  {
+   "t": 400.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "ber",
+   "value": 1e-05
+  },
+  {
+   "t": 593.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "chain_neighbours_lost_it",
+   "silence_s": 6.0,
+   "last_task": null
+  },
+  {
+   "t": 837.6,
+   "ev": "disturbance",
+   "kind": "uav_failure",
+   "drone": "uav_17",
+   "mode": "switch_off",
+   "phase": "station",
+   "slot": 4.0,
+   "slot_kind": "link"
+  },
+  {
+   "t": 837.6,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "switched_off",
+   "silence_s": 0.6,
+   "last_task": null
+  },
+  {
+   "t": 839.0,
+   "ev": "switch_off_route",
+   "drone": "uav_17",
+   "entry": 18,
+   "t0": 842,
+   "spot": [
+    -299.0,
+    100.0
+   ],
+   "t_land": 890.3
+  },
+  {
+   "t": 849.0,
+   "ev": "bridge_ordered",
+   "drone": "uav_19",
+   "lost": "uav_17",
+   "slot": 4.0,
+   "entry": 18,
+   "sysid": 20,
+   "t0": 852.0,
+   "t_join": 900.51,
+   "t_leave": 1608.68,
+   "t_land": 1719.28,
+   "z": 45.0,
+   "z_relay": 20.0,
+   "high": [],
+   "rejoin": true,
+   "refill": true
+  },
+  {
+   "t": 900.0,
+   "ev": "disturbance",
+   "kind": "emergency",
+   "x": 100.0,
+   "y": -100.0
+  },
+  {
+   "t": 900.0,
+   "ev": "emergency_task",
+   "xy": [
+    100.0,
+    -100.0
+   ]
+  },
+  {
+   "t": 900.0,
+   "ev": "sweep_turn",
+   "xy": [
+    100.0,
+    -100.0
+   ],
+   "turn": false,
+   "t_c": null,
+   "over_s": 30.5,
+   "over_turned_s": null
+  },
+  {
+   "t": 1084.0,
+   "ev": "disturbance",
+   "kind": "uav_failure",
+   "drone": "uav_13",
+   "mode": "switch_off",
+   "phase": "station",
+   "slot": 11.98,
+   "slot_kind": "search"
+  },
+  {
+   "t": 1084.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_13",
+   "why": "switched_off",
+   "silence_s": -0.0,
+   "last_task": null
+  },
+  {
+   "t": 1085.0,
+   "ev": "switch_off_route",
+   "drone": "uav_13",
+   "entry": 14,
+   "t0": 1088,
+   "spot": [
+    -299.0,
+    -225.0
+   ],
+   "t_land": 1152.6
+  },
+  {
+   "t": 1095.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 12.0
+  },
+  {
+   "t": 1105.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 12.0
+  },
+  {
+   "t": 1115.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 12.0
+  },
+  {
+   "t": 1125.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 12.0
+  },
+  {
+   "t": 1135.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 12.04
+  },
+  {
+   "t": 1145.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 12.55
+  },
+  {
+   "t": 1155.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 12.99
+  },
+  {
+   "t": 1165.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 13.0
+  },
+  {
+   "t": 1175.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 13.0
+  },
+  {
+   "t": 1185.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 13.0
+  },
+  {
+   "t": 1195.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 13.0
+  },
+  {
+   "t": 1205.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 13.06
+  },
+  {
+   "t": 1215.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 13.58
+  },
+  {
+   "t": 1231.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 14.0
+  },
+  {
+   "t": 1241.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 14.0
+  },
+  {
+   "t": 1251.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 14.0
+  },
+  {
+   "t": 1261.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 14.0
+  },
+  {
+   "t": 1271.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 14.0
+  },
+  {
+   "t": 1281.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 14.37
+  },
+  {
+   "t": 1291.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 14.92
+  },
+  {
+   "t": 1301.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 15.0
+  },
+  {
+   "t": 1311.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 15.0
+  },
+  {
+   "t": 1321.0,
+   "ev": "bridge_none",
+   "lost": "uav_13",
+   "entry": 14,
+   "slot": 15.0
+  }
+ ],
+ "metrics": {
+  "t": 3500.0,
+  "sites_spawned": 11,
+  "sites_found": 10,
+  "completion_rate": 0.9090909090909091,
+  "false_reports": 0,
+  "in_deadline": 10,
+  "priority_score": 0.6898,
+  "spawn_to_detect_mean_s": 134.7,
+  "detect_to_gcs_p50_s": 0.87,
+  "detect_to_gcs_p95_s": 2.86,
+  "geoloc_err_mean_m": 0.76,
+  "connectivity": 0.8981,
+  "downtime_s": 3947.4,
+  "outages": 196,
+  "longest_outage_s": 363.0,
+  "relay_reallocations": 37,
+  "planned_reallocations": 35,
+  "recovery_mean_s": 347.4,
+  "recoveries": 2,
+  "conveyor_recovery_s": [
+   486.3,
+   208.4
+  ],
+  "conveyor_losses": [
+   {
+    "t": 837.6,
+    "drone": "uav_17",
+    "phase": "station",
+    "slot": 4.0,
+    "slot_kind": "link",
+    "recovery_s": 486.3,
+    "never": false,
+    "after_line_end": false
+   },
+   {
+    "t": 1084.0,
+    "drone": "uav_13",
+    "phase": "station",
+    "slot": 11.98,
+    "slot_kind": "search",
+    "recovery_s": 208.4,
+    "never": false,
+    "after_line_end": false
+   }
+  ],
+  "conveyor_steps": {
+   "flown": 37,
+   "handed_over": 2,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 4
+  },
+  "emergency_response_s": 29.0,
+  "emergency_report_s": null,
+  "emergencies": 1,
+  "emergencies_covered": 1,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.6,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 4,
+  "safety_interventions_acting": 2,
+  "all_home": false,
+  "min_sep_m": 25.0,
+  "fence_margin_m": 27.89
+ },
+ "schedule_flown": [
+  {
+   "t": 400,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 1e-05
+  },
+  {
+   "t": 837.59,
+   "cmd": "fail",
+   "role": "RLY",
+   "pick_u": 0.6315058310488546
+  },
+  {
+   "t": 900,
+   "cmd": "emergency",
+   "fx": 0.7,
+   "fy": 0.3
+  },
+  {
+   "t": 1083.81,
+   "cmd": "fail",
+   "role": "SCT",
+   "pick_u": 0.47245601117927494
+  }
+ ],
+ "fence_box": [
+  -493.4928556845359,
+  255.0,
+  -255.0,
+  255.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 15,
+   "period_s": 69.471,
+   "tag": 27.337,
+   "line_end_s": 1897.666,
+   "first_step_s": 27.337
+  }
+ ],
+ "run_dir": "runs/f500/conveyor_combined_r50_s10/uavsim_forest_500_combined_R_COMM50_n24_vary_s10_20261130T033614",
+ "provenance": {
+  "code_version": "217af604cc8a23a9c0f3a3b08c205cfa0524c582",
+  "scenario_sha256": "21e8c2e8cddf4afce1c0951507627ee934166c8ccb0273f318c13111584820df",
+  "seed": 10,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 50.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 279.3
+}
