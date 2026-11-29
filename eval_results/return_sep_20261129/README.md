@@ -80,6 +80,15 @@ A first version that took D117's unwind for every end failed the gate. Q5's rout
 runs are not kept. The present version re-decides the end after a skip or turn and refuses skips only for a drop's
 own fast steps.
 
+**After rebasing onto `main` `d75bec0` (D259 + D261 merged; `records/baseR_*`, `fixR_*`, to 3500 s):**
+
+| run | code | sites | inside 10 s | route to the mast, whole run / to 2400 s | closest pair (m) | D121 recovery (s) | hard-constraint events |
+|---|---|---|---|---|---|---|---|
+| Q3 | `main` `d75bec0` | 9 | 6 | 0.7513 / 0.7610 | 20.64 | 726.8, 0.0 | 0 |
+| Q3 | D262 rebased | 9 | 6 | 0.7306 / 0.7612 | 25.0 | 726.8, 0.0 | 0 |
+| R_COMM 50 (Q7) | `main` `d75bec0` / D262 rebased | 10 / 10 | 6 / 6 | 0.7818 / 0.8021 both | 25.0 | — | 0 / 0 (event-identical) |
+| Q4 | D262 rebased | 10 | 7 | 0.7818 / 0.8284 | 18.97 (take-off, 134 s) | — | 0 |
+
 Tests: `tests/test_end_rule_return_layer.py` (fails on `main`: entries 33/34 planned 1.97 m apart at R_COMM 100 /
 R_SAFE 15, 40/41 2.35 m at R_COMM 50 / R_SAFE 25; passes on D262). `test_conveyor_protocol.py`'s end-rule test now
 asks for no longer sortie and no later step instead of equal ones. 23 conveyor test files: 131 passed, 1 skipped.
