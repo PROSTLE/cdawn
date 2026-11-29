@@ -17,7 +17,8 @@ from: 09 §4.
 - **Live controls** (sliders, switch-off, R_COMM change): the twin console, `python -m cdawn.server`, in real time.
   Caption "twin".
 - **Real Gazebo pixels:** the frames each site was decoded in, `<run>/mission_log/images/` of a `uavsim` run. They
-  are still on the simulator machine (not copied into `eval_results/`): copy M1's folder to the Mac first.
+  are on the simulator machine, not in `eval_results/`. M1's 48 frames are copied to
+  `../uavsim_runs/m1_20261128T025936Z_mission_log/images/` (2026-11-29); copy Q7's the same way once it lands.
 - **Screen recording on the Mac:** Cmd-Shift-5, "Record selected portion", around the browser window.
 
 ## Shots
@@ -67,3 +68,6 @@ Crop the terminal or set a plain prompt before recording. The university's name 
 
 **Length:** aim for 4–6 minutes (estimate; the organisers set no length in 03). Captions carry the simulator and the
 replay speed on every shot.
+
+**Replay badge.** The console shows "UAVSIM LIVE" during a replay. Caption every replayed shot "`uavsim`, replayed
+from its log at ×30" so nobody takes it for a live run.

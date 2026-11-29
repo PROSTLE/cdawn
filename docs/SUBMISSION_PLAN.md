@@ -48,8 +48,9 @@ into `/workspace/test/uavsim_0875e3e`, add `fleet20_500m_headless.yaml`, and ins
 `q_flight.sh` (it takes `SCEN`, `UAVSIM`, `CDAWN_SCEN`) under a new name. The machine's `q_flight.sh` is in use by the
 running flight and must not be overwritten. Do this while Q3 or Q7 flies, then queue R1 after the Q4 re-fly.
 
-**After each flight:** copy the archive to `../uavsim_runs/`, the judge output to `eval_results/uavsim_<flight>_<date>/`,
-and mark its row. Check that the hand-in flight Q7 passes `mission_log_check.py` (Q0's failed before D258; M1's passed).
+**After each flight:** copy the archive to `../uavsim_runs/`; into `eval_results/uavsim_<flight>_<date>/` the judge
+output, the check files and **`events.jsonl.gz`** (what `tools/replay_uavsim.py` replays for the video); the camera
+frames (`mission_log/images/`, about 30 MB) to `../uavsim_runs/<out>_mission_log/`; then mark its row. Check that the hand-in flight Q7 passes `mission_log_check.py` (Q0's failed before D258; M1's passed).
 
 ## 4. Twin runs (on the Mac, shared: watch the load and the disk)
 
