@@ -24,7 +24,7 @@ how the Docker environment should be delivered** (one line, from the team-leader
 | Source code | this repository at the frozen commit, plus our fork of the organisers' repository with the install script | ☐ |
 | Technical report (PDF) on the organisers' Stage 2 template, sections 1–16 `[S30]` | §2 below | ☐ |
 | Simulation logs, per `uavsim` run `[S71]` | (1) the organisers' pose archive `uavsim_runs/<team>_<UTC>.tar.gz` from `uavsim down`, **unmodified**, with its SHA-256; (2) beside it, in a separate folder named after the archive (`<team>_<UTC>_mission_log/`), the runner's `<--out>/mission_log/` copied as it is: `mission.jsonl` (their JSON Lines schema: `mission`, `report`, `comms`, `command`), `images/`, `README.md` (what is logged and how to read it), checked with `tools/mission_log_check.py` first (07 D241); (3) our own `events.jsonl` as supporting evidence. Batch results in `eval_results/final_<date>/` | ☐ (writer built, twin and fake fleet only; not yet in a `uavsim` run) |
-| Reproducibility steps | `docs/10` §2 runbook + README "Run it" + the one-command script (W2.5) | ☐ |
+| Reproducibility steps | `docs/10` §2 runbook + README "Run it" + the one-command script (W2.5); **built 2026-11-29, not yet run on the organisers' machine:** `scripts/run_uavsim.sh` (host) + `scripts/uavsim_flight.sh` (inside their container) run our swarm in `uavsim` with one command (defaults = the hand-in flight Q7: their `test/params.yaml`, fleet 24, `forest_rescue.yaml` headless, `--duration 4200`) and print their archive and our mission log; `scripts/uavsim_console.sh` for the control panel; guide `docs/RUN_IN_UAVSIM.md`, README "Run it in the organisers' simulator". Checked on the Mac only (`bash -n`, `--help`, `--dry-run`, a plumbing test with a stand-in `uavsim`; 06 §D). The twin's `Dockerfile` + `scripts/run.sh` stay the fallback | ◐ |
 | Demo video | §4 below | ☐ |
 
 The mission log is written by the runner itself on every run (no manual step, S71 (e)); only copying it beside the archive is done by hand at hand-in. Every run must end with `uavsim down` so the archive is closed and checksummed `[S11][S71]`.
@@ -58,7 +58,7 @@ scalability, adaptability), and it is read by a jury that will also question the
 | Runs in the organisers' simulator | 10, W2.6, W9 | run archives, review output |
 | Scalability (larger area, larger fleet) | existing `forest_1km` batches; W5.3 | `eval_results/d40_20261114/b1km` |
 | Known limitations | STATUS "What does not", 00 §2 unmet targets | — |
-| Reproducibility | 10 §2, README | W9.1 |
+| Reproducibility | 10 §2, RUN_IN_UAVSIM.md (`scripts/run_uavsim.sh`), README | W9.1 |
 
 ## 3. Continuity with Stage 1 (the jury has read it)
 

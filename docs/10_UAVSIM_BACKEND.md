@@ -34,6 +34,8 @@ Not provided by the simulator, so **we** provide them on top: a radio model, a b
 
 ## 2. Environment (W1.1)
 
+**One command (2026-11-29):** `scripts/run_uavsim.sh` does every step below and the flight itself, from the host; guide in [RUN_IN_UAVSIM.md](RUN_IN_UAVSIM.md) (not yet run on the organisers' machine as one command). The steps below are what it automates.
+
 ```bash
 git clone https://github.com/<our fork>/meity_grand_challenge && cd meity_grand_challenge
 chmod +x start_container.sh run_sim.sh stop_sim.sh

@@ -68,8 +68,26 @@ organisers' scored world since 2026-11-24, 03 S68 and S69), `scenarios/uavsim_fo
 regression) and `scenarios/forest_1km.yaml` (development world, frozen). In Docker the console listens on every interface
 and has no login (the evaluators' panel): run it on a trusted network.
 
-The organisers' simulator (Gazebo + ArduPilot in their Docker image) is not wired up yet; see
-docs/10. It needs Ubuntu 22.04 on x86-64.
+The Docker image above runs our own simulator (the twin): the fallback if the organisers' stack cannot run.
+
+## Run it in the organisers' simulator
+
+The scored runs fly in the organisers' `uavsim` (Gazebo + ArduPilot SITL + ROS 2, their Docker image
+`theamanansari/meity-uav-challenge`, repository `meity_grand_challenge` at the 1 km world). On an Ubuntu x86-64 host
+with Docker and their checkout:
+
+```bash
+scripts/run_uavsim.sh --their-repo ~/meity_grand_challenge --detach
+```
+
+With no other options this repeats our hand-in flight: their `test/params.yaml`, fleet 24, their
+`forest_rescue.yaml` headless, `--duration 4200`. It copies our committed code into their checkout's `test/`,
+installs our one extra package inside their container, runs `uavsim up`, our runner, `uavsim down` and our checks,
+and prints where their run archive (`.tar.gz`, hand in unmodified) and our mission log are. A full 1 km flight at
+fleet 24 takes about **10.5 wall hours** (measured). `--params`, `--fleet`, `--seed`, `--inject` and `--panel-port`
+change the run; `--dry-run` prints every command; `scripts/uavsim_console.sh <run folder>` opens our control panel on
+a running flight. Guide: [docs/RUN_IN_UAVSIM.md](docs/RUN_IN_UAVSIM.md). **The script has not yet been run on the
+organisers' machine as one command** (written 2026-11-29; each step is one our `uavsim` flights ran by hand).
 
 ## Layout
 
