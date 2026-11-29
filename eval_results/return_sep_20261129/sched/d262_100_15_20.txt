@@ -1,0 +1,3 @@
+fast steps 12; end check False in 0.05 s
+R_COMM 100.0 R_SAFE 15.0: min_sep 20.00, zs 20.0 zr 40.0, period 82.9 s, time_home 120.7 s, apron overlap, line_end 2231.834409337845, last_entry 35
+pairs planned below min_sep 20.00 m: 0; below R_SAFE 15.0: 0

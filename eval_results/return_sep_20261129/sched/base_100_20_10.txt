@@ -1,0 +1,2 @@
+R_COMM 100.0 R_SAFE 20.0: min_sep 25.00, zs 20.0 zr 45.0, period 74.4 s, time_home 70.7 s, apron sequential, line_end 2030.826264566772, last_entry 31
+pairs planned below min_sep 25.00 m: 0; below R_SAFE 20.0: 0

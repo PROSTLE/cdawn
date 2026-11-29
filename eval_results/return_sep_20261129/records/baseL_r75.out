@@ -1,0 +1,30 @@
+{
+ "tag": "baseL_r75",
+ "params": {
+  "R_COMM": 75.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "applied": [],
+ "run_dir": "twin/twin_logs_baseL_r75/uavsim_forest_1000_baseline_R_COMM75_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261129T165158",
+ "connectivity": 0.9063,
+ "sites_found": 10,
+ "in_deadline": 7,
+ "detect_to_gcs_p95_s": 134.79,
+ "min_sep_m": 1.53,
+ "separation_violations": 2,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.8,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 2,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 7,
+ "line_takeoffs": 44,
+ "outer_launches": 2
+}

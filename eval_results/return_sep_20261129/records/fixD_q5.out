@@ -1,0 +1,38 @@
+{
+ "tag": "fixD_q5",
+ "params": {
+  "R_COMM": 50.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 10.0
+ },
+ "t_start": 38.742,
+ "applied": [
+  {
+   "t_asked": 300,
+   "t": 300.0,
+   "cmd": "set_param",
+   "name": "t_max_battery_min",
+   "value": 20.0
+  }
+ ],
+ "run_dir": "twin/twin_logs_fixD_q5/uavsim_forest_1000_baseline_R_COMM50_R_SAFE20_T_MAX_BATTERY10_n24_s1_20261129T173004",
+ "connectivity": 0.7375,
+ "sites_found": 8,
+ "in_deadline": 4,
+ "detect_to_gcs_p95_s": 487.32,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1140.0,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 5,
+ "inside_10s_by_2400": 4,
+ "line_takeoffs": 31,
+ "outer_launches": 14
+}

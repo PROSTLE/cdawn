@@ -1,0 +1,3 @@
+fast steps 16; end check False in 0.05 s
+R_COMM 50.0 R_SAFE 25.0: min_sep 30.00, zs 20.0 zr 50.0, period 62.2 s, time_home 92.9 s, apron sequential, line_end 2003.8484747061152, last_entry 41
+pairs planned below min_sep 30.00 m: 0; below R_SAFE 25.0: 0
