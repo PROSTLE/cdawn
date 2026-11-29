@@ -50,6 +50,7 @@ AT_M = 0.05                                     # "is there" for a point mass tr
 ENTER_W_DT_S = 1.0                              # `enter_start` samples the sweep through phase 2 this often
 BRAKE_DT_S = 0.25                               # 07 D183: half-step of the sweep velocity's central difference
 UNWIND_SETTLE_S = 0.05                          # `_space_unwind` settles a moving exit point to this late
+END_CHECK_DT_S = 0.25                           # 07 D262: `_end_waits_meet` samples two leavers this often
 
 
 @dataclass(frozen=True)
@@ -177,6 +178,7 @@ class Schedule:
     step timing, the clock origin and the roster; the same on every drone."""
 
     after_drop = False      # 07 D244: built as a T_MAX_BATTERY drop's successor (a rise then changes nothing)
+    end_step: int | None = None     # 07 D262: the end rule's first step (`with_line_end`); None after a drop's replan
 
     def __init__(self, ch: fm.Chain, inp: fm.ChainInputs, timing: fm.StepTiming, t0: float,
                  roster: Roster, descent_mps: float, landing_budget_s: float, swap_s: float,
@@ -377,6 +379,7 @@ class Schedule:
         new.sweep_turns = self.sweep_turns + (t_c,)
         new._turn_at = self._turn_at + ((t_c, t_s, w_stop, -1 if r > 0 else 1),)
         new._enter = {}
+        new._decide_end()                               # 07 D262: the end's exit points follow the turned sweep
         return new
 
     def with_skip(self, j: int) -> "Schedule":
@@ -407,7 +410,8 @@ class Schedule:
 
     def _with_skip(self, j: int) -> "Schedule":
         n = self.ch.n_slots
-        if j in self.skips or not self.launches_on(j) or self.fast or self.n_line(j) < 2:
+        drop_fast = any(self.end_step is None or p < self.end_step for p in self.fast)   # 07 D262: not the end's own
+        if j in self.skips or not self.launches_on(j) or drop_fast or self.n_line(j) < 2:
             return self
         # no drop in force: at j and after it the line is the full line, less the skips on it (or the end rule's 0)
         if any(self.n_line(b) != 0 and self.n_line(b) + self._skips_on(b) != n
@@ -432,6 +436,7 @@ class Schedule:
         new._exit = {}
         new._enter = {}
         new.changes = self.changes + (("skip", j, leaver),)
+        new._decide_end()                               # 07 D262: the end's leavers now leave a slot nearer the mast
         return new
 
     def point(self, t: float, q: float) -> tuple[float, float]:
@@ -773,7 +778,67 @@ class Schedule:
         new = self._replan(J, 0, airborne, t_end, self.inp.t_max_s, kind="end")
         new.last_entry = J - 1 if self.last_entry is None else min(self.last_entry, J - 1)
         new.line_end_t = t_end
+        # 07 D262: where a leaver waiting over its exit point on the return layer (`_home_departs`) would meet another
+        # leaver's way home, the end is D117's unwind instead (nobody launches from J on): each leaver flies home at
+        # once and descends on arrival, never later than the clock's step. `uavsim` Q4 (R_COMM 100, R_SAFE 15) 12.79 m,
+        # the schedule itself 3.07 m; 3.14 m at R_SAFE 25. An end with no such meeting flies as before
+        new.end_step = J
+        new._decide_end()
         return new
+
+    def _decide_end(self) -> None:
+        """07 D262: the end rule's waits or D117's unwind for this schedule's end (`with_line_end`), decided again after
+        a change that moves its leavers (a skip, one slot nearer the mast; a turn, with the sweep): the end's own clock
+        runs and fast steps are dropped and the waits checked on the schedule as it now is. In place, on a new copy."""
+        J = self.end_step
+        if J is None:
+            return
+        ck = self.clock
+        self.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, ck.n_fill, tuple(r for r in ck.runs if r[0] < J - 1))
+        self.fast = frozenset(p for p in self.fast if p < J)
+        self._exit, self._enter = {}, {}
+        n = self.ch.n_slots
+        airborne = [e for e in range(max(1, J - 4 * n - 4), J) if self.exit_step(e) >= J
+                    and (self.last_entry is None or e <= self.last_entry)]
+        if self._end_waits_meet(airborne):
+            self._space_unwind(J, sorted(p for p in self.pause_exit if p >= J), airborne)
+
+    def _end_waits_meet(self, airborne: list[int]) -> bool:
+        """07 D262: does a leaver of the end rule, on its way home on the return layer, come within `min_sep_m` of a
+        later leaver climbing out of its slot or waiting over its exit point for its own time home? Toward every pad of
+        the apron, not only the roster's (a hand-over flies an entry from another pad), from when the later one starts
+        its climb until the earlier one is over the pad or the later one leaves, sampled every `END_CHECK_DT_S` with half
+        the distance the vehicle covers in that time as margin. The end rule's waits make every leaver arrive over the
+        apron `Chain.time_home_s` after its step; when that is longer than the step, the earlier leaver is still waiting
+        as the next one climbs out one slot nearer the mast, on its way home (Q4 above)."""
+        m, vm, acc = self.inp.min_sep_m, self.inp.v_max_mps, self.inp.a_max_mps2
+        dt = END_CHECK_DT_S
+        tol = m + 0.5 * vm * dt
+        pads = list(self.inp.pads_xy) or [self.inp.gcs_xy]
+        out = sorted((self.clock.step_time(self.exit_step(e)), e) for e in airborne)
+        legs = []
+        for tl, e in out:
+            lq = self.exit_q(e)
+            legs.append((tl, e, lq, self._exit_xy(tl, lq)))
+        for i, (tl_a, _a, lq_a, xa) in enumerate(legs):
+            home_a = [(p, self._home_departs(tl_a, lq_a, xa, p)) for p in pads]
+            over_a = max(go + fm.leg_time(math.dist(xa, p), vm, acc) for p, go in home_a)
+            for tl_b, b, lq_b, xb in legs[i + 1:]:
+                if tl_b > over_a:                        # it climbs out after the earlier one is over the apron
+                    break
+                go_b = min(self._home_departs(tl_b, lq_b, xb, p) for p in pads)   # before it leaves, no pad matters
+                n = int(max(0.0, min(go_b, over_a) - tl_b) / dt) + 1
+                at_b = [self.where(tl_b + k * dt, b, pads[0]).pos for k in range(n)]
+                for p, go_a in home_a:
+                    arrive = go_a + fm.leg_time(math.dist(xa, p), vm, acc)
+                    for k in range(max(0, math.ceil((go_a - tl_b) / dt)), n):
+                        t = tl_b + k * dt
+                        if t > arrive:
+                            break
+                        ax, ay = _along(xa, p, vm, acc, t - go_a)
+                        if math.dist((ax, ay, self.zr), at_b[k]) < tol:
+                            return True
+        return False
 
     def last_landing_s(self) -> float | None:
         """When the last drone of this schedule is down (its landing budget over), if it has a last entry. None
@@ -913,6 +978,7 @@ class Schedule:
                 kind: str = "t_max", order: list[int] | None = None) -> "Schedule":
         new = object.__new__(Schedule)
         new.__dict__.update(self.__dict__)
+        new.end_step = None                             # 07 D262: the end rule's steps are replanned here
         new.inp = replace(self.inp, t_max_s=t_max_s)
         new.line = tuple((j0, k) for j0, k in self.line if j0 < J) + ((J, n2),)
         slot_at = {e: 1 + self.slides(e, J - 1) for e in airborne}
@@ -924,7 +990,11 @@ class Schedule:
             new.pause_exit[J + i] = e
         new.exit_by_entry = {e: p for p, e in new.pause_exit.items()}
         ck = self.clock                                 # steps before J keep their times; from J on, one period apart
-        new.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, min(ck.n_fill, max(n2, J - 1)), ck.runs)
+        runs = ck.runs
+        if self.end_step is not None:                   # 07 D262: not the end's own unwind, replanned here
+            runs = tuple(r for r in runs if r[0] < self.end_step - 1)
+            new.fast = frozenset(p for p in self.fast if p < self.end_step)
+        new.clock = Clock(ck.t0, ck.fill_period_s, ck.period_s, min(ck.n_fill, max(n2, J - 1)), runs)
         new._exit = {}
         new._enter = {}
         new.changes = self.changes + ((kind, round(t_c, 3), t_max_s, J, n2, len(excess)),)

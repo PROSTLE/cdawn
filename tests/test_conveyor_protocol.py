@@ -204,8 +204,9 @@ def test_the_end_rule_unwinds_from_the_far_end_and_lands_everyone_with_no_longer
     exits = sorted((s.exit_step(e), -s.slides(e, J - 1)) for e in range(J - W.ch.n_slots, J))
     assert [x[0] for x in exits] == list(range(J, J + W.ch.n_slots))          # one a step
     assert [x[1] for x in exits] == sorted(x[1] for x in exits)               # outermost first
-    for e in range(J - W.ch.n_slots, J):
-        assert s.exit_step(e) == base.exit_step(e) and s.sortie_s(e) == pytest.approx(base.sortie_s(e))
+    for e in range(J - W.ch.n_slots, J):            # 07 D262: the end flies D117's unwind, never later than the clock
+        assert s.exit_step(e) == base.exit_step(e) and s.sortie_s(e) <= base.sortie_s(e) + 1e-6
+        assert s.clock.step_time(s.exit_step(e)) <= base.clock.step_time(base.exit_step(e)) + 1e-6
     pilots = [ClockPilot(i, W.pads[i], s, heard_max_age_s=W.beacon_s) for i in sysids]
     h = Harness(W, pilots, seed=1, drop=0.3)
     h.run_until(s.last_landing_s() + 30.0)
