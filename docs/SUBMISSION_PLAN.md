@@ -1,0 +1,101 @@
+# Submission plan: from now to the hand-in (2026-12-02)
+
+Written 2026-11-29 19:45 IST. One page that says what is left, in what order, and why. Times are **estimates** unless a
+log path is given. Details live where they already are: the `uavsim` queue in [FLIGHTS_PENDING.md](FLIGHTS_PENDING.md),
+the hand-in list and report outline in [09](09_REPORT_AND_HANDIN.md), the video in [DEMO_VIDEO.md](DEMO_VIDEO.md).
+Update this page as items close; delete lines that are done rather than letting it grow.
+
+## 1. What wins (what the judges read)
+
+- **Scored world: the 1 km forest** (03 S69, C13). They run our code in their 1 km world and judge it from the logs.
+  Every headline number in the report and video is 1 km, `uavsim` first, twin second.
+- **The 500 m forest is a second world, not the headline.** The same code, with no branch on area size, flying both
+  worlds is evidence that nothing is hardcoded. That matters for an unseen finale scenario (template §14) and for
+  innovation (5 %). Label every 500 m number "500 m". Never present it as "better than 1 km": 500 m is a smaller,
+  easier world. 03 S29 (500 m) was superseded by S68 and S69 (1 km), so the 500 m results support the case but cannot
+  stand in for 1 km.
+- **The template leads with "results under disturbance"** (§1) and wants each disturbance's detection, response,
+  recovery time and mission impact (§7). It also wants mean ± std over repetitions (§10) and a robustness plot against
+  1, 2 and 3 failures (§7.3). `uavsim` gives one flight per scenario, so the spread and the plot come from the twin;
+  the `uavsim` flights confirm them.
+- **Hard constraints are zero-tolerance** (CLAUDE.md §3.6). The report states minimum separation and collisions
+  across all scenarios (§8), so Q4's 12.79 m is reported with its cause, the fix (07 D262) and the re-fly.
+
+## 2. Hand-in commit
+
+**`81beeb5`** (D259 + D261 + D262 on top of B15's merge), chosen by the user on 2026-11-29. Q3, Q7 and the Q4 re-fly
+fly it. Code after it should be tools and docs only (for example `732fcf1`, the replay tool). If flight code changes
+again, the hand-in commit and the flights that prove it must move together.
+
+## 3. `uavsim` flights (one at a time, on the university machine, about 11 h each at 1 km)
+
+| Order | Flight | World | Code | Proves (template §) | Status / end (estimate, IST) |
+|---|---|---|---|---|---|
+| done | Q0 refusal at R_COMM 40 | 1 km | `352382e` | infeasible input refused cleanly (§7, §11) | passed; its mission log check failed (no `start` record), fixed by 07 D258 in logging only, not re-flown |
+| done | Q2 live T_MAX drop | 1 km | `352382e` | live parameter change (§7) | passed |
+| done | Q1 comms outage + bit errors + new region | 1 km | `d7b3d0d` | three of the four §7 disturbances | passed |
+| done | M1 B15 merge, undisturbed | 1 km | `477d5e4` | baseline on the merge | passed every hard-constraint check: 10 sites, 6 inside 10 s, closest pair 24.94 m |
+| done | Q4 R_SAFE 15 | 1 km | `1547526` | safety (§8) | **failed: 12.79 m < 15** (`eval_results/uavsim_q4_20261129/`); fixed by D262 |
+| 1 | Q5 T_MAX 10 → 20 live | 1 km | `1547526` | live parameter change (§7) | flying, ends about 22:00, 29 Nov |
+| 2 | Q3 two switch-offs | 1 km | `81beeb5` | UAV failure, recovery time (§7, §6) | queued, about 09:00, 30 Nov |
+| 3 | **Q7 hand-in flight** | 1 km | `81beeb5` | the hand-in log; baseline column (§10, §13.2) | queued, about 20:00, 30 Nov |
+| 4 | Q4 re-fly (`q4r`) | 1 km | `81beeb5` | D262 at R_SAFE 15 (§8) | queued, about 07:00, 1 Dec |
+| 5 | **R1 = Q9, 500 m undisturbed** (if Q7 passed) **or Q7 again** (if Q7 failed) | 500 m | `81beeb5` | same code, second world (appendix) | not queued; about 5 h, so about 12:00, 1 Dec |
+| — | Q6 R_SAFE 25 | 1 km | `81beeb5` or later | safety at a larger R_SAFE | does not fit before the hand-in unless a slot frees up |
+
+**R1's one-time set-up on the machine** (row Q9 in FLIGHTS_PENDING): clone the organisers' repository at `0875e3e`
+into `/workspace/test/uavsim_0875e3e`, add `fleet20_500m_headless.yaml`, and install the repository's newer
+`q_flight.sh` (it takes `SCEN`, `UAVSIM`, `CDAWN_SCEN`) under a new name. The machine's `q_flight.sh` is in use by the
+running flight and must not be overwritten. Do this while Q3 or Q7 flies, then queue R1 after the Q4 re-fly.
+
+**After each flight:** copy the archive to `../uavsim_runs/`, the judge output to `eval_results/uavsim_<flight>_<date>/`,
+and mark its row. Check that the hand-in flight Q7 passes `mission_log_check.py` (Q0's failed before D258; M1's passed).
+
+## 4. Twin runs (on the Mac, shared: watch the load and the disk)
+
+All on `81beeb5`, `--duration 3500` or longer. The end of the line runs to about 3450 s, and the 2400 s default hid
+Q4's breach (07 D262). Nothing to `--keep-logs` (disk). Each is labelled twin in every table.
+
+| # | Batch | World | Profiles / settings | Seeds | Feeds |
+|---|---|---|---|---|---|
+| T1 | **Final metric batch** | 1 km | baseline, fail1, fail3, ber_1e-4, combined at R_COMM 50 and 100 | 1–10 | §10 table (mean ± std), §7 table |
+| T2 | **Robustness curve** | 1 km | baseline (0), fail1, fail2, fail3 (check the batch accepts `fail2`) at R_COMM 50 | 1–10 | §7.3 plot: sites, inside 10 s and route to the mast against failures |
+| T3 | **Evaluator settings sweep** (S22: they change R_SAFE, R_COMM, T_MAX) | 1 km | R_COMM 40, 50, 75, 100 · R_SAFE 15, 20, 25 · T_MAX 10, 20 | 1–3 | §9, §11: the plan adapts, 0 hard-constraint events, R_COMM 40 refused cleanly |
+| T4 | Same metric batch, smaller | 500 m | baseline, fail1, combined at R_COMM 50, fleet 20 | 1–5 | appendix: same code, second world |
+| T5 | Fixed-role baseline against ours (only if it still runs) | 1 km | baseline, fail1 | 1–5 | §12 innovation, video closing table |
+
+Order: T1 and T2 first (the report cannot be written without them), then T3, then T4 and T5 if time allows.
+Each batch takes hours: start them the moment the report session begins.
+
+## 5. Report (template: `../organiser_docs/stage2_report_template.docx`, never in the repository)
+
+- **Status: nothing drafted** (09, 2026-11-29). This is the largest open item. A session for it was proposed on
+  2026-11-29 ("Draft the Stage 2 report on the organisers' template (B07)").
+- Map every template row to a source before writing. §10's rows: completion rate and time, priority-weighted score,
+  PDR, latency, connectivity availability, downtime, relay reallocations, recovery time, network reconfiguration
+  efficiency, performance after failures, collisions, min separation (03 S30). Check that each one is computed by our
+  logs or `cdawn/eval/metrics.py`; anything missing is either computed now or stated as not measured.
+- Write the text as Markdown in the repository, pour it into the template on 1 Dec, export a PDF.
+- Fill the results last (Q7 lands about 20:00 on 30 Nov; the Q4 re-fly about 07:00 on 1 Dec).
+
+## 6. Other hand-in items (09 §1)
+
+| Item | Status |
+|---|---|
+| Reproducibility instructions | **written but not committed**: `docs/RUN_IN_UAVSIM.md` and `scripts/run_uavsim.sh`, `uavsim_flight.sh`, `uavsim_console.sh` sit uncommitted in `../cdawn_runguide` (session "Hand-in run guide + Q5 row update"). Finish, check and push them |
+| Docker environment (S59) | `Dockerfile` in the repository; build it once on the hand-in commit and note the digest |
+| Simulation logs (S71) | Q7's archive unmodified with its SHA-256, the mission log beside it; the other flights as supporting logs |
+| Source code | the repository at `81beeb5` (tag it), plus the run scripts |
+| Demo video | plan in [DEMO_VIDEO.md](DEMO_VIDEO.md); record on 1 Dec from finished flights |
+| Send | by e-mail from the team leader's address to the address in the template (03 S39); plan to send on 1 Dec evening |
+
+## 7. Calendar (estimate, IST)
+
+| When | What |
+|---|---|
+| 29 Nov evening | start T1 + T2; start the report session; commit the run guide; Q5 ends, Q3 starts |
+| 30 Nov | Q3 results in the morning; R1's set-up; draft report §1–§9 and §11–§16; T3 |
+| 30 Nov 20:00 | Q7 (hand-in log) lands: check it, then fill §10 and §13 |
+| 1 Dec morning | Q4 re-fly lands; R1 (500 m) flies about 07:00–12:00; record the video |
+| 1 Dec evening | report into the template, PDF, package, tag, **send** |
+| 2 Dec | spare day only |
