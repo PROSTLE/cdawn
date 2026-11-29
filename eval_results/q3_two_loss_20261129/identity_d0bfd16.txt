@@ -1,0 +1,10 @@
+baseline: identical 20, differ 0 []
+fail1: identical 40, differ 0 []
+q3_ab differ
+q3_b identical
+e16_t900 identical
+q1_all identical
+q2_tmax identical
+q4_overlap identical
+q5_rise identical
+q6_rsafe25 identical
