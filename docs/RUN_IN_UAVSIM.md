@@ -147,6 +147,6 @@ flight row used.
 | `cannot write .../uavsim or .../test` | the container runs as uid 1000: give that user write access to their checkout (docs/10 §2) |
 | `FAILED: dependency install` | no internet inside the container for `pip`: install `requirements-uavsim.txt` into `test/cdawn_deps` once by hand (`scripts/install_in_container.sh`) |
 | `uavsim up exit 1` with a late heartbeat | one autopilot was slow to start; the run goes on, as every flight of ours did |
-| `schedule check exit` non-zero | no relay line fits these settings (for example R_COMM 40 on 1 km): the runner then ends cleanly with `mission_not_possible` and no take-off (07 D238) |
+| `schedule check exit` non-zero | no relay line fits these settings (for example `T_MAX_BATTERY` 8 min at R_COMM 50 on 1 km; R_COMM 40 is not refused since B15-9, it flies the R_COMM 45 line): the runner then ends cleanly with `mission_not_possible` and no take-off (07 D238) |
 
 More on their stack: docs/10 §2. The flight queue and every `uavsim` result so far: docs/FLIGHTS_PENDING.md.

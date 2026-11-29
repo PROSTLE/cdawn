@@ -35,7 +35,7 @@ again, the hand-in commit and the flights that prove it must move together.
 
 | Order | Flight | World | Code | Proves (template §) | Status / end (estimate, IST) |
 |---|---|---|---|---|---|
-| done | Q0 refusal at R_COMM 40 | 1 km | `352382e` | infeasible input refused cleanly (§7, §11) | passed; its mission log check failed (no `start` record), fixed by 07 D258 in logging only, not re-flown |
+| done | Q0 refusal at R_COMM 40 | 1 km | `352382e` | infeasible input refused cleanly, **on the pre-B15 code only**: the hand-in code does not refuse it: since B15-9 (`9db3ce0`) a start range with no line flies the partial line of a higher range whose hop still closes, so R_COMM 40 on 1 km flies the R_COMM 45 line (twin, seed 1: 4 of 10 sites, 0 hard-constraint events; not flown in `uavsim`); the report cites Q0 for `352382e`, not for the hand-in code | passed; its mission log check failed (no `start` record), fixed by 07 D258 in logging only, not re-flown |
 | done | Q2 live T_MAX drop | 1 km | `352382e` | live parameter change (§7) | passed |
 | done | Q1 comms outage + bit errors + new region | 1 km | `d7b3d0d` | three of the four §7 disturbances | passed |
 | done | M1 B15 merge, undisturbed | 1 km | `477d5e4` | baseline on the merge | passed every hard-constraint check: 10 sites, 6 inside 10 s, closest pair 24.94 m |
@@ -68,7 +68,7 @@ Q4's breach (07 D262). Nothing to `--keep-logs` (disk). Each is labelled twin in
 |---|---|---|---|---|---|
 | T1 | **Final metric batch** | 1 km | baseline, fail1, fail3, ber_1e-4, combined at R_COMM 50 and 100 | 1–10 | §10 table (mean ± std), §7 table |
 | T2 | **Robustness curve** | 1 km | baseline (0), fail1, fail2, fail3 (check the batch accepts `fail2`) at R_COMM 50 | 1–10 | §7.3 plot: sites, inside 10 s and route to the mast against failures |
-| T3 | **Evaluator settings sweep** (S22: they change R_SAFE, R_COMM, T_MAX) | 1 km | R_COMM 40, 50, 75, 100 · R_SAFE 15, 20, 25 · T_MAX 10, 20 | 1–3 | §9, §11: the plan adapts, 0 hard-constraint events, R_COMM 40 refused cleanly |
+| T3 | **Evaluator settings sweep** (S22: they change R_SAFE, R_COMM, T_MAX) | 1 km | R_COMM 40, 50, 75, 100 · R_SAFE 15, 20, 25 · T_MAX 8, 10, 20 | 1–3 | §9, §11: the plan adapts, 0 hard-constraint events; R_COMM 40 flies the R_COMM 45 line (B15-9), T_MAX 8 at R_COMM 50 is the clean refusal on the hand-in code |
 | T4 | **The same metric batch as T1** | 500 m | as T1, fleet 20 | 1–10 | the 500 m column of the §10 and §7 tables (the twin's 500 m flights are a few times faster than 1 km) |
 | T5 | Fixed-role baseline against ours (only if it still runs) | 1 km | baseline, fail1 | 1–5 | §12 innovation, video closing table |
 
