@@ -81,6 +81,8 @@ The Stage 2 report must therefore:
 
 ## 4. Demo video — shot list
 
+Working plan, kept up to date by the team: [DEMO_VIDEO.md](DEMO_VIDEO.md) (shots, sources, how to record with `tools/replay_uavsim.py`).
+
 One continuous console capture per segment; captions from logged values only.
 
 1. Launch and form-up in the organisers' world; the chain of link and search slots, hop counts, one rotation step.
