@@ -4,7 +4,7 @@ Twin only: every number here is the twin's (CLAUDE.md §3 rule 1). No `uavsim` f
 is FLIGHTS_PENDING Q3 (two switch-offs at R_COMM 100) on the merged code.
 
 Base: `daca61f` (branch `fast-refill`, 07 D259: a spare refills a switched-off drone's slot in place). Fix: `d0bfd16`
-(branch `q3-two-loss`). Case: `flights_1km_20261127/inject/inject_q3_ab.jsonl` at R_COMM 100 on flight A's layout
+(branch `q3-two-loss`; rebased onto `main` `e6bbeca` as `db8b75c`, the same code: `main` differs from `daca61f` only in the `uavsim` runner, the mission log and the recorder's version stamp, none read by a twin flight). Case: `flights_1km_20261127/inject/inject_q3_ab.jsonl` at R_COMM 100 on flight A's layout
 (fleet 24, `uavsim_forest_1000`, 2400 s). The victims, read from the run's `applied` records: `uav_11` on entry 12 (slot
 6.09, search) at 900 s and `uav_9` on entry 24 (slot 1.0, gate link) at 1500 s. Line: 11 slots, period 90.853 s, line end
 2216.0 s.
