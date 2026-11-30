@@ -53,8 +53,8 @@ If flight code changes again, the hand-in commit and the flights that prove it m
 | done | Q5 T_MAX 10 → 20 live | 1 km | `1547526` | live parameter change (§7) | passed, closest pair 24.21 m |
 | done | Q3 two switch-offs | 1 km | `81beeb5` | — | flew undisturbed (both injects refused: line entries, not drone names); 9 of 10 sites, 24.99 m; an R_COMM 100 result on the old code |
 | done | **Q7** undisturbed R_COMM 50 | 1 km | `81beeb5` | R_COMM 50 result (§10) | passed: 10 of 10 sites, 24.9 m, H4, battery and log checks; **left the new fence** (16 drones, up to 24 m), flown before it was clarified |
-| 1 | **`q3f`**: outage + 2 switch-offs + packet loss + new region, R_COMM 100 | 1 km | `91f002d` | all four §7 disturbances; fence in `uavsim` | flying since 30 Nov 18:42 IST (plan check passed), ends about 1 Dec 04:00–05:30 |
-| 2 | **`b100`**: undisturbed R_COMM 100 (the organisers' default) | 1 km | **`35b0e74`** (re-pointed from `91f002d` 1 Dec 03:51; no mark, so the same decisions) | **the hand-in log**; §10 baseline column; fence (§8, §10) | queued after `q3f`, ends about 1 Dec 15:30 |
+| done | **`q3f`**: outage + 2 switch-offs + packet loss + new region, R_COMM 100 | 1 km | `91f002d` | all four §7 disturbances; fence in `uavsim` | **passed** (`eval_results/uavsim_q3f_20261201/`): 9 of 10 sites, 7 inside 10 s, closest pair 23.49 m, 0 drones outside the fence, every inject applied, pad and mission log checks pass |
+| 2 | **`b100`**: undisturbed R_COMM 100 (the organisers' default) | 1 km | **`35b0e74`** (re-pointed from `91f002d` 1 Dec 03:51; no mark, so the same decisions) | **the hand-in log**; §10 baseline column; fence (§8, §10) | **flying** since 1 Dec 04:31 IST, ends about 15:00–16:00 |
 | 3 | **`q3e`**: q3f's exact flight (same inject, params) | 1 km | `35b0e74` | the emergency dispatch (07 D264) in `uavsim`, side by side with q3f (§7 new region) | queued after `b100`, ends about 2 Dec 02:00–04:00 |
 | dropped | `q4r`: R_SAFE 15, R_COMM 100 | 1 km | `91f002d` | D262 at R_SAFE 15 (§8) | dropped 1 Dec 03:52 (does not fit before 2 Dec); R_SAFE 15 stays twin-only on the hand-in code (16.69 m, 0 events) |
 | dropped | Q9 500 m, Q6 R_SAFE 25 | — | — | — | the 30 Nov e-mail gives the 1 km forest; Q6 does not fit |
@@ -72,7 +72,7 @@ frames (`mission_log/images/`, about 30 MB) to `../uavsim_runs/<out>_mission_log
 
 ## 4. Twin runs (on the Mac, shared: watch the load and the disk)
 
-**T1 + T2 re-flown on `91f002d`** (2026-11-30 evening, `../final_twin_91f_20261130/`, `run.sh`): seeds 1–10, R_COMM 50 and
+**T1 + T2 re-flown on `91f002d`: done** (160 flights, `eval_results/final_91f_20261130/`: 10/10 sites in each, 0 hard-constraint events, 0 drones outside the fence; 1 Dec 04:03 IST). Set-up (2026-11-30 evening, `../final_twin_91f_20261130/`, `run.sh`): seeds 1–10, R_COMM 50 and
 100, all 8 profiles (baseline, fail1–3, gcs_outage, ber_1e-4, emergency, combined), every pose judged against the
 organisers' fence (`eval_results/geofence_20261130/fence_watch.py`); about 6.5 h with 4 workers. These replace the
 `81beeb5` records of `eval_results/final_20261129/` in §10 and §7.3. T3–T5 stay on `81beeb5`, labelled with it.
