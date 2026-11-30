@@ -9,7 +9,9 @@ Update this page as items close; delete lines that are done rather than letting 
 
 - **Scored world: the 1 km forest** (03 S69, C13). They run our code in their 1 km world and judge it from the logs.
   Every headline number in the report and video is 1 km, `uavsim` first, twin second.
-- **Which world Stage 2 is judged on is not settled beyond doubt, so cover both properly.** The Stage 2 FAQ says
+- **Settled 2026-11-30 (03 S73, the organisers' reply): Stage 2 is the 1 km forest at R_COMM 100 only.** 500 m was a
+  reference; no 500 m tables, flights or video. Lead every table with R_COMM 100; other R_COMM values are robustness.
+  Only the team leader writes to the organisers, and the hand-in goes from that address. Before: **Which world Stage 2 is judged on is not settled beyond doubt, so cover both properly.** The Stage 2 FAQ says
   500 m, "not 1 km" (03 S29). `uavsim`'s author answered "the final evaluation will happen on the 1km by 1km forest
   region" when asked about "Stage 2 and the finale" (S69), and the simulator itself moved to 1 km (S68). "Final
   evaluation" could mean the finale only. Hedge, because it costs little: the report and video give **each world its
