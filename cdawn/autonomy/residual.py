@@ -298,9 +298,9 @@ class Leg:
 class Excursion:
     """One drone's flight over part of the uncovered area. The apron is where the line is busiest (a launch and a
     landing every period, returning drones holding over their pads on the return layer), so near it the excursion
-    keeps to the line's own layers: the autopilot's take-off and our climb only to the search layer over its pad,
-    then at that layer to a climb point on open ground (`land_out.candidate_spots`: two separations from every pad,
-    the GCS, the gate and the waiting point), up there to the cruise layer and out; back the same way to a climb
+    keeps to the line's own layers: the autopilot's take-off and our climb to the search layer over its pad, on up
+    over its pad to the cruise layer (07 D265), then at that layer to a climb point on open ground
+    (`land_out.candidate_spots`: two separations from every pad, the GCS, the gate and the waiting point) and out; back to a climb
     point, where it waits at the cruise layer for its slot on the apron, down to the search layer, over its pad and
     down. Or it lands on an open-ground spot straight from the cruise layer (07 D142's landing) and stays there."""
     part: int                                # which piece of the path (0, 1, ...)
@@ -610,9 +610,14 @@ def _timing(s, slack_s: float) -> dict:
 
 
 def _out_legs(s, pad, cp, t_top: float, z_hi: float) -> tuple[Leg, ...]:
+    """From the top of its take-off over its pad: 07 D265, up over its own pad to the cruise layer first, then across to
+    the climb point `cp` there. Before, it crossed at the search layer and climbed over `cp`: since 07 D263 put the climb
+    points in the corridor, that leg ran over the pad row at the height the line's entrants climb to and fly out at, and
+    a lag behind the clock (the safety layer slowing it near a late entrant) left it over the next take-off (twin, T3
+    R_SAFE 25: 22.94 m). The same two legs in the other order: the route's times, length and climb are unchanged."""
     lb = _LegBuilder(s, (pad[0], pad[1], s.zs), t_top)
-    lb.go((cp[0], cp[1], s.zs), s.inp.v_max_mps)
-    lb.go((cp[0], cp[1], z_hi), s.inp.climb_max_mps)
+    lb.go((pad[0], pad[1], z_hi), s.inp.climb_max_mps)
+    lb.go((cp[0], cp[1], z_hi), s.inp.v_max_mps)
     return tuple(lb.out)
 
 
