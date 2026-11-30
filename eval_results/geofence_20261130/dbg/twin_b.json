@@ -1,0 +1,134 @@
+{
+ "tag": "b",
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "inject": [
+  {
+   "t": 1500,
+   "cmd": "fail_uav",
+   "entry": 24
+  }
+ ],
+ "applied": [
+  {
+   "t_asked": 1500,
+   "t": 1500.0,
+   "cmd": "fail_uav",
+   "entry": 24,
+   "victim": {
+    "twin": "uav_9",
+    "uavsim": "ardupilot_iris_gimbal_9",
+    "entry": 24,
+    "slot": 1.0,
+    "kind": "link"
+   }
+  }
+ ],
+ "run_dir": "dbg/twin_logs_b/uavsim_forest_1000_baseline_R_COMM100_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261130T161708",
+ "connectivity": 0.748,
+ "sites_found": 9,
+ "in_deadline": 7,
+ "detect_to_gcs_p95_s": 126.83,
+ "min_sep_m": 22.57,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [
+  0.0
+ ],
+ "conveyor_losses": [
+  {
+   "t": 1500.0,
+   "drone": "uav_9",
+   "phase": "station",
+   "slot": 1.0,
+   "slot_kind": "link",
+   "recovery_s": 0.0,
+   "never": false,
+   "after_line_end": false
+  }
+ ],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 7,
+ "reports": {
+  "0": [
+   555.42,
+   20.224
+  ],
+  "1": [
+   1069.01,
+   0.213
+  ],
+  "3": [
+   1904.41,
+   0.211
+  ],
+  "4": [
+   279.62,
+   0.215
+  ],
+  "5": [
+   2109.22,
+   0.222
+  ],
+  "6": [
+   1583.22,
+   0.222
+  ],
+  "7": [
+   1943.63,
+   196.826
+  ],
+  "8": [
+   855.22,
+   0.224
+  ],
+  "9": [
+   1579.42,
+   0.217
+  ]
+ },
+ "line_takeoffs": 32,
+ "outer_launches": 28,
+ "reactions": [
+  {
+   "t": 1500.0,
+   "ev": "disturbance",
+   "kind": "uav_failure",
+   "drone": "uav_9"
+  },
+  {
+   "t": 1500.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "switched_off"
+  },
+  {
+   "t": 1501.0,
+   "ev": "switch_off_route",
+   "drone": "uav_9",
+   "entry": 24
+  },
+  {
+   "t": 1511.0,
+   "ev": "bridge_ordered",
+   "drone": "uav_17",
+   "entry": 24
+  },
+  {
+   "t": 1515.0,
+   "ev": "bridge_launch",
+   "drone": "uav_17",
+   "entry": 24
+  }
+ ]
+}

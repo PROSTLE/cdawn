@@ -1,0 +1,113 @@
+{
+ "tag": "loss",
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "inject": [
+  {
+   "t": 1050,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.2
+  },
+  {
+   "t": 1200,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.0
+  }
+ ],
+ "applied": [
+  {
+   "t_asked": 1050,
+   "t": 1050.0,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.2
+  },
+  {
+   "t_asked": 1200,
+   "t": 1200.0,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.0
+  }
+ ],
+ "run_dir": "q3r/twin_logs_loss/uavsim_forest_1000_baseline_R_COMM100_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261130T161422",
+ "connectivity": 0.7552,
+ "sites_found": 9,
+ "in_deadline": 7,
+ "detect_to_gcs_p95_s": 126.83,
+ "min_sep_m": 24.34,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [],
+ "conveyor_losses": [],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 7,
+ "reports": {
+  "0": [
+   555.42,
+   20.224
+  ],
+  "1": [
+   1069.01,
+   0.213
+  ],
+  "3": [
+   1904.41,
+   0.211
+  ],
+  "4": [
+   279.62,
+   0.215
+  ],
+  "5": [
+   2109.22,
+   0.222
+  ],
+  "6": [
+   1583.02,
+   0.222
+  ],
+  "7": [
+   1943.63,
+   196.826
+  ],
+  "8": [
+   855.22,
+   0.224
+  ],
+  "9": [
+   1579.42,
+   0.217
+  ]
+ },
+ "line_takeoffs": 32,
+ "outer_launches": 29,
+ "reactions": [
+  {
+   "t": 1050.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "loss",
+   "value": 0.2
+  },
+  {
+   "t": 1200.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "loss",
+   "value": 0.0
+  }
+ ]
+}

@@ -29,7 +29,12 @@ REP = rs.Report.from_scenario(SC)
 
 
 def _sched(r_comm: float, t_max_s: float | None = None):
-    return cv.schedule_from_scenario(SC, MAN, r_comm, EP.r_safe_m, t_max_s or EP.t_max_battery_s, None)
+    """07 D263: these tests check the sweep's planning and timing, so they plan without the organisers' geofence (as
+    before it). On this 500 m world at R_COMM 50 the geofence leaves the back-row spares few or no straight climb legs
+    to the corridor, and the cases below would order nothing; the geofence's own rules are `test_geofence.py`'s."""
+    s = cv.schedule_from_scenario(SC, MAN, r_comm, EP.r_safe_m, t_max_s or EP.t_max_battery_s, None)
+    s.fence = None
+    return s
 
 
 def _spares(s):
