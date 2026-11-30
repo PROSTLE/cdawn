@@ -1,0 +1,7 @@
+{"t": 600, "cmd": "gcs_outage", "on": true}
+{"t": 690, "cmd": "gcs_outage", "on": false}
+{"t": 900, "cmd": "fail_uav", "entry": 12}
+{"t": 1050, "cmd": "set_param", "name": "loss", "value": 0.2}
+{"t": 1200, "cmd": "set_param", "name": "loss", "value": 0.0}
+{"t": 1300, "cmd": "emergency", "x": -300, "y": -300}
+{"t": 1500, "cmd": "fail_uav", "entry": 24}

@@ -1,0 +1,308 @@
+{
+ "tag": "all",
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "inject": [
+  {
+   "t": 600,
+   "cmd": "gcs_outage",
+   "on": true
+  },
+  {
+   "t": 690,
+   "cmd": "gcs_outage",
+   "on": false
+  },
+  {
+   "t": 900,
+   "cmd": "fail_uav",
+   "entry": 12
+  },
+  {
+   "t": 1050,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.2
+  },
+  {
+   "t": 1200,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.0
+  },
+  {
+   "t": 1300,
+   "cmd": "emergency",
+   "x": -300,
+   "y": -300
+  },
+  {
+   "t": 1500,
+   "cmd": "fail_uav",
+   "entry": 24
+  }
+ ],
+ "applied": [
+  {
+   "t_asked": 600,
+   "t": 600.0,
+   "cmd": "gcs_outage",
+   "on": true
+  },
+  {
+   "t_asked": 690,
+   "t": 690.0,
+   "cmd": "gcs_outage",
+   "on": false
+  },
+  {
+   "t_asked": 900,
+   "t": 900.0,
+   "cmd": "fail_uav",
+   "entry": 12,
+   "victim": {
+    "twin": "uav_11",
+    "uavsim": "ardupilot_iris_gimbal_11",
+    "entry": 12,
+    "slot": 6.09,
+    "kind": "search"
+   }
+  },
+  {
+   "t_asked": 1050,
+   "t": 1050.0,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.2
+  },
+  {
+   "t_asked": 1200,
+   "t": 1200.0,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.0
+  },
+  {
+   "t_asked": 1300,
+   "t": 1300.0,
+   "cmd": "emergency",
+   "x": -300,
+   "y": -300
+  },
+  {
+   "t_asked": 1500,
+   "t": 1500.0,
+   "cmd": "fail_uav",
+   "entry": 24,
+   "victim": {
+    "twin": "uav_9",
+    "uavsim": "ardupilot_iris_gimbal_9",
+    "entry": 24,
+    "slot": 1.0,
+    "kind": "link"
+   }
+  }
+ ],
+ "run_dir": "twin/twin_logs_all/uavsim_forest_1000_baseline_R_COMM100_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261130T144552",
+ "connectivity": 0.69,
+ "sites_found": 9,
+ "in_deadline": 6,
+ "detect_to_gcs_p95_s": 152.95,
+ "min_sep_m": 25.0,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [
+  726.8,
+  0.0
+ ],
+ "conveyor_losses": [
+  {
+   "t": 900.0,
+   "drone": "uav_11",
+   "phase": "station",
+   "slot": 6.09,
+   "slot_kind": "search",
+   "recovery_s": 726.8,
+   "never": false,
+   "after_line_end": false
+  },
+  {
+   "t": 1500.0,
+   "drone": "uav_9",
+   "phase": "station",
+   "slot": 1.0,
+   "slot_kind": "link",
+   "recovery_s": 0.0,
+   "never": false,
+   "after_line_end": false
+  }
+ ],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 6,
+ "reports": {
+  "0": [
+   577.02,
+   0.219
+  ],
+  "1": [
+   1069.01,
+   0.213
+  ],
+  "3": [
+   1904.41,
+   0.211
+  ],
+  "4": [
+   279.62,
+   0.215
+  ],
+  "5": [
+   2109.22,
+   0.222
+  ],
+  "6": [
+   1615.22,
+   32.422
+  ],
+  "7": [
+   1767.4,
+   230.604
+  ],
+  "8": [
+   855.22,
+   0.224
+  ],
+  "9": [
+   1615.22,
+   36.017
+  ]
+ },
+ "line_takeoffs": 32,
+ "outer_launches": 32,
+ "reactions": [
+  {
+   "t": 600.0,
+   "ev": "disturbance",
+   "kind": "gcs_outage"
+  },
+  {
+   "t": 690.0,
+   "ev": "disturbance",
+   "kind": "gcs_restored"
+  },
+  {
+   "t": 900.0,
+   "ev": "disturbance",
+   "kind": "uav_failure",
+   "drone": "uav_11"
+  },
+  {
+   "t": 900.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_11",
+   "why": "switched_off"
+  },
+  {
+   "t": 900.2,
+   "ev": "switch_off_route",
+   "drone": "uav_11",
+   "entry": 12
+  },
+  {
+   "t": 906.2,
+   "ev": "turn_handover",
+   "to": "uav_14"
+  },
+  {
+   "t": 910.2,
+   "ev": "bridge_ordered",
+   "drone": "uav_17",
+   "entry": 12
+  },
+  {
+   "t": 965.0,
+   "ev": "bridge_launch",
+   "drone": "uav_17",
+   "entry": 12
+  },
+  {
+   "t": 1050.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "loss",
+   "value": 0.2
+  },
+  {
+   "t": 1200.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "loss",
+   "value": 0.0
+  },
+  {
+   "t": 1300.0,
+   "ev": "disturbance",
+   "kind": "emergency"
+  },
+  {
+   "t": 1300.0,
+   "ev": "emergency_task",
+   "xy": [
+    -300.0,
+    -300.0
+   ]
+  },
+  {
+   "t": 1300.0,
+   "ev": "sweep_turn",
+   "xy": [
+    -300.0,
+    -300.0
+   ],
+   "turn": false,
+   "t_c": null,
+   "over_s": 350.5,
+   "over_turned_s": 385.5
+  },
+  {
+   "t": 1500.0,
+   "ev": "disturbance",
+   "kind": "uav_failure",
+   "drone": "uav_9"
+  },
+  {
+   "t": 1500.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_9",
+   "why": "switched_off"
+  },
+  {
+   "t": 1500.2,
+   "ev": "switch_off_route",
+   "drone": "uav_9",
+   "entry": 24
+  },
+  {
+   "t": 1510.2,
+   "ev": "bridge_ordered",
+   "drone": "uav_18",
+   "entry": 24
+  },
+  {
+   "t": 1602.0,
+   "ev": "bridge_launch",
+   "drone": "uav_18",
+   "entry": 24
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+outage: 2 reactions beyond the baseline
+ab: 11 reactions beyond the baseline
+loss: 2 reactions beyond the baseline
+emerg: 3 reactions beyond the baseline
+
+all: 18 reactions, expected 18; missing 5, extra 5
+  missing: (901.0, ('switch_off_route', 'uav_11', None, None, None))
+  missing: (907.0, ('turn_handover', None, None, None, None))
+  missing: (911.0, ('bridge_ordered', 'uav_17', None, None, None))
+  missing: (1501.0, ('switch_off_route', 'uav_9', None, None, None))
+  missing: (1511.0, ('bridge_ordered', 'uav_18', None, None, None))
+  extra: (900.2, ('switch_off_route', 'uav_11', None, None, None))
+  extra: (906.2, ('turn_handover', None, None, None, None))
+  extra: (910.2, ('bridge_ordered', 'uav_17', None, None, None))
+  extra: (1500.2, ('switch_off_route', 'uav_9', None, None, None))
+  extra: (1510.2, ('bridge_ordered', 'uav_18', None, None, None))
+
+| run | sites_found | in_deadline | connectivity | min_sep_m | longest_sortie_s | hard_constraint_events | line_takeoffs | outer_launches | conveyor_recovery_s | all_home |
+|---|---|---|---|---|---|---|---|---|---|---|
+| none | 9 | 8 | 0.7726 | 25.0 | 1174.4 | 0 | 32 | 31 | [] | False |
+| outage | 9 | 7 | 0.7443 | 25.0 | 1174.4 | 0 | 32 | 31 | [] | False |
+| a | 9 | 8 | 0.7595 | 25.0 | 1174.4 | 0 | 32 | 31 | [181.7] | False |
+| b | 9 | 8 | 0.7613 | 25.0 | 1174.4 | 0 | 32 | 31 | [0.0] | False |
+| ab | 9 | 6 | 0.7306 | 25.0 | 1174.4 | 0 | 32 | 31 | [726.8, 0.0] | False |
+| loss | 9 | 8 | 0.7726 | 25.0 | 1174.4 | 0 | 32 | 31 | [] | False |
+| emerg | 9 | 8 | 0.7726 | 25.0 | 1174.4 | 0 | 32 | 31 | [] | False |
+| all | 9 | 6 | 0.69 | 25.0 | 1174.4 | 0 | 32 | 32 | [726.8, 0.0] | False |
+
+applied (all): [(600.0, 'gcs_outage', None), (690.0, 'gcs_outage', None), (900.0, 'fail_uav', {'twin': 'uav_11', 'uavsim': 'ardupilot_iris_gimbal_11', 'entry': 12, 'slot': 6.09, 'kind': 'search'}), (1050.0, 'set_param', 'loss'), (1200.0, 'set_param', 'loss'), (1300.0, 'emergency', None), (1500.0, 'fail_uav', {'twin': 'uav_9', 'uavsim': 'ardupilot_iris_gimbal_9', 'entry': 24, 'slot': 1.0, 'kind': 'link'})]

@@ -1,0 +1,2 @@
+{"t": 600, "cmd": "gcs_outage", "on": true}
+{"t": 690, "cmd": "gcs_outage", "on": false}

@@ -1,3 +1,8 @@
-# Q3 re-fly (q3r): Q3 on 81beeb5 refused both switch-offs (inject.py takes "name", the file had "entry"); victims read from Q3 own conveyor_entry events: entry 12 = gimbal_11, entry 24 = gimbal_9 (as the twin)
+# Q3 re-fly (q3r) with the template disturbances on the hand-in code (the user, 2026-11-30): comms outage 600-690 s, switch-off entry 12 at 900 s, packet loss 20 % 1050-1200 s, new region at 1300 s, switch-off gate link entry 24 at 1500 s. Names from Q3 own conveyor_entry events (entry 12 = gimbal_11, entry 24 = gimbal_9). Twin dry run on 81beeb5: each behaviour reacts as alone (same decisions, drones and recoveries; switch-off reactions 0.8 s earlier after the outage, as Q1), 0 hard-constraint events
+{"t": 600, "cmd": "gcs_outage", "on": true}
+{"t": 690, "cmd": "gcs_outage", "on": false}
 {"t": 900, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_11"}
+{"t": 1050, "cmd": "set_param", "name": "loss", "value": 0.2}
+{"t": 1200, "cmd": "set_param", "name": "loss", "value": 0.0}
+{"t": 1300, "cmd": "emergency", "x": -300, "y": -300}
 {"t": 1500, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_9"}
