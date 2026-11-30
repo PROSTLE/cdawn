@@ -92,7 +92,7 @@ Each batch takes hours: start them the moment the report session begins.
 
 ## 5. Report (template: `../organiser_docs/stage2_report_template.docx`, never in the repository)
 
-- **Status: nothing drafted** (09, 2026-11-29). This is the largest open item. A session for it was proposed on
+- **Status: draft v1 written 2026-12-01** (`docs/report/STAGE2_REPORT.md`, every template section 1–16; figures and the §10 table in the template's rows made by `docs/report/make_assets.py` from `final_91f_20261130/`); pending data marked `[TO FILL]` (q3f, b100, q3e, re-flown twin plots and T3, video, cover and team). Before: **nothing drafted** (09, 2026-11-29). This is the largest open item. A session for it was proposed on
   2026-11-29 ("Draft the Stage 2 report on the organisers' template (B07)").
 - Map every template row to a source before writing. §10's rows: completion rate and time, priority-weighted score,
   PDR, latency, connectivity availability, downtime, relay reallocations, recovery time, network reconfiguration
