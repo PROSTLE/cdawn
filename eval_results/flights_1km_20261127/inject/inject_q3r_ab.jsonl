@@ -1,0 +1,3 @@
+# Q3 re-fly (q3r): Q3 on 81beeb5 refused both switch-offs (inject.py takes "name", the file had "entry"); victims read from Q3 own conveyor_entry events: entry 12 = gimbal_11, entry 24 = gimbal_9 (as the twin)
+{"t": 900, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_11"}
+{"t": 1500, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_9"}
