@@ -1,0 +1,120 @@
+{"flight": "conveyor_emergency_r100_s1", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s1", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s1", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s10", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s10", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s10", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s2", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s2", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s2", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s3", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s3", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s3", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s4", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s4", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s4", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s5", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s5", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s5", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s6", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s6", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s6", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s7", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s7", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s7", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s8", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s8", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s8", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r100_s9", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r100_s9", "e": {"t": 961.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 964.0, "eta_s": 177.7, "t_over": 1138.7}}
+{"flight": "conveyor_emergency_r100_s9", "e": {"ev": "emergency_covered", "t": 1098.2, "index": 10, "drone": "uav_18"}}
+{"flight": "conveyor_emergency_r50_s1", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s1", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s1", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s10", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s10", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s10", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s2", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s2", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s2", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s3", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s3", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s3", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s4", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s4", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s4", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s5", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s5", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s5", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s6", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s6", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s6", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s7", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s7", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s7", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s8", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s8", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s8", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_emergency_r50_s9", "e": {"t": 900.0, "ev": "emergency_task", "xy": [300.0, 300.0]}}
+{"flight": "conveyor_emergency_r50_s9", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [300.0, 300.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 181.2, "t_over": 1502.2}}
+{"flight": "conveyor_emergency_r50_s9", "e": {"ev": "emergency_covered", "t": 1461.8, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_combined_r100_s1", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s1", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s1", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s10", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s10", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s10", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s2", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s2", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s2", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s3", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s3", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s3", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s4", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s4", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s4", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s5", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s5", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s5", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s6", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s6", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s6", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s7", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s7", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s7", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s8", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s8", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s8", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r100_s9", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r100_s9", "e": {"t": 1041.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": 0.0, "dispatched": false, "why": "line over it"}}
+{"flight": "conveyor_combined_r100_s9", "e": {"ev": "emergency_covered", "t": 1040.8, "index": 10, "drone": "uav_10"}}
+{"flight": "conveyor_combined_r50_s1", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s1", "e": {"t": 2011.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_21", "part": 100000000, "t0": 2016.0, "eta_s": 169.4, "t_over": 2180.4}}
+{"flight": "conveyor_combined_r50_s1", "e": {"ev": "emergency_covered", "t": 2138.6, "index": 10, "drone": "uav_21"}}
+{"flight": "conveyor_combined_r50_s10", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s10", "e": {"t": 2011.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_21", "part": 100000000, "t0": 2016.0, "eta_s": 169.4, "t_over": 2180.4}}
+{"flight": "conveyor_combined_r50_s10", "e": {"ev": "emergency_covered", "t": 2138.6, "index": 10, "drone": "uav_21"}}
+{"flight": "conveyor_combined_r50_s2", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s2", "e": {"t": 2011.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_21", "part": 100000000, "t0": 2016.0, "eta_s": 169.4, "t_over": 2180.4}}
+{"flight": "conveyor_combined_r50_s2", "e": {"ev": "emergency_covered", "t": 2138.6, "index": 10, "drone": "uav_21"}}
+{"flight": "conveyor_combined_r50_s3", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s3", "e": {"t": 1321.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_19", "part": 100000000, "t0": 1329.0, "eta_s": 173.1, "t_over": 1494.1}}
+{"flight": "conveyor_combined_r50_s3", "e": {"ev": "emergency_covered", "t": 1452.2, "index": 10, "drone": "uav_19"}}
+{"flight": "conveyor_combined_r50_s4", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s4", "e": {"t": 2011.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_21", "part": 100000000, "t0": 2016.0, "eta_s": 169.4, "t_over": 2180.4}}
+{"flight": "conveyor_combined_r50_s4", "e": {"ev": "emergency_covered", "t": 2138.6, "index": 10, "drone": "uav_21"}}
+{"flight": "conveyor_combined_r50_s5", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s5", "e": {"t": 2011.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_21", "part": 100000000, "t0": 2016.0, "eta_s": 169.4, "t_over": 2180.4}}
+{"flight": "conveyor_combined_r50_s5", "e": {"ev": "emergency_covered", "t": 2138.6, "index": 10, "drone": "uav_21"}}
+{"flight": "conveyor_combined_r50_s6", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s6", "e": {"t": 2011.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_21", "part": 100000000, "t0": 2016.0, "eta_s": 169.4, "t_over": 2180.4}}
+{"flight": "conveyor_combined_r50_s6", "e": {"ev": "emergency_covered", "t": 2138.6, "index": 10, "drone": "uav_21"}}
+{"flight": "conveyor_combined_r50_s7", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s7", "e": {"t": 2011.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_21", "part": 100000000, "t0": 2016.0, "eta_s": 169.4, "t_over": 2180.4}}
+{"flight": "conveyor_combined_r50_s7", "e": {"ev": "emergency_covered", "t": 2138.6, "index": 10, "drone": "uav_21"}}
+{"flight": "conveyor_combined_r50_s8", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s8", "e": {"t": 2011.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_21", "part": 100000000, "t0": 2016.0, "eta_s": 169.4, "t_over": 2180.4}}
+{"flight": "conveyor_combined_r50_s8", "e": {"ev": "emergency_covered", "t": 2138.6, "index": 10, "drone": "uav_21"}}
+{"flight": "conveyor_combined_r50_s9", "e": {"t": 900.0, "ev": "emergency_task", "xy": [200.0, -200.0]}}
+{"flight": "conveyor_combined_r50_s9", "e": {"t": 2061.0, "ev": "emergency_dispatch", "xy": [200.0, -200.0], "line_over_s": null, "dispatched": true, "drone": "uav_18", "part": 100000000, "t0": 2069.0, "eta_s": 173.5, "t_over": 2234.5}}
+{"flight": "conveyor_combined_r50_s9", "e": {"ev": "emergency_covered", "t": 2192.6, "index": 10, "drone": "uav_18"}}

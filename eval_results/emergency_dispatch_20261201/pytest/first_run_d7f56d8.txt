@@ -1,0 +1,7 @@
+=========================== short test summary info ============================
+FAILED tests/test_sweep_turn_pieces.py::test_a_drone_on_a_piece_does_not_hold_the_turn
+FAILED tests/test_sweep_turn_pieces.py::test_a_line_drone_still_holds_the_turn_beside_a_piece
+FAILED tests/test_sweep_turn_pieces.py::test_a_piece_landed_after_its_order_holds_the_turn_again
+FAILED tests/test_sweep_turn_pieces.py::test_the_turn_waits_while_a_piece_route_meets_the_turned_line
+4 failed, 779 passed, 3 skipped, 1 xfailed, 1 warning in 3635.45s (1:00:35)
+exit 1
