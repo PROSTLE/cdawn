@@ -7,11 +7,13 @@ Writes beside the records:
   table_s7.md       template §7: one row per disturbance (detection, response, recovery, mission impact against baseline)
   robustness.csv    template §7.3 plot data: sites found, reports inside 10 s, route to the mast against 0-3 failures
   robustness.png    the plot (both worlds, R_COMM 50 solid and 100 dashed)
+  table_500_fleet20_vs_24.md   500 m at fleet 20 (rec_500/) against fleet 24 (rec_500_fleet24/), when both exist
 
 Every number comes from `<world>/<mode>_<profile>_r<R_COMM>_s<seed>.json` (`metrics` = `cdawn.eval.metrics.from_logs`,
 plus `network` = the twin's `mission_end` packet counts and `dist_events` = disturbance-related events, both added to
 the harness at 22:50 / 23:05 IST; records without them are re-flown, see README). Definitions:
-- sites found: matched reports of the 10 spawned sites; completion rate = found / spawned.
+- sites found: matched reports of the marker-plate sites (10 a flight); completion rate = found / plate sites. The
+  twin's emergency survivor (no plate; eval_results/emergency_diag_20261130/README.md) is left out of both.
 - inside 10 s: reports that reached the GCS within comms.report_deadline_s (10 s) of detection (`in_deadline`).
 - PDR: delivered / originated for `report` packets (the detection reports), from `network`.
 - detect-to-GCS p50: median seconds from detection to the report at the GCS.
@@ -41,10 +43,28 @@ def load(d):
             bad.append((p.name, (r.get("error") or "")[-200:]))
             continue
         r["_path"] = f"{d}/{p.name}"
+        plate_counts(r["metrics"])
         cells[(r["R_COMM"], r["profile"])].append(r)
     for k in cells:
         cells[k].sort(key=lambda r: r["seed"])
     return cells, bad
+
+
+PLATE_NOTE = ("Sites found and completion rate count the marker-plate sites only (10 per flight), the sites the "
+              "organisers score. The survivor the twin places at an emergency mark has no plate, so our RGB-only drones can "
+              "never report it, and `uavsim` places none (`eval_results/emergency_diag_20261130/README.md`); it is left out, "
+              "and the emergency is reported as region coverage in `table_s7.md`. Priority score is the metric's own and "
+              "still counts that survivor in its denominator (marked *).")
+
+
+def plate_counts(m):
+    """Plate sites only: drop the twin's emergency survivor (no plate; eval_results/emergency_diag_20261130/) from
+    sites_spawned, and from sites_found if it was ever reported (`emergency_report_s` set). Adds plate_* keys."""
+    em = int(m.get("emergencies") or 0)
+    em_found = min(em, 1 if m.get("emergency_report_s") is not None else 0)
+    m["plate_sites_spawned"] = m["sites_spawned"] - em
+    m["plate_sites_found"] = m["sites_found"] - em_found
+    m["plate_completion_rate"] = (m["plate_sites_found"] / m["plate_sites_spawned"]) if m["plate_sites_spawned"] else None
 
 
 def ms(xs, n=2):
@@ -57,8 +77,8 @@ def ms(xs, n=2):
 
 
 def spawned(m):
-    v = sorted({x["sites_spawned"] for x in m})
-    return str(v[0]) if len(v) == 1 else ms([x["sites_spawned"] for x in m], 1)
+    v = sorted({x["plate_sites_spawned"] for x in m})
+    return str(v[0]) if len(v) == 1 else ms([x["plate_sites_spawned"] for x in m], 1)
 
 
 def pdr(r, kind="report"):
@@ -94,10 +114,16 @@ def rec_text(rs):
     return s + (" ; " + ", ".join(extra) if extra else "")
 
 
+def fleet_of(cells):
+    """The fleet the records of one world flew (one value expected; several are listed)."""
+    v = sorted({r["fleet"] for rs in cells.values() for r in rs})
+    return "fleet " + "/".join(str(x) for x in v)
+
+
 def s10(world, cells):
     out = []
     for rc in sorted({k[0] for k in cells}):
-        out.append(f"\n### {world}, R_COMM {rc:g} m (twin, fleet 24, policy.mode conveyor, 3500 s)\n")
+        out.append(f"\n### {world}, R_COMM {rc:g} m (twin, {fleet_of(cells)}, policy.mode conveyor, 3500 s)\n")
         out.append("| profile | flights | sites found | completion rate | priority score | inside 10 s | PDR (reports) | "
                    "detect→GCS p50 (s) | route to the mast | downtime (drone-s) | relay reallocations | recovery (s) | "
                    "closest pair min (m) | hard-constraint events | longest sortie max (s) |")
@@ -110,8 +136,8 @@ def s10(world, cells):
             npdr = sum(1 for r in rs if pdr(r) is not None)
             seps = [x["min_sep_m"] for x in m if x.get("min_sep_m") is not None]
             out.append(
-                f"| {p} | {len(rs)} | {ms([x['sites_found'] for x in m])} of {spawned(m)} | {ms([x['completion_rate'] for x in m], 3)} | "
-                f"{ms([x['priority_score'] for x in m], 3)} | {ms([x['in_deadline'] for x in m])} | "
+                f"| {p} | {len(rs)} | {ms([x['plate_sites_found'] for x in m])} of {spawned(m)} | {ms([x['plate_completion_rate'] for x in m], 3)} | "
+                f"{ms([x['priority_score'] for x in m], 3)}{' *' if any(x.get('emergencies') for x in m) else ''} | {ms([x['in_deadline'] for x in m])} | "
                 f"{ms([pdr(r) for r in rs], 3)}{'' if npdr == len(rs) else f' (n {npdr})'} | "
                 f"{ms([x['detect_to_gcs_p50_s'] for x in m], 1)} | {ms([x['connectivity'] for x in m], 3)} | "
                 f"{ms([x['downtime_s'] for x in m], 0)} | {ms([x['relay_reallocations'] for x in m], 1)} | "
@@ -193,12 +219,12 @@ def emerg_resp(rs):
 
 
 def impact(cells, rc, p):
-    return (f"sites {delta(cells, rc, p, 'sites_found')}; inside 10 s {delta(cells, rc, p, 'in_deadline')}; "
+    return (f"sites {delta(cells, rc, p, 'plate_sites_found')}; inside 10 s {delta(cells, rc, p, 'in_deadline')}; "
             f"route {delta(cells, rc, p, 'connectivity', 3)}")
 
 
 def s7(world, cells):
-    out = [f"\n### {world} (twin, fleet 24, conveyor, 3500 s, seeds 1-10)\n",
+    out = [f"\n### {world} (twin, {fleet_of(cells)}, conveyor, 3500 s, seeds 1-10)\n",
            "| disturbance | profile (injection) | R_COMM | flights | detection | response | recovery | mission impact vs baseline, same seeds (Δ mean ± std) | hard-constraint events |",
            "|---|---|---|---|---|---|---|---|---|"]
     rows = [("Drone failure (1)", "fail1", "switch-off of a random airborne drone at 450-1050 s"),
@@ -235,15 +261,14 @@ def s7(world, cells):
             if p in ("emergency", "combined"):
                 task, turn = emerg_resp(rs)
                 m = [r["metrics"] for r in rs]
-                e = (f"; emergency: GCS task {ms(task, 1)} s, line turns {ms(turn, 1)} s after marking, region covered "
-                     f"{ms([x['emergency_response_s'] for x in m], 0)} s (covered {sum(x['emergencies_covered'] for x in m)}/"
-                     f"{sum(x['emergencies'] for x in m)})")
+                e = (f"; emergency: GCS task {ms(task, 1)} s, line turns {ms(turn, 1)} s after marking; region covered "
+                     f"{sum(x['emergencies_covered'] for x in m)}/{sum(x['emergencies'] for x in m)}, "
+                     f"{ms([x['emergency_response_s'] for x in m], 0)} s after marking")
                 if p == "emergency":
                     det, resp = "operator marks the region (panel command)", e[2:]
                     rep = [x["emergency_report_s"] for x in m if x.get("emergency_report_s") is not None]
-                    rec = (f"the survivor the twin places in the region reported in {len(rep)} of {len(m)} flights"
-                           + (f", {ms(rep, 0)} s after it appears" if rep else
-                              " (the region is covered, 07 D154's measure; the site itself is not reported)"))
+                    rec = ("region coverage is the measure (02 section 4, 07 D154); the twin's plateless survivor is left "
+                           "out (`eval_results/emergency_diag_20261130/`)")
                 else:
                     resp += e
             out.append(f"| {name} | `{p}`: {inj} | {rc:g} | {len(rs)} | {det} | {resp} | {rec} | {impact(cells, rc, p)} | "
@@ -260,8 +285,8 @@ def robustness(all_cells):
                 if not rs:
                     continue
                 m = [r["metrics"] for r in rs]
-                row = {"world": world, "R_COMM": rc, "failures": k, "profile": p, "flights": len(rs)}
-                for key in ("sites_found", "in_deadline", "connectivity"):
+                row = {"world": world, "fleet": rs[0]["fleet"], "R_COMM": rc, "failures": k, "profile": p, "flights": len(rs)}
+                for key in ("plate_sites_found", "in_deadline", "connectivity"):
                     xs = [x[key] for x in m]
                     row[key + "_mean"] = round(st.mean(xs), 4)
                     row[key + "_std"] = round(st.stdev(xs), 4) if len(xs) > 1 else 0.0
@@ -276,7 +301,7 @@ def plot(rows, path):
     import matplotlib.pyplot as plt
     ink, ink2, grid = "#0b0b0b", "#52514e", "#e4e3df"
     col = {"1 km": "#2a78d6", "500 m": "#eb6834"}
-    panels = [("sites_found", "Sites found (of 10)"), ("in_deadline", "Reports inside 10 s"),
+    panels = [("plate_sites_found", "Sites found (of 10)"), ("in_deadline", "Reports inside 10 s"),
               ("connectivity", "Route to the mast (share of airborne time)")]
     fig, axs = plt.subplots(1, 3, figsize=(13, 4.2), dpi=150)
     fig.patch.set_facecolor("#fcfcfb")
@@ -293,7 +318,7 @@ def plot(rows, path):
                 e = [r[key + "_std"] for r in rr]
                 ax.errorbar(x, y, yerr=e, color=col[world], ls=ls, lw=2, marker="o" if rc == 50 else "s", ms=6,
                             capsize=3, elinewidth=1.2, mec="#fcfcfb", mew=1.5,
-                            label=f"{world}, R_COMM {rc:g} m")
+                            label=f"{world} (fleet {rr[0]['fleet']}), R_COMM {rc:g} m")
         ax.set_title(title, color=ink, fontsize=11, loc="left")
         ax.set_xticks([0, 1, 2, 3])
         ax.set_xlabel("Drones switched off in flight", color=ink2, fontsize=9)
@@ -309,10 +334,39 @@ def plot(rows, path):
     axs[2].set_ylim(0, 1)
     h, l = axs[0].get_legend_handles_labels()
     fig.legend(h, l, loc="lower center", ncol=4, frameon=False, fontsize=9, labelcolor=ink2)
-    fig.suptitle("Twin: robustness to drone failures (fleet 24, conveyor, mean ± std over seeds 1-10)",
+    fig.suptitle("Twin: robustness to drone failures (conveyor, mean ± std over seeds 1-10)",
                  color=ink, fontsize=12, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0.08, 1, 0.95))
     fig.savefig(path, facecolor=fig.get_facecolor())
+
+
+def fleet_compare():
+    """500 m at fleet 20 (rec_500/) against the same flights at fleet 24 (rec_500_fleet24/), same seeds."""
+    if not (ROOT / "rec_500_fleet24").exists() or not (ROOT / "rec_500").exists():
+        return
+    a, _ = load("rec_500")
+    b, _ = load("rec_500_fleet24")
+    out = ["# 500 m: fleet 20 against fleet 24 (twin)\n",
+           "Same code, seeds 1-10, profiles and harness; `rec_500/` flew fleet 20 (the organisers' 500 m fleet), "
+           "`rec_500_fleet24/` fleet 24 (the first batch). Mean ± std over seeds; Δ = fleet 20 − fleet 24 on the same seed.\n",
+           "| R_COMM | profile | sites f20 / f24 | inside 10 s f20 / f24 (Δ) | route to the mast f20 / f24 (Δ) | report PDR f20 / f24 | "
+           "closest pair min f20 / f24 (m) | hard-constraint events f20 / f24 |", "|" + "---|" * 8]
+    for rc in sorted({k[0] for k in a}):
+        for p in PROFILES:
+            ra, rb = {r["seed"]: r for r in a.get((rc, p), [])}, {r["seed"]: r for r in b.get((rc, p), [])}
+            if not ra or not rb:
+                continue
+            sd = sorted(set(ra) & set(rb))
+            def col(key, n):
+                xa = [ra[s]["metrics"][key] for s in sd]; xb = [rb[s]["metrics"][key] for s in sd]
+                d = [x - y for x, y in zip(xa, xb)]
+                return f"{ms(xa, n)} / {ms(xb, n)} ({'+' if st.mean(d) >= 0 else ''}{ms(d, n)})"
+            sep = lambda rr: min(rr[s]["metrics"]["min_sep_m"] for s in sd)
+            out.append(f"| {rc:g} | {p} | {ms([ra[s]['metrics']['plate_sites_found'] for s in sd])} / "
+                       f"{ms([rb[s]['metrics']['plate_sites_found'] for s in sd])} | {col('in_deadline', 2)} | {col('connectivity', 3)} | "
+                       f"{ms([pdr(ra[s]) for s in sd], 3)} / {ms([pdr(rb[s]) for s in sd], 3)} | {sep(ra):.2f} / {sep(rb):.2f} | "
+                       f"{sum(hard(ra[s]['metrics']) for s in sd)} / {sum(hard(rb[s]['metrics']) for s in sd)} |")
+    (ROOT / "table_500_fleet20_vs_24.md").write_text("\n".join(out) + "\n")
 
 
 def main():
@@ -333,14 +387,15 @@ def main():
     head = ("Twin only (our simulator on the Mac, not `uavsim`). Made by `summarise.py` from the records in this folder; "
             "every cell is mean ± std over the seeds listed in `flights` unless it says min, max or a count.\n\n"
             + "\n".join(notes) + "\n")
-    (ROOT / "table_s10.md").write_text("# Template §10 table (twin)\n\n" + head + "\n".join(s10_out) + "\n")
-    (ROOT / "table_s7.md").write_text("# Template §7 table: disturbances (twin)\n\n" + head + "\n".join(s7_out) + "\n")
+    (ROOT / "table_s10.md").write_text("# Template §10 table (twin)\n\n" + head + "\n".join(s10_out) + "\n\n" + PLATE_NOTE + "\n")
+    (ROOT / "table_s7.md").write_text("# Template §7 table: disturbances (twin)\n\n" + head + "\n".join(s7_out) + "\n\n" + PLATE_NOTE + "\n")
     rows = robustness(all_cells)
     if rows:
         with open(ROOT / "robustness.csv", "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
             w.writeheader(); w.writerows(rows)
         plot(rows, ROOT / "robustness.png")
+    fleet_compare()
     print("\n".join(notes))
 
 
