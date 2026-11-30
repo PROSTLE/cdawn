@@ -1,0 +1,114 @@
+{
+ "tag": "all",
+ "params": {
+  "R_COMM": 100.0,
+  "R_SAFE": 20.0,
+  "T_MAX_BATTERY": 20.0
+ },
+ "t_start": 38.742,
+ "applied": [
+  {
+   "t_asked": 600,
+   "t": 600.0,
+   "cmd": "gcs_outage",
+   "on": true
+  },
+  {
+   "t_asked": 690,
+   "t": 690.0,
+   "cmd": "gcs_outage",
+   "on": false
+  },
+  {
+   "t_asked": 900,
+   "t": 900.0,
+   "cmd": "fail_uav",
+   "entry": 12,
+   "victim": {
+    "twin": "uav_11",
+    "uavsim": "ardupilot_iris_gimbal_11",
+    "entry": 12,
+    "slot": 6.09,
+    "kind": "search"
+   }
+  },
+  {
+   "t_asked": 1050,
+   "t": 1050.0,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.2
+  },
+  {
+   "t_asked": 1200,
+   "t": 1200.0,
+   "cmd": "set_param",
+   "name": "loss",
+   "value": 0.0
+  },
+  {
+   "t_asked": 1300,
+   "t": 1300.0,
+   "cmd": "emergency",
+   "x": -300,
+   "y": -300
+  },
+  {
+   "t_asked": 1500,
+   "t": 1500.0,
+   "cmd": "fail_uav",
+   "entry": 24,
+   "victim": {
+    "twin": "uav_9",
+    "uavsim": "ardupilot_iris_gimbal_9",
+    "entry": 24,
+    "slot": 1.0,
+    "kind": "link"
+   }
+  }
+ ],
+ "run_dir": "q3r/twin_logs_all/uavsim_forest_1000_baseline_R_COMM100_R_SAFE20_T_MAX_BATTERY20_n24_s1_20261130T180919",
+ "connectivity": 0.702,
+ "sites_found": 9,
+ "in_deadline": 7,
+ "detect_to_gcs_p95_s": 126.83,
+ "min_sep_m": 22.57,
+ "separation_violations": 0,
+ "collisions": 0,
+ "geofence_exits": 0,
+ "out_of_charge": 0,
+ "longest_sortie_s": 1174.4,
+ "sortie_overtime": 0,
+ "all_home": false,
+ "conveyor_recovery_s": [
+  454.3,
+  0.0
+ ],
+ "conveyor_losses": [
+  {
+   "t": 900.0,
+   "drone": "uav_11",
+   "phase": "station",
+   "slot": 6.09,
+   "slot_kind": "search",
+   "recovery_s": 454.3,
+   "never": false,
+   "after_line_end": false
+  },
+  {
+   "t": 1500.0,
+   "drone": "uav_9",
+   "phase": "station",
+   "slot": 1.0,
+   "slot_kind": "link",
+   "recovery_s": 0.0,
+   "never": false,
+   "after_line_end": false
+  }
+ ],
+ "hard_constraint_events": 0,
+ "reports_by_2400": 9,
+ "inside_10s_by_2400": 7,
+ "line_takeoffs": 32,
+ "outer_launches": 25
+}

@@ -112,8 +112,10 @@ of the same seeds on the flying code `81beeb5`.
 
 ## Gate 2 re-flown on the final commit (`b2b9050`'s code)
 
-`q3r/`: `none` and `a` identical to `q3r_4f5aa9f/` (sites, inside 10 s, route to the mast, closest pair, 0 outside); the
-other six were still flying when this was pushed — results appended when done.
+`q3r/` (`compare.txt`): **all 8 runs identical to `q3r_4f5aa9f/`**: every reaction (kind, drone, time), sites, reports
+and their times, route to the mast, closest pair, outer launches, recovery; 0 drones outside the geofence, 0
+hard-constraint events. The final commit's changes (conveyor-only scope, leg margin from inside, recall from a climb) do
+not act in these runs.
 
 ## Gate 3
 

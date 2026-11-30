@@ -1,0 +1,92 @@
+outage: 2 reactions beyond the baseline
+ab: 52 reactions beyond the baseline
+loss: 2 reactions beyond the baseline
+emerg: 3 reactions beyond the baseline
+
+all: 59 reactions, expected 59; missing 47, extra 47
+  missing: (901.0, ('switch_off_route', 'uav_11', None, None, None))
+  missing: (907.0, ('turn_handover', None, None, None, None))
+  missing: (911.0, ('bridge_none', None, None, None, None))
+  missing: (921.0, ('bridge_none', None, None, None, None))
+  missing: (931.0, ('bridge_none', None, None, None, None))
+  missing: (941.0, ('bridge_none', None, None, None, None))
+  missing: (951.0, ('bridge_none', None, None, None, None))
+  missing: (961.0, ('bridge_none', None, None, None, None))
+  missing: (971.0, ('bridge_none', None, None, None, None))
+  missing: (981.0, ('bridge_none', None, None, None, None))
+  missing: (991.0, ('bridge_none', None, None, None, None))
+  missing: (1001.0, ('bridge_none', None, None, None, None))
+  missing: (1011.0, ('bridge_none', None, None, None, None))
+  missing: (1021.0, ('bridge_none', None, None, None, None))
+  missing: (1031.0, ('bridge_none', None, None, None, None))
+  missing: (1041.0, ('bridge_none', None, None, None, None))
+  missing: (1051.0, ('bridge_none', None, None, None, None))
+  missing: (1061.0, ('bridge_none', None, None, None, None))
+  missing: (1071.0, ('bridge_none', None, None, None, None))
+  missing: (1081.0, ('bridge_none', None, None, None, None))
+  missing: (1091.0, ('bridge_none', None, None, None, None))
+  missing: (1101.0, ('bridge_none', None, None, None, None))
+  missing: (1111.0, ('bridge_none', None, None, None, None))
+  missing: (1121.0, ('bridge_none', None, None, None, None))
+  missing: (1131.0, ('bridge_none', None, None, None, None))
+  extra: (900.2, ('switch_off_route', 'uav_11', None, None, None))
+  extra: (906.2, ('turn_handover', None, None, None, None))
+  extra: (910.2, ('bridge_none', None, None, None, None))
+  extra: (920.2, ('bridge_none', None, None, None, None))
+  extra: (930.2, ('bridge_none', None, None, None, None))
+  extra: (940.2, ('bridge_none', None, None, None, None))
+  extra: (950.2, ('bridge_none', None, None, None, None))
+  extra: (960.2, ('bridge_none', None, None, None, None))
+  extra: (970.2, ('bridge_none', None, None, None, None))
+  extra: (980.2, ('bridge_none', None, None, None, None))
+  extra: (990.2, ('bridge_none', None, None, None, None))
+  extra: (1000.2, ('bridge_none', None, None, None, None))
+  extra: (1010.2, ('bridge_none', None, None, None, None))
+  extra: (1020.2, ('bridge_none', None, None, None, None))
+  extra: (1030.2, ('bridge_none', None, None, None, None))
+  extra: (1040.2, ('bridge_none', None, None, None, None))
+  extra: (1050.2, ('bridge_none', None, None, None, None))
+  extra: (1060.2, ('bridge_none', None, None, None, None))
+  extra: (1070.2, ('bridge_none', None, None, None, None))
+  extra: (1080.2, ('bridge_none', None, None, None, None))
+  extra: (1090.2, ('bridge_none', None, None, None, None))
+  extra: (1100.2, ('bridge_none', None, None, None, None))
+  extra: (1110.2, ('bridge_none', None, None, None, None))
+  extra: (1120.2, ('bridge_none', None, None, None, None))
+  extra: (1130.2, ('bridge_none', None, None, None, None))
+
+| run | sites_found | in_deadline | connectivity | min_sep_m | longest_sortie_s | hard_constraint_events | line_takeoffs | outer_launches | conveyor_recovery_s | all_home |
+|---|---|---|---|---|---|---|---|---|---|---|
+| none | 9 | 7 | 0.7552 | 24.34 | 1174.4 | 0 | 32 | 29 | [] | False |
+| outage | 9 | 7 | 0.7282 | 24.34 | 1174.4 | 0 | 32 | 29 | [] | False |
+| a | 9 | 8 | 0.7315 | 24.34 | 1174.4 | 0 | 32 | 28 | [454.3] | False |
+| b | 9 | 7 | 0.748 | 22.57 | 1174.4 | 0 | 32 | 28 | [0.0] | False |
+| ab | 9 | 7 | 0.7205 | 22.57 | 1174.4 | 0 | 32 | 28 | [454.3, 0.0] | False |
+| loss | 9 | 7 | 0.7552 | 24.34 | 1174.4 | 0 | 32 | 29 | [] | False |
+| emerg | 9 | 7 | 0.7552 | 24.34 | 1174.4 | 0 | 32 | 29 | [] | False |
+| all | 9 | 7 | 0.702 | 22.57 | 1174.4 | 0 | 32 | 25 | [454.3, 0.0] | False |
+
+applied (all): [(600.0, 'gcs_outage', None), (690.0, 'gcs_outage', None), (900.0, 'fail_uav', {'twin': 'uav_11', 'uavsim': 'ardupilot_iris_gimbal_11', 'entry': 12, 'slot': 6.09, 'kind': 'search'}), (1050.0, 'set_param', 'loss'), (1200.0, 'set_param', 'loss'), (1300.0, 'emergency', None), (1500.0, 'fail_uav', {'twin': 'uav_9', 'uavsim': 'ardupilot_iris_gimbal_9', 'entry': 24, 'slot': 1.0, 'kind': 'link'})]
+
+| run | fence: drones ever outside the organisers' geofence | drone-s outside | deepest (m) | twin geofence_exit events |
+|---|---|---|---|---|
+| none | 0 | 0.0 | 0.0 | 0 |
+| outage | 0 | 0.0 | 0.0 | 0 |
+| a | 0 | 0.0 | 0.0 | 0 |
+| b | 0 | 0.0 | 0.0 | 0 |
+| ab | 0 | 0.0 | 0.0 | 0 |
+| loss | 0 | 0.0 | 0.0 | 0 |
+| emerg | 0 | 0.0 | 0.0 | 0 |
+| all | 0 | 0.0 | 0.0 | 0 |
+
+Against the hand-in code 81beeb5 (`../q3r_combined_20261130/twin/`), same runs:
+| run | sites old → new | inside 10 s | route to the mast | closest pair (m) | outer launches | recovery (s) |
+|---|---|---|---|---|---|---|
+| none | 9 → 9 | 8 → 7 | 0.7726 → 0.7552 | 25.0 → 24.34 | 31 → 29 | [] → [] |
+| outage | 9 → 9 | 7 → 7 | 0.7443 → 0.7282 | 25.0 → 24.34 | 31 → 29 | [] → [] |
+| a | 9 → 9 | 8 → 8 | 0.7595 → 0.7315 | 25.0 → 24.34 | 31 → 28 | [181.7] → [454.3] |
+| b | 9 → 9 | 8 → 7 | 0.7613 → 0.748 | 25.0 → 22.57 | 31 → 28 | [0.0] → [0.0] |
+| ab | 9 → 9 | 6 → 7 | 0.7306 → 0.7205 | 25.0 → 22.57 | 31 → 28 | [726.8, 0.0] → [454.3, 0.0] |
+| loss | 9 → 9 | 8 → 7 | 0.7726 → 0.7552 | 25.0 → 24.34 | 31 → 29 | [] → [] |
+| emerg | 9 → 9 | 8 → 7 | 0.7726 → 0.7552 | 25.0 → 24.34 | 31 → 29 | [] → [] |
+| all | 9 → 9 | 6 → 7 | 0.69 → 0.702 | 25.0 → 22.57 | 32 → 25 | [726.8, 0.0] → [454.3, 0.0] |
