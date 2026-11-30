@@ -77,7 +77,7 @@ update to the repository's time-dependent spawning (S38).
 | S19 | The organiser sample client `test/test.py` hardcodes `udp:0.0.0.0:14550/14560/…`, which does not match S7; `test/swarm_repl.py` uses 14650/14660/…, which matches | meity `test/test.py` L14–34; `test/swarm_repl.py` L14–34 | V |
 | S20 | Max endurance 20 min, cannot be assumed higher; algorithms must adapt if it changes (e.g. to 15 min); **no minimum return reserve** prescribed | QA Q7, Q8, Q9; WLD comment @ b168f40 | V |
 | S21 | Max comms range 100 m; cannot assume more | QA Q13 | V |
-| S22 | `R_SAFE: 20` (min inter-UAV distance), `R_COMM: 50` (max distance for communicating target points between UAVs and GCS), `T_MAX_BATTERY: 20` min; "**we will modify** these during evaluation; must be incorporated in your code" | PAR (meity `test/params.yaml`) | V |
+| S22 | `R_SAFE: 20` (min inter-UAV distance), `R_COMM: 100` since `9619409` (2026-11-30; was 50; the file adds: the solution must work for any values of these parameters) (max distance for communicating target points between UAVs and GCS), `T_MAX_BATTERY: 20` min; "**we will modify** these during evaluation; must be incorporated in your code" | PAR (meity `test/params.yaml`) | V |
 | S23 | Max speed "not fixed, recommended 10 m/s" | QA Q12 | V |
 | S24 | Detection → GCS report within **10 s**, and the captured image must be available within that limit (post-processing does not count) | QA Q23, Q24 | V |
 | S25 | Provide a **centralised control panel**: select and switch off any UAV mid-mission; a BER slider 0–1; dynamic parameter changes without restart | QA Q32–Q35; FAQ Q3 | V |

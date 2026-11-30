@@ -74,7 +74,10 @@ NO_TAKEOFF_DELAY = {"vehicle": {"takeoff": None}}
 def _run(t_max_min: float, drop_at: float, drop_to_min: float, until: float, seed: int = 1,
          overrides: dict | None = None) -> Simulation:
     sim = Simulation("uavsim_forest_500", seed=seed, fleet=4, log_dir=False,
-                     params_override={"T_MAX_BATTERY": t_max_min}, overrides=overrides)
+                     # R_COMM pinned to 50, the value these timings were written for: the default
+                     # scenarios/params.yaml follows the organisers (R_COMM 100 since 9619409), and at 100 uav_3 lands
+                     # 132.8 s after the drop, still with no flat battery and no non-tolerated overtime
+                     params_override={"T_MAX_BATTERY": t_max_min, "R_COMM": 50.0}, overrides=overrides)
     sim.run(until=drop_at)
     sim.set_param("t_max_battery_min", drop_to_min)
     sim.run(until=until)
