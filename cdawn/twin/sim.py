@@ -135,7 +135,9 @@ class Simulation:
         self.net.delivered_cb = self._delivered
         buf = sc.num("policy.separation_buffer_m")
         self.pad_spacing = sc.num("world.gcs.pads.spacing_m")
-        self.air = Airspace.derive(self.manifest, self.live.r_safe_m, buf, self.pad_spacing)
+        from ..autonomy import geofence
+        self.air = Airspace.derive(self.manifest, self.live.r_safe_m, buf, self.pad_spacing,
+                                   shape=geofence.from_scenario(sc, self.manifest))     # 07 D263
         self.sep_start = self.air.sep     # W9.2 F3 (07 D239): `air.sep` follows the live R_SAFE; the cap does not
         self.safety = SafetyLayer(SafetyConfig.from_scenario(sc), self.air)
         self.gcs = GCSBrain(self.manifest, sc, self.live, self.suite, self.power, self.air, GCS_ID)

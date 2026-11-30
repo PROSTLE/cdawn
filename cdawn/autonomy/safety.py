@@ -8,7 +8,8 @@ Airspace (all derived from the manifest + live R_SAFE + scenario policy, docs/04
   bands        search band at z_search(x,y); inbound band = +sep; relay band = +2 sep
   apron        radius covering every pad; the hold ring sits sep outside it; holding slots are
                spaced >= sep on the ring, extra layers stacked sep higher
-  geofence     search extent (+ turn margin) U corridor from the apron ring to the forest edge
+  geofence     the organisers' shape when set (forest U corridor U apron, 07 D263, `geofence.py`); else the
+               search extent (+ turn margin) U corridor from the apron ring to the forest edge
 Deconfliction: a conflict (inside `sep` now, or closest point of approach inside it within
 `cpa_horizon_s`) against one-hop beacons triggers a sampled reciprocal-velocity-obstacle choice over
 all heard neighbours at once, with a right-of-way bias for head-on encounters (07 D36). It replaced a
@@ -22,6 +23,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from .geofence import Fence
 from .observations import Beacon
 
 _TOKEN = object()
@@ -87,14 +89,18 @@ class Airspace:
     turn_margin: float
 
     fleet: int = 1
+    # 07 D263: the organisers' geofence (forest + corridor + apron, `geofence.py`). Set: `in_fence` and `clamp` (the
+    # safety layer's fence and the twin's exit count) use it. None: the box `fence_box`, as before
+    shape: "Fence | None" = None
 
     @classmethod
-    def derive(cls, manifest, r_safe: float, buffer: float, pad_spacing: float, pad_count: int | None = None) -> "Airspace":
+    def derive(cls, manifest, r_safe: float, buffer: float, pad_spacing: float, pad_count: int | None = None,
+               shape: "Fence | None" = None) -> "Airspace":
         gx, gy = manifest.gcs_pose_enu[:2]
         apron_r = max(math.dist((gx, gy), v.spawn_enu[:2]) for v in manifest.vehicles) + pad_spacing
         return cls(extent=manifest.extent_enu, gcs_xy=(gx, gy), apron_r=apron_r,
                    sep=r_safe + buffer, turn_margin=buffer,
-                   fleet=pad_count or manifest.pad_count or len(manifest.vehicles))
+                   fleet=pad_count or manifest.pad_count or len(manifest.vehicles), shape=shape)
 
     def copy(self) -> "Airspace":
         """An airspace of one's own (07 D197): each drone and the GCS hold one, so a value one of them sets
@@ -179,10 +185,14 @@ class Airspace:
         return slots[min(free, key=lambda k: (min((k - own) % n, (own - k) % n), k))]
 
     def in_fence(self, x: float, y: float, inset: float = 0.0) -> bool:
+        if self.shape is not None:
+            return self.shape.contains(x, y, inset)
         a, b, c, d = self.fence_box()
         return a + inset <= x <= b - inset and c + inset <= y <= d - inset
 
     def clamp(self, x: float, y: float, inset: float = 0.0) -> tuple[float, float]:
+        if self.shape is not None:
+            return self.shape.clamp(x, y, inset)
         a, b, c, d = self.fence_box()
         return min(max(x, a + inset), b - inset), min(max(y, c + inset), d - inset)
 

@@ -177,6 +177,7 @@ class Schedule:
     """Everything a drone needs to fly the conveyor on the clock. Built from the analyser's chain and
     step timing, the clock origin and the roster; the same on every drone."""
 
+    fence = None            # 07 D263: the organisers' geofence (`geofence.Fence`); None: the line's box, as before
     after_drop = False      # 07 D244: built as a T_MAX_BATTERY drop's successor (a rise then changes nothing)
     end_step: int | None = None     # 07 D262: the end rule's first step (`with_line_end`); None after a drop's replan
 
@@ -690,6 +691,7 @@ class Schedule:
             return self
         succ.t_eff = self.t_eff
         succ.pads = self.pads
+        succ.fence = getattr(self, 'fence', None)      # 07 D263
         succ.t_origin = self.t_origin
         if self.line_end_t is not None:                  # 07 D182's end rule, as a drop's successor
             succ = succ.with_line_end(max(self.line_end_t, succ.sweep_t0 + succ.ch.pass_s))
@@ -751,6 +753,7 @@ class Schedule:
             succ.after_drop = True
             succ.t_eff = self.t_eff
             succ.pads = self.pads
+            succ.fence = getattr(self, 'fence', None)      # 07 D263
             succ.t_origin = self.t_origin
             # B05 review F3 (07 D182): the end rule (07 D114) wants the line whole when the last site may appear and
             # for one pass over the area after it. Cut at the old line end, a successor that is whole only after it
@@ -890,6 +893,7 @@ class Schedule:
                                            self.descent, self.landing_budget, self.swap, self.pad_sysids)
             old.successor.t_eff = self.t_eff
             old.successor.pads = self.pads
+            old.successor.fence = getattr(self, 'fence', None)      # 07 D263
             old.successor.t_origin = self.t_origin
             # 07 D182's rule, here too (07 D211): cut at the old line end, a successor whose first take-off is after it
             # never flew (twin, R_COMM 40 -> 100 at 300 s and R_SAFE 20 -> 21 at 900 s: successor 2439.9 s, line end
@@ -1513,6 +1517,8 @@ def schedule_from_scenario(sc, manifest, r_comm_m: float, r_safe_m: float, t_max
                        sc.num("apron.landing_budget_s"), sc.num("vehicle.battery_swap_s"), pad_sysids=sysids)
     s.t_eff = sc.num("policy.change_effect_s")          # T_eff of 07 D99 (D118)
     s.pads = {v.sysid: (float(v.spawn_enu[0]), float(v.spawn_enu[1])) for v in manifest.vehicles}
+    from .geofence import from_scenario as _fence
+    s.fence = _fence(sc, manifest)                       # 07 D263: the organisers' geofence, for planned points
     return s.with_line_end(line_end_s(sc, ch))
 
 

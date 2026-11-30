@@ -20,6 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import conveyor as cv
+from . import geofence
 from . import formation as fm
 
 CHECK_DT_S = 0.5          # sampling of the separation check (a numerical step, not a world value)
@@ -72,13 +73,31 @@ def candidate_spots(s: "cv.Schedule") -> list[tuple[float, float]]:
     fx0, fx1, fy0, fy1 = inp.fence
     x0, x1, y0, y1 = inp.extent
     keep_off = list(inp.pads_xy) + [inp.gcs_xy, s.ch.gate_xy, s.tm.entry_xy]
+    fence = geofence.of_schedule(s)
     out = []
     for x in np.arange(fx0 + m, fx1 - m + 1e-6, m):
         for y in np.arange(fy0 + m, fy1 - m + 1e-6, m):
             outside = x < x0 - m or x > x1 + m or y < y0 - m or y > y1 + m
-            if outside and all(math.dist((x, y), p) >= 2 * m for p in keep_off):
+            # 07 D263: on the organisers' geofence's open ground (the corridor), `policy.geofence_margin_m` inside it
+            if outside and (fence is None or fence.in_main(x, y)) and all(math.dist((x, y), p) >= 2 * m for p in keep_off):
                 out.append((float(x), float(y)))
     return out
+
+
+def reachable(s: "cv.Schedule", frm, spots) -> list[tuple[float, float]]:
+    """07 D263: the `spots` a straight leg from `frm` (x, y) reaches inside the organisers' geofence, the margin inside
+    it. Open-ground spots lie in its convex part (forest and corridor), so only a leg from over the apron can leave it,
+    across the apron's front corner; such spots are left out (no detour is planned: the leg flown is the leg checked)."""
+    fence = geofence.of_schedule(s)
+    if fence is None:
+        return list(spots)
+    return [q for q in spots if fence.segment_inside(frm, q)]
+
+
+def climb_points(s: "cv.Schedule", pad) -> list[tuple[float, float]]:
+    """The open-ground spots a drone reaches straight from over its pad inside the geofence (07 D263)."""
+    pad = (float(pad[0]), float(pad[1]))
+    return s.derived(("land_out.climb_points", repr(pad)), lambda: reachable(s, pad, candidate_spots(s)))
 
 
 def _outside(s: "cv.Schedule", xy) -> bool:
@@ -163,7 +182,7 @@ def _plan(s: "cv.Schedule", J: int, t_c: float, given_up: list[int], others: lis
             if _outside(s, here):                    # already over open ground: straight down
                 cands.append(Route(g, t0, pad, 0.0, here, here, 0.0, s.zs, fm.leg_time(s.zs, s.descent, a)))
             start = tuple(s.where(t0 + climb_s, g, pad).pos[:2])
-            for spot in sorted(spots, key=lambda p: math.dist(start, p)):
+            for spot in sorted(reachable(s, start, spots), key=lambda p: math.dist(start, p)):
                 tt = fm.leg_time(math.dist(start, spot), inp.v_max_mps, a)
                 cands.append(Route(g, t0, pad, climb_s, start, spot, tt, s.zr, fm.leg_time(s.zr, s.descent, a)))
             # in the limit if it can be; a drone already past it (a tolerated sortie) takes the earliest landing
@@ -249,7 +268,7 @@ def plan_switch_off(s: "cv.Schedule", e: int, pad, t_off: float, owner, others=(
             cands.append(Route(e, t0, pad, 0.0, here, here, 0.0, s.zs, fm.leg_time(s.zs, s.descent, a)))
         climb_s = fm.leg_time(s.zr - s.zs, inp.climb_max_mps, a)
         start = tuple(s.where(t0 + climb_s, e, pad).pos[:2])
-        for spot in sorted(spots, key=lambda q: math.dist(start, q))[:12]:
+        for spot in sorted(reachable(s, start, spots), key=lambda q: math.dist(start, q))[:12]:
             tt = fm.leg_time(math.dist(start, spot), inp.v_max_mps, a)
             cands.append(Route(e, t0, pad, climb_s, start, spot, tt, s.zr, fm.leg_time(s.zr, s.descent, a)))
         cands.sort(key=lambda r: (r.t_land > deadline, r.t_land))

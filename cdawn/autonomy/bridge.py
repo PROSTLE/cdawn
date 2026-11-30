@@ -743,7 +743,7 @@ def recall(s: "cv.Schedule", r: Route, t_c: float, owner, others_routes=(), spar
         lxy = (p[0], p[1]) if p is not None else base.pad
     taken = taken_spots(others)
     spots = [q for q in lo.candidate_spots(s) if all(math.dist(q, w) >= m - 1e-6 for w in taken)]
-    for q in sorted(spots, key=lambda q: math.dist(lxy, q))[:12]:
+    for q in sorted(lo.reachable(s, lxy, spots), key=lambda q: math.dist(lxy, q))[:12]:     # 07 D263
         home = fm.leg_time(math.dist(lxy, q), inp.v_max_mps, a)
         cand = _with(base, t_leave=tl, leave_xy=lxy, home_s=home, t_desc=tl + home, spot=q)
         if cand.t_desc + cand.descent_s > limit + 1e-6:

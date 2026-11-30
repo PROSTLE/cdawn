@@ -45,6 +45,7 @@ import numpy as np
 
 from . import bridge as br
 from . import formation as fm
+from . import geofence
 
 CELL_FRACTION = 0.25       # grid cell side as a fraction of the camera footprint along track (a resolution)
 SLOT_SAMPLES = 4           # chain points sampled per slot for coverage (a resolution)
@@ -234,6 +235,13 @@ def _serpentine(area: Area, k_lanes):
 def search_m(patches) -> float:
     return sum(math.dist(p, q) for segs in patches for p, q in segs) + \
         sum(math.dist(segs[i][1], segs[i + 1][0]) for segs in patches for i in range(len(segs) - 1))
+
+
+
+def land_out_climb_points(s, pad):
+    """`land_out.climb_points` (imported here, as `candidate_spots` is, to keep the modules' import order)."""
+    from .land_out import climb_points
+    return climb_points(s, pad)
 
 
 # ------------------------------------------------------------------ the route
@@ -466,12 +474,15 @@ def _report_points(s, rep: Report) -> list[tuple[float, float, float]]:
     g = inp.gcs_xy
     keep_off = list(inp.pads_xy) + [s.ch.gate_xy, s.tm.entry_xy]
     fx0, fx1, fy0, fy1 = inp.fence
+    fence = geofence.of_schedule(s)
     out = []
     for rho in (rho_max, 0.9 * rho_max, 0.75 * rho_max):
         for k in range(72):
             a = 2.0 * math.pi * k / 72.0
             x, y = g[0] + rho * math.cos(a), g[1] + rho * math.sin(a)
             if not (fx0 + m <= x <= fx1 - m and fy0 + m <= y <= fy1 - m):
+                continue
+            if fence is not None and not fence.in_main(x, y):     # 07 D263: over the organisers' open ground
                 continue
             clear = min(math.dist((x, y), p) for p in keep_off)
             if clear >= m - 1e-9:
@@ -486,7 +497,9 @@ def _report_points(s, rep: Report) -> list[tuple[float, float, float]]:
         x0, x1, y0, y1 = inp.extent
         c = math.atan2(0.5 * (y0 + y1) - g[1], 0.5 * (x0 + x1) - g[0])
         for a in (c, c + math.pi / 3.0, c - math.pi / 3.0):
-            high.append((float(g[0] + rho * math.cos(a)), float(g[1] + rho * math.sin(a)), z_hi))
+            hx, hy = float(g[0] + rho * math.cos(a)), float(g[1] + rho * math.sin(a))
+            if fence is None or fence.in_main(hx, hy):          # 07 D263
+                high.append((hx, hy, z_hi))
     # points half a separation apart: drones of one wave report at about the same time
     low = []
     for *_, p in out:
@@ -1029,7 +1042,10 @@ def plan(s, part: int, patches, sysid: int, t_order: float, owner, others=(), sp
     pts = candidate_spots(s)
     if not pts:
         return None
-    cps = sorted(pts, key=lambda q: math.dist(q, pad))[:CLIMB_POINTS]
+    reach = land_out_climb_points(s, pad)                # 07 D263: straight from its pad inside the geofence
+    if not reach:
+        return None
+    cps = sorted(reach, key=lambda q: math.dist(q, pad))[:CLIMB_POINTS]
     limit = inp.t_max_s - inp.landing_reserve_s
     rps = report_points(s, rep)
     if not rps:
@@ -1117,7 +1133,10 @@ def earliest_launch(s, sysid: int, t_order: float, owner, others=(), spares=(), 
     if pad is None or not pts:
         return None
     tm = _timing(s, slack_s)
-    cps = sorted(pts, key=lambda q: math.dist(q, pad))[:CLIMB_POINTS]
+    reach = land_out_climb_points(s, pad)                # 07 D263: straight from its pad inside the geofence
+    if not reach:
+        return None
+    cps = sorted(reach, key=lambda q: math.dist(q, pad))[:CLIMB_POINTS]
     outs = [_out_legs(s, pad, cp, tm["climb_s"], tm["z_hi"]) for cp in cps]
     chk = _RouteCheck(s, sysid, t_order, owner, others, spares, slack_s, sep_m)
     t0 = math.ceil(t_order / START_DT_S) * START_DT_S
@@ -1248,7 +1267,8 @@ def _to_spot(s, r: Excursion, t: float, p, tm, chk, spots, slack_s: float, fits,
     kept = tuple(lg for lg in r.legs if lg.t1 <= t)
     here = kept + ((_cut(cur, t, s.inp.a_max_mps2),) if cur is not None else (Leg(r.t_home, t, p, p, 0.0),))
     stop = here[-1].b
-    for q in sorted(spots, key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
+    from .land_out import reachable
+    for q in sorted(reachable(s, stop[:2], spots), key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
         hl = _home(s, here, q, tm["z_hi"])
         n = replace(_make(s, r.part, r.sysid, r.pad, r.t0, tm, hl, 0.0, q, slack_s, spot=q), t_top=r.t_top, t_cut=t,
                     recalled=True)
@@ -1700,7 +1720,8 @@ class Planner:
             if t0 + self.refresh_s < waiting.get(x, -math.inf):
                 return                                   # a later gap leaves it more time over its lanes
             pad = s.pads[x]
-            cp = min(pts, key=lambda q: math.dist(q, pad)) if pts else pad
+            cpts = land_out_climb_points(s, pad)       # 07 D263
+            cp = min(cpts, key=lambda q: math.dist(q, pad)) if cpts else pad
             opts = self._options(s, left, pad, t0, full, k)[:RUNS_TRIED]
             done = set()
             # the longest of each run, then shorter ones (a route that misses its deadline, or meets a drone in its way)

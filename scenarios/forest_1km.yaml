@@ -26,7 +26,13 @@ world:
     ridge_weight: 0.4            # A: 0 = smooth fBm domes; >0 blends in ridgelines and valley floors
   gcs:
     pose_enu: [-615, 0, 0]       # A: 115 m west of the forest edge, the same stand-off as uavsim (S2)
-    pads: {rows: 4, cols: 6, spacing_m: 6.0, radius_m: 1.6}   # S2
+    pads:                        # S2
+      rows: 4
+      cols: 6
+      spacing_m: 6.0
+      radius_m: 1.6
+      apron_margin_m: 3.0        # S2 (uavsim site.py SiteLayout.apron_margin_m): the apron reaches this far past the pad
+                                 #   grid's outer half-spacing; it is the geofence's GCS site (03 S72, 07 D263)
 
 forest:
   stems_per_ha: 280              # A: canopy trees/ha; gives ~60-70% crown cover outside clearings
@@ -223,6 +229,8 @@ policy:                          # defaults; models/policy_theta.json (M10) over
                                  #   (comms.gcs_antenna_m) the hold ring is at its closest to the mast
   canopy_clearance_m: 8.0        # A: above measured canopy
   separation_buffer_m: 5.0       # A: added to R_SAFE for planning
+  geofence_margin_m: 2.0         # A (07 D263): planned open-ground points and apron legs keep this far inside the
+                                 #   organisers' geofence (5 m left 6 of 24 pads no climb point at R_COMM 50, twin); the safety layer keeps 1 m
   tether_margin_s: 3.0           # A
   confirm_time_s: 4.0            # A
   relay_spacing_fraction: 0.8    # A: relay spacing as a fraction of R_COMM
