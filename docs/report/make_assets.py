@@ -151,51 +151,103 @@ def arrow(ax, a, b, label="", color=MUTED, both=False, off=(0, 0.08)):
         ax.text((a[0] + b[0]) / 2 + off[0], (a[1] + b[1]) / 2 + off[1], label, ha="center", fontsize=7, color=color)
 
 
+OURS, ORG, OPR, LINE = "#1F3864", "#6B7280", "#B45309", "#374151"
+
+
+def node(ax, x, y, w, h, title, sub="", kind=OURS, stack=0, tsize=9):
+    """A box with a coloured title strip (colour = who owns it) and a short plain description."""
+    for k in range(stack, 0, -1):     # offset shadows: "one of many"
+        ax.add_patch(FancyBboxPatch((x + 0.09 * k, y - 0.09 * k), w, h, boxstyle="round,pad=0,rounding_size=0.06",
+                                    fc="white", ec=kind, lw=0.9, zorder=1))
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.06", fc="white", ec=kind, lw=1.3, zorder=2))
+    ax.add_patch(Rectangle((x, y + h - 0.36), w, 0.36, fc=kind, ec=kind, lw=0, zorder=3))
+    ax.text(x + w / 2, y + h - 0.18, title, ha="center", va="center", fontsize=tsize, weight="bold", color="white", zorder=4)
+    if sub:
+        ax.text(x + w / 2, y + (h - 0.36) / 2, sub, ha="center", va="center", fontsize=7.8, color=INK, zorder=4, linespacing=1.35)
+
+
+def link(ax, a, b, top="", bottom="", dashed=False, both=True, lx=0.0, ly=0.0):
+    ax.annotate("", xy=b, xytext=a, zorder=5, arrowprops=dict(arrowstyle="<|-|>" if both else "-|>", color=LINE, lw=1.3,
+                linestyle=(0, (4, 3)) if dashed else "-", shrinkA=0, shrinkB=0, mutation_scale=11))
+    mx, my = (a[0] + b[0]) / 2 + lx, (a[1] + b[1]) / 2 + ly
+    if top:
+        ax.text(mx, my + 0.1, top, ha="center", va="bottom", fontsize=7.3, color=LINE, zorder=6)
+    if bottom:
+        ax.text(mx, my - 0.1, bottom, ha="center", va="top", fontsize=7.3, color=LINE, zorder=6)
+
+
+def legend(ax, x, y):
+    items = [("box", OURS, "C-DAWN software (ours)"), ("box", ORG, "Organisers' software and files"), ("box", OPR, "Operator / evaluator"),
+             ("solid", LINE, "Packets through our radio model (range R_COMM, bit errors, loss)"), ("dash", LINE, "Local interface (MAVLink, ROS 2, files, web)")]
+    for i, (k, c, t) in enumerate(items):
+        xx, yy = x + (i % 3) * 3.55 if i < 3 else x + (i - 3) * 5.4, y if i < 3 else y - 0.32
+        if k == "box":
+            ax.add_patch(Rectangle((xx, yy - 0.07), 0.32, 0.16, fc=c, ec=c))
+        else:
+            ax.plot([xx, xx + 0.32], [yy, yy], color=c, lw=1.3, ls="-" if k == "solid" else (0, (4, 3)))
+        ax.text(xx + 0.42, yy, t, va="center", fontsize=7.5, color=INK)
+
+
 def fig_system():
-    fig, ax = plt.subplots(figsize=(10, 6.2)); ax.set_xlim(0, 10); ax.set_ylim(0, 6.2); ax.axis("off")
-    box(ax, 0.1, 4.3, 2.3, 1.7, "Inputs (never typed in code)", ["manifest.json: pads, GCS, camera,", "MAVLink ports (organisers)",
-        "params.yaml: R_COMM, R_SAFE,", "T_MAX_BATTERY (live-changeable)", "scenario.yaml: our policy values"], fc="#f3f4f6", ec=MUTED)
-    box(ax, 2.9, 3.9, 3.5, 2.1, "Ground control station (GCS)", ["Line designer + feasibility analyser", "(pivot line, slots, step period, fleet)",
-        "Outer-search planner + emergency dispatch", "Health: loss detection, turn hand-over,", "spare refill, GCS-outage tolerance",
-        "Mission log writer (organisers' format)"])
-    box(ax, 6.9, 4.3, 3.0, 1.7, "Operator console / panel", ["3D + map view, scorecard by the", "organisers' criteria; switch-off,",
-        "BER, packet loss, R_COMM, R_SAFE,", "T_MAX, emergency region, GCS outage"], fc="#fef3c7", ec=WARN)
-    box(ax, 2.9, 1.75, 3.5, 1.7, "Communication layer (radio model)", ["link iff distance ≤ R_COMM; BER → PER", "multi-hop ETX routing, ARQ retries",
-        "store-and-forward with deadlines", "report first, image after; ack on image"], fc="#ecfdf5", ec=ACC2)
-    box(ax, 0.1, 0.1, 6.3, 1.35, "UAV agent × 24 (one per drone, same code)", ["clock-slot follower: needs no message to fly its slot",
-        "own camera + ArUco decoder · own telemetry · battery budget ≤ T_MAX", "safety layer on every setpoint (separation, geofence) · lands on own pad or planned spot, never RTL"],
-        fc="#eef2ff", ec=ACC)
-    box(ax, 6.9, 0.1, 3.0, 3.35, "Backend (one at a time)", ["uavsim (organisers):", "Gazebo Harmonic + ArduPilot SITL", "MAVLink per drone, ROS 2 camera",
-        "1 km forest, 24 Iris + gimbal", "", "twin (ours, Mac):", "same agents, GCS and radio", "kinematic drones, seeded batches"], fc="#f3f4f6", ec=MUTED)
-    arrow(ax, (2.4, 5.1), (2.9, 5.1), "config")
-    arrow(ax, (6.9, 5.1), (6.4, 5.1), "commands", both=True)
-    arrow(ax, (4.65, 3.9), (4.65, 3.45), "plans, acks", both=True, off=(0.55, 0))
-    arrow(ax, (4.65, 1.75), (4.65, 1.45), "reports, images, beacons", both=True, off=(1.05, -0.05))
-    arrow(ax, (6.4, 0.75), (6.9, 0.75), "", both=True)
-    ax.text(6.65, 0.9, "setpoints /\ntelemetry,\nframes", ha="center", fontsize=6.5, color=MUTED)
-    ax.text(5, 6.15, "Truth boundary: autonomy sees only its own camera, telemetry, the radio and the manifest (fair-play audit in the test suite)",
-            ha="center", fontsize=7.5, color=MUTED, style="italic")
+    fig, ax = plt.subplots(figsize=(12, 6.1)); ax.set_xlim(0, 12.3); ax.set_ylim(-0.65, 5.6); ax.axis("off")
+    # truth boundary
+    ax.add_patch(FancyBboxPatch((2.55, 1.5), 8.95, 2.3, boxstyle="round,pad=0,rounding_size=0.1", fc="#F2F6FC", ec=OURS,
+                                lw=1.0, ls=(0, (2, 2)), zorder=0))
+    ax.text(2.7, 1.64, "C-DAWN autonomy  ·  truth boundary: sees only its own camera, its own telemetry, the radio and the manifest",
+            fontsize=7.6, color=OURS, va="center", style="italic")
+    node(ax, 2.75, 4.25, 2.5, 0.95, "Mission configuration", "manifest.json  ·  params.yaml\n(R_COMM, R_SAFE, T_MAX)", ORG)
+    node(ax, 0.15, 2.0, 1.75, 1.35, "Operator console", "monitors the swarm\ninjects disturbances", OPR)
+    node(ax, 2.75, 1.95, 2.5, 1.55, "Ground control station", "designs and checks the line\nre-plans on events\nwrites the mission log")
+    node(ax, 6.1, 1.95, 2.0, 1.55, "Radio network", "multi-hop relay\nretries, store-and-forward")
+    node(ax, 8.95, 1.95, 2.0, 1.55, "UAV agent × 24", "flies its clock slot\ndetects markers\nfilters every setpoint", stack=2)
+    node(ax, 8.95, 0.05, 2.0, 0.95, "Flight simulator", "ArduPilot SITL + Gazebo\n(uavsim), or our twin", ORG)
+    link(ax, (4.0, 4.25), (4.0, 3.5), dashed=True, both=False, top="", bottom="")
+    ax.text(4.1, 3.95, "read at start and on change", fontsize=7.3, color=LINE, va="center")
+    link(ax, (1.9, 2.72), (2.75, 2.72), "commands", "status", dashed=True)
+    link(ax, (5.25, 2.72), (6.1, 2.72), "plans", "reports")
+    link(ax, (8.1, 2.72), (8.95, 2.72), "relayed", "hop by hop")
+    link(ax, (9.95, 1.5), (9.95, 1.0), dashed=True)
+    ax.text(10.1, 1.25, "MAVLink setpoints / telemetry\nROS 2 camera frames", fontsize=7.3, color=LINE, va="center", ha="left")
+    legend(ax, 0.2, -0.25)
     fig.savefig(FIG / "fig1_system_architecture.png"); plt.close(fig)
 
 
 def fig_software():
-    fig, ax = plt.subplots(figsize=(10, 6.4)); ax.set_xlim(0, 10); ax.set_ylim(0, 6.4); ax.axis("off")
-    box(ax, 0.1, 5.0, 3.0, 1.3, "cdawn.config", ["loader (strict keys), params + live", "params, manifest parser, geometry"], fc="#f3f4f6", ec=MUTED)
-    box(ax, 3.4, 3.3, 3.3, 3.0, "cdawn.autonomy", ["formation.py, pivot.py: line design + checks", "conveyor.py: where slot k is at time t",
-        "residual.py: outer search, emergency lanes", "gcs.py: planner, health, hand-over, refill", "agent.py: per-drone state machine",
-        "safety.py, geofence.py: setpoint filter", "land_out.py, bridge.py, energy.py"])
-    box(ax, 7.0, 5.0, 2.9, 1.3, "cdawn.comms", ["link.py: SNR, BER, PER", "network.py: ETX routing, ARQ, S&F"], fc="#ecfdf5", ec=ACC2)
-    box(ax, 0.1, 1.7, 3.0, 2.9, "cdawn.backends.uavsim", ["runner.py: fleet loop in their container", "link.py: MAVLink (pymavlink)",
-        "camera.py: ROS 2 image topic (rclpy)", "detect.py: OpenCV ArUco decode", "inject.py: switch-off, BER, loss,", "outage, region, live params"])
-    box(ax, 7.0, 1.7, 2.9, 2.9, "cdawn.twin + cdawn.eval", ["world.py, sensors.py, sim.py", "(truth lives only here)", "metrics.py: §10 metrics from logs",
-        "mission_log.py: organisers' format", "batch.py: seeds × profiles"], fc="#f3f4f6", ec=MUTED)
-    box(ax, 3.4, 0.1, 3.3, 2.7, "cdawn.server + web/", ["FastAPI + WebSocket console", "Three.js 3D scene and map", "panel commands → runner",
-        "tails the runner's events.jsonl", "end-of-run report card"], fc="#fef3c7", ec=WARN)
-    arrow(ax, (3.1, 5.6), (3.4, 5.6)); arrow(ax, (7.0, 5.6), (6.7, 5.6), both=True)
-    arrow(ax, (3.1, 3.6), (3.4, 3.9), "", both=True); arrow(ax, (7.0, 3.6), (6.7, 3.9), "", both=True)
-    arrow(ax, (5.05, 2.8), (5.05, 3.3), "", both=True)
-    ax.text(5, 6.35, "Python 3.10 inside the organisers' container (their numpy, OpenCV, pymavlink, ROS 2 Humble) · Python 3.13 for the twin and console",
-            ha="center", fontsize=7.5, color=MUTED, style="italic")
+    fig, ax = plt.subplots(figsize=(12, 7.0)); ax.set_xlim(0, 12); ax.set_ylim(-0.15, 6.75); ax.axis("off")
+    layers = [
+        ("Operator", [("Console", "web/  ·  server/", OPR)]),
+        ("Planning\n(GCS)", [("Line designer", "formation · pivot", OURS), ("Outer search", "residual.py", OURS),
+                             ("Health, re-planning", "gcs.py", OURS), ("Mission log", "mission_log.py", OURS)]),
+        ("Communication", [("Link model", "comms/link.py", OURS), ("Routing & delivery", "comms/network.py", OURS)]),
+        ("UAV agent\n(× 24)", [("Clock-slot follower", "conveyor.py", OURS), ("State machine", "agent.py", OURS),
+                               ("Safety & geofence", "safety · geofence", OURS), ("Marker detector", "detect.py (OpenCV)", OURS)]),
+        ("Simulator\nbackend", [("uavsim adapter", "runner · link (MAVLink) · camera (ROS 2) · inject", OURS),
+                                 ("Twin", "sim.py · world.py · sensors.py", OURS)]),
+    ]
+    band_h, gap, top = 1.05, 0.22, 6.6
+    x0, x1 = 2.0, 10.6
+    for i, (name, boxes) in enumerate(layers):
+        y = top - (i + 1) * band_h - i * gap
+        ax.add_patch(Rectangle((0.1, y), 10.6, band_h, fc="#F2F6FC" if i % 2 == 0 else "#F9FAFB", ec="#D1D5DB", lw=0.8, zorder=0))
+        ax.text(0.25, y + band_h / 2, name, fontsize=9, weight="bold", color=OURS, va="center", linespacing=1.2)
+        n = len(boxes); w = (x1 - x0 - 0.25 * (n - 1)) / n if n > 1 else 3.2
+        xs = [x0 + k * (w + 0.25) for k in range(n)] if n > 1 else [x0 + (x1 - x0 - w) / 2]
+        for (t, sub, kind), xx in zip(boxes, xs):
+            node(ax, xx, y + 0.12, w, band_h - 0.24, t, "", kind, tsize=8.6 if n < 4 else 7.9)
+            ax.text(xx + w / 2, y + 0.12 + (band_h - 0.6) / 2, sub, ha="center", va="center", fontsize=7.2 if n < 4 else 6.5, color=MUTED,
+                    family="DejaVu Sans Mono", zorder=4)
+    # flows between layers, in a right-hand column
+    labels = ["commands / status", "plans, acks / reports, images", "packets, hop by hop", "setpoints / telemetry, frames"]
+    for i, lab in enumerate(labels):
+        ya = top - (i + 1) * band_h - i * gap
+        yb = ya - gap
+        link(ax, (11.05, ya + 0.35), (11.05, yb - 0.35), dashed=(i in (0, 3)))
+        ax.text(11.2, (ya + yb) / 2, lab, fontsize=7.2, color=LINE, va="center", ha="left", rotation=0)
+    ax.add_patch(Rectangle((10.9, 0), 0.01, 0.01, alpha=0))
+    ax.text(0.1, -0.05, "One code base: the four upper layers are identical in both simulators; only the backend layer changes. "
+            "Python 3.10 inside the organisers' container (their OpenCV, pymavlink, ROS 2 Humble); Python 3.13 for the twin and console.",
+            fontsize=7.3, color=MUTED, style="italic", va="top")
+    ax.set_xlim(0, 12.9)
     fig.savefig(FIG / "fig2_software_modules.png"); plt.close(fig)
 
 
