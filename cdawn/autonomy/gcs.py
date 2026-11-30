@@ -388,6 +388,10 @@ class GCSBrain:
         self.events.append({"t": t, "ev": "emergency_task", "xy": [round(x, 1), round(y, 1)]})
         if self.turns is not None:
             self._turn_toward(x, y, t, t)
+        # emergency dispatch (template S7): the outer search's next drone flies the region first if it is there before the
+        # line's footprint (`residual.Planner.mark`); the region's radius is the belief boost's
+        if self.residual is not None and self.turns is not None:
+            self.residual.mark(x, y, self.found_r * 2, t, lambda tt, x=x, y=y: self._first_over(self.turns.s, x, y, tt))
 
     def _unheard_airborne(self, t: float) -> list[str]:
         """B04 review F1 (07 D164): airborne drones not judged lost whose newest telemetry the GCS holds was *sent*

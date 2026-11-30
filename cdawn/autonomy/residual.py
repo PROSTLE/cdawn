@@ -53,6 +53,8 @@ START_DT_S = 1.0           # launch and descent times tried this far apart (as b
 PATCH_MIN_FRAMES = 0.5     # a patch smaller than this many camera frames is left out (a speck between two samples)
 EARLY_KEY = 10_000         # 07 D223: part keys of the earlier rounds are EARLY_KEY x round + piece (the final round's are
 #                            0, 1, ...); a book-keeping offset, not a world value
+EMERGENCY_KEY = EARLY_KEY * EARLY_KEY   # an emergency dispatch's part keys are EMERGENCY_KEY + n (n = 0, 1, ...): above
+#                            every final and earlier-round key; a book-keeping offset, not a world value
 
 
 def last_drop(changes: tuple) -> tuple | None:
@@ -236,6 +238,43 @@ def search_m(patches) -> float:
     return sum(math.dist(p, q) for segs in patches for p, q in segs) + \
         sum(math.dist(segs[i][1], segs[i + 1][0]) for segs in patches for i in range(len(segs) - 1))
 
+
+
+def emergency_lane(area: Area, inp: fm.ChainInputs, x: float, y: float, r: float, fence=None):
+    """The patch an emergency dispatch flies over a marked region (x, y), radius `r`: one lane along the sweep axis
+    through it, as `lanes` lays them (clamped to where the footprint reaches the area's edge, the lane inside the
+    area across it), from `r` before the point to `r` past it, at least one camera frame long. [] if the point or the
+    lane is outside the geofence (`fence`, the margin inside it). Only the mark, the area's frame and the scenario."""
+    lane = inp.footprint_across_m * (1.0 - inp.lane_overlap)
+    a_r, w_r = (x, y) if area.axis == 0 else (y, x)
+    u = (a_r - area.u_near) * area.sign
+    u = min(max(u, lane / 2.0), max(area.width - lane / 2.0, lane / 2.0))
+    w_a, w_b = area.w_min + inp.footprint_along_m / 2.0, area.w_max - inp.footprint_along_m / 2.0
+    if w_b < w_a:
+        w_a, w_b = area.w_min, area.w_max
+    half = max(r, inp.footprint_along_m / 2.0)
+    a, b = min(max(w_r - half, w_a), w_b), min(max(w_r + half, w_a), w_b)
+    if b - a <= 1e-6:
+        return []
+    p, q = area.xy(u, a), area.xy(u, b)
+    if fence is not None and not all(fence.contains(c[0], c[1], fence.margin) for c in (p, q, (x, y))):
+        return []
+    return [[(p, q)]]
+
+
+def over_t(r, x: float, y: float) -> float | None:
+    """When the search legs of route `r` pass nearest (x, y) (time along the leg, linear), or None (no search leg)."""
+    best = None
+    for lg in r.legs:
+        if not lg.search:
+            continue
+        (ax, ay), (bx, by) = lg.a[:2], lg.b[:2]
+        l2 = (bx - ax) ** 2 + (by - ay) ** 2
+        f = 0.0 if l2 <= 0.0 else min(max(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l2, 0.0), 1.0)
+        d = math.dist((ax + f * (bx - ax), ay + f * (by - ay)), (x, y))
+        if best is None or d < best[0] - 1e-9:
+            best = (d, lg.t0 + f * (lg.t1 - lg.t0))
+    return None if best is None else best[1]
 
 
 def land_out_climb_points(s, pad):
@@ -1360,6 +1399,10 @@ class Planner:
     _gone: set = field(default_factory=set)                  # parts whose drone was switched off in flight (B15-6)
     _off: dict = field(default_factory=dict)                 # sysid -> when: switched off in flight, not yet sent down
     _rot: int = 0                            # B15-7: candidates the last cycle's effort ran out after
+    # emergency dispatch (template S7): the operator's marks, each {x, y, r, t_mark, line, part, done, tried}; `line(t)` is
+    # when the line's own footprint is first over the region (None: never). Empty until a mark, so nothing acts before
+    _marks: list = field(default_factory=list)
+    _em_n: int = 0                           # emergency dispatches ordered so far (their keys: EMERGENCY_KEY + n)
 
     @classmethod
     def from_scenario(cls, sc) -> "Planner | None":
@@ -1405,6 +1448,71 @@ class Planner:
             g._switch_out.append((f.name, n))
             g.events.append({"t": t, "ev": "excursion_switch_off", "drone": f.name, "part": k, "t_cut": round(n.t_cut, 2),
                              "spot": [round(c, 1) for c in n.spot], "t_land": round(n.t_land, 1)})
+
+    def mark(self, x: float, y: float, r: float, t: float, line) -> None:
+        """The operator marked an emergency region (`gcs.emergency`). `line(t)`: when the line's footprint is first over
+        it after t, or None. Acted on from the next planning cycle (`_dispatch`)."""
+        self._marks.append({"x": x, "y": y, "r": r, "t_mark": t, "line": line, "part": None, "done": False,
+                            "tried": -math.inf})
+
+    def _dispatch(self, g, s, t: float) -> None:
+        """Emergency dispatch: the drone the outer search would launch next (`_order`, the same candidates in the same
+        order, the same route check: separation, battery, landing reserve, spots, geofence) flies the marked region
+        first (`emergency_lane`), if it is over it before the line's footprint (`line`). Tried every `refresh_s` until
+        a route is ordered, the line is over the region sooner, or the line is there already; ordered again if its
+        drone never took it (a bridge took the drone, or it was not on its pad at the launch)."""
+        for m in self._marks:
+            if m["done"]:
+                continue
+            if m["part"] is not None:
+                if m["part"] in self.routes or m["part"] in self.done:
+                    continue
+                m["part"] = None                         # dropped before the launch: look again
+            if t - m["tried"] < self.refresh_s:
+                continue
+            m["tried"] = t
+            x, y = m["x"], m["y"]
+            line = m["line"](t)
+            ev = {"t": t, "ev": "emergency_dispatch", "xy": [round(x, 1), round(y, 1)],
+                  "line_over_s": None if line is None else round(line - t, 1)}
+            if line is not None and line <= t + 1e-9:
+                m["done"] = True
+                g.events.append({**ev, "dispatched": False, "why": "line over it"})
+                continue
+            patches = emergency_lane(self._area, s.inp, x, y, m["r"], geofence.of_schedule(s)) \
+                if self._area is not None else []
+            if not patches:
+                m["done"] = True
+                g.events.append({**ev, "dispatched": False, "why": "no lane"})
+                continue
+            key = EMERGENCY_KEY + self._em_n
+            late = []
+
+            def accept(r, x=x, y=y, line=line, late=late):
+                eta = over_t(r, x, y)
+                if eta is None or (line is not None and eta >= line - 1.0):
+                    late.append(eta)
+                    return False
+                return True
+
+            early = bool(self._early) and t < self._late_from
+            pad_by = {v: w - s.landing_budget - s.swap for v, w in self._keep.items()} if early else None
+            rot = self._rot
+            self._order(g, s, t, parts=[(key, lambda _x, _t0, p=patches: [(p, None)])], search_from=t,
+                        land_cap=self._end(), pad_by=pad_by, accept=accept)
+            self._rot = rot                              # the regular pieces' rotation is theirs
+            r = self.routes.get(key)
+            if r is not None:
+                self._em_n += 1
+                m["part"] = key
+                f = next((v for v in g.fleet.values() if v.sysid == r.sysid), None)
+                eta = over_t(r, x, y)
+                g.events.append({**ev, "dispatched": True, "drone": None if f is None else f.name, "part": key,
+                                 "t0": round(r.t0, 2), "eta_s": round(eta - t, 1), "t_over": round(eta, 1)})
+            elif late:
+                m["done"] = True
+                g.events.append({**ev, "dispatched": False, "why": "line sooner",
+                                 "eta_s": None if late[0] is None else round(late[0] - t, 1)})
 
     def order_for(self, sysid: int, t: float) -> Excursion | None:
         return next((r for r in self.routes.values() if r.sysid == sysid and t < r.t0), None)
@@ -1474,6 +1582,8 @@ class Planner:
                                  "why": "on its pad at the launch" if t >= r.t0 else "airborne before the launch"})
                 del self.routes[k]
                 g._bridge_busy.pop(r.sysid, None)
+        if self._marks and s.successor is None:          # emergency dispatch: only after an operator's mark
+            self._dispatch(g, s, t)
         if self._early and self._area is not None:                # 07 D223, B15-2: the two waves
             if s.successor is None and t - self._tried >= self.refresh_s:
                 self._tried = t
@@ -1777,10 +1887,11 @@ class Planner:
         return out
 
     def _order(self, g, s, t: float, parts=None, search_from: float | None = None, land_cap: float = math.inf,
-               pad_by: dict | None = None, report_by: float | None = None) -> None:
+               pad_by: dict | None = None, report_by: float | None = None, accept=None) -> None:
         """`parts` (07 D223, B15-2): (key, f) of the earlier pieces or the late wave, f(drone, earliest launch) giving the
         patches to try in turn (and the lanes the late wave counts as taken by them); None: the final round's `_parts`.
-        `pad_by`: drones that must be back on their pads, not on open ground, by then. `report_by`: as `plan`'s."""
+        `pad_by`: drones that must be back on their pads, not on open ground, by then. `report_by`: as `plan`'s.
+        `accept(route)`: the emergency dispatch's test of a checked route (False: the next candidate is tried)."""
         view = g.turns.view(s)
         spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
         by_sysid = {f.sysid: f for f in g.fleet.values()}
@@ -1894,6 +2005,8 @@ class Planner:
                     # an open-ground spot it never launches again and its turn flies empty (twin, R_COMM 50 seed 1 after
                     # a T_MAX drop: uav_14, handed entry 21 at the drop, landed out at 1631 s; entry 21 at 1981 s never
                     # flew, no bridge, route to the mast 0.94 -> 0.38 from 2000 s)
+                    continue
+                if accept is not None and not accept(r):
                     continue
                 self.routes[k] = r
                 g._bridge_busy[x] = r.ready_s(s)
