@@ -274,7 +274,13 @@ class SafetyLayer:
         hs = float(np.linalg.norm(v[:2]))
         stop = stopping_distance(hs, self.cfg.a_max, self.cfg.response_tau, self.cfg.response_delay) + hs * 0.5
         nxt = p[:2] + (v[:2] / hs * stop if hs > 1e-6 else 0.0)
-        if not self.air.in_fence(nxt[0], nxt[1], inset=1.0):
+        if self.air.shape is not None:
+            # 07 D263: the path to the stopping point too, not only the point: across the apron's front corner the
+            # point can be inside while the path is not (twin Q3 dry run: 6.7 m out on the line's return legs)
+            cx, cy = self.air.shape.clamp_path(p[:2], nxt, inset=1.0)
+            if (cx, cy) != (float(nxt[0]), float(nxt[1])):
+                v[:2] = (np.array([cx, cy]) - p[:2]) / max(stop / max(hs, 1e-6), 1.0)
+        elif not self.air.in_fence(nxt[0], nxt[1], inset=1.0):
             cx, cy = self.air.clamp(nxt[0], nxt[1], inset=1.0)
             v[:2] = (np.array([cx, cy]) - p[:2]) / max(stop / max(hs, 1e-6), 1.0)
         # floor (canopy + clearance) unless landing on its own pad

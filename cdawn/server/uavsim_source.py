@@ -349,13 +349,14 @@ class UavsimController:
 
     def _fence_flush(self) -> None:
         """Fence exits, counted in log order once the static world (which carries the fence) exists."""
-        fence = self._static[1].get("fence") if self._static else None
-        if not fence:
+        st = self._static[1] if self._static else {}
+        # 07 D263: the organisers' geofence (boxes whose union it is) when the static world carries it, else the box
+        boxes = st.get("fence_boxes") or ([st["fence"][:4]] if st.get("fence") else None)
+        if not boxes:
             return
-        x0, x1, y0, y1 = fence[:4]
         for air in self.fence_wait:
             for n, p in air.items():
-                out = not (x0 <= p[0] <= x1 and y0 <= p[1] <= y1)
+                out = not any(b[0] <= p[0] <= b[1] and b[2] <= p[1] <= b[3] for b in boxes)
                 if out and not self.outside.get(n):
                     self.fence_exits += 1
                 self.outside[n] = out

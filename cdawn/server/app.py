@@ -317,7 +317,9 @@ def static_init(s) -> dict:
         "belief_grid": {"x0": s.grid.x0, "y0": s.grid.y0, "cell": s.grid.cell, "nx": s.grid.nx, "ny": s.grid.ny},
         "duration": s.duration, "sim_dt": s.dt, "params": s.live.snapshot(), "params_source": s.params_source,
         "feasibility": feasibility_of(s), "policy_mode": s.sc.opt("policy.mode", "frontier"),
-        "fence": list(s.air.fence_box()), "hold_ring_r": s.air.hold_ring_r, "apron_r": s.air.apron_r,
+        "fence": list(s.air.fence_box()),
+        # 07 D263: the organisers' geofence as boxes whose union it is (the console's fence light counts exits from it)
+        "fence_boxes": [list(b) for b in s.air.shape.boxes] if s.air.shape is not None else None, "hold_ring_r": s.air.hold_ring_r, "apron_r": s.air.apron_r,
         "sector_side": s.gcs.sector_side, "timing": s.sc.section("sites.timing"),
         "n_sites": s.manifest.roi_count, "decode_fit": {"px50": s.suite.decode.px50, "lapse": s.suite.decode.lapse},
         "llm": sitrep.llm_enabled(), "world_meta": w.meta,

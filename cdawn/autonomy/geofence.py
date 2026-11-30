@@ -1,4 +1,4 @@
-"""The organisers' geofence (03 S71, 07 D263): the forest, the GCS site (the apron) and the corridor between them.
+"""The organisers' geofence (03 S72, 07 D263): the forest, the GCS site (the apron) and the corridor between them.
 
 The organisers' e-mail of 2026-11-30: the geofence is the whole forest region and the GCS site with the corridor. With
 the numbers the e-mail gives, the corridor's ground runs from the apron's front edge to the forest edge across the
@@ -71,6 +71,28 @@ class Fence:
             if d < bd:
                 best, bd = p, d
         return best
+
+    def clamp_path(self, p, q, inset: float = 0.0) -> tuple[float, float]:
+        """Where to aim from `p` for `q` (x, y) so the straight move stays inside: `q` if the leg there stays `inset`
+        inside; else `q` clamped into a box that holds `p`, shrunk by `inset` (boxes are convex: the leg stays in it),
+        the nearest such point; `p` in no box: `clamp(q)`. A drone in the corridor heading for a pad slides along the
+        apron's front edge until the leg clears the corner, instead of cutting it (twin Q3 dry run: 6.7 m out)."""
+        px, py, qx, qy = float(p[0]), float(p[1]), float(q[0]), float(q[1])
+        shrunk = [_shrink(b, inset) for b in self.boxes]
+        for s in shrunk:
+            if s is not None and s[0] <= px <= s[1] and s[2] <= py <= s[3] and s[0] <= qx <= s[1] and s[2] <= qy <= s[3]:
+                return qx, qy
+        if self.segment_inside((px, py), (qx, qy), inset, step=0.5):
+            return qx, qy
+        best, bd = None, math.inf
+        for b, s in zip(self.boxes, shrunk):
+            if s is None or not (b[0] <= px <= b[1] and b[2] <= py <= b[3]):
+                continue
+            c = (min(max(qx, s[0]), s[1]), min(max(qy, s[2]), s[3]))
+            d = math.dist(c, (qx, qy))
+            if d < bd:
+                best, bd = c, d
+        return best if best is not None else self.clamp(qx, qy, inset)
 
     def in_main(self, x: float, y: float, inset: float | None = None) -> bool:
         """Inside the open-ground box (forest + corridor), `inset` (default: the margin) from its edges."""
