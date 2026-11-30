@@ -29,6 +29,10 @@ Update this page as items close; delete lines that are done rather than letting 
 
 ## 2. Hand-in commit
 
+**`35b0e74` if `q3e` passes, else `91f002d`** (2026-12-01 03:55 IST). `35b0e74` = `91f002d` plus the emergency dispatch
+(07 D264, twin gates in `eval_results/emergency_dispatch_20261201/`); with no emergency mark it decides exactly as
+`91f002d` (24 of 24 twin flights identical), so `b100`, the hand-in log, flies `35b0e74` and stands for either commit.
+`q3e` (q3f's flight on `35b0e74`) gives the dispatch verdict in `uavsim` about 2 Dec 02:00–04:00 IST. Before:
 **`91f002d`** (2026-11-30 evening): `81beeb5` plus the organisers' geofence (forest + corridor + GCS apron, their e-mail
 of 30 Nov, 03 S72, 07 D263) and the R_COMM 100 default. Later commits are docs and evidence only. Before: `81beeb5`
 (the user, 2026-11-29), which Q3, Q7 and the first Q4 re-fly flew; under the new fence those flights leave it (Q7: 16
@@ -48,11 +52,12 @@ If flight code changes again, the hand-in commit and the flights that prove it m
 | done | Q3 two switch-offs | 1 km | `81beeb5` | — | flew undisturbed (both injects refused: line entries, not drone names); 9 of 10 sites, 24.99 m; an R_COMM 100 result on the old code |
 | done | **Q7** undisturbed R_COMM 50 | 1 km | `81beeb5` | R_COMM 50 result (§10) | passed: 10 of 10 sites, 24.9 m, H4, battery and log checks; **left the new fence** (16 drones, up to 24 m), flown before it was clarified |
 | 1 | **`q3f`**: outage + 2 switch-offs + packet loss + new region, R_COMM 100 | 1 km | `91f002d` | all four §7 disturbances; fence in `uavsim` | flying since 30 Nov 18:42 IST (plan check passed), ends about 1 Dec 04:00–05:30 |
-| 2 | **`b100`**: undisturbed R_COMM 100 (the organisers' default) | 1 km | `91f002d` | **the hand-in log**; §10 baseline column; fence (§8, §10) | queued after `q3f`, ends about 1 Dec 15:00–17:00 |
-| 3 | `q4r`: R_SAFE 15, R_COMM 100 | 1 km | `91f002d` (falls back to `81beeb5` as `q4o` if its plan check fails) | D262 at R_SAFE 15 (§8) | queued after `b100`, ends about 2 Dec 02:00–04:00; drop if the hand-in goes earlier (twin: 16.69 m, 0 events) |
+| 2 | **`b100`**: undisturbed R_COMM 100 (the organisers' default) | 1 km | **`35b0e74`** (re-pointed from `91f002d` 1 Dec 03:51; no mark, so the same decisions) | **the hand-in log**; §10 baseline column; fence (§8, §10) | queued after `q3f`, ends about 1 Dec 15:30 |
+| 3 | **`q3e`**: q3f's exact flight (same inject, params) | 1 km | `35b0e74` | the emergency dispatch (07 D264) in `uavsim`, side by side with q3f (§7 new region) | queued after `b100`, ends about 2 Dec 02:00–04:00 |
+| dropped | `q4r`: R_SAFE 15, R_COMM 100 | 1 km | `91f002d` | D262 at R_SAFE 15 (§8) | dropped 1 Dec 03:52 (does not fit before 2 Dec); R_SAFE 15 stays twin-only on the hand-in code (16.69 m, 0 events) |
 | dropped | Q9 500 m, Q6 R_SAFE 25 | — | — | — | the 30 Nov e-mail gives the 1 km forest; Q6 does not fit |
 
-Each flight starts 60 s after the one before it ends, pass or fail: q3f → b100 → q4r. Judge every archive with
+Each flight starts 60 s after the one before it ends, pass or fail: q3f → b100 → q3e (before: q3f → b100 → q4r). Judge every archive with
 `tools/uavsim_fence_check.py` as well as the checks of FLIGHTS_PENDING.
 
 **Disturbances on 500 m:** in the twin (T4), not in `uavsim`. Repeating Q1–Q3 on 500 m would take about 15 h of machine
