@@ -124,4 +124,4 @@ inset / clamp / path clamp, the safety layer at the corner, planned points and c
 the fence; the spot and safety tests fail on `81beeb5`). Full suite on `9561fa7`: 763 passed, 16 failed, every failure in
 `test_residual`, `test_residual_waves`, `test_sortie_cap`, `test_confirm_one_holder`, `test_uavsim_runner`, all traced
 and fixed in `b2b9050` (frontier keeps the box; recall from a climb; two residual tests plan without the fence, one waits
-for the first order); those files plus every test of the changed modules on `b2b9050`: 226 passed, 1 xfailed.
+for the first order); those files plus every test of the changed modules on `b2b9050`: 226 passed, 1 xfailed. **Full suite on `91f002d` (the pushed code): 779 passed, 3 skipped, 1 xfailed, 0 failed** (27 min, macOS arm64).
