@@ -6,7 +6,7 @@ in Known Limitations (CLAUDE.md §3 rule 5).
 
 ## 1. What is submitted
 
-Due on or before **2026-12-02**; plan to send on 2026-12-01. The template checklist and the
+Due on or before **2026-12-02**; plan to send on the morning of 2026-12-02 (after `uavsim` `q3e`, SUBMISSION_PLAN §2; before: 2026-12-01). The template checklist and the
 competition page say submission is by e-mail from the registered team-leader address `[S39]`; the
 qualification e-mail promises a submission link and detailed instructions about one week before the
 deadline, and says late submissions are not considered `[S53]`. The link shown on the competition

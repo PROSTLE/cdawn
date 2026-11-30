@@ -29,7 +29,9 @@ Update this page as items close; delete lines that are done rather than letting 
 
 ## 2. Hand-in commit
 
-**`35b0e74` if `q3e` passes, else `91f002d`** (2026-12-01 03:55 IST). `35b0e74` = `91f002d` plus the emergency dispatch
+**Decided on the morning of 2 Dec, after `q3e` lands (send day moved, the user 2026-12-01 04:10 IST): `35b0e74` if `q3e`
+passes; if it fails, `91f002d`, and the report says that `b100`, the hand-in log, flew `35b0e74`, which makes the same
+decisions with no emergency mark (twin gate 2), so its COMMIT file is not the hand-in commit.** `35b0e74` = `91f002d` plus the emergency dispatch
 (07 D264, twin gates in `eval_results/emergency_dispatch_20261201/`); with no emergency mark it decides exactly as
 `91f002d` (24 of 24 twin flights identical), so `b100`, the hand-in log, flies `35b0e74` and stands for either commit.
 `q3e` (q3f's flight on `35b0e74`) gives the dispatch verdict in `uavsim` about 2 Dec 02:00–04:00 IST. Before:
@@ -108,7 +110,7 @@ Each batch takes hours: start them the moment the report session begins.
 | Simulation logs (S71) | `b100`'s archive (the hand-in log, `91f002d`; before: Q7's) unmodified with its SHA-256, the mission log beside it; the other flights as supporting logs |
 | Source code | the repository at `91f002d` (tag it; before: `81beeb5`), plus the run scripts |
 | Demo video | plan in [DEMO_VIDEO.md](DEMO_VIDEO.md); record on 1 Dec from finished flights |
-| Send | by e-mail from the team leader's address to the address in the template (03 S39); plan to send on 1 Dec evening |
+| Send | by e-mail from the team leader's address to the address in the template (03 S39); **plan to send on the morning of 2 Dec** (about 06:00–10:00 IST, after `q3e` is checked; the user, 2026-12-01). The template says "On or before 02 December 2026" with no time of day; the team leader may ask the organisers the closing time. Before: 1 Dec evening |
 
 ## 7. Calendar (estimate, IST)
 
@@ -117,6 +119,9 @@ Each batch takes hours: start them the moment the report session begins.
 | 29 Nov evening | start T1, T4 and T2; start the report session; commit the run guide; Q5 ends, Q3 starts |
 | 30 Nov | Q3 results in the morning; draft report §1–§9 and §11–§16; T3 |
 | 30 Nov 20:00 | Q7 (hand-in log) lands: check it, then fill §10 and §13 |
-| 1 Dec morning | Q9 (500 m) landed about 01:00; Q4 re-fly lands about 12:00; record the video |
-| 1 Dec evening | report into the template, PDF, package, tag, **send** |
-| 2 Dec | spare day only |
+| 1 Dec 05:00 | `q3f` lands: check it, fill the §7 `uavsim` rows; twin batch on `91f002d` summarised |
+| 1 Dec 15:30 | `b100` (hand-in log, `35b0e74`) lands: check it, fill §10 and §13; re-fly it at once if it fails |
+| 1 Dec evening | report into the template with every result but `q3e`'s, PDF draft, package, video |
+| 2 Dec 02:00–04:00 | `q3e` lands: check it, pick the hand-in commit (§2), fill its row |
+| 2 Dec morning | tag the hand-in commit, final PDF, **send** (about 06:00–10:00 IST) |
+| 2 Dec rest | spare: the deadline's hour is not stated |
