@@ -91,7 +91,10 @@ def reachable(s: "cv.Schedule", frm, spots) -> list[tuple[float, float]]:
     fence = geofence.of_schedule(s)
     if fence is None:
         return list(spots)
-    return [q for q in spots if fence.segment_inside(frm, q)]
+    # the margin where the leg starts inside it (a pad); from a point nearer the edge (a lane's end on the forest's edge)
+    # the leg need only stay inside: a recall there lost its reserve spot and landed past its limit (test_residual_waves)
+    inset = fence.margin if fence.contains(frm[0], frm[1], fence.margin) else 0.0
+    return [q for q in spots if fence.segment_inside(frm, q, inset)]
 
 
 def climb_points(s: "cv.Schedule", pad) -> list[tuple[float, float]]:

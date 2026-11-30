@@ -289,7 +289,8 @@ class Runner:
         self.net.delivered_cb = self._delivered
         from cdawn.autonomy import geofence
         self.air = Airspace.derive(self.m, self.live.r_safe_m, sc.num("policy.separation_buffer_m"),
-                                   sc.num("world.gcs.pads.spacing_m"), shape=geofence.from_scenario(sc, self.m))   # 07 D263
+                                   sc.num("world.gcs.pads.spacing_m"),
+                                   shape=geofence.from_scenario(sc, self.m) if self.mode == "conveyor" else None)   # 07 D263
         # From the scenario, so the look-ahead carries the airframe's lag and dead time (B02 review, finding 4)
         self.safety = SafetyLayer(SafetyConfig.from_scenario(sc), self.air)
         self.gcs = GCSBrain(self.m, sc, self.live, self.suite, self.power, self.air, GCS_ID)

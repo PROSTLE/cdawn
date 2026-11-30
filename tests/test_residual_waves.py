@@ -295,7 +295,10 @@ def test_a_switched_off_drone_gives_up_its_order_or_its_lanes(sched):
     s, k, _p = sched
     spares = [x for x in s.fleet_sysids if x not in s.roster.sysids]
     g, p = _fake_gcs(s, k, spares), rs.Planner.from_scenario(load_scenario(SCEN))
-    p.step(g, 0.0)
+    for t in np.arange(0.0, 300.0, 10.0):              # 07 D263: the first piece is ordered at 100 s (was 0 s)
+        p.step(g, float(t))
+        if p.routes:
+            break
     key, r = next(iter(p.routes.items()))
     p.switch_off(g, r.sysid, r.t0 - 1.0)
     assert key not in p.routes and r.sysid not in g._bridge_busy

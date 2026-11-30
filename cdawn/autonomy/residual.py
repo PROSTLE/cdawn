@@ -1203,7 +1203,10 @@ def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: fl
     # open ground (B15 merge): its way kept lands past the limit (a pad with no gap in time, or a spot behind lanes it
     # would still fly, cut only on a lane): from where it is straight to its reserve spot if that is down inside the limit
     # less its climbs, else if it lands earlier than the way kept. Not onto a spot a drone the drop gives up lands on
-    if r.reserve is not None and t_c > r.t_top and (p := r.pos(s, t_c)) is not None:
+    # 07 D263: a drop during its climb over its pad plans from the top of that climb (before, such a piece kept its way
+    # and landed past the new limit: test_residual_waves, a launch time the geofence's climb points moved)
+    t_r = max(t_c, r.t_top + 1e-3)
+    if r.reserve is not None and t_r < r.t_down and (p := r.pos(s, t_r)) is not None:
         from .land_out import plan as land_out_plan
         gone = tuple(land_out_plan(s, s.changes[-1][3], lambda k: s.pads.get(owner(k)), t_c).values()) \
             if s.changes else ()
@@ -1216,7 +1219,7 @@ def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: fl
             up = lambda n: s.zs + sum(max(0.0, lg.b[2] - lg.a[2]) for lg in n.legs)
             fits = lambda n: (n.t_land <= limit - climb_s_per_m * up(n) + 1e-6 or n.t_land < kept_way.t_land - 1e-6) \
                 and all(g.t_land <= n.t_desc + 1e-6 for g in near)
-            out = _to_spot(s, r, t_c, p, tm, chk_out, [r.reserve], slack_s, fits,
+            out = _to_spot(s, r, t_r, p, tm, chk_out, [r.reserve], slack_s, fits,
                            wait_until=max(limit, kept_way.t_land) - tm["spot_descent_s"])
             if out is not None:
                 return out

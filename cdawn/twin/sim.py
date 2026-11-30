@@ -137,7 +137,8 @@ class Simulation:
         self.pad_spacing = sc.num("world.gcs.pads.spacing_m")
         from ..autonomy import geofence
         self.air = Airspace.derive(self.manifest, self.live.r_safe_m, buf, self.pad_spacing,
-                                   shape=geofence.from_scenario(sc, self.manifest))     # 07 D263
+                                   shape=geofence.from_scenario(sc, self.manifest)       # 07 D263: conveyor only (the
+                                   if sc.opt("policy.mode", "frontier") == "conveyor" else None)   # frontier's hold ring lies outside)
         self.sep_start = self.air.sep     # W9.2 F3 (07 D239): `air.sep` follows the live R_SAFE; the cap does not
         self.safety = SafetyLayer(SafetyConfig.from_scenario(sc), self.air)
         self.gcs = GCSBrain(self.manifest, sc, self.live, self.suite, self.power, self.air, GCS_ID)
