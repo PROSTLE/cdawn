@@ -51,7 +51,8 @@ def _piece(g, monkeypatch, name, t, clear=True):
     """`name` flies a piece ordered by the GCS (launched before t, down long after), out of everyone's range."""
     f = g.fleet[name]
     route = SimpleNamespace(sysid=f.sysid, t0=t - 100.0, t_land=t + 600.0)
-    monkeypatch.setattr(g, "residual", SimpleNamespace(routes={0: route}, down_out={}, flying=lambda *a: (route,)))
+    monkeypatch.setattr(g, "residual", SimpleNamespace(routes={0: route}, down_out={}, flying=lambda *a: (route,),
+                                                    mark=lambda *a: None))   # the emergency dispatch's mark (no route here)
     monkeypatch.setattr(g, "_routes_clear_with", lambda new, t_: clear)
     f.tel["t"] = t - 60.0                                         # last heard a minute ago
     f.tel["pos"] = (5000.0, 5000.0, 40.0)                         # far outside the line's band
