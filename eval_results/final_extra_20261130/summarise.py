@@ -8,10 +8,11 @@ Writes beside the records:
                          seeds 1-10, in table_s10.md's columns, with the same-world baseline and the change per seed
   table_severity.md      bit-error rate 0 (baseline), 1e-3, 1e-2, 1e-1 at 1 km, R_COMM 50, seeds 1-5
   severity.csv, severity.png   the severity curve: sites found, reports inside 10 s, route to the mast against BER
+  table_berjump.md       BER 1e-1 from 1200 s to the end (berjump) or to 1500 s (berpulse), 1 km, seeds 1-5
 
 Records: rec_loss_1km/, rec_loss_500/, rec_sev_1km/ (this folder), and the baselines
-../final_20261129/rec_1km/ (1 km, fleet 24) and, for 500 m at fleet 20, ../final_20261129/rec_500_f20/ if it is there
-(else the 500 m section has no baseline row). Definitions are ../final_20261129/summarise.py's, with one change:
+../final_20261129/rec_1km/ (1 km, fleet 24) and ../final_20261129/rec_500/ (500 m, fleet 20 since f033340; only
+records with `fleet` 20 are used), plus rec_ber_1km/ for the mid-flight BER jump (table_berjump.md). Definitions are ../final_20261129/summarise.py's, with one change:
 sites are counted over **marker-plate sites only** (sites spawned minus the twin's plateless emergency survivors,
 eval_results/emergency_diag_20261130); no profile here places an emergency, so this changes no number.
 - sites found: matched reports of the marker-plate sites; completion rate = found / marker-plate sites.
@@ -127,7 +128,7 @@ def delta(base, rs, key, n=2, fn=None):
 def packet_loss():
     out, notes = [], []
     worlds = [("1 km", "rec_loss_1km", 24, FINAL / "rec_1km", "../final_20261129/rec_1km"),
-              ("500 m", "rec_loss_500", 20, FINAL / "rec_500_f20", "../final_20261129/rec_500_f20")]
+              ("500 m", "rec_loss_500", 20, FINAL / "rec_500", "../final_20261129/rec_500")]
     for world, d, fleet, bdir, blabel in worlds:
         cells, bad = load(ROOT / d, d)
         base, _ = load(bdir, blabel, fleet=fleet, profiles={"baseline"})
@@ -202,6 +203,58 @@ def severity():
     return out, rows, note
 
 
+def berjump():
+    """Mid-flight BER 1e-1 (rec_ber_1km/): per profile against the same seeds' baseline flown by the same wrapper."""
+    cells, bad = load(ROOT / "rec_ber_1km", "rec_ber_1km")
+    if not cells:
+        return [], ""
+    final, _ = load(FINAL / "rec_1km", "../final_20261129/rec_1km", fleet=24, profiles={"baseline"})
+    same = [r for (rc, p), v in cells.items() if p == "baseline" for r in v
+            if any(f["seed"] == r["seed"] and f["metrics"] == r["metrics"] for f in final.get((rc, "baseline"), []))]
+    nb = sum(len(v) for (rc, p), v in cells.items() if p == "baseline")
+    note = (f"- {sum(len(v) for v in cells.values())} records in `rec_ber_1km/`, {len(bad)} without metrics; the "
+            f"baselines here were flown again through the same wrapper (mission log on, for the windows): {len(same)} of "
+            f"{nb} have `metrics` identical, key for key, to `../final_20261129/rec_1km/`'s same flight")
+    out = ["\n### Whole flight (twin, 1 km, fleet 24, conveyor, 3500 s, seeds 1-5)\n",
+           "| R_COMM | profile | flights | hard-constraint events (coll / sep / fence / flat / sorties over T_MAX, tolerated or not) | "
+           "sites found (marker-plate) | Δ sites | inside 10 s | Δ inside 10 s | route to the mast | airborne at 1200 s | "
+           "take-offs after 1200 s | last drone down (s) | end: on its pad / landed out (open ground, D142) |",
+           "|" + "---|" * 13]
+    for rc in sorted({k[0] for k in cells}):
+        b = cells.get((rc, "baseline"), [])
+        for p in ("baseline", "berjump_1e-1", "berpulse_1e-1"):
+            rs = cells.get((rc, p))
+            if not rs:
+                continue
+            m = [r["metrics"] for r in rs]
+            a = [r.get("after_ber") or {} for r in rs]
+            hc = " / ".join(str(sum(x.get(h) or 0 for x in m)) for h in HARD)
+            d = ("—", "—") if p == "baseline" else (delta(b, rs, None, 2, found), delta(b, rs, "in_deadline"))
+            out.append(f"| {rc:g} | `{p}` | {len(rs)} | {hc} | {ms([found(x) for x in m])} of {plates(m[0])} | {d[0]} | "
+                       f"{ms([x['in_deadline'] for x in m])} | {d[1]} | {ms([x['connectivity'] for x in m], 3)} | "
+                       f"{ms([x.get('airborne_at_jump') for x in a], 1)} | {ms([x.get('takeoffs_after_jump') for x in a], 1)} | "
+                       f"{ms([x.get('last_airborne_s') for x in a], 0)} | "
+                       f"{ms([x.get('end_home') for x in a], 1)} / {ms([x.get('end_landed_out') for x in a], 1)} |")
+    out += ["\n### By time window (twin, 1 km, R_COMM 50 m, mean ± std over seeds 1-5)\n",
+            "Route to the mast = connected / airborne drone-seconds in the window (the twin's `topology` events). "
+            "Telemetry delivery = telemetry messages heard at the GCS, by send time, / (fleet × seconds) (every drone "
+            "sends one a second; mission log). Detections = the twin's `detection` events (one per drone sighting) "
+            "in the window; reaching the GCS = those whose report reached the GCS at any time.\n",
+            "| window (s) | profile | route to the mast | telemetry delivery | detections | reaching the GCS | inside 10 s |",
+            "|---|---|---|---|---|---|---|"]
+    rc = 50.0
+    for k in range(4):
+        for p in ("baseline", "berjump_1e-1", "berpulse_1e-1"):
+            rs = [r for r in cells.get((rc, p), []) if len((r.get("after_ber") or {}).get("windows", [])) == 4]
+            if not rs:
+                continue
+            w = [r["after_ber"]["windows"][k] for r in rs]
+            out.append(f"| {w[0]['from_s']:g}-{w[0]['to_s']:g} | `{p}` | {ms([x['route_share'] for x in w], 3)} | "
+                       f"{ms([x['telemetry_pdr'] for x in w], 3)} | {ms([x['detections'] for x in w], 1)} | "
+                       f"{ms([x['detections_at_gcs'] for x in w], 1)} | {ms([x['at_gcs_inside_10s'] for x in w], 1)} |")
+    return out, note
+
+
 def plot(rows, path):
     import matplotlib
     matplotlib.use("Agg")
@@ -259,6 +312,16 @@ def main():
         + "Profiles `bercurve_<BER>`: the bit-error rate is set on every link at 0 s for the whole flight. Δ = profile − "
           "baseline on the same seed (mean ± std). Plot: `severity.png`; data: `severity.csv`.\n"
         + "\n".join(sv) + "\n")
+    bj, bnote = berjump()
+    if bj:
+        (ROOT / "table_berjump.md").write_text(
+            "# Mid-flight bit-error jump (twin): the panel's BER slider moved to 1e-1 while the line is up (03 S25)\n\n"
+            + head + bnote + "\n\nProfiles (added by `harness/fly_ber.py`, plain `set_param ber` steps, same time on "
+              "every seed): `berjump_1e-1` BER 0 until 1200 s, then 1e-1 to the end; `berpulse_1e-1` 1e-1 from 1200 s to "
+              "1500 s, then 0. Δ = profile − baseline on the same seed. 'Last drone down' = the last second any drone "
+              "was airborne. End state from the twin's own home test (alive, on the ground, inside the pad radius).\n"
+            + "\n".join(bj) + "\n")
+        print(bnote)
     if rows:
         with open(ROOT / "severity.csv", "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))

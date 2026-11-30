@@ -1,0 +1,512 @@
+{
+ "tag": "conveyor_berjump_1e-1_r100_s3",
+ "mode": "conveyor",
+ "R_COMM": 100.0,
+ "seed": 3,
+ "profile": "berjump_1e-1",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "network": {
+  "telemetry": {
+   "originated": 84000,
+   "delivered": 28081,
+   "dropped": 48695,
+   "pdr": 0.33429761904761907,
+   "lat_p50_ms": 4.511999999976979,
+   "lat_p95_ms": 24.816000000100757
+  },
+  "plan": {
+   "originated": 5631,
+   "delivered": 2492,
+   "dropped": 2739,
+   "pdr": 0.4425501687089327,
+   "lat_p50_ms": 8.64000000001397,
+   "lat_p95_ms": 136496.848
+  },
+  "coverage": {
+   "originated": 9126,
+   "delivered": 5868,
+   "dropped": 3258,
+   "pdr": 0.6429980276134122,
+   "lat_p50_ms": 15.120000000024447,
+   "lat_p95_ms": 33.26399999991736
+  },
+  "report": {
+   "originated": 559,
+   "delivered": 8,
+   "dropped": 431,
+   "pdr": 0.014311270125223614,
+   "lat_p50_ms": 211.88000000003626,
+   "lat_p95_ms": 61315.87599999998
+  },
+  "image": {
+   "originated": 8944,
+   "delivered": 128,
+   "dropped": 6896,
+   "pdr": 0.014311270125223614,
+   "lat_p50_ms": 424.383999999975,
+   "lat_p95_ms": 94442.67200000008
+  }
+ },
+ "dist_events": [
+  {
+   "t": 1200.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "ber",
+   "value": 0.1
+  },
+  {
+   "t": 1207.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_6",
+   "why": "chain_neighbours_lost_it",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1207.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_7",
+   "why": "silent_on_pad",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1207.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_14",
+   "why": "silent_on_pad",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1207.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_15",
+   "why": "silent_on_pad",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1207.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_17",
+   "why": "silent_on_pad",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1207.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_18",
+   "why": "silent_on_pad",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1207.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_19",
+   "why": "silent_on_pad",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1207.0,
+   "ev": "drone_lost_detected",
+   "drone": "uav_20",
+   "why": "silent_on_pad",
+   "silence_s": 7.0,
+   "last_task": null
+  },
+  {
+   "t": 1305.0,
+   "ev": "lost_cut_off",
+   "drone": "uav_6"
+  },
+  {
+   "t": 1321.0,
+   "ev": "lost_cut_off",
+   "drone": "uav_6"
+  },
+  {
+   "t": 1367.0,
+   "ev": "lost_cut_off",
+   "drone": "uav_7"
+  },
+  {
+   "t": 1405.0,
+   "ev": "lost_cut_off",
+   "drone": "uav_6"
+  },
+  {
+   "t": 1405.0,
+   "ev": "lost_cut_off",
+   "drone": "uav_7"
+  }
+ ],
+ "metrics": {
+  "t": 3500.0,
+  "sites_spawned": 10,
+  "sites_found": 4,
+  "completion_rate": 0.4,
+  "false_reports": 0,
+  "in_deadline": 2,
+  "priority_score": 0.2255,
+  "spawn_to_detect_mean_s": 186.6,
+  "detect_to_gcs_p50_s": 47.65,
+  "detect_to_gcs_p95_s": 296.41,
+  "geoloc_err_mean_m": 0.65,
+  "connectivity": 0.662,
+  "downtime_s": 9926.4,
+  "outages": 57,
+  "longest_outage_s": 910.0,
+  "relay_reallocations": 22,
+  "planned_reallocations": 22,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [],
+  "conveyor_losses": [],
+  "conveyor_steps": {
+   "flown": 22,
+   "handed_over": 0,
+   "withheld": 7,
+   "missed": 3,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 534,
+  "safety_interventions_acting": 372,
+  "all_home": false,
+  "min_sep_m": 24.77,
+  "fence_margin_m": 25.51
+ },
+ "schedule_flown": [
+  {
+   "t": 1200.0,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 0.1
+  }
+ ],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 11,
+   "period_s": 90.853,
+   "tag": 26.254,
+   "line_end_s": 2216.019,
+   "first_step_s": 26.254,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "run_dir": "runs/km1000/conveyor_berjump_1e-1_r100_s3/uavsim_forest_1000_berjump_1e-1_R_COMM100_n24_vary_s3_20261130T143017",
+ "provenance": {
+  "code_version": "217af604cc8a23a9c0f3a3b08c205cfa0524c582",
+  "scenario_sha256": "6cb3d4c9436e0ea94f6ee665a9220745f1322cbaf7f2ef5928c9419c15febf60",
+  "seed": 3,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 100.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 1185.0,
+ "after_ber": {
+  "t_jump_s": 1200.0,
+  "t_back_s": null,
+  "airborne_at_jump": 15,
+  "last_airborne_s": 2386.0,
+  "takeoffs_after_jump": 1,
+  "touchdowns_after_jump": {
+   "pad": 16,
+   "open_ground": 0
+  },
+  "transitions_after_jump": [
+   [
+    "PAD_READY:battery_swapped",
+    17
+   ],
+   [
+    "CHARGING:touchdown",
+    16
+   ],
+   [
+    "LANDING:clock",
+    13
+   ],
+   [
+    "RETURNING:clock",
+    12
+   ],
+   [
+    "LANDING:excursion_home",
+    2
+   ],
+   [
+    "TAKEOFF:clock_turn",
+    1
+   ],
+   [
+    "ENROUTE:clock",
+    1
+   ],
+   [
+    "WORKING:clock",
+    1
+   ]
+  ],
+  "end_home": 22,
+  "end_landed_out": 2,
+  "end_states": [
+   [
+    "PAD_READY",
+    22
+   ],
+   [
+    "LANDED_OUT",
+    2
+   ]
+  ],
+  "end": {
+   "uav_0": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_1": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_2": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_3": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_4": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_5": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_6": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_7": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_8": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_9": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_10": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_11": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_12": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_13": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_14": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_15": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_16": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_17": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_18": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_19": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_20": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_21": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 88.5,
+    "injected": false
+   },
+   "uav_22": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 143.0,
+    "injected": false
+   },
+   "uav_23": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   }
+  },
+  "windows": [
+   {
+    "from_s": 0,
+    "to_s": 1200.0,
+    "airborne_drone_s": 19818,
+    "route_share": 0.7719,
+    "telemetry_delivered": 28081,
+    "telemetry_pdr": 0.975,
+    "detections": 7,
+    "detections_at_gcs": 4,
+    "detect_to_gcs_p50_s": 94.2,
+    "at_gcs_inside_10s": 2
+   },
+   {
+    "from_s": 1200.0,
+    "to_s": 1500.0,
+    "airborne_drone_s": 4178,
+    "route_share": 0.7281,
+    "telemetry_delivered": 0,
+    "telemetry_pdr": 0.0,
+    "detections": 4,
+    "detections_at_gcs": 0,
+    "detect_to_gcs_p50_s": null,
+    "at_gcs_inside_10s": 0
+   },
+   {
+    "from_s": 1500.0,
+    "to_s": 1800.0,
+    "airborne_drone_s": 3116,
+    "route_share": 0.2073,
+    "telemetry_delivered": 0,
+    "telemetry_pdr": 0.0,
+    "detections": 2,
+    "detections_at_gcs": 0,
+    "detect_to_gcs_p50_s": null,
+    "at_gcs_inside_10s": 0
+   },
+   {
+    "from_s": 1800.0,
+    "to_s": 3500,
+    "airborne_drone_s": 2247,
+    "route_share": 0.1998,
+    "telemetry_delivered": 0,
+    "telemetry_pdr": 0.0,
+    "detections": 3,
+    "detections_at_gcs": 0,
+    "detect_to_gcs_p50_s": null,
+    "at_gcs_inside_10s": 0
+   }
+  ]
+ }
+}
