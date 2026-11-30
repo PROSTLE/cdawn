@@ -27,9 +27,11 @@ Update this page as items close; delete lines that are done rather than letting 
 
 ## 2. Hand-in commit
 
-**`81beeb5`** (D259 + D261 + D262 on top of B15's merge), chosen by the user on 2026-11-29. Q3, Q7 and the Q4 re-fly
-fly it. Code after it should be tools and docs only (for example `732fcf1`, the replay tool). If flight code changes
-again, the hand-in commit and the flights that prove it must move together.
+**`91f002d`** (2026-11-30 evening): `81beeb5` plus the organisers' geofence (forest + corridor + GCS apron, their e-mail
+of 30 Nov, 03 S72, 07 D263) and the R_COMM 100 default. Later commits are docs and evidence only. Before: `81beeb5`
+(the user, 2026-11-29), which Q3, Q7 and the first Q4 re-fly flew; under the new fence those flights leave it (Q7: 16
+drones, up to 24 m), so every claim of "none left the geofence" rests on `91f002d`'s flights and twin batch.
+If flight code changes again, the hand-in commit and the flights that prove it must move together.
 
 ## 3. `uavsim` flights (one at a time, on the university machine, about 11 h each at 1 km)
 
@@ -40,16 +42,16 @@ again, the hand-in commit and the flights that prove it must move together.
 | done | Q1 comms outage + bit errors + new region | 1 km | `d7b3d0d` | three of the four §7 disturbances | passed |
 | done | M1 B15 merge, undisturbed | 1 km | `477d5e4` | baseline on the merge | passed every hard-constraint check: 10 sites, 6 inside 10 s, closest pair 24.94 m |
 | done | Q4 R_SAFE 15 | 1 km | `1547526` | safety (§8) | **failed: 12.79 m < 15** (`eval_results/uavsim_q4_20261129/`); fixed by D262 |
-| 1 | Q5 T_MAX 10 → 20 live | 1 km | `1547526` | live parameter change (§7) | flying, ends about 22:00, 29 Nov |
-| 2 | Q3 two switch-offs | 1 km | `81beeb5` | UAV failure, recovery time (§7, §6) | queued, about 09:00, 30 Nov |
-| 3 | **Q7 hand-in flight** | 1 km | `81beeb5` | the hand-in log; baseline column (§10, §13.2) | queued, about 20:00, 30 Nov |
-| 4 | **R1 = Q9, 500 m undisturbed** | 500 m | `81beeb5` | the hand-in code in the 500 m world (§10, second world) | queued, about 01:00, 1 Dec (about 5 h); if Q7 fails, decide then whether to stop it for a Q7 re-run |
-| 5 | Q4 re-fly (`q4r`) | 1 km | `81beeb5` | D262 at R_SAFE 15 (§8) | queued, about 12:00, 1 Dec |
-| — | Q6 R_SAFE 25 | 1 km | `81beeb5` or later | safety at a larger R_SAFE | does not fit before the hand-in unless a slot frees up |
+| done | Q5 T_MAX 10 → 20 live | 1 km | `1547526` | live parameter change (§7) | passed, closest pair 24.21 m |
+| done | Q3 two switch-offs | 1 km | `81beeb5` | — | flew undisturbed (both injects refused: line entries, not drone names); 9 of 10 sites, 24.99 m; an R_COMM 100 result on the old code |
+| done | **Q7** undisturbed R_COMM 50 | 1 km | `81beeb5` | R_COMM 50 result (§10) | passed: 10 of 10 sites, 24.9 m, H4, battery and log checks; **left the new fence** (16 drones, up to 24 m), flown before it was clarified |
+| 1 | **`q3f`**: outage + 2 switch-offs + packet loss + new region, R_COMM 100 | 1 km | `91f002d` | all four §7 disturbances; fence in `uavsim` | flying since 30 Nov 18:42 IST (plan check passed), ends about 1 Dec 04:00–05:30 |
+| 2 | **`b100`**: undisturbed R_COMM 100 (the organisers' default) | 1 km | `91f002d` | **the hand-in log**; §10 baseline column; fence (§8, §10) | queued after `q3f`, ends about 1 Dec 15:00–17:00 |
+| 3 | `q4r`: R_SAFE 15, R_COMM 100 | 1 km | `91f002d` (falls back to `81beeb5` as `q4o` if its plan check fails) | D262 at R_SAFE 15 (§8) | queued after `b100`, ends about 2 Dec 02:00–04:00; drop if the hand-in goes earlier (twin: 16.69 m, 0 events) |
+| dropped | Q9 500 m, Q6 R_SAFE 25 | — | — | — | the 30 Nov e-mail gives the 1 km forest; Q6 does not fit |
 
-**R1's set-up on the machine is done** (2026-11-29, row Q9 in FLIGHTS_PENDING): the organisers' repository at `0875e3e`
-in `/workspace/test/uavsim_0875e3e`, `fleet20_500m_headless.yaml`, and the repository's `q_flight.sh` as `q_flight_v2.sh`.
-Each flight starts 60 s after the one before it ends, pass or fail: Q5 → Q3 → Q7 → Q9 → Q4 re-fly.
+Each flight starts 60 s after the one before it ends, pass or fail: q3f → b100 → q4r. Judge every archive with
+`tools/uavsim_fence_check.py` as well as the checks of FLIGHTS_PENDING.
 
 **Disturbances on 500 m:** in the twin (T4), not in `uavsim`. Repeating Q1–Q3 on 500 m would take about 15 h of machine
 time that does not exist before the hand-in. The 500 m `uavsim` flights from before 2026-11-24 (older code, B05 and
@@ -61,7 +63,11 @@ frames (`mission_log/images/`, about 30 MB) to `../uavsim_runs/<out>_mission_log
 
 ## 4. Twin runs (on the Mac, shared: watch the load and the disk)
 
-All on `81beeb5`, `--duration 3500` or longer. The end of the line runs to about 3450 s, and the 2400 s default hid
+**T1 + T2 re-flown on `91f002d`** (2026-11-30 evening, `../final_twin_91f_20261130/`, `run.sh`): seeds 1–10, R_COMM 50 and
+100, all 8 profiles (baseline, fail1–3, gcs_outage, ber_1e-4, emergency, combined), every pose judged against the
+organisers' fence (`eval_results/geofence_20261130/fence_watch.py`); about 6.5 h with 4 workers. These replace the
+`81beeb5` records of `eval_results/final_20261129/` in §10 and §7.3. T3–T5 stay on `81beeb5`, labelled with it.
+Before: all on `81beeb5`, `--duration 3500` or longer. The end of the line runs to about 3450 s, and the 2400 s default hid
 Q4's breach (07 D262). Nothing to `--keep-logs` (disk). Each is labelled twin in every table.
 
 | # | Batch | World | Profiles / settings | Seeds | Feeds |
@@ -92,8 +98,8 @@ Each batch takes hours: start them the moment the report session begins.
 |---|---|
 | Reproducibility instructions | **written but not committed**: `docs/RUN_IN_UAVSIM.md` and `scripts/run_uavsim.sh`, `uavsim_flight.sh`, `uavsim_console.sh` sit uncommitted in `../cdawn_runguide` (session "Hand-in run guide + Q5 row update"). Finish, check and push them |
 | Docker environment (S59) | `Dockerfile` in the repository; build it once on the hand-in commit and note the digest |
-| Simulation logs (S71) | Q7's archive unmodified with its SHA-256, the mission log beside it; the other flights as supporting logs |
-| Source code | the repository at `81beeb5` (tag it), plus the run scripts |
+| Simulation logs (S71) | `b100`'s archive (the hand-in log, `91f002d`; before: Q7's) unmodified with its SHA-256, the mission log beside it; the other flights as supporting logs |
+| Source code | the repository at `91f002d` (tag it; before: `81beeb5`), plus the run scripts |
 | Demo video | plan in [DEMO_VIDEO.md](DEMO_VIDEO.md); record on 1 Dec from finished flights |
 | Send | by e-mail from the team leader's address to the address in the template (03 S39); plan to send on 1 Dec evening |
 
