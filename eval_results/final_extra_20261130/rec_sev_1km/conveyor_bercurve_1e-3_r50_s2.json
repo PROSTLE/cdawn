@@ -1,0 +1,146 @@
+{
+ "tag": "conveyor_bercurve_1e-3_r50_s2",
+ "mode": "conveyor",
+ "R_COMM": 50.0,
+ "seed": 2,
+ "profile": "bercurve_1e-3",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "network": {
+  "telemetry": {
+   "originated": 84000,
+   "delivered": 76339,
+   "dropped": 6155,
+   "pdr": 0.908797619047619,
+   "lat_p50_ms": 2.256000000215863,
+   "lat_p95_ms": 9.023999999953958
+  },
+  "plan": {
+   "originated": 7530,
+   "delivered": 6873,
+   "dropped": 532,
+   "pdr": 0.9127490039840638,
+   "lat_p50_ms": 2.1600000000034925,
+   "lat_p95_ms": 117784.85999999975
+  },
+  "coverage": {
+   "originated": 16964,
+   "delivered": 16964,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 75.61800000007679,
+   "lat_p95_ms": 503.46999999994745
+  },
+  "report": {
+   "originated": 55,
+   "delivered": 43,
+   "dropped": 12,
+   "pdr": 0.7818181818181819,
+   "lat_p50_ms": 232.40000000009786,
+   "lat_p95_ms": 230926.48
+  },
+  "image": {
+   "originated": 880,
+   "delivered": 688,
+   "dropped": 192,
+   "pdr": 0.7818181818181819,
+   "lat_p50_ms": 1705.2379999999516,
+   "lat_p95_ms": 234762.8043999999
+  }
+ },
+ "dist_events": [
+  {
+   "t": 0.0,
+   "ev": "disturbance",
+   "kind": "param",
+   "name": "ber",
+   "value": 0.001
+  }
+ ],
+ "metrics": {
+  "t": 3500.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 4,
+  "priority_score": 0.3258,
+  "spawn_to_detect_mean_s": 337.9,
+  "detect_to_gcs_p50_s": 288.72,
+  "detect_to_gcs_p95_s": 473.01,
+  "geoloc_err_mean_m": 0.93,
+  "connectivity": 0.7818,
+  "downtime_s": 10575.4,
+  "outages": 76,
+  "longest_outage_s": 1004.0,
+  "relay_reallocations": 37,
+  "planned_reallocations": 37,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [],
+  "conveyor_losses": [],
+  "conveyor_steps": {
+   "flown": 37,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 101,
+  "safety_interventions_acting": 75,
+  "all_home": false,
+  "min_sep_m": 25.0,
+  "fence_margin_m": 24.33
+ },
+ "schedule_flown": [
+  {
+   "t": 0,
+   "cmd": "set_param",
+   "name": "ber",
+   "value": 0.001
+  }
+ ],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 14,
+   "period_s": 73.983,
+   "tag": 26.038,
+   "line_end_s": 2080.58,
+   "first_step_s": 26.038,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "run_dir": "runs/km1000/conveyor_bercurve_1e-3_r50_s2/uavsim_forest_1000_bercurve_1e-3_R_COMM50_n24_vary_s2_20261130T105612",
+ "provenance": {
+  "code_version": "217af604cc8a23a9c0f3a3b08c205cfa0524c582",
+  "scenario_sha256": "6cb3d4c9436e0ea94f6ee665a9220745f1322cbaf7f2ef5928c9419c15febf60",
+  "seed": 2,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 50.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 296.8
+}

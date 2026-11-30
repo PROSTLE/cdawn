@@ -1,0 +1,31 @@
+{
+ "records": 164199,
+ "by_kind": {
+  "mission": 2,
+  "report": 10,
+  "comms": 164187,
+  "command": 0
+ },
+ "comms_types": {
+  "telemetry": 69935,
+  "beacon": 67621,
+  "plan": 7295,
+  "coverage": 16922,
+  "report": 142,
+  "image": 2272
+ },
+ "comms_per_drone_s": 2.346,
+ "sim_time_span_s": 3500.0
+}
+start 0.0 s (twin); end 3500.0 s: twin_duration
+  report marker   6 at    393.40 s by uav_7 via ['uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14']: images/uav_7_393.2_m6.png
+  report marker   0 at    396.60 s by uav_9 via ['uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14']: images/uav_9_396.4_m0.png
+  report marker   4 at    487.40 s by uav_1 via ['uav_2', 'uav_3', 'uav_4', 'uav_5', 'uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14', 'uav_15']: images/uav_1_487.2_m4.png
+  report marker   1 at    497.40 s by uav_2 via ['uav_3', 'uav_4', 'uav_5', 'uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14', 'uav_15']: images/uav_2_497.2_m1.png
+  report marker   5 at    504.20 s by uav_8 via ['uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14', 'uav_15']: images/uav_8_504.0_m5.png
+  report marker   8 at    515.20 s by uav_2 via ['uav_3', 'uav_4', 'uav_5', 'uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14', 'uav_15']: images/uav_2_515.0_m8.png
+  report marker   2 at    600.80 s by uav_5 via ['uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14', 'uav_15', 'uav_16', 'uav_17']: images/uav_5_600.6_m2.png
+  report marker   9 at    606.60 s by uav_12 via ['uav_13', 'uav_14', 'uav_15', 'uav_16', 'uav_17']: images/uav_12_606.4_m9.png
+  report marker   7 at    960.60 s by uav_13 via ['uav_14', 'uav_15', 'uav_16', 'uav_17', 'uav_18', 'uav_0', 'uav_1', 'uav_2', 'uav_3']: images/uav_13_960.4_m7.png
+  report marker   3 at   1825.20 s by uav_4 via ['uav_5', 'uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14', 'uav_15']: images/uav_4_1825.0_m3.png
+OK
