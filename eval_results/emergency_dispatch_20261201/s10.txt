@@ -1,0 +1,6 @@
+100:10:baseline
+100:10:fail1
+100:10:fail2
+100:10:fail3
+100:10:gcs_outage
+100:10:ber_1e-4

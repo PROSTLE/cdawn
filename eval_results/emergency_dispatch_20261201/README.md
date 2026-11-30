@@ -63,6 +63,10 @@ Notes:
 
 The losses and their recoveries are the same on both trees: uav_11 at 900 s, recovered in 454.3 s; uav_9 at 1500 s, recovered in 0 s. In this harness an emergency spawns no site (`spawn_site=False`), so it has no `emergency_covered`; the distances above come from the pose log.
 
+### After the merge: R_COMM 100 seed 10 on `35b0e74` (twin)
+
+Six more flights without a mark, on a tree built from `35b0e74` (same `cdawn/`, `scenarios/`, `tools/` as `ab2a26b`): baseline, fail1, fail2, fail3, gcs_outage and ber_1e-4 at R_COMM 100, seed 10. All six equal the final 91f002d batch (`final_twin_91f_20261130/rec_1km/`, committed in `78657d5`) in metrics, `schedule_flown` and `dist_events` (`identity_s10_result.txt`, records in `records/35b0e74_s10/`). That includes fail2 and ber_1e-4, which gate 2 did not fly. 0 hard-constraint events and 0 drones outside the fence. Counting gate 2, that makes 30 of 30 flights without a mark identical. The two 91f002d seed 10 references flown here (`records/91f002d_s10/`) also equal that batch's own.
+
 ## Files
 
 - `build.sh`: builds a code tree from a commit.
