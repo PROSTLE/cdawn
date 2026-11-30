@@ -7,7 +7,7 @@ covered. `uavsim` places no survivor at all, and nothing the organisers have pub
 task" places one. The scored behaviour is region coverage (02 section 4, 07 D154), and it works every time.
 
 Code: the final twin batch's flying code `217af60`, which is the hand-in code `81beeb5`
-(`~/Desktop/iitb/final_twin_20261129/code`).
+(`~/Desktop/iitb/final_twin_20261129/code`). The re-flown flight used fleet 24, as the batch did at `85c21ae`.
 
 ## Cause: three locks, any one of which is enough
 
@@ -48,7 +48,7 @@ Flight: `h500/fly15.py code conveyor 50 1 emergency`, run from `~/Desktop/iitb/f
   `CandidateObs`). In the same flight, the agents received 11 883 `MarkerObs` and 4 440 plate cues from the 10 real
   sites. The plate cues were all dropped under conveyor mode, as designed, because the decode is the report.
 - **Report:** none was made for the survivor, so none was lost. `false_reports` is 0, so no report went unmatched.
-- **Record:** the flight's metrics match the batch's `rec_500/conveyor_emergency_r50_s1.json` exactly. Both have
+- **Record:** the flight's metrics match the batch's fleet-24 `rec_500/conveyor_emergency_r50_s1.json` (as committed in `85c21ae`; the 500 m batch is being re-flown at fleet 20, the organisers' 500 m fleet, which does not touch the cause above) exactly. Both have
   `sites_spawned` 11, `sites_found` 10, `false_reports` 0, `emergency_response_s` 82.8, `emergency_report_s` null and
   `emergencies_covered` 1. The flight also had 0 collisions and 0 separation violations, its closest pair was 25.0 m,
   and all drones got home (wall time 127 s with the design cache).
