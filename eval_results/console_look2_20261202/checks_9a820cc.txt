@@ -1,0 +1,8 @@
+Console look of 07 D271, code 9a820cc, 2026-12-02, arm64 Mac. No uavsim ran: q3f's log (uavsim), replayed.
+Views on q3f: Auto, Overview, Top-down, Orbit, Follow, Cinema, Map (64674b5); Auto, Follow, Map (9a820cc); widths 1024, 1440, 1920 (64674b5). No browser error.
+Bright links, q3f's 2678 topology snapshots: no flying drone lost its line to the GCS; 24,406 of 51,775 route links drawn faint.
+Twin, Launch (seed 690376709), seen flying at T+04:31: 16 up, 18 route links, 14 bright, none of the 14 between two drones on the ground. Another run on 64674b5 flew to its end: closest pair 25.0 m.
+Docker 29.7.2: arm64 and amd64 (--no-cache) built; scripts/uavsim_console.sh, checkout read-only, a stand-in runner on q3f's log:
+  first full page: arm64 0.7 s, amd64 (emulated) 1.2 s; fail_uav, set_param ber, gcs_outage reached the runner's port; every served script equals the commit's
+  (changed for the Mac: the network shared with the stand-in's container instead of --network host)
+Not run: on the organisers' machine, with --network host, or beside a flying uavsim; amd64 on real x86-64 hardware

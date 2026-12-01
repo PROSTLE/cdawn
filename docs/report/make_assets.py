@@ -5,7 +5,7 @@
     python3 docs/report/report_figures.py     # -> figures/*.png
 
 Twin: eval_results/climbout_fix_20261201/gate34_747332d/rec_1km/ (code 747332d, the hand-in flight code: its cdawn/ and
-scenarios/ are identical to main 28a8ae8, and to the hand-in 79e6f5f but for the console). The emergency and combined
+scenarios/ are identical to main 28a8ae8, and to the hand-in 9a820cc but for the console). The emergency and combined
 profiles place a survivor with no marker plate at the emergency mark; it is removed from completion and from the
 priority score's denominator (weight 5 of 35), because an RGB camera cannot report it and `uavsim` places none.
 STAGE2_REPORT.md pulls the tables in with {{table:<name>}} and single numbers with {{<key>}}.

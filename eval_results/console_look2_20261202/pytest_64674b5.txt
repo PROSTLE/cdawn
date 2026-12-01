@@ -1,0 +1,7 @@
+full pytest on 64674b5 (macOS arm64), 106 test files in four processes
+shard 0: 38 passed, 1 warning in 51.57s
+shard 1: 293 passed, 1 warning in 1616.52s (0:26:56)
+shard 2: 297 passed, 3 skipped, 1 xfailed, 1 warning in 2584.11s (0:43:04)
+shard 3: 189 passed, 1 warning in 730.94s (0:12:10)
+total: 817 passed, 3 skipped, 1 xfailed, 0 failed
+9a820cc differs from 64674b5 in web/app.js, web/scene/core.js and web/scene/organiser.js only; on it the test files that read web/, and the no-hardcode test: 32 passed

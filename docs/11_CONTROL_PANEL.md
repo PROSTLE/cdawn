@@ -170,11 +170,13 @@ machine may be offline, 07 D6).
 ## 7. The 3D view's look in `uavsim` mode, and how to get the old one back (07 D267)
 
 Since 2026-12-01 the 3D view in `uavsim` mode is drawn as the organisers' 1 km world (**built**): commit `fd5bf72`, which
-holds nothing else. 07 D269 then replaced its light grey sky with a dark backdrop and drew the relay line bolder: the
+holds nothing else. 07 D271 (2 Dec, `64674b5` and `9a820cc`, which hold nothing else) is the newest: a day horizon, the view from the
+GCS side, refit on resize, and bright links only for flying drones. 07 D269 before it replaced the light grey sky with a dark backdrop and drew the relay line bolder: the
 commit "feat: dark backdrop ...", which holds nothing else either (the tubes, the filled footprints and the aircraft size
 are in the twin's view too). To get a look before them back, revert the newer commit first:
 
 ```bash
+git revert --no-edit 9a820cc 64674b5         # D269's dark backdrop again, and lines to the parked drones
 git log --oneline --grep "dark backdrop"     # its id
 git revert --no-edit <that id>               # D267's grey sky again; hard-reload the page (Cmd+Shift+R)
 git revert --no-edit fd5bf72                 # only after the line above: the look before D267

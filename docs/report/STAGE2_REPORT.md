@@ -347,7 +347,7 @@ Appendix A.1 has every profile. At R_COMM 50 m every flight found all sites; rep
 
 ### 13.1 Final source code
 
-- **Repository:** [TO FILL: link or archive name], tag [TO FILL: tag], commit `79e6f5f` or a later commit that changes only documents and evidence.
+- **Repository:** [TO FILL: link or archive name], tag [TO FILL: tag], commit `9a820cc` or a later commit that changes only documents and evidence.
 - **Structure:** `cdawn/` code, `scenarios/` world and policy values, `scripts/` run scripts, `tools/` checks, `tests/`, `web/` console, `eval_results/` the flight records, `docs/`.
 - **Dependencies:** `requirements.txt` (twin, console), `requirements-uavsim.txt` (SciPy, inside the organisers' container), `Dockerfile`. **Licence:** [TO FILL: licence].
 
@@ -355,7 +355,7 @@ Appendix A.1 has every profile. At R_COMM 50 m every flight found all sites; rep
 
 | Commit | What it is | Results |
 |---|---|---|
-| `79e6f5f` | Submitted. Differs from `28a8ae8` only in the console and replay tool | Test suite |
+| `9a820cc` | Submitted. Differs from `28a8ae8` only in the console and replay tool | Test suite |
 | `28a8ae8` | Hand-in flight code; its `cdawn/` and `scenarios/` are identical to `747332d` | [TO FILL: `uavsim` hand-in log, when it lands] |
 | `747332d` | The same flight code, as flown in the twin | Table 7.1, Table 10.1 (twin), Figures 5, 6, 7a and 12, Appendix A |
 | `35b0e74` | Before the climb-out and bridge-leg checks; has emergency dispatch | `uavsim` b100 of 30 Nov, q3e |
@@ -460,7 +460,7 @@ For the finale, in order of value:
 
 | | Deliverable | Notes |
 |---|---|---|
-| ☐ | Final source code | Commit `79e6f5f`, tag [TO FILL: tag]; Table 13.1 |
+| ☐ | Final source code | Commit `9a820cc`, tag [TO FILL: tag]; Table 13.1 |
 | ☐ | Technical report (this document) | PDF |
 | ☐ | Simulation logs | Archives and mission logs of §13.2 |
 | ☐ | Reproducibility instructions | §13.3, `docs/RUN_IN_UAVSIM.md` |
