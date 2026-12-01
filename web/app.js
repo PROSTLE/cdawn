@@ -10,6 +10,7 @@ import { buildOrganiserWorld, buildGcsSite, theirScene, updateReportedProps } fr
 import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
 import { createMap } from './scene/map2d.js';
+import { flyingRoutes, isUp } from './scene/links.js';
 import { trackAway, attention, droneText, dronePrio, badgeText, downText, downGroupText, groupDown, DOWN_PRIO, shortName, resting, PAD_STATES, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK } from './scene/labels.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,7 +45,9 @@ const { scene, camera, controls, renderer } = stage;
 controls.addEventListener('start', () => { if (S.cam !== 'follow') setCam('free'); });
 const director = new Director(camera, (x, y) => groundAt(x, y));
 director.onChange = () => renderFollowBar();
-new ResizeObserver(() => stage.resize()).observe(viewport);
+new ResizeObserver(() => {                                       // the page's own views are fitted to the new shape (07 D271)
+  stage.resize(); if (S.init && ['auto', 'overview', 'orbit', 'top'].includes(S.cam)) setCam(S.cam);
+}).observe(viewport);
 
 const G = {};
 for (const k of ['world', 'trees', 'gcs', 'drones', 'links', 'slots', 'fp', 'paths', 'sites', 'siteRings', 'cands', 'zones', 'truth', 'props'])
@@ -152,16 +155,18 @@ function nodePos(name) { if (name === 'GCS') return gcsNode; const A = fleet.get
 function updateLinks(st) {
   const P = linkGeo.attributes.position.array, C = linkGeo.attributes.color.array;
   let n = 0, tubes = 0;
-  for (const [a, b, pdr, route] of st.links) {
+  const bright = flyingRoutes(st);
+  for (const [i, [a, b, pdr]] of st.links.entries()) {
+    const route = bright[i];
     if (n >= MAX_LINKS) break;
     const pa = nodePos(a), pb = nodePos(b); if (!pa || !pb) continue;
     P.set([pa.x, pa.y, pa.z, pb.x, pb.y, pb.z], n * 6);
-    const c = pdr > 0.95 ? LINK_OK : pdr > 0.8 ? LINK_WARN : LINK_BAD, k = route ? 1 : 0.38;      // routes bright, spare links dim
+    const c = pdr > 0.95 ? LINK_OK : pdr > 0.8 ? LINK_WARN : LINK_BAD, k = route ? 1 : 0.38;      // routes of flying drones bright, the rest dim
     C.set([c.r * k, c.g * k, c.b * k, c.r * k, c.g * k, c.b * k], n * 6);
     n++;
     if (!route || tubes >= MAX_ROUTE) continue;
     _dir.copy(pb).sub(pa); const len = _dir.length(); if (len < 0.5) continue;
-    _mid.copy(pa).add(pb).multiplyScalar(0.5); const w = Math.max(camera.position.distanceTo(_mid) * ROUTE_W, 0.08);
+    _mid.copy(pa).add(pb).multiplyScalar(0.5); const c0 = camera.position, w = Math.max(Math.min(c0.distanceTo(_mid), c0.distanceTo(pa), c0.distanceTo(pb)) * ROUTE_W, 0.08);   // the nearest of the three: no thick end close to the camera
     _m4.compose(_mid, _q.setFromUnitVectors(_up, _dir.divideScalar(len)), _sc.set(w, len, w));
     routeTubes.setMatrixAt(tubes, _m4); routeTubes.setColorAt(tubes, c); tubes++;
   }
@@ -341,6 +346,14 @@ function fitDistance(target, dir, pts) {
   }
   return hi;
 }
+// Auto sways this far either side of the view from the GCS side, slowly, so the world fills the frame all the time
+const AUTO_SWAY = 0.2, AUTO_SPEED = 0.22, VIEW_TURN = 0.55;       // rad
+let swayMid = 0;
+function swayStep() {
+  if (S.cam !== 'auto') return;
+  let d = controls.getAzimuthalAngle() - swayMid; d = Math.atan2(Math.sin(d), Math.cos(d));
+  if (Math.abs(d) > AUTO_SWAY) controls.autoRotateSpeed = Math.sign(d) * AUTO_SPEED;   // a positive speed lowers the angle
+}
 function setCam(mode) {
   if (mode === 'follow') {
     const A = fleet.get(S.sel) ?? director.nextSubject(fleet);
@@ -353,22 +366,25 @@ function setCam(mode) {
   S.cam = mode; controls.enabled = mode !== 'follow';
   document.querySelectorAll('#cambar button').forEach((b) => b.classList.toggle('on', b.dataset.cam === mode));
   renderFollowBar();
-  controls.autoRotate = mode === 'orbit' || mode === 'auto'; controls.autoRotateSpeed = mode === 'auto' ? 0.22 : 0.9;
+  controls.autoRotate = mode === 'orbit' || mode === 'auto'; controls.autoRotateSpeed = mode === 'auto' ? AUTO_SPEED : 0.9;
   if (!S.init) return;
   const { cx, cy, cz, size } = worldFrame();
   if (mode === 'overview' || mode === 'auto' || mode === 'orbit') {
-    // look down at about 38 degrees from the south-south-west, as close as keeps the whole area and the GCS in
-    // view; a turning camera (auto, orbit) is fitted to the circle they sweep, so nothing leaves the frame
-    const target = w2t(cx, cy, cz), dir = w2t(-0.5, -0.66, 0.65).normalize();
+    // look down from the GCS side, turned a little so the line is seen along its length, as close as keeps the whole
+    // area and the GCS in view; orbit is fitted to the circle they sweep and auto to both ends of its sway
+    const target = w2t(cx, cy, cz), g = S.init.gcs, at = Math.atan2(g[1] - cy, g[0] - cx) + VIEW_TURN;
+    const elev = Math.min(Math.max(0.85 / camera.aspect, 0.42), 0.95);             // tan of the angle down: a wide view looks lower
+    const dirAt = (a) => w2t(Math.cos(a), Math.sin(a), elev).normalize(), dir = dirAt(at);
     const [x0, x1, y0, y1] = S.init.extent, [gx, gy] = S.init.gcs;
     let pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [gx, gy]];
-    if (mode !== 'overview') {
+    if (mode === 'orbit') {
       const r = Math.max(...pts.map(([x, y]) => Math.hypot(x - cx, y - cy)));
       pts = Array.from({ length: 24 }, (_, k) => [cx + r * Math.cos(k * Math.PI / 12), cy + r * Math.sin(k * Math.PI / 12)]);
     }
     controls.target.copy(target);
-    const d = fitDistance(target, dir, pts.map(([x, y]) => w2t(x, y, groundAt(x, y))));   // moves the camera itself: run it first
-    camera.position.copy(target).addScaledVector(dir, d);
+    const P = pts.map(([x, y]) => w2t(x, y, groundAt(x, y)));
+    const d = Math.max(...(mode === 'auto' ? [-AUTO_SWAY, 0, AUTO_SWAY] : [0]).map((s) => fitDistance(target, dirAt(at + s), P)));   // moves the camera itself: run it first
+    camera.position.copy(target).addScaledVector(dir, d); swayMid = Math.atan2(dir.x, dir.z);
   } else if (mode === 'top') {
     controls.target.copy(w2t(cx, cy, cz)); camera.position.copy(w2t(cx, cy - size * 0.002, cz + size * 1.12));
   }
@@ -414,7 +430,7 @@ function animate() {
   const ease = 1 - Math.exp(-dt * 8), opts = { trails: S.layers.trails, track: S.layers.track, padPitch };
   for (const A of fleet.values()) { animateAircraft(A, dt, ease, camera, groundAt, opts); if (A.label) A.label.pos.copy(A.root.position).y += A.model.scale.x * 0.5; }
   if (S.st) updateLinks(S.st);
-  if (S.cam === 'follow' && director.active) director.update(dt, fleet); else controls.update();
+  if (S.cam === 'follow' && director.active) director.update(dt, fleet); else { controls.update(); swayStep(); }
   if (T) { const floor = groundAt(camera.position.x, -camera.position.z) + 3; if (camera.position.y < floor) camera.position.y = floor; }   // never under the hills
   // Near clip plane follows the camera's height above everything in the world (hills plus 60 m for drones and
   // trees): a fixed 2 m left too little depth precision far out, and the grass tiles 3 cm over the terrain
@@ -432,7 +448,7 @@ function animate() {
 
 // ------------------------------------------------------------------ panels
 // drones still in the air: the twin server counts them (alive, not on the ground); in uavsim, the pilot's AIR phase
-const upCount = (st) => st.up ?? st.drones.filter((d) => (d.phase != null ? d.phase === 'AIR' : d.agl > 1)).length;
+const upCount = (st) => st.up ?? st.drones.filter(isUp).length;
 // 07 D251: past the mission time the drones still up fly home and land (both simulators fly on until all are down)
 const overTime = (st) => st.t >= S.init.duration - S.init.sim_dt;
 function phaseOf(st) {

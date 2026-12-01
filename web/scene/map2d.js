@@ -10,6 +10,7 @@
 // already receive. Positions are the 3D glyphs' smoothed ones, so both views move the same way.
 
 import { attention, droneText, dronePrio, badgeText, downGroupText, groupDown, resting, siteText, siteLate, siteParts, siteKey, SITE_ICON, PIN_BODY, PIN_MARK, labelOrder } from './labels.js';
+import { flyingRoutes } from './links.js';
 const ICON = Object.fromEntries(Object.entries(SITE_ICON).map(([k, d]) => [k, new Path2D(d)]));
 const PIN = new Path2D(PIN_BODY), MARK = Object.fromEntries(Object.entries(PIN_MARK).map(([k, d]) => [k, new Path2D(d)]));
 const PIN_S = 0.75;                       // the pin at 18 x 22.5 px, its tip on the site
@@ -216,13 +217,14 @@ export function createMap(host, ctx) {
       g.lineWidth = 1; g.lineCap = 'butt'; g.lineJoin = 'miter';
       label(labels, `e:${e.t}`, `Emergency covered +${(e.covered_t - e.t).toFixed(0)} s`, ex, ey + 4, 2, '#e6edf3', 'site', OK);
     }
-    // radio links: the route bright, spare links faint; weak amber, failing red
+    // radio links: the routes flying drones use bright, the others faint; weak amber, failing red
     const D = drones(), at = new Map(D.map((o) => [o.d.name, o]));
     const posOf = (n) => (n === 'GCS' ? [gx, gy] : at.has(n) ? [at.get(n).x, at.get(n).y] : null);
     g.lineCap = 'round';
+    const bright = flyingRoutes(st);
     for (const pass of [false, true]) {
-      for (const [a, b, pdr, route] of st.links || []) {
-        if (!!route !== pass) continue;
+      for (const [i, [a, b, pdr]] of (st.links || []).entries()) {
+        const route = bright[i]; if (route !== pass) continue;
         const pa = posOf(a), pb = posOf(b); if (!pa || !pb) continue;
         const c = pdr > 0.95 ? ROUTE_OK : pdr > 0.8 ? WEAK : BAD;
         g.strokeStyle = c; g.globalAlpha = route ? 0.8 : 0.16; g.lineWidth = route ? 1.6 : 1;

@@ -75,10 +75,24 @@ function buildGround(init, scn, group, T) {
   return m;
 }
 
+/** Backdrop only (07 D271): plain ground carried on to the haze. It is a little under their ground and dimmer and cooler, so the
+ *  edge of the modelled world stays readable; the mouse does not pick it. */
+const FAR_SPANS = 9, FAR_BELOW_M = 1, FAR_DIM = 0.5, FAR_COOL = new THREE.Color(0x3c4a52);
+function buildFarGround(init, group, T, mean) {
+  const [ax, bx, ay, by] = init.extent, span = Math.hypot(bx - ax, by - ay);
+  const mat = new THREE.MeshLambertMaterial({ color: mean.clone().multiplyScalar(FAR_DIM).lerp(FAR_COOL, 0.55) });
+  mat.polygonOffset = true; mat.polygonOffsetFactor = 4; mat.polygonOffsetUnits = 16;
+  const m = new THREE.Mesh(new THREE.CircleGeometry(span * FAR_SPANS, 96).rotateX(-Math.PI / 2), mat);
+  m.position.set((ax + bx) / 2, T.bounds.hmin - FAR_BELOW_M, -(ay + by) / 2); m.receiveShadow = true; m.renderOrder = -5;
+  group.add(m);
+}
+// the grass texture's mean, (131, 124, 95) (07 D267), lit and factored as the tiles are
+const GRASS_MEAN = new THREE.Color().setRGB(131 / 255, 124 / 255, 95 / 255, THREE.SRGBColorSpace);
+
 export function buildOrganiserWorld(init, group, groundAt, T = null) {
   const L = init.organiser_look; if (!L) return null;
   const theirs = T && theirScene(init);
-  if (theirs) buildGround(init, theirs, group, T);
+  if (theirs) { buildGround(init, theirs, group, T); buildFarGround(init, group, T, GRASS_MEAN.clone().multiplyScalar(THEIR_GRASS)); }
   // ground: their 15 m grass tiles, textured from their own file when the server has it
   const tex = L.grass_png ? new THREE.TextureLoader().load('/organiser/grass.png') : null;
   if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
