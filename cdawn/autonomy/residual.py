@@ -1270,6 +1270,22 @@ def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: fl
     return kept_way
 
 
+def _onward(s, r: Excursion, t: float, q) -> tuple[Leg, ...] | None:
+    """07 D265: `r`'s legs flown on from `t` (no lane) up to the first leg end from which the straight leg to the spot `q`
+    stays inside the geofence (`land_out.reachable`), or None if there is none before its lanes."""
+    from .land_out import reachable
+    out = tuple(lg for lg in r.legs if lg.t1 <= t)
+    for lg in r.legs:
+        if lg.t1 <= t:
+            continue
+        if lg.search:
+            return None
+        out += (lg,)
+        if reachable(s, lg.b[:2], [q]):
+            return out
+    return None
+
+
 def _cut(cur: Leg, t: float, a: float) -> Leg:
     """`cur` flown until `t` and then braked to a stop: the same positions up to `t` (its profile is rest to rest, so it is
     shortened to end where the braking does), the whole leg if it is braking already."""
@@ -1315,8 +1331,15 @@ def _to_spot(s, r: Excursion, t: float, p, tm, chk, spots, slack_s: float, fits,
     here = kept + ((_cut(cur, t, s.inp.a_max_mps2),) if cur is not None else (Leg(r.t_home, t, p, p, 0.0),))
     stop = here[-1].b
     from .land_out import reachable
-    for q in sorted(reachable(s, stop[:2], spots), key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
-        hl = _home(s, here, q, tm["z_hi"])
+    near = set(reachable(s, stop[:2], spots))
+    # 07 D265: over the apron (its climb over its pad, its way across to the climb point) a spot whose straight leg would
+    # cut the apron's corner is reached along its planned way out to the first point a straight leg there stays inside
+    # (its climb point at the latest); before, such a spot was left out and a T_MAX recall kept a way home past the limit
+    for q in sorted(spots, key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
+        way = here if q in near else _onward(s, r, t, q)
+        if way is None:
+            continue
+        hl = _home(s, way, q, tm["z_hi"])
         n = replace(_make(s, r.part, r.sysid, r.pad, r.t0, tm, hl, 0.0, q, slack_s, spot=q), t_top=r.t_top, t_cut=t,
                     recalled=True)
         td = n.t_home
