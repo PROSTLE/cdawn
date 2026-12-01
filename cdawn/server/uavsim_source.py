@@ -27,6 +27,8 @@ import urllib.request
 from collections import deque
 from pathlib import Path
 
+import numpy as np
+
 from ..config import load_scenario
 from ..eval.metrics import LiveMetrics
 from ..twin.roles import ROLE
@@ -228,6 +230,8 @@ class UavsimController:
             return
         if "t" in e:
             self.t_last = self.mission_t(e["t"])
+        if ev == "state" and "drones" not in e:
+            return                               # one drone's change of state (agent.py), not the fleet: it emptied the view
         if ev == "state":
             self.state = e
             self.state_read_wall, self.state_mtime = now, mtime
@@ -494,9 +498,20 @@ class UavsimController:
                 out["run_disturbances"] = list(self.disturbances)
             return out
 
+    def _own_counts(self, m: dict) -> dict:
+        """The report numbers from our own log. `metrics.py` matches reports to the true sites, which a runner's log does
+        not hold (03 S17), so here it counted no report as a hit: 0 inside the deadline and a priority score of 0 whatever
+        was flown. A report counts by its own image's latency (07 D268); what needs the truth is None, not 0."""
+        lat = [self.img_lat[f["key"]] for f in self.found if self.img_lat.get(f.get("key")) is not None]
+        pc = lambda q: round(float(np.percentile(lat, q)), 2) if lat else None   # noqa: E731
+        return {**m, "in_deadline": sum(1 for v in lat if v <= self.metrics.deadline),
+                "detect_to_gcs_p50_s": pc(50), "detect_to_gcs_p95_s": pc(95),
+                **{k: None for k in ("priority_score", "completion_rate", "sites_spawned", "sites_found", "false_reports",
+                                     "spawn_to_detect_mean_s", "geoloc_err_mean_m")}}
+
     def slow_payload(self) -> dict:
         with self.lock:
-            m = self.metrics.summary() if self.metrics is not None else {}
+            m = self._own_counts(self.metrics.summary()) if self.metrics is not None else {}
             topo = self.topo or {}
             feas = self._feasibility()
             live = {"r_comm_m": self.params.get("r_comm_m") or 0.0, "ber": self.params.get("ber") or 0.0,

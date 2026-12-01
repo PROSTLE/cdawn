@@ -134,7 +134,24 @@ def load_look(folder: str | Path | None = None) -> dict:
             "axes": [{"name": n, "xyz": _nums(p)[:3], "size": _nums(sz), "rgb": _nums(c)[:3]}
                      for n, p, sz, c in _AXIS.findall(sdf.split("<visual name=\"grass_", 1)[0])],
             "props": site_props(tpl) if tpl.exists() else {},
-            "marker_offset_m": float(off.group(1)) if off else None}
+            "marker_offset_m": float(off.group(1)) if off else None,
+            **_scene_parts(d)}
+
+
+def _scene_parts(d: Path) -> dict:
+    """07 D267: their GCS site, ground patch, sky, sun and plates; each left out (None) if its file is missing."""
+    root = d.parents[1]
+    tpl, site_py, yml = d.parent / "templates" / "gcs_site.sdf.j2", root / "uavsim" / "site.py", d / "roi_forest.yaml"
+    ext = (yaml.safe_load(yml.read_text(encoding="utf-8")) or {}).get("ground_extent") if yml.exists() else None
+    try:
+        site = gcs_site(tpl, site_py) if tpl.exists() and site_py.exists() else None
+    except (ValueError, KeyError, AttributeError):
+        site = None
+    try:
+        scene = scene_look(root, ext) if (root / "worlds" / "templates" / "base_world.sdf.j2").exists() else None
+    except AttributeError:
+        scene = None
+    return {"gcs_site": site, "scene": scene, "plate": plate_look(root)}
 
 
 def grass_png(folder: str | Path | None = None) -> Path | None:
@@ -142,3 +159,104 @@ def grass_png(folder: str | Path | None = None) -> Path | None:
     p = d.parents[1] / "models" / "grasspatch_visual" / "materials" / "textures" / "grass_dry.png"
     return p if p.exists() else None
 
+
+
+# ---------------------------------------------------------------- the rest of their scene (display only, 07 D267)
+# Their GCS site, the ground patch under it, the sky, the sun and the ArUco plates, read from their checkout as the
+# rest of the look is. Nothing here is a site position: the plates are drawn where OUR swarm reported a marker.
+_EXPR = re.compile(r"\{\{(.*?)\}\}")
+_PADS_LOOP = re.compile(r"\{% for slot in pads %\}(.*?)\{% endfor %\}", re.S)
+
+
+def _arith(expr: str, names: dict) -> float:
+    """A template expression of their GCS template: numbers, + - * /, and attributes of the names given."""
+    import ast
+    import operator as op
+    ops = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv, ast.USub: op.neg}
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in ops:
+            return ops[type(n.op)](ev(n.left), ev(n.right))
+        if isinstance(n, ast.UnaryOp) and type(n.op) in ops:
+            return ops[type(n.op)](ev(n.operand))
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in names:
+            return float(names[n.value.id][n.attr])
+        raise ValueError(f"unexpected expression in their template: {expr!r}")
+    return ev(ast.parse(expr.strip(), mode="eval"))
+
+
+def site_layout(site_py: Path) -> dict:
+    """`SiteLayout`'s field defaults (their `uavsim/site.py`), its derived sizes and its pad slots, by the formulas
+    of that file (`apron_length_m`, `apron_width_m`, `front_x_m`, `pad_slots`), in the site frame."""
+    text = site_py.read_text(encoding="utf-8")
+    body = text.split("class SiteLayout", 1)[1].split("def ", 1)[0]
+    s = {k: float(v) for k, v in re.findall(r"^\s+(\w+): (?:int|float) = ([-\d.]+)", body, re.M)}
+    rows, cols, sp = int(s["pad_rows"]), int(s["pad_cols"]), s["pad_spacing_m"]
+    s["apron_length_m"] = rows * sp + 2 * s["apron_margin_m"]
+    s["apron_width_m"] = cols * sp + 2 * s["apron_margin_m"]
+    s["front_x_m"] = s["apron_x_m"] + s["apron_length_m"] / 2.0
+    pads = [(s["apron_x_m"] + (rows - 1 - r) * sp - (rows - 1) * sp / 2.0, s["apron_y_m"] + (c - (cols - 1) / 2.0) * sp)
+            for r in range(rows) for c in range(cols)]
+    return {"site": s, "pads": pads}
+
+
+def gcs_site(template: Path, site_py: Path) -> list[dict]:
+    """Their GCS site (`worlds/templates/gcs_site.sdf.j2` with `site.py`'s numbers): apron, pads, shelter, mast and
+    windsock as primitives in the site frame, in the same form as `site_props`."""
+    lay = site_layout(site_py)
+    tpl = re.sub(r"\{#.*?#\}", "", template.read_text(encoding="utf-8"), flags=re.S)
+    tpl = _PADS_LOOP.sub(lambda m: "".join(
+        m.group(1).replace("{{ loop.index0 }}", str(i)).replace("{{ slot.x }}", repr(x)).replace("{{ slot.y }}", repr(y))
+        for i, (x, y) in enumerate(lay["pads"])), tpl)
+    tpl = tpl.replace("{{ pose }}", "0 0 0 0 0 0").replace("{{ site_name }}", "gcs_site")
+    tpl = _EXPR.sub(lambda m: repr(_arith(m.group(1), {"site": lay["site"]})), tpl)
+    tpl = re.sub(r">\s+<", "><", tpl)                  # their apron and pads spread <geometry> over several lines
+    prims = []
+    for vname, pose, shape, geo, diffuse, emissive in _PRIM.findall(tpl):
+        dims = ([float(v) for v in re.search(r"<size>([^<]+)</size>", geo).group(1).split()] if shape == "box"
+                else [float(re.search(r"<radius>([^<]+)</radius>", geo).group(1))]
+                + ([float(re.search(r"<length>([^<]+)</length>", geo).group(1))] if "<length>" in geo else []))
+        prims.append({"name": vname, "shape": shape, "dims": dims, "pose": _nums(pose),
+                      "diffuse": _nums(diffuse)[:3], "emissive": _nums(emissive)[:3] if emissive else None})
+    return prims
+
+
+def scene_look(root: Path, ground_extent) -> dict:
+    """Their sky, light and the ground patch under the GCS (`base_world.sdf.j2`, `world.py: terrain_patch`)."""
+    base = (root / "worlds" / "templates" / "base_world.sdf.j2").read_text(encoding="utf-8")
+    world_py = (root / "uavsim" / "world.py").read_text(encoding="utf-8")
+    scene = re.search(r"<scene>(.*?)</scene>", base, re.S).group(1)
+    sun = re.search(r'<light name="sunUTC"[^>]*>(.*?)</light>', base, re.S).group(1)
+    ter = re.search(r'<visual name="terrain">(.*?)</visual>', base, re.S).group(1)
+    patch = re.search(r"def terrain_patch\(.*?margin_m: float = ([\d.]+),\s*clearance_m: float = ([\d.]+), "
+                      r"depth_m: float = ([\d.]+)\)", world_py, re.S)
+    top = re.search(r"-terrain\.depth / 2 - ([\d.]+)", ter)
+    tag = lambda txt, t: _nums(re.search(fr"<{t}>([^<]+)</{t}>", txt).group(1))   # noqa: E731
+    return {"background": tag(scene, "background")[:3], "ambient": tag(scene, "ambient")[:3],
+            "sun_direction": tag(sun, "direction"), "sun_diffuse": tag(sun, "diffuse")[:3],
+            "terrain": {"diffuse": tag(ter, "diffuse")[:3], "ground_extent": [float(v) for v in ground_extent],
+                        "margin_m": float(patch.group(1)), "clearance_m": float(patch.group(2)),
+                        "depth_m": float(patch.group(3)), "top_below_m": float(top.group(1))} if patch and top and ground_extent else None}
+
+
+def aruco_png(marker_id: int, folder: str | Path | None = None) -> Path | None:
+    """Their plate texture for one ArUco id (`models/aruco_marker_<id>/materials/textures/*.png`), or None."""
+    d = Path(folder or os.environ.get(FOREST_ENV) or default_dir())
+    found = sorted((d.parents[1] / "models" / f"aruco_marker_{int(marker_id)}" / "materials" / "textures").glob("*.png"))
+    return found[0] if found else None
+
+
+def plate_look(root: Path) -> dict | None:
+    """Their ArUco plate: size (`aruco_marker_0/model.sdf`), height (`world.py: MARKER_Z_M`), the ids with a texture."""
+    sdf, world_py = root / "models" / "aruco_marker_0" / "model.sdf", root / "uavsim" / "world.py"
+    if not sdf.exists() or not world_py.exists():
+        return None
+    size = _nums(re.search(r"<size>([^<]+)</size>", sdf.read_text(encoding="utf-8")).group(1))
+    z = re.search(r"MARKER_Z_M = ([\d.]+)", world_py.read_text(encoding="utf-8"))
+    ids = sorted(int(m.group(1)) for p in (root / "models").glob("aruco_marker_*")
+                 if (m := re.fullmatch(r"aruco_marker_(\d+)", p.name)) and aruco_png(int(m.group(1)), root / "worlds" / "fragments"))
+    return {"size_m": size[:2], "z_m": float(z.group(1)) if z else 0.0, "ids": ids}

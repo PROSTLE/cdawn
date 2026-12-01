@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import socket
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -168,3 +169,53 @@ def test_each_compliance_light_turns_red_in_a_log_built_to_break_it(tmp_path, ba
     if bad:
         assert lights["hop"]["num"]["hop_m"] > 100.0
         assert lights["sortie"]["num"]["longest_s"] > 600.0 and lights["report"]["num"]["last_s"] == 12.0
+
+
+def test_one_drones_change_of_state_does_not_empty_the_fleet(tmp_path):
+    """The log uses `ev: state` for the fleet snapshot and for one drone's change of state (agent.py, no `drones`): the
+    second kind emptied the 3D labels and the swarm list until the next snapshot, and could read as a finished run."""
+    uc = U.UavsimController(_crafted_run(tmp_path, bad=False), 1, start_thread=False)
+    before = uc.state_payload(0)
+    assert before["drones"]
+    uc.t_last = uc.sc.num("mission.duration_s") + 20.0
+    air, n_air, t_down = dict(uc.air_since), uc.n_air, uc.t_down
+    uc._take({"t": (uc.t0 or 0.0) + uc.t_last, "ev": "state", "drone": before["drones"][0]["name"], "from": "PAD_READY",
+              "to": "TAKEOFF", "why": "clock_turn"}, 0.0, None)
+    after = uc.state_payload(0)
+    assert [d["name"] for d in after["drones"]] == [d["name"] for d in before["drones"]]
+    assert (dict(uc.air_since), uc.n_air, uc.t_down) == (air, n_air, t_down)
+
+
+def test_the_scorecard_counts_reports_from_our_own_log(tmp_path):
+    """07 D268: the console read 0 of n reports inside the deadline in every `uavsim` run, because `metrics.py` needs the
+    true sites and the log has none. Four reports: in time, in time, late, image never complete."""
+    uc = U.UavsimController(_crafted_run(tmp_path, bad=False), 1, start_thread=False)
+    img = {"k_a": 0.27, "k_b": 4.0, "k_c": 32.2, "k_d": None, "k_again": 0.5}
+    for i, (k, lat) in enumerate(img.items()):
+        if k != "k_again":                               # a later image of a site already reported is no new report
+            uc._take({"t": 50.0 + i, "ev": "gcs_report", "key": k, "marker_id": i, "type_class": None, "xy": [0.0, 0.0],
+                      "t_detect": 50.0 + i, "latency_s": 0.1, "drone": "a"}, 0.0, None)
+        if lat is not None:
+            uc._take({"t": 60.0 + i, "ev": "gcs_image_complete", "key": k, "latency_s": lat, "within_deadline": lat <= 10},
+                     0.0, None)
+    uc.init_payload()
+    slow, st = uc.slow_payload(), uc.state_payload(0)
+    m = slow["metrics"]
+    assert (m["in_deadline"], len(st["found"])) == (2, 4)
+    assert m["in_deadline"] == sum(1 for f in st["found"] if f["img_lat"] is not None and f["img_lat"] <= 10.0)
+    assert m["detect_to_gcs_p50_s"] == 4.0 and "2 within the deadline" in slow["sitrep"]["text"]
+    for k in ("priority_score", "sites_found", "false_reports", "completion_rate", "spawn_to_detect_mean_s"):
+        assert m[k] is None, k                           # needs the true sites: shown as unknown, never as 0
+
+
+def test_q3fs_scorecard_is_the_one_in_its_readme(tmp_path):
+    """Flight q3f (`eval_results/uavsim_q3f_20261201/README.md`): 9 sites reported, 7 inside 10 s."""
+    import gzip
+    log = Path(__file__).resolve().parents[1] / "eval_results" / "uavsim_q3f_20261201" / "events.jsonl.gz"
+    if not log.exists():
+        pytest.skip("flight q3f's log is not in this checkout")
+    (tmp_path / "events.jsonl").write_bytes(gzip.decompress(log.read_bytes()))
+    uc = U.UavsimController(tmp_path, 1, start_thread=False)
+    m = uc._own_counts(uc.metrics.summary())
+    assert (m["in_deadline"], len(uc.found)) == (7, 9) and m["priority_score"] is None
+    assert uc.state_payload(0)["drones"] and uc.ended()

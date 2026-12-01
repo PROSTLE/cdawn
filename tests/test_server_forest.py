@@ -105,6 +105,78 @@ def test_no_truth_reaches_the_look():
     assert "found" in js and "truth" not in js.split("// ")[0]
 
 
+# ---------------------------------------------------------------- 07 D267: the rest of their scene
+@pytest.mark.skipif(not (F.default_dir() / "roi_forest.sdf").exists(), reason="organisers' checkout not beside the repo")
+def test_their_gcs_site_ground_sky_and_plates_are_read_from_their_files():
+    look = F.load_look()
+    site = {p["name"]: p for p in look["gcs_site"]}
+    pads = [p for n, p in site.items() if n.startswith("pad_")]
+    assert len(look["gcs_site"]) == 29 and len(pads) == 24
+    assert {p["dims"][0] for p in pads} == {1.6} and len({tuple(p["pose"][:2]) for p in pads}) == 24
+    assert site["apron"]["dims"] == [30.0, 42.0, 0.01] and site["shelter"]["dims"] == [8.0, 4.0, 3.0]
+    assert site["mast"]["pose"][:2] == [6.0, -26.0] and site["mast"]["dims"] == [0.12, 10.0]
+    assert site["windsock"]["shape"] == "cone"
+    scn = look["scene"]
+    assert scn["background"] == [0.7, 0.7, 0.7] and scn["sun_direction"] == [0.001, 0.625, -0.78]
+    assert scn["terrain"]["ground_extent"] == [-500.0, 500.0, -500.0, 500.0] and scn["terrain"]["top_below_m"] == 0.05
+    assert look["plate"] == {"size_m": [3.0, 3.0], "z_m": 0.05, "ids": list(range(10))}
+    assert F.aruco_png(0).exists() and F.aruco_png(999) is None
+
+
+@pytest.mark.skipif(not (F.default_dir() / "roi_forest.sdf").exists(), reason="organisers' checkout not beside the repo")
+def test_their_pads_are_where_the_fleet_stands():
+    """Their pads in the site frame, put at the GCS, are the pads the console's world message carries."""
+    import gzip
+    flight = ROOT / "eval_results" / "uavsim_q3f_20261201"
+    if not (flight / "events.jsonl.gz").exists():
+        pytest.skip("flight q3f's log is not in this checkout")
+    pads = set()
+    with gzip.open(flight / "events.jsonl.gz", "rt", encoding="utf-8") as f:
+        for line in f:
+            if '"drone_ready"' in line:
+                pads.add(tuple(json.loads(line)["pad"][:2]))
+            elif pads and '"state"' in line:
+                break
+    sc = yaml.safe_load((ROOT / "scenarios" / "uavsim_forest_1000.yaml").read_text(encoding="utf-8"))
+    gx, gy = sc["world"]["gcs"]["pose_enu"][:2]
+    theirs = {(round(gx + p["pose"][0], 2), round(gy + p["pose"][1], 2))
+              for p in F.load_look()["gcs_site"] if p["name"].startswith("pad_")}
+    assert len(pads) == 24 and pads == theirs
+
+
+@pytest.mark.parametrize("expr", ["__import__('os')", "site.x ** 2", "site.__class__", "other.x + 1"])
+def test_a_template_expression_is_arithmetic_only(expr):
+    with pytest.raises((ValueError, KeyError)):
+        F._arith(expr, {"site": {"x": 3.0}})
+    assert F._arith("site.x / 2 - -1", {"site": {"x": 3.0}}) == 2.5
+
+
+def test_the_aruco_route_serves_only_their_ids():
+    from fastapi.testclient import TestClient
+    from cdawn.server import app as server
+    c = TestClient(server.app)
+    assert c.get("/organiser/aruco/999.png").status_code == 404
+    assert c.get("/organiser/aruco/..%2f0.png").status_code in (404, 422)
+    if F.aruco_png(0):
+        r = c.get("/organiser/aruco/0.png")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+
+
+def test_the_look_without_the_site_files_leaves_those_parts_out(tmp_path):
+    d = tmp_path / "worlds" / "fragments"
+    d.mkdir(parents=True)
+    assert F._scene_parts(d) == {"gcs_site": None, "scene": None, "plate": None}
+
+
+def test_a_plate_is_drawn_only_at_our_report_and_their_scene_only_in_uavsim_mode():
+    js = (ROOT / "web" / "scene" / "organiser.js").read_text(encoding="utf-8")
+    assert js.count("/organiser/aruco/") == 1
+    body = js.split("export function updateReportedProps", 1)[1]
+    assert "/organiser/aruco/${f.marker_id}" in body and "for (const f of found)" in body
+    assert "init.backend === 'uavsim'" in js.split("export function theirScene", 1)[1].split("}", 1)[0]
+    assert "truth" not in body and "st.truth" not in js
+
+
 def test_the_console_summary_does_not_rerun_the_analyser(tmp_path, monkeypatch):
     """07 D171: the feasibility line comes from the line the GCS flies; the analyser is not run once a second."""
     import threading
