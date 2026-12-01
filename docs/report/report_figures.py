@@ -117,7 +117,7 @@ def fig1():
     _box(ax, 3.4, 1.1, 1.25, 0.98, "Radio network", ("link model, routing", "retries", "store and forward"))
     for d in (0.1, 0.05):
         ax.add_patch(Rectangle((5.1 + d, 1.1 - d), 1.1, 0.98, fc="white", ec=BLUE, lw=0.6, zorder=1))
-    _box(ax, 5.1, 1.1, 1.1, 0.98, "UAV agent × 24", ("clock-slot motion", "marker detection", "safety filter"))
+    _box(ax, 5.1, 1.1, 1.1, 0.98, "UAV agent × 24", ("RGB camera payload", "marker detection", "clock slot, safety"))
     _box(ax, 1.42, 2.6, 1.5, 0.5, "Manifest, params.yaml", ("pads, $R_{COMM}$, $R_{SAFE}$, $T_{MAX}$",), ec=GREY)
     _box(ax, 3.72, 0.1, 2.48, 0.56, "Flight simulator", ("uavsim: ArduPilot SITL + Gazebo  |  twin",), ec=GREY)
     _arr(ax, (1.02, 1.58), (1.42, 1.58), dashed=True)
@@ -404,7 +404,7 @@ def fig7():
 # ---------------------------------------------------------------- figure 8: trajectories, both flights
 def fig8():
     F = flights(); ids = pick()
-    fig, axs = plt.subplots(1, 2, figsize=(W, 3.25), sharey=True); fig.subplots_adjust(left=0.08, right=0.99, top=0.91, bottom=0.2, wspace=0.06)
+    fig, axs = plt.subplots(1, 2, figsize=(W, 2.75), sharey=True); fig.subplots_adjust(left=0.08, right=0.99, top=0.91, bottom=0.2, wspace=0.06)
     for ax, fid, l in zip(axs, ids, "ab"):
         _map(ax); fl, s = F[fid], series(fid)
         for tr in s["tracks"].values():
