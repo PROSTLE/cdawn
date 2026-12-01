@@ -19,3 +19,5 @@ real time by `fake_live.py`. The `uavsim` gate is the proof flight booked with B
 
 Lag is an upper bound: a record read now was not in the file at the console's previous read (`prev_poll`), so runner
 write → delivered ≤ receive time − `prev_poll`, on one machine's clock.
+
+> **2026-12-02 (07 D273):** the console screenshots this file names were removed from the repository (an old design of the page); the logs and text records stay. To see one: `git show 42ac437:<its path>`.

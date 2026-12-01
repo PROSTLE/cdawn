@@ -198,8 +198,8 @@ def _line_states(fid):
 def fig3():
     fid = pick()[0]
     n, st = _line_states(fid)
-    fig = plt.figure(figsize=(W, 3.15))
-    a = fig.add_axes([0.075, 0.135, 0.42, 0.76]); b = fig.add_axes([0.575, 0.135, 0.415, 0.76])
+    fig = plt.figure(figsize=(W, 2.95))
+    a = fig.add_axes([0.075, 0.14, 0.42, 0.75]); b = fig.add_axes([0.575, 0.14, 0.415, 0.75])
     _map(a)
     snaps = []
     for t, l in st:
@@ -245,7 +245,7 @@ def fig3():
              columnspacing=0.8, handletextpad=0.4, fontsize=6.8)
     b.set_ylim(0, 1420)
     panel(b, "b", "Rotation: each drone's distance over time", x=-0.16)
-    save(fig, "fig3_line_and_rotation.png")
+    save(fig, "fig6_line_and_rotation.png")
 
 
 # ---------------------------------------------------------------- figure 4: robustness
@@ -284,7 +284,7 @@ def fig4():
     ax.set_xticks(X); ax.set_xticklabels(["0"] + [f"$10^{{{round(math.log10(x))}}}$" for x in xs[1:]]); ax.set_ylim(-0.3, 10.6)
     ax.set_xlabel("Bit-error rate on every link, from take-off"); ax.set_ylabel("Count (of 10)"); ax.grid(axis="y"); ax.legend(loc="lower left", bbox_to_anchor=(0.0, 0.05), handlelength=1.6)
     panel(ax, "d", "Radio severity, $R_{COMM}$ 50 m", -0.15)
-    save(fig, "fig4_robustness.png")
+    save(fig, "fig10_robustness.png")
 
 
 # ---------------------------------------------------------------- figure 5: effect of each disturbance (paired)
@@ -322,7 +322,7 @@ def fig5():
     axs[0].set_yticks(y); axs[0].set_yticklabels([l for _, l in PROF], color=INK)
     for ax, a, t in zip(axs, "abc", ("Completion", "Timeliness", "Connectivity")):
         panel(ax, a, t)
-    save(fig, "fig5_paired_effects.png")
+    save(fig, "fig9_paired_effects.png")
 
 
 # ---------------------------------------------------------------- figure 6: separation
@@ -354,7 +354,7 @@ def fig6():
     b.legend([Line2D([], [], color=INK2, marker="|", ls="", ms=6), Line2D([], [], marker="o", ls="", color=BLUE, ms=4), Line2D([], [], marker="X", ls="", color=RED, ms=4.5)],
              ["limit in force", "held", "broken"], loc="lower left", bbox_to_anchor=(-0.03, 0.06), handletextpad=0.1, labelspacing=0.2)
     panel(b, "b", f"uavsim, {len(ids)} flights on the 1 km forest", x=-0.3, y=1.055)
-    save(fig, "fig6_separation.png")
+    save(fig, "fig11_separation.png")
 
 
 # ---------------------------------------------------------------- figure 7: one disturbed flight, three signals
@@ -376,20 +376,20 @@ def _dist(fl):
 
 def fig7():
     fid = pick()[1]; s = series(fid); fl = flights()[fid]; D = _dist(fl)
-    fig, axs = plt.subplots(3, 1, figsize=(W, 3.7), sharex=True, gridspec_kw={"height_ratios": [1.5, 0.85, 1.2]})
-    fig.subplots_adjust(left=0.085, right=0.985, top=0.87, bottom=0.105, hspace=0.2)
+    fig, axs = plt.subplots(3, 1, figsize=(W, 2.85), sharex=True, gridspec_kw={"height_ratios": [1.5, 0.85, 1.2]})
+    fig.subplots_adjust(left=0.085, right=0.985, top=0.86, bottom=0.135, hspace=0.2)
     t = np.array([x[0] for x in s["topology"]]) / 60; air = np.array([x[1] for x in s["topology"]]); con = np.array([x[2] for x in s["topology"]]); q = np.array([x[3] for x in s["topology"]])
     axs[0].fill_between(t, air, step="post", color="#dfe3e8", lw=0); axs[0].fill_between(t, con, step="post", color=BLUE, alpha=0.85, lw=0)
     axs[0].set_ylabel("Drones"); axs[0].set_ylim(0, 24)
     axs[0].legend([Rectangle((0, 0), 1, 1, fc=BLUE, alpha=0.85), Rectangle((0, 0), 1, 1, fc="#dfe3e8")], ["with a route to the GCS", "airborne, out of contact"],
                   loc="upper right", ncol=2, handlelength=1, columnspacing=1.2, bbox_to_anchor=(1.0, 1.04))
-    axs[1].fill_between(t, q, step="post", color=ORANGE, alpha=0.35, lw=0); axs[1].step(t, q, where="post", color=ORANGE, lw=0.8); axs[1].set_ylabel("Packets\nqueued"); axs[1].set_ylim(0, None)
+    axs[1].fill_between(t, q, step="post", color=ORANGE, alpha=0.35, lw=0); axs[1].step(t, q, where="post", color=ORANGE, lw=0.8); axs[1].set_ylabel("Queued"); axs[1].set_ylim(0, None)
     x, y = zip(*s["sep"]); x = np.array(x) / 60
     axs[2].plot(x, np.minimum(y, 80), color=BLUE, lw=0.9); axs[2].axhline(fl["R_SAFE"], color=RED, lw=0.9)
     axs[2].axhspan(0, fl["R_SAFE"], color=RED, alpha=0.06, lw=0); axs[2].text(0.3, 18.6, "$R_{SAFE}$ 20 m", color=RED, fontsize=7, va="top")
     k = int(np.argmin(y)); axs[2].plot([x[k]], [y[k]], "o", ms=3.8, color=BLUE, mec="white", mew=0.5)
     axs[2].annotate(f"minimum {fl['pose']['min_sep_m']:.2f} m", (x[k], y[k]), xytext=(x[k] + 0.6, 9), fontsize=7, arrowprops=dict(arrowstyle="-", lw=0.5, color=INK2), va="center")
-    axs[2].set_ylabel("Closest pair (m)"); axs[2].set_ylim(0, 82); axs[2].set_xlabel("Mission time (min)")
+    axs[2].set_ylabel("Pair (m)"); axs[2].set_ylim(0, 82); axs[2].set_xlabel("Mission time (min)")
     for a, l in zip(axs, "abc"):
         a.text(-0.075, 1.0, f"({l})", transform=a.transAxes, fontweight="bold", fontsize=8.5, va="bottom")
         for _, p0, p1 in D:
@@ -422,7 +422,7 @@ def fig8():
          Line2D([], [], marker="X", ls="", mfc="white", mec=RED, ms=5.5), Line2D([], [], marker="D", ls="", mfc="none", mec=INK, ms=4.5), Line2D([], [], color=INK2, lw=0.7, ls=(0, (4, 2)))]
     fig.legend(h, ["drone tracks", "site, image within 10 s", "site, reported later", "site not found", "emergency region", "geofence"], loc="lower center", ncol=6,
                bbox_to_anchor=(0.53, -0.005), handlelength=1.3, columnspacing=1.0, handletextpad=0.35, fontsize=7)
-    save(fig, "fig8_trajectories.png")
+    save(fig, "fig12_trajectories.png")
 
 
 # ---------------------------------------------------------------- figure 9: coverage over time
@@ -440,7 +440,7 @@ def fig9():
     b.set_xticks([-500, 0, 500]); b.set_yticks([-500, 0, 500]); b.set_xlabel("East (m)"); b.set_ylabel("North (m)", labelpad=-6)
     c = fig.colorbar(im, cax=cb, extend="max"); c.outline.set_linewidth(0.4); c.set_label("First seen (min)", fontsize=7.5); c.set_ticks([0, 10, 20, 30]); cb.tick_params(width=0.5, size=2)
     panel(b, "b", f"When each cell was first seen ({LABEL[ids[0]]})", -0.12)
-    save(fig, "fig9_coverage.png")
+    save(fig, "fig13_coverage.png")
 
 
 # ---------------------------------------------------------------- figure 10: sites
@@ -465,7 +465,7 @@ def fig10():
         ax.text(1.0, 1.045, "image latency", transform=ax.transAxes, ha="right", va="bottom", fontsize=6.8, color=INK2)
     fig.legend([Line2D([], [], marker="|", ls="", color=INK2, ms=6.5), Line2D([], [], marker="o", ls="", color=TEAL, ms=5), Line2D([], [], marker="o", ls="", color=ORANGE, ms=5)],
                ["site appears", "found, image at GCS within 10 s", "found, image later"], loc="lower center", ncol=3, bbox_to_anchor=(0.55, -0.01), handletextpad=0.3)
-    save(fig, "fig10_sites.png")
+    save(fig, "fig14_sites.png")
 
 
 # ---------------------------------------------------------------- figure 11: frames
@@ -489,7 +489,7 @@ def fig11():
         for sp in ax.spines.values(): sp.set_visible(False)
         t = float(stem.split("_")[2]) - fl["t0"]
         ax.set_xlabel(f"{typ[mid]} (id {mid})\ndrone {stem.split('_')[1]}, {int(t // 60)}:{int(t % 60):02d} min", fontsize=7, labelpad=2, linespacing=1.25)
-    save(fig, "fig11_camera_frames.png")
+    save(fig, "fig15_camera_frames.png")
 
 
 # ---------------------------------------------------------------- figure 12: design comparison
@@ -513,10 +513,78 @@ def fig12():
     for ax, l in zip(axs, "abcd"): panel(ax, l)
     fig.legend([Line2D([], [], marker="o", ls="", color=BLUE, ms=5), Line2D([], [], marker="s", ls="", color=ORANGE, ms=5)], ["pivot relay line (final)", "separate searchers and relays (earlier design)"],
                loc="lower center", ncol=2, bbox_to_anchor=(0.58, -0.01), handletextpad=0.2)
-    save(fig, "fig12_design_comparison.png")
+    save(fig, "fig16_design_comparison.png")
 
 
-ALL = dict(fig1=fig1, fig2=fig2, fig3=fig3, fig4=fig4, fig5=fig5, fig6=fig6, fig7=fig7, fig8=fig8, fig9=fig9, fig10=fig10, fig11=fig11, fig12=fig12)
+# ---------------------------------------------------------------- the console, replayed from a flight's log
+def console():
+    """Full-window captures (1920 x 1080 at 2x) of the console replaying q3f: tools/replay_uavsim.py at T+26:28 and T+27:26."""
+    from PIL import Image
+    for f, out, marks in (("console_map_q3f.jpg", "fig3_console_map.jpg", ((622, 690), (622, 1180), (2335, 200), (2640, 1300), (3030, 1870), (3790, 985), (3790, 1115), (735, 1985))),
+                          ("console_3d_q3f.jpg", "fig4_console_3d.jpg", ())):
+        fig = plt.figure(figsize=(W, W * 9 / 16)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(Image.open(OUT / f), interpolation="lanczos", aspect="auto"); ax.axis("off")
+        for n, (x, y) in enumerate(marks, 1):
+            ax.text(x, y, str(n), ha="center", va="center", fontsize=6.5, fontweight="bold", color="white", bbox=dict(boxstyle="circle,pad=0.22", fc=ORANGE, ec="white", lw=0.7))
+        fig.savefig(OUT / out, dpi=480, pil_kwargs=dict(quality=90, subsampling=0)); plt.close(fig); print("wrote", out)
+
+
+def sweep():
+    """Six frames of the console's cinema view replaying b100, camera fixed, black bars trimmed: tools/replay_uavsim.py --speed 8."""
+    from PIL import Image
+    ims = [(t, Image.open(OUT / f"sweep_b100_{t}.jpg")) for t in ("0901", "1100", "1302", "1501", "1701", "1901")]
+    w, g, lab = 0.326, 0.011, 0.17; hi = w * W * ims[0][1].height / ims[0][1].width; FH = 2 * (hi + lab) + 0.06
+    fig = plt.figure(figsize=(W, FH))
+    for k, (t, im) in enumerate(ims):
+        x, y = (k % 3) * (w + g), (1 - (lab + hi) / FH if k < 3 else 0.0)
+        ax = fig.add_axes([x, y, w, hi / FH]); ax.axis("off"); ax.imshow(im, interpolation="lanczos", aspect="auto")
+        fig.text(x, y + hi / FH + 0.008, f"T+{int(t[:2])}:{t[2:]}", fontsize=7.5, va="bottom")
+    fig.savefig(OUT / "fig5_sweep.jpg", dpi=480, pil_kwargs=dict(quality=90, subsampling=0)); plt.close(fig); print("wrote fig5_sweep.jpg")
+
+
+# ---------------------------------------------------------------- the relay break, from the log
+def relay_break():
+    """q3f around the gate relay's switch-off: positions and radio links as the runner logged them."""
+    import gzip
+    evs = [json.loads(x) for x in gzip.open(ROOT / "eval_results/uavsim_q3f_20261201/events.jsonl.gz", "rt") if x.strip()]
+    t0 = next(e["t_start"] for e in evs if e.get("ev") == "conveyor_schedule" and "t_start" in e)
+    off = next(e["t"] for e in evs if e.get("ev") == "switched_off" and e["drone"].endswith("_9")) - t0
+    sts = [e for e in evs if e.get("ev") == "state" and "drones" in e]; tops = [e for e in evs if e.get("ev") == "topology"]
+    sh = lambda k: k.rsplit("_", 1)[-1]
+    fig, axs = plt.subplots(2, 2, figsize=(W, 3.95)); fig.subplots_adjust(left=0.004, right=0.996, top=0.94, bottom=0.085, wspace=0.03, hspace=0.15)
+    for ax, l, t, title in zip(axs.flat, "abcd", (1495, 1580, 1630, 1645), ("before", "gate relay off, line cut", "spare on its way", "spare in place, line reconnected")):
+        s = min(sts, key=lambda e: abs(e["t"] - t0 - t)); T = min(tops, key=lambda e: abs(e["t"] - s["t"]))
+        pos = {k: v["pos"][:2] for k, v in s["drones"].items()}; pos["GCS"] = [-615.0, 0.0]
+        conn, air = set(T["connected"]), set(T["airborne"])
+        ax.add_patch(Rectangle((-500, -500), 1000, 1000, fc=FOREST, ec="none", zorder=0)); _fence(ax, 0.5)
+        for p, q, *_ in T["links"]:
+            if not {p, q} <= air | {"GCS"} or {p, q} & {"GCS"} and not ({p, q} & conn): continue
+            on = {p, q} <= conn | {"GCS"}
+            ax.plot(*zip(pos[p], pos[q]), color=BLUE if on else "#b4b9bf", lw=1.4 if on else 0.8, zorder=3 if on else 2)
+        for k in air:
+            hl = sh(k) == "20" and t > 1600
+            ax.scatter(*pos[k], s=40 if hl else 19, color=ORANGE if hl else (BLUE if k in conn else "white"), edgecolor="white" if (k in conn or hl) else GREY, lw=0.8 if k in conn or hl else 1.1, zorder=6 if hl else 5)
+        ax.add_patch(Rectangle((-629, -13), 28, 26, fc=INK, ec="none", zorder=6))
+        g = [k for k in pos if sh(k) == "9"][0]
+        if t > off:
+            ax.scatter(*pos[g], s=85, marker="x", color=RED, lw=1.8, zorder=4)
+        else:
+            ax.annotate("gate relay", pos[g], xytext=(16, 17), textcoords="offset points", fontsize=7, ha="center", arrowprops=dict(arrowstyle="-", lw=0.5, color=INK2))
+        if l == "a": ax.text(-642, -48, "GCS", fontsize=7, fontweight="bold", ha="center", va="top")
+        if l == "b": ax.annotate("switched off", pos[g], xytext=(22, 19), textcoords="offset points", fontsize=7, color=RED, ha="center", arrowprops=dict(arrowstyle="-", lw=0.5, color=RED))
+        w = [k for k in pos if sh(k) == "20"][0]
+        if t > 1600: ax.annotate("spare", pos[w], xytext=(20, 20), textcoords="offset points", fontsize=7, color=ORANGE, ha="center", arrowprops=dict(arrowstyle="-", lw=0.5, color=ORANGE))
+        ax.set_xlim(-690, 520); ax.set_ylim(-510, 215); ax.set_aspect("equal"); ax.axis("off")
+        m = s["t"] - t0; nl = sum(1 for k in air if k in conn)
+        panel(ax, l, f"T+{int(m // 60)}:{int(m % 60):02d}, {title}", y=1.005)
+        ax.text(0.96, 0.965, f"{nl} of {len(air)} airborne drones\nhave a route", transform=ax.transAxes, ha="right", va="top", fontsize=7, color=INK2, linespacing=1.2)
+        print(l, round(m, 1), nl, len(air), round(s["t"] - T["t"], 2))
+    h = [Line2D([], [], color=BLUE, lw=1.4, marker="o", mec="white", ms=5), Line2D([], [], color="#b4b9bf", lw=0.9, marker="o", mfc="white", mec=GREY, ms=4.5),
+         Line2D([], [], marker="o", ls="", color=ORANGE, ms=6), Line2D([], [], marker="x", ls="", color=RED, mew=1.6, ms=5.5), Line2D([], [], color=INK2, lw=0.7, ls=(0, (4, 2)))]
+    fig.legend(h, ["has a route to the GCS", "no route", "replacement drone", "switched off", "geofence"], loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.005), handlelength=1.8, columnspacing=1.4, handletextpad=0.4)
+    save(fig, "fig8_relay_break.png")
+
+
+ALL = dict(console=console, sweep=sweep, relay_break=relay_break, fig1=fig1, fig2=fig2, fig3=fig3, fig4=fig4, fig5=fig5, fig6=fig6, fig7=fig7, fig8=fig8, fig9=fig9, fig10=fig10, fig11=fig11, fig12=fig12)
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for n in sys.argv[1:] or ALL:

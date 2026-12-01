@@ -118,3 +118,5 @@ python eval_results/uavsim_b14_20261124/b14_checks.py flightN/events.jsonl.gz
 Outputs: `bag_check_mac.txt`, `fence_margin.txt`, `checks.txt`. `pad_check.json`, `bag_check.json` and `tracks.png`
 come from the flight script on the machine. The archives are kept outside the repository. The twin's raw logs
 (`twin_logs_*`, 59 MB) are not committed; the `twin_panel_*.json` summaries are.
+
+> **2026-12-02 (07 D273):** the console screenshots this file names were removed from the repository (an old design of the page); the logs and text records stay. To see one: `git show 42ac437:<its path>`.

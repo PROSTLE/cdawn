@@ -18,3 +18,5 @@ is; the browser only words it.
   off a link relay" at 701.0 s → `uav_13`, banner "recovered in 625.2 s" at T+29:05.
 
 Twin only. A loss in `uavsim` gets the same banner from the runner's log (the console feeds the same `LiveMetrics`).
+
+> **2026-12-02 (07 D273):** the console screenshots this file names were removed from the repository (an old design of the page); the logs and text records stay. To see one: `git show 42ac437:<its path>`.

@@ -20,3 +20,5 @@ come from the runner's log and say "our telemetry".
 - From the Docker image: all five green with live numbers at T+07:06 (`docker_lights_narrow_before_fix.jpg`, an 800 px
   window where they stacked over the camera bar); after the layout fix (`source_lights_narrow_after_fix.jpg`, from
   source, the same static files).
+
+> **2026-12-02 (07 D273):** the console screenshots this file names were removed from the repository (an old design of the page); the logs and text records stay. To see one: `git show 42ac437:<its path>`.

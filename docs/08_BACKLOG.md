@@ -373,7 +373,7 @@ heading is eased the short way round; the camera is clamped above ground and can
 
 Checked in the embedded browser: follow starts, every button and key path runs without a script
 error, cinema view and caption show, `Esc` restores the free camera and field of view
-(screenshots `docs/img/console_follow_chase.jpg`, `console_follow_cinema.jpg`).
+(screenshots taken then, removed 2026-12-02, 07 D273: the page has been redesigned since).
 
 **Not checked: the motion itself.** The embedded pane renders about one frame a second, so blends,
 the fly-by re-placement and the orbit could not be judged for smoothness. Look at each shot in a
