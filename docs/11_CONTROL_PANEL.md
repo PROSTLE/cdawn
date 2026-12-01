@@ -169,16 +169,20 @@ machine may be offline, 07 D6).
 
 ## 7. The 3D view's look in `uavsim` mode, and how to get the old one back (07 D267)
 
-Since 2026-12-01 the 3D view in `uavsim` mode is drawn as the organisers' 1 km world (**built**). All of it is commit
-`fd5bf72`, which holds nothing else. The twin's view was never changed. To get the look before it back:
+Since 2026-12-01 the 3D view in `uavsim` mode is drawn as the organisers' 1 km world (**built**): commit `fd5bf72`, which
+holds nothing else. 07 D269 then replaced its light grey sky with a dark backdrop and drew the relay line bolder: the
+commit "feat: dark backdrop ...", which holds nothing else either (the tubes, the filled footprints and the aircraft size
+are in the twin's view too). To get a look before them back, revert the newer commit first:
 
 ```bash
-git revert --no-edit fd5bf72        # then restart the console and hard-reload the page (Cmd+Shift+R)
+git log --oneline --grep "dark backdrop"     # its id
+git revert --no-edit <that id>               # D267's grey sky again; hard-reload the page (Cmd+Shift+R)
+git revert --no-edit fd5bf72                 # only after the line above: the look before D267
 ```
 
 - To bring the new look back later: `git revert --no-edit <the revert commit>`.
 - To only look at the old one, changing nothing: `git worktree add --detach ../cdawn_oldlook 8cb595c`, start the console
   there on a spare port, and afterwards `git worktree remove ../cdawn_oldlook`. `8cb595c` also has the two bugs below.
 - Do **not** revert `fe19520`: it is two bug fixes, not the look (the fleet vanishing for a moment at each change of state,
-  a run read as over too early, and "0 of n reports inside 10 s", 07 D268).
+  a run read as over too early, and "0 of n reports inside 10 s", 07 D268). The same goes for D269's "fix:" commit.
 - Do not revert the merge commit: it would take the bug fixes out too.

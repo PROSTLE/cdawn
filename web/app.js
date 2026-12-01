@@ -469,8 +469,9 @@ function renderSel(st) {
   if (!d) {                                      // nothing selected: the fleet at a glance (07 D176)
     const ok = st.drones.filter((x) => x.status === 'ok'), air = ok.filter((x) => !['PAD_READY', 'CHARGING'].includes(x.state));
     const hasSlots = st.drones.some((x) => x.slot);
-    $('fleet-meta').innerHTML = cell('Airborne', `${air.length} / ${st.drones.length}`)
-      + cell('On the ground', `${st.drones.length - air.length}`, 'on a pad, charging, or switched off')
+    const up = upCount(st);                       // 07 D269: the swarm list's count; a drone down on open ground is not up
+    $('fleet-meta').innerHTML = cell('Airborne', `${up} / ${st.drones.length}`)
+      + cell('On the ground', `${st.drones.length - up}`, 'on a pad, charging, down on open ground, or switched off and down')
       + cell('Link relays', hasSlots ? air.filter((x) => onStation(x, 'link')).length : air.filter((x) => x.role === 'RLY').length, 'on station in a link slot')
       + cell('Searchers', hasSlots ? air.filter((x) => onStation(x, 'search')).length : air.filter((x) => x.role === 'SCT').length, 'on station in a search slot');
     return;
@@ -509,7 +510,7 @@ function renderComms(st) {                       // Network tab: the line, the r
     (f.mode === 'conveyor' ? kv('Link slots held', 'relays on station / link slots', `${held('RLY')} / ${f.link_slots ?? '–'}`)
       + kv('Search slots held', 'searchers on station / search slots', `${held('SCT')} / ${f.search_slots ?? '–'}`) : '') +
     kv('Route to the GCS', 'share of airborne time', pct(m.connectivity)) +
-    kv('Downtime', `${m.outages ?? 0} outages · longest ${m.longest_outage_s ?? 0} s`, `${m.downtime_s ?? 0} s`) +
+    kv('Downtime', `summed over the drones · ${m.outages ?? 0} outages · longest ${m.longest_outage_s ?? 0} s`, `${m.downtime_s ?? 0} drone-s`) +
     kv('Report delivery', `telemetry ${pdr('telemetry')} · image ${pdr('image')}`, pdr('report')) +
     kv('Report latency', rep.lat_p95_ms != null ? `report packet, detection to GCS · p95 ${(rep.lat_p95_ms / 1000).toFixed(2)} s` : 'report packet, detection to GCS', rep.lat_p50_ms != null ? `${(rep.lat_p50_ms / 1000).toFixed(2)} s` : (nl ? NOT_LOGGED : '–')) +
     kv('Data waiting in the air', 'store-and-forward packets', sl.store_forward ?? (isUavsim() ? NOT_LOGGED : '–'));
@@ -527,6 +528,23 @@ function renderReports(st) {                     // Reports tab (11 §4.4): what
       + `<small>T+${fmtT(f.t)} · (${f.xy[0].toFixed(0)}, ${f.xy[1].toFixed(0)}) · ${uavName(f.drone ?? '')} · report ${f.lat != null ? f.lat.toFixed(2) + ' s' : '–'}</small></li>`;
   }).join('') : '<li class="empty">No site reported yet.</li>';
 }
+// the line in force at mission time t (metrics.py's conv_n)
+const slotsInForce = (sl, t) => (sl?.line_slots || []).reduce((n, [t0, k]) => (t0 <= t ? k : n), sl?.line_slots?.[0]?.[1] ?? null);
+/** The fault recovery card: metrics.py's 07 D121 figure for the worst loss, final once the line has ended (07 D269: it
+ *  read "recovering" for ever after the run). Nothing is recomputed: the figures are the server's. */
+function recoveryCard(losses, sl, st) {
+  if (!losses.length) return { v: 'no loss', sub: 'recovered = every slot held again' };
+  const judged = losses.filter((x) => !x.after_line_end), n = `${losses.length} lost`;
+  if (!judged.length) return { v: 'n/a', sub: `${n} · after the search line ended` };
+  const ended = st.ended || (sl?.line_end_s != null && st.t >= sl.line_end_s);
+  const never = judged.filter((x) => x.never).length, worst = Math.max(...judged.map((x) => x.recovery_s ?? 0)), loss = judged.find((x) => (never ? x.never : (x.recovery_s ?? 0) === worst && worst > 0));
+  if (slotsInForce(sl, st.t) === 0) return { v: 'line home', sub: `${n} · the line was called home` };
+  if (never) return ended ? { loss, v: 'not recovered', sub: `${never} of ${n}: the line stayed short until it ended` } : { loss, v: 'recovering', sub: `${n} · a slot was empty in the last rotation` };
+  if (ended) return { loss, v: `${worst} s`, sub: judged.length > 1 ? `${n} · all recovered · worst shown` : `${n} · ${worst > 0 ? 'every slot held again' : 'no slot empty for a whole rotation'}` };
+  const fresh = judged.some((x) => x.recovery_s === 0 && st.t - x.t < (sl?.period_s ?? 0));
+  if (worst > 0) return { loss, v: `${worst} s`, sub: `${n} · worst so far${fresh ? ' · the last still measured' : ', provisional'}` };
+  return fresh ? { v: 'measuring', sub: `${n} · first rotation not over yet` } : { v: '0 s', sub: `${n} · no slot empty for a rotation so far` };
+}
 function renderKPIs(st) {                        // scorecard, the organisers' five measurable criteria (11 §4.1)
   const m = S.slow?.metrics, nS = S.init.n_sites, judge = isUavsim() ? 'our telemetry' : 'judge view';
   const set = (id, v) => { $(id).textContent = v; $(id).title = v; };     // full text on hover if a card is narrow
@@ -539,15 +557,17 @@ function renderKPIs(st) {                        // scorecard, the organisers' f
   set('k-deadline-label', `reports with image inside ${num(S.init.deadline_s)} s`);
   set('k-lat', `report + image p50 ${m.detect_to_gcs_p50_s ?? '–'} s · p95 ${m.detect_to_gcs_p95_s ?? '–'} s`);
   set('k-conn', pct(m.connectivity));
-  set('k-down', `route to the GCS · downtime ${m.downtime_s} s`);
+  set('k-down', 'of airborne time with a route to the GCS');
+  $('k-conn').parentElement.title = `downtime ${m.downtime_s} drone-seconds, summed over the drones · ${m.outages ?? 0} outages · longest ${m.longest_outage_s ?? 0} s`;
   set('k-realloc', `${m.relay_reallocations} line steps flown · ${m.planned_reallocations} planned`);
   const losses = S.slow.losses || [], loss = losses.slice(-1)[0];
-  set('k-rec', loss ? (loss.recovery_s != null && loss.recovery_s > 0 ? `${loss.recovery_s} s` : loss.never ? 'recovering' : '—') : 'no loss');
-  set('k-rec-sub', loss ? `last loss ${uavName(loss.drone)} at T+${fmtT(loss.t)}` : 'no aircraft lost');
-  set('k-pdr', losses.length ? `${losses.length} lost · recovered = every slot held again` : 'recovered = every slot held again');
+  const rc = recoveryCard(losses, S.slow, st); set('k-rec', rc.v);
+  const of = rc.loss ?? loss;                     // the loss the figure belongs to
+  set('k-rec-sub', of ? `${uavName(of.drone)} lost at T+${fmtT(of.t)}` : 'no aircraft lost');
+  set('k-pdr', rc.sub);
   const bad = m.collisions + m.out_of_charge + m.geofence_exits > 0 || (st.min_sep != null && st.min_sep < st.params.r_safe_m);
   set('k-sep', st.min_sep != null ? `${st.min_sep.toFixed(1)} m` : '–');
-  set('k-safety', isUavsim() ? `closest pair · our telemetry · R_SAFE ${num(st.params.r_safe_m)} m` : `closest pair · ${m.collisions} collisions · ${m.geofence_exits} fence · ${m.out_of_charge} flat`);
+  set('k-safety', isUavsim() ? `closest so far · our telemetry · R_SAFE ${num(st.params.r_safe_m)} m` : `closest pair · ${m.collisions} collisions · ${m.geofence_exits} fence · ${m.out_of_charge} flat`);
   const lt = (S.slow.compliance || []).find((x) => x.key === 'sortie');
   set('k-sortie', lt ? `longest sortie ${lt.value}` : '–');
   $('k-sep').parentElement.classList.toggle('bad', bad);
@@ -604,6 +624,7 @@ function bannerWhat(d) {
 }
 function bannerRecovery(d, st) {
   const sl = S.slow, el = st.t - d.t;
+  const heldNow = () => { const n = slotsInForce(sl, st.t); return n ? ` · ${st.drones.filter((x) => x.state === 'WORKING').length} of ${n} slots held now` : ''; };
   if (d.kind === 'uav_failure' && sl?.losses) {
     const x = sl.losses.find((l) => l.drone === d.drone && Math.abs(l.t - d.t) < 0.6);
     if (!x) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'measuring recovery' };
@@ -617,12 +638,14 @@ function bannerRecovery(d, st) {
     if (cut && cut[1] === 0) return { cls: 'info', timer: 'line called home',
       sub: `at T+${fmtT(cut[0])} no search line fitted the new limits, so there was no slot left to recover` };
     if (x.recovery_s === 0 && cut && ended) return { cls: 'ok', timer: `recovered in 0 s`,
-      sub: `the line shrank to ${cut[1]} slots at T+${fmtT(cut[0])} and was never short of a drone for them` };
+      sub: `the line shrank to ${cut[1]} slots at T+${fmtT(cut[0])}; none of them stayed empty for a whole rotation` };
     // metrics.py returns 0 while no period-long window since the loss has had an empty slot: live that is "so far",
     // not "recovered" (the hole opens when the lost drone's turn comes round); final once the line has ended
-    if (x.recovery_s === 0 && !ended) return { cls: '', timer: `+${el.toFixed(0)} s`, sub: 'every slot still held since the loss, so far' };
+    // before one whole period has passed there is no window to judge: a slot can be empty right now (07 D269)
+    if (x.recovery_s === 0 && !ended) return { cls: '', timer: `+${el.toFixed(0)} s`,
+      sub: (el < sl.period_s ? `measuring recovery over the first ${num(sl.period_s)} s rotation` : 'no slot empty for a whole rotation so far') + heldNow() };
     if (x.recovery_s != null) return { cls: 'ok', timer: `recovered in ${x.recovery_s} s`,
-      sub: x.recovery_s === 0 ? 'the line was never short of a drone after the loss' : `every slot held again for a full rotation period${ended ? '' : ` (provisional${end})`}` };
+      sub: x.recovery_s === 0 ? 'no slot stayed empty for a whole rotation after the loss' : `every slot held again for a full rotation period${ended ? '' : ` (provisional${end})`}` };
     return { cls: '', timer: ended ? 'not recovered' : `+${el.toFixed(0)} s`,
              sub: ended ? 'the line stayed short of a drone until it ended' : `recovering: a slot was empty in the last ${num(sl.period_s)} s` };
   }
@@ -843,8 +866,9 @@ async function useFuelForest(init) {
 function onState(st) {
   S.st = st;
   $('clock').textContent = `T+${fmtT(st.t)}`;
-  const live = $('live'); live.className = `live ${st.paused || st.ended ? 'paused' : 'on'}`;
-  $('live-text').textContent = st.ended ? 'RUN OVER' : st.backend === 'uavsim' ? 'UAVSIM LIVE' : st.paused ? 'PAUSED' : `LIVE ×${st.speed}`;
+  const live = $('live'); live.className = `live${st.replay ? ' replay' : ''} ${st.paused || st.ended ? 'paused' : 'on'}`;
+  $('live-text').textContent = st.replay ? (st.ended ? 'REPLAY OVER' : `REPLAY ×${num(st.replay.speed, st.replay.speed % 1 ? 1 : 0)}`)
+    : st.ended ? 'RUN OVER' : st.backend === 'uavsim' ? 'UAVSIM LIVE' : st.paused ? 'PAUSED' : `LIVE ×${st.speed}`;
   $('btn-play').textContent = st.ended ? '■ Run over' : st.paused ? (st.t > 0 ? '▶ Resume' : '▶ Launch') : '❚❚ Pause';
   $('btn-play').disabled = !!st.ended; $('btn-play').title = st.ended ? 'Every drone is down: start a New run' : 'Space';
   document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', Number(b.dataset.s) === st.speed));
@@ -890,7 +914,7 @@ const xy = (p) => (p ? `(${num(p[0])}, ${num(p[1])})` : '(–)');
 function lossWords(x) {          // the scorecard's recovery figure for one loss (renderKPIs), in words
   if (x.after_line_end) return { v: 'after the line ended', ok: null, sub: 'nothing left to recover' };
   if (x.recovery_s != null && x.recovery_s > 0) return { v: `recovered in ${x.recovery_s} s`, ok: true, sub: 'every slot held again for a full rotation period' };
-  if (x.recovery_s === 0) return { v: 'recovered in 0 s', ok: true, sub: 'the line was never short of a drone after the loss' };
+  if (x.recovery_s === 0) return { v: 'recovered in 0 s', ok: true, sub: 'no slot stayed empty for a whole rotation after the loss' };
   return { v: x.never ? 'not recovered' : '—', ok: x.never ? false : null, sub: x.never ? 'the line stayed short of a drone until it ended' : '' };
 }
 function reportData(st) {
@@ -917,7 +941,7 @@ function reportData(st) {
      row('Report latency', `p50 ${m.detect_to_gcs_p50_s ?? '–'} s · p95 ${m.detect_to_gcs_p95_s ?? '–'} s`, { sub: 'report + image, detection to GCS' }),
      row('Route to the GCS', pct(m.connectivity), { sub: 'share of airborne time' })],
     [row('Line steps flown', `${m.relay_reallocations ?? '–'}`, { sub: `${m.planned_reallocations ?? '–'} planned` }),
-     row('Downtime', `${m.downtime_s ?? '–'} s`, { sub: `${m.outages ?? 0} outages · longest ${m.longest_outage_s ?? 0} s` })],
+     row('Downtime', `${m.downtime_s ?? '–'} drone-s`, { sub: `summed over the drones · ${m.outages ?? 0} outages · longest ${m.longest_outage_s ?? 0} s` })],
     losses.length ? losses.map((x) => { const w = lossWords(x); return row(`${uavName(x.drone)} lost at T+${fmtT(x.t)}`, w.v, { sub: w.sub, ok: w.ok }); })
       : [row('Losses', 'no loss', { sub: 'no aircraft lost' })],
     [row('Closest pair', minSep != null ? `${minSep.toFixed(1)} m` : '–', { sub: `against R_SAFE ${num(p.r_safe_m)} m`, ok: minSep != null ? (sep?.ok ?? minSep >= p.r_safe_m) : null }),

@@ -34,8 +34,8 @@ def render(t: float, status: dict, metrics: dict, live: dict, feas: dict, found:
     conn = metrics.get("connectivity")
     lines.append(f"   R_COMM {live['r_comm_m']:.0f} m (ceiling {live['r_comm_ceiling_m']:.0f}), operator BER {live['ber']:.1e}.")
     if conn is not None:
-        lines.append(f"   Connectivity {conn * 100:.1f}% of airborne time; downtime {metrics.get('downtime_s', 0)} s "
-                     f"over {metrics.get('outages', 0)} outages.")
+        lines.append(f"   Connectivity {conn * 100:.1f}% of airborne time; downtime {metrics.get('downtime_s', 0)} drone-s "
+                     f"(summed over the drones) over {metrics.get('outages', 0)} outages.")
     p50 = metrics.get("detect_to_gcs_p50_s")
     if p50 is not None:
         lines.append(f"   Detection-to-GCS (with image) p50 {p50} s, p95 {metrics.get('detect_to_gcs_p95_s')} s; "

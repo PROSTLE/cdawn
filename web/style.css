@@ -53,6 +53,8 @@ p { margin: 0; }
 .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
 .live.on .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); animation: pulse 1.6s infinite; }
 .live.paused .dot { background: var(--warn); }
+.live.replay { border-color: var(--warn); color: var(--warn); }
+.live.replay .dot { background: var(--warn); box-shadow: none; animation: none; }
 @keyframes pulse { 50% { opacity: .4; } }
 .runwrap { position: relative; }
 .runform { position: absolute; right: 0; top: calc(100% + 10px); width: 340px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;

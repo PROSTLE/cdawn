@@ -109,6 +109,7 @@ class UavsimController:
     runner's log."""
 
     backend = "uavsim"
+    replay: dict | None = None            # {"speed"} when tools/replay_uavsim.py plays a finished flight (07 D269)
 
     def __init__(self, run_dir: str | Path, panel_port: int, start_thread: bool = True):
         self.run_dir = Path(run_dir)
@@ -140,9 +141,9 @@ class UavsimController:
         self.sortie_over = 0
         self.fence_exits = 0
         self.outside: dict[str, bool] = {}
-        self.images_in = 0
-        self.images_n = 0
-        self.last_img: float | None = None
+        self.img_t: dict = {}                    # image key -> mission time it was complete at the GCS
+        self.gcs_schedule: dict | None = None    # the GCS's own `conveyor_schedule` record (07 D269)
+        self.replay = self._replay_note()        # a finished flight played back by tools/replay_uavsim.py, or None
         self.fence_wait: list = []               # airborne positions read before the fence was known
         self.end: dict | None = None             # 07 D253: the runner's `mission_end` (mission time, why)
         self.had_air = False                     # some drone has been in phase AIR
@@ -167,6 +168,14 @@ class UavsimController:
         self.poll()
         if start_thread:
             threading.Thread(target=self._loop, daemon=True).start()
+
+    def _replay_note(self) -> dict | None:
+        """`replay.json` beside the log: written by `tools/replay_uavsim.py`, never by a runner (07 D269)."""
+        try:
+            d = json.loads((self.run_dir / "replay.json").read_text(encoding="utf-8"))
+            return {"speed": float(d["speed"])}
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
 
     # ------------------------------------------------------------------ reading the log
     def _loop(self) -> None:
@@ -224,6 +233,9 @@ class UavsimController:
         if ev == "conveyor_schedule":
             if "t_start" in e:                   # the runner's record; the GCS logs one of its own without it
                 self.t0 = float(e["t_start"])
+            elif self.gcs_schedule is None:
+                self.gcs_schedule = e
+            self._join_schedules()
             return
         if ev == "feasibility":
             self.feas = {k: v for k, v in e.items() if k not in ("t", "ev")}
@@ -282,9 +294,7 @@ class UavsimController:
             self.found.append(e)
         elif ev == "gcs_image_complete":
             self.img_lat[e.get("key")] = e.get("latency_s")
-            self.images_n += 1
-            self.images_in += 1 if e.get("within_deadline") else 0
-            self.last_img = e.get("latency_s")
+            self.img_t[e.get("key")] = self.mission_t(e.get("t"))
         if ev == "inject_refused":
             text, cat = f"Runner refused panel command {e.get('cmd')}: {e.get('error')}", "disturbance"
         else:
@@ -292,8 +302,20 @@ class UavsimController:
             if not d:
                 return
             text, cat = d
+            if ev == "gcs_image_complete" and not any(f.get("key") == e.get("key") for f in self.found):
+                text = f"Later sighting of a reported site: {text}"      # 07 D269: no report of its own (S71)
         self.seq += 1
         self.log.append({"id": self.seq, "t": round(self.mission_t(e.get("t")), 1), "text": text, "cat": cat})
+
+    def _join_schedules(self) -> None:
+        """07 D269: the log holds two schedule records, and `metrics.py` keeps the first it reads, the runner's, which has
+        no line end: every loss then read "never recovered" once the drones had landed. The GCS's record carries the line's
+        end, on the runner's clock (`first_step_s` is `t_start` plus the first step), so it is put on mission time here."""
+        g = self.gcs_schedule
+        if g is None or self.t0 is None or self.metrics is None or self.metrics.conv is None:
+            return
+        end = g.get("line_end_s")
+        self.metrics.conv = {**self.metrics.conv, **g, "line_end_s": None if end is None else round(self.mission_t(end), 3)}
 
     def _emergency_step(self, e: dict) -> None:
         """07 D250: an emergency not yet covered is covered at the first logged `state` in which an airborne drone's RGB
@@ -377,14 +399,18 @@ class UavsimController:
     def _ensure_static(self) -> None:
         """The twin's static world for display (terrain, trees, pads, camera: `uavsim_forest_1000` mirrors the
         organisers' world, CLAUDE.md §3.1), built once per runner log and never under the reader's lock: it takes
-        seconds, and a browser connecting stalled the reader 2-4 s when it was (B06 step 2)."""
+        seconds, and a browser connecting stalled the reader 2-4 s when it was (B06 step 2).
+        07 D269: built without a line. The runner has already logged the line it flies, and designing it again only to
+        draw the world took minutes on the 1 km forest wherever the design cache is not at hand (our console image).
+        What a line would add to the static world is put back below: the mode, and the conveyor's geofence (07 D263)."""
+        from ..autonomy import geofence
         from .app import static_init
         from ..twin.sim import Simulation
         with self._build_lock:
             with self.lock:
                 p = dict(self.prov or {})
                 fleet = len(self.order) or int(p.get("fleet") or 1)
-                mode = "conveyor" if self.feas and self.feas.get("mode") == "conveyor" else None
+                mode = "conveyor" if self.feas and self.feas.get("mode") == "conveyor" else self.sc.opt("policy.mode", "frontier")
                 version = self.version
             if self._static is not None and self._static[0] == version:
                 return
@@ -393,8 +419,12 @@ class UavsimController:
                     "T_MAX_BATTERY": (pr.get("T_MAX_BATTERY_s") or 0) / 60.0 or None}
             sim = Simulation(p.get("scenario", "uavsim_forest_1000"), seed=int(p.get("seed") or 0), fleet=fleet,
                              log_dir=False, params_override={k: v for k, v in over.items() if v} or None,
-                             overrides={"policy": {"mode": mode}} if mode else None)
-            built = (version, static_init(sim))
+                             overrides={"policy": {"mode": "frontier"}})
+            st = static_init(sim)
+            st["policy_mode"] = mode
+            shape = geofence.from_scenario(sim.sc, sim.manifest) if mode == "conveyor" else None
+            st["fence_boxes"] = [list(b) for b in shape.boxes] if shape is not None else None
+            built = (version, st)
             with self.lock:
                 self._static = built
                 self._fence_flush()
@@ -467,12 +497,6 @@ class UavsimController:
             tm = self.mission_t(st["t"]) if st.get("t") is not None else None
             drones = [self._drone(n, d, z0, tm) for n, d in (st.get("drones") or {}).items()]
             air = [d for d in drones if d["phase"] == "AIR" and d["pos"] is not None]
-            min_sep = None
-            for i in range(len(air)):
-                for j in range(i + 1, len(air)):
-                    a, b = air[i]["pos"], air[j]["pos"]
-                    dist = math.dist(a, b)
-                    min_sep = dist if min_sep is None or dist < min_sep else min_sep
             types = self.sc.get("sites.types") if self.sc is not None else []
             found = [{"xy": f["xy"], "marker_id": f.get("marker_id"), "type_class": f.get("type_class"),
                       "type": (types[f["marker_id"] % len(types)] if types and f.get("marker_id") is not None
@@ -489,7 +513,8 @@ class UavsimController:
                 "wind": [0.0, 0.0], "emergencies": self.emergencies, "apron": None,
                 "log": [x for x in self.log if x["id"] > since][-80:],
                 "judge_view": False, "disturbances": self.disturbances[-8:],
-                "min_sep": None if min_sep is None else round(min_sep, 2), "min_sep_source": "our telemetry",
+                # the closest pair of the run so far, as the twin's (07 D269); it was this instant's
+                "min_sep": None if self.min_sep is None else round(self.min_sep, 2), "replay": self.replay, "min_sep_source": "our telemetry",
                 "state_age_s": None if self.state_mtime is None else round(time.time() - self.state_mtime, 2),
                 "ended": self.ended(), "up": len(air), "t_down": self.t_down,
                 "end_why": None if self.end is None else self.end["why"],
@@ -518,7 +543,7 @@ class UavsimController:
                     "r_comm_ceiling_m": self.params.get("r_comm_ceiling_m") or 0.0}
             st = self.state_payload(0)
             rep = sitrep.render(self.t_last, self.plan, m, live, feas, self.found, self.log[-12:],
-                                int(getattr(self, "n_sites", 0) or 0), slots_held(st["drones"]))
+                                int(getattr(self, "n_sites", 0) or 0), slots_held(st["drones"], airborne=st["up"]))
             p = self.params
             pos = {d["name"]: d["pos"] for d in st["drones"] if d["pos"] is not None}
             if self._static:
@@ -526,6 +551,9 @@ class UavsimController:
                 pos["GCS"] = (g[0], g[1], g[2] + self._static[1]["gcs_antenna_m"])
             flying = [self.t_last - t0 for t0 in self.air_since.values()]
             longest = max([self.longest_sortie, *flying])
+            # 07 D269: one report per site, as the organisers' log has it (S71); a later sighting's image is not a report
+            imgs = [k for k in (f.get("key") for f in self.found) if self.img_lat.get(k) is not None]
+            last = max(imgs, key=lambda k: self.img_t.get(k, 0.0), default=None)
             t_max = p.get("t_max_battery_s") or 0.0
             lights = compliance.lights(
                 r_comm=p.get("r_comm_m") or 0.0, r_safe=p.get("r_safe_m") or 0.0, t_max_s=t_max,
@@ -534,7 +562,8 @@ class UavsimController:
                 sep_events=0 if self.min_sep is None or self.min_sep >= (p.get("r_safe_m") or 0.0) else 1,
                 longest_sortie_s=longest, sortie_events=0 if longest <= t_max else 1,
                 fence_exits=self.fence_exits, outside_now=sum(1 for v in self.outside.values() if v),
-                last_img_s=self.last_img, in_deadline=self.images_in, images=self.images_n, source="our telemetry")
+                last_img_s=None if last is None else self.img_lat[last], in_deadline=m.get("in_deadline", 0),
+                images=len(self.found), source="our telemetry")
             return {"type": "slow", "t": self.t_last, "metrics": m, "net": topo.get("network", {}),
                     "net_logged": "network" in topo, "belief": None, "known": None, "belief_max": 0, "belief_ref": 0,
                     "sitrep": rep, "roles": hand_overs(self.log),
@@ -545,6 +574,8 @@ class UavsimController:
     # ------------------------------------------------------------------ commands
     def command(self, msg: dict) -> dict:
         c = msg.get("cmd")
+        if self.replay is not None:
+            return {"error": "this is a replay of a finished flight: nothing can be changed in it"}
         if c == "judge_view":
             return {"error": "judge view is twin-only: the runner's log holds no ground truth"}
         if c == "fail_role":                     # the twin's rule: the first airborne drone in that role

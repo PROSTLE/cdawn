@@ -60,8 +60,8 @@ def mission_zero(recs: list[dict]) -> float | None:
 
 def wait_for_world(port: int, limit_s: float = 1800.0) -> bool:
     """Block until the console sends its `init` (the 3D world). In `uavsim` mode the console builds that world from a
-    twin `Simulation` of the run's scenario when the first page connects (`UavsimController._ensure_static`), which on
-    the 1 km forest runs the line designer for minutes; a replay paced before it is ready plays to an empty screen."""
+    twin `Simulation` of the run's scenario when the first page connects (`UavsimController._ensure_static`; seconds
+    since 07 D269); a replay paced before it is ready plays to an empty screen."""
     from websockets.sync.client import connect
     t_end = time.monotonic() + limit_s
     while time.monotonic() < t_end:
@@ -115,6 +115,7 @@ def main() -> None:
     name = a.run.name if a.run.is_dir() else a.run.parent.name
     out = a.out or ROOT / "runs" / "replay" / name
     out.mkdir(parents=True, exist_ok=True)
+    (out / "replay.json").write_text(json.dumps({"speed": a.speed, "source": str(a.run)}), encoding="utf-8")  # the badge
     dst = out / "events.jsonl"
     dst.write_text("", encoding="utf-8")
     src_dir = log.parent
@@ -146,7 +147,7 @@ def main() -> None:
             f.write("".join(ln + "\n" for ln in lines[:n_pre]))
             f.flush()
             if console is not None:
-                print("waiting for the console to build the 3D world (minutes on the 1 km forest)...", flush=True)
+                print("waiting for the console to build the 3D world ...", flush=True)
                 if not wait_for_world(a.console_port):
                     sys.exit("the console never sent its world; see its output above")
                 print(f"world ready: open or reload http://127.0.0.1:{a.console_port}", flush=True)

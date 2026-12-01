@@ -122,8 +122,8 @@ links and Follow all work in a replay.
 
 - **Replay `q3f`** (positions are exactly what the flight logged; nothing simulated):
   `python tools/replay_uavsim.py eval_results/uavsim_q3f_20261201 --speed 30 --from 0 --console --console-port 8781`
-  (the 3D view has the organisers' look since 2026-12-01; the old look: 11 §7)
-  The console needs a few minutes to build the 1 km world; the tool waits, then asks for Enter: start the screen
+  (the 3D view has the organisers' ground and trees on a dark backdrop, and the badge reads REPLAY ×N; the old look: 11 §7)
+  The console builds the 1 km world in seconds (07 D269); the tool waits, then asks for Enter: start the screen
   recording, then press Enter. Enter again pauses. Record each row of §3 as its own clip with its own `--from` and
   `--speed`; speed ramps are done in the editor. Panel buttons do nothing in a replay. Check the badge says UAVSIM and
   the port is the replay's (memory: other sessions use 8765).

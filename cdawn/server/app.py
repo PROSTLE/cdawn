@@ -154,12 +154,13 @@ def b64(arr: np.ndarray) -> str:
     return base64.b64encode(np.ascontiguousarray(arr).tobytes()).decode()
 
 
-def slots_held(drones: list[dict]) -> dict:
+def slots_held(drones: list[dict], airborne: int | None = None) -> dict:
     """07 D219: airborne drones and the line's slots held now, from the drones' own `slot` (the Network tab's rule:
-    on station = holding a slot; flying to or from it does not count). Both consoles' drone dicts carry `slot`."""
+    on station = holding a slot; flying to or from it does not count). Both consoles' drone dicts carry `slot`.
+    07 D269: `airborne` is the state payload's own `up` count; a drone down on an open-ground spot is not airborne."""
     up = [d for d in drones if d.get("status") == "ok" and d.get("state") not in ("PAD_READY", "CHARGING")]
     on = [(d.get("slot") or {}) for d in up]
-    return {"airborne": len(up), "link": sum(1 for s in on if s.get("slot") is not None and s.get("slot_kind") == "link"),
+    return {"airborne": len(up) if airborne is None else airborne, "link": sum(1 for s in on if s.get("slot") is not None and s.get("slot_kind") == "link"),
             "search": sum(1 for s in on if s.get("slot") is not None and s.get("slot_kind") == "search")}
 
 
@@ -701,7 +702,8 @@ class Controller:
                      for (a, b), e in s.net.edges.items()]
             lm = self.metrics
             flying = [s.t - v.sortie_start for v in s.vehicles.values() if v.sortie_start is not None]
-            last = max(lm.images.values(), key=lambda e: e["t"], default=None)
+            keys = {r["key"] for r in lm.reports}      # 07 D269: a site's report, not a later sighting's image
+            last = max((e for k, e in lm.images.items() if k in keys), key=lambda e: e["t"], default=None)
             lights = compliance.lights(
                 r_comm=lp["r_comm_m"], r_safe=lp["r_safe_m"], t_max_s=lp["t_max_battery_s"], deadline_s=lm.deadline,
                 hop=compliance.longest_hop(links, pos), min_sep=None if math.isinf(s.min_sep) else s.min_sep,
@@ -710,7 +712,7 @@ class Controller:
                 last_img_s=None if last is None else last["latency_s"], in_deadline=m["in_deadline"],
                 images=m["sites_found"], source="metrics.py")
             held = slots_held([{"status": v.status, "state": s.agents[n].state, "slot": s._slot_of(n) or None}
-                               for n, v in s.vehicles.items()])
+                               for n, v in s.vehicles.items()], airborne=len(self._up(s)))
             rep = sitrep.render(s.t, s.gcs.status, m, s.live.snapshot(), feas,
                                 s.gcs.found, recent, s.manifest.roi_count, held)
             roles = hand_overs(self.log)

@@ -126,7 +126,7 @@ def test_roles_from_the_log_equal_the_twins(status, state, kind):
 GCS_XY = (-365.0, 0.0)                                # uavsim_forest_500's GCS (S2); the fence spans x -493..255
 
 
-def _crafted_run(tmp_path, *, bad: bool):
+def _crafted_run(tmp_path, *, bad: bool, report: bool = False):
     """A runner log written by hand (no flight): three drones; `bad` breaks each of the five rules once."""
     run = tmp_path / ("bad" if bad else "good")
     run.mkdir()
@@ -148,6 +148,9 @@ def _crafted_run(tmp_path, *, bad: bool):
         ev.append({"t": 1.0 + t, "ev": "topology", "airborne": ["a", "b", "c"], "connected": ["a", "b", "c"],
                    "links": [["a", "GCS", 0.99, True], ["b", "a", 0.99, True]], "r_comm": 100.0, "ber": 0.0})
         t += 10.0
+    if report:
+        ev.append({"t": 1.0 + t_end, "ev": "gcs_report", "key": "k1", "marker_id": 1, "type_class": None, "xy": [0.0, 0.0],
+                   "t_detect": 1.0 + t_end, "latency_s": 0.1, "drone": "a"})
     ev.append({"t": 1.0 + t_end, "ev": "gcs_image_complete", "key": "k1", "latency_s": 12.0 if bad else 2.5,
                "within_deadline": not bad})
     (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in ev), encoding="utf-8")
@@ -156,7 +159,7 @@ def _crafted_run(tmp_path, *, bad: bool):
 
 @pytest.mark.parametrize("bad", [False, True])
 def test_each_compliance_light_turns_red_in_a_log_built_to_break_it(tmp_path, bad):
-    uc = U.UavsimController(_crafted_run(tmp_path, bad=bad), 1, start_thread=False)   # reads the whole log
+    uc = U.UavsimController(_crafted_run(tmp_path, bad=bad, report=True), 1, start_thread=False)   # reads the whole log
     uc.init_payload()                                  # the static world (with the fence) after the states: buffered
     lights = {x["key"]: x for x in uc.slow_payload()["compliance"]}
     assert set(lights) == {"hop", "sep", "sortie", "fence", "report"}
@@ -219,3 +222,100 @@ def test_q3fs_scorecard_is_the_one_in_its_readme(tmp_path):
     m = uc._own_counts(uc.metrics.summary())
     assert (m["in_deadline"], len(uc.found)) == (7, 9) and m["priority_score"] is None
     assert uc.state_payload(0)["drones"] and uc.ended()
+
+
+# ---------------------------------------------------------------- 07 D269: numbers on the panel that contradicted each other
+EVID = Path(__file__).resolve().parents[1] / "eval_results"
+
+
+def _replayed(tmp_path, flight, until=None):
+    """A flown `uavsim` log read by the console up to mission time `until` (None: all of it)."""
+    import gzip
+    log = EVID / flight / "events.jsonl.gz"
+    if not log.exists():
+        pytest.skip(f"{flight}'s log is not in this checkout")
+    (tmp_path / "events.jsonl").write_text("", encoding="utf-8")
+    uc = U.UavsimController(tmp_path, 1, start_thread=False)
+    for ln in gzip.decompress(log.read_bytes()).decode("utf-8").splitlines():
+        e = json.loads(ln) if ln.strip() else {}
+        if until is not None and e.get("ev") == "state" and "drones" in e and uc.mission_t(e["t"]) > until:
+            break
+        uc._take(e, 0.0, None)
+    return uc
+
+
+@pytest.mark.parametrize("flight,want", [
+    ("uavsim_q3f_20261201", [(900.1, 726.8), (1500.1, 0.0)]),              # the twin's dry run gave the same (07 D261)
+    ("uavsim_panel_1km_20261126/flight2", [(900.4, 591.9)]),               # STATUS: 591.8 s from the flight's own tools
+    ("uavsim_panel_1km_20261126/flight1", [(2729.1, "after_line_end")])])
+def test_recovery_after_landing_is_the_lines_not_never(tmp_path, flight, want):
+    """The runner's schedule record has no line end, so once the drones had landed every loss read "never recovered"."""
+    uc = _replayed(tmp_path, flight)
+    from cdawn.server.app import recovery_payload
+    got = recovery_payload(uc.metrics)
+    assert not any(x["never"] for x in got["losses"]) and got["line_end_s"] < uc.sc.num("mission.duration_s")
+    for x, (t, r) in zip(got["losses"], want, strict=True):
+        assert x["t"] == pytest.approx(t, abs=0.1)
+        assert x["after_line_end"] if r == "after_line_end" else x["recovery_s"] == pytest.approx(r, abs=0.05)
+
+
+@pytest.mark.parametrize("gcs_first", [False, True])
+def test_the_line_end_is_on_mission_time_whichever_record_comes_first(tmp_path, gcs_first):
+    uc = U.UavsimController(_crafted_run(tmp_path, bad=False), 1, start_thread=False)
+    recs = [{"t": 30.0, "ev": "conveyor_schedule", "t_start": 30.0, "n_slots": 3, "period_s": 10.0},
+            {"t": 0.0, "ev": "conveyor_schedule", "n_slots": 3, "period_s": 10.04, "line_end_s": 230.0}]
+    for e in (recs[::-1] if gcs_first else recs):
+        uc._take(e, 0.0, None)
+    assert uc.metrics.conv["line_end_s"] == pytest.approx(200.0)
+
+
+def test_the_panel_agrees_with_itself_at_the_moment_after_a_loss(tmp_path):
+    """q3f at mission 1545 s, 45 s after the link drone was switched off."""
+    uc = _replayed(tmp_path, "uavsim_q3f_20261201", until=1545.0)
+    uc._ensure_static()
+    st, slow = uc.state_payload(0), uc.slow_payload()
+    lights = {x["key"]: x for x in slow["compliance"]}
+    assert st["min_sep"] == pytest.approx(lights["sep"]["num"]["min_sep_m"], abs=0.01)      # scorecard = light, run so far
+    assert st["up"] == sum(1 for d in st["drones"] if d["phase"] == "AIR")
+    assert f"Airborne {st['up']};" in slow["sitrep"]["text"]                                # sitrep = swarm list
+    # a later sighting's image arrived after 17.06 s at 1525 s: no site's report (S71: one per site), so no red light
+    assert slow["metrics"]["in_deadline"] == len(st["found"]) == 4
+    late = [x["text"] for x in uc.log if "OUTSIDE" in x["text"]]
+    assert len(late) == 2 and all(x.startswith("Later sighting of a reported site: ") for x in late)
+    rep = lights["report"]
+    assert rep["ok"] and rep["num"] == {"last_s": 0.589, "in_deadline": 4, "reports": 4}
+
+
+def test_a_late_report_still_turns_the_light_red(tmp_path):
+    uc = _replayed(tmp_path, "uavsim_q3f_20261201", until=1620.0)          # markers 6 and 9 arrived after 32 and 36 s
+    uc._ensure_static()
+    rep = {x["key"]: x for x in uc.slow_payload()["compliance"]}["report"]
+    assert rep["ok"] is False and rep["num"]["last_s"] > 10.0
+
+
+def test_the_static_world_designs_no_line_and_keeps_the_geofence(tmp_path, monkeypatch):
+    """Designing the line again only to draw the world took minutes without the design cache (our console image)."""
+    from cdawn.autonomy import formation, geofence
+    uc = _replayed(tmp_path, "uavsim_q3f_20261201", until=100.0)
+
+    def never(*a, **k):
+        raise AssertionError("the console designed a line")
+    for fn in ("_choice_key", "_fit_pivot_memo", "_fit_partial_search"):
+        monkeypatch.setattr(formation, fn, never)
+    init = uc.init_payload()
+    assert init["policy_mode"] == "conveyor" and init["feasibility"]["mode"] == "conveyor"
+    from cdawn.config import parse_manifest
+    from cdawn.twin.sim import make_manifest
+    from cdawn.twin.world import build_world
+    man = parse_manifest(make_manifest(uc.sc, build_world(uc.sc, 0), 24), "<test>")
+    assert init["fence_boxes"] == [list(b) for b in geofence.from_scenario(uc.sc, man).boxes]
+    assert init["console"]["r_safe_live_max_m"] == 24.0                    # 20 + 5 m spacing: one metre below 25
+
+
+def test_a_replay_says_so_and_takes_no_commands(tmp_path):
+    run = _crafted_run(tmp_path, bad=False)
+    assert U.UavsimController(run, 1, start_thread=False).state_payload(0)["replay"] is None     # a live run
+    (run / "replay.json").write_text('{"speed": 30.0}', encoding="utf-8")
+    uc = U.UavsimController(run, 1, start_thread=False)
+    assert uc.state_payload(0)["replay"] == {"speed": 30.0}
+    assert "replay" in uc.command({"cmd": "fail_uav", "name": "a"})["error"]
