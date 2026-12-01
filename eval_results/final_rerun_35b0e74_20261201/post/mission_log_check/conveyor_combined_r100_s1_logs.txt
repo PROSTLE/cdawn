@@ -1,0 +1,32 @@
+{
+ "records": 163998,
+ "by_kind": {
+  "mission": 2,
+  "report": 10,
+  "comms": 163986,
+  "command": 0
+ },
+ "comms_types": {
+  "telemetry": 75309,
+  "beacon": 68413,
+  "plan": 6856,
+  "coverage": 12641,
+  "report": 45,
+  "image": 720,
+  "switch_route": 2
+ },
+ "comms_per_drone_s": 1.952,
+ "sim_time_span_s": 3500.0
+}
+start 0.0 s (twin); end 3500.0 s: twin_duration
+  report marker   5 at    670.60 s by uav_6 via ['uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_0']: images/uav_6_670.4_m5.png
+  report marker   7 at    756.20 s by uav_23 via ['uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_0', 'uav_1']: images/uav_23_696.6_m7.png
+  report marker   2 at    772.80 s by uav_22 via ['uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_0', 'uav_1']: images/uav_22_772.6_m2.png
+  report marker   4 at    859.00 s by uav_10 via ['uav_11', 'uav_12', 'uav_13', 'uav_0', 'uav_1', 'uav_2']: images/uav_10_858.8_m4.png
+  report marker   8 at   1021.00 s by uav_0 via ['uav_1', 'uav_17', 'uav_3', 'uav_4']: images/uav_0_999.0_m8.png
+  report marker   3 at   1468.60 s by uav_1 via ['uav_17', 'uav_3', 'uav_4', 'uav_5', 'uav_6', 'uav_7', 'uav_8', 'uav_9']: images/uav_1_1468.4_m3.png
+  report marker   6 at   1681.40 s by uav_17 via ['uav_3', 'uav_4', 'uav_5', 'uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11']: images/uav_17_1681.2_m6.png
+  report marker   1 at   1687.00 s by uav_4 via ['uav_5', 'uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11']: images/uav_4_1686.8_m1.png
+  report marker   0 at   1943.60 s by uav_18 via ['uav_4', 'uav_5', 'uav_6', 'uav_7', 'uav_8', 'uav_9', 'uav_10', 'uav_11', 'uav_12', 'uav_13', 'uav_14']: images/uav_18_1697.4_m0.png
+  report marker   9 at   3317.00 s by uav_12 via ['uav_10']: images/uav_12_3090.6_m9.png
+OK

@@ -1,0 +1,436 @@
+{
+ "tag": "conveyor_baseline_r100_s1",
+ "mode": "conveyor",
+ "R_COMM": 100.0,
+ "seed": 1,
+ "profile": "baseline",
+ "fleet": 24,
+ "scenario": "uavsim_forest_1000",
+ "overrides_extra": null,
+ "network": {
+  "telemetry": {
+   "originated": 84000,
+   "delivered": 82388,
+   "dropped": 1295,
+   "pdr": 0.9808095238095238,
+   "lat_p50_ms": 2.256000000215863,
+   "lat_p95_ms": 9.023999999953958
+  },
+  "plan": {
+   "originated": 7554,
+   "delivered": 7412,
+   "dropped": 116,
+   "pdr": 0.9812020121789781,
+   "lat_p50_ms": 2.1600000000034925,
+   "lat_p95_ms": 171848.85600000015
+  },
+  "coverage": {
+   "originated": 12982,
+   "delivered": 12982,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 12.095999999928608,
+   "lat_p95_ms": 30.240000000048894
+  },
+  "report": {
+   "originated": 41,
+   "delivered": 41,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 219.4400000000769,
+   "lat_p95_ms": 241412.96
+  },
+  "image": {
+   "originated": 656,
+   "delivered": 656,
+   "dropped": 0,
+   "pdr": 1.0,
+   "lat_p50_ms": 454.86400000004323,
+   "lat_p95_ms": 241636.576
+  }
+ },
+ "dist_events": [],
+ "metrics": {
+  "t": 3500.0,
+  "sites_spawned": 10,
+  "sites_found": 10,
+  "completion_rate": 1.0,
+  "false_reports": 0,
+  "in_deadline": 7,
+  "priority_score": 0.4114,
+  "spawn_to_detect_mean_s": 442.1,
+  "detect_to_gcs_p50_s": 0.76,
+  "detect_to_gcs_p95_s": 236.68,
+  "geoloc_err_mean_m": 0.87,
+  "connectivity": 0.7552,
+  "downtime_s": 11744.2,
+  "outages": 96,
+  "longest_outage_s": 528.2,
+  "relay_reallocations": 32,
+  "planned_reallocations": 32,
+  "recovery_mean_s": null,
+  "recoveries": 0,
+  "conveyor_recovery_s": [],
+  "conveyor_losses": [],
+  "conveyor_steps": {
+   "flown": 32,
+   "handed_over": 0,
+   "withheld": 0,
+   "missed": 0,
+   "handovers_planned": 0
+  },
+  "emergency_response_s": null,
+  "emergency_report_s": null,
+  "emergencies": 0,
+  "emergencies_covered": 0,
+  "collisions": 0,
+  "geofence_exits": 0,
+  "out_of_charge": 0,
+  "separation_violations": 0,
+  "longest_sortie_s": 1174.4,
+  "sortie_overtime": 0,
+  "sortie_overtime_tolerated": 0,
+  "safety_interventions": 1018,
+  "safety_interventions_acting": 694,
+  "all_home": false,
+  "min_sep_m": 22.66,
+  "fence_margin_m": 24.94
+ },
+ "schedule_flown": [],
+ "fence_box": [
+  -743.4928556845359,
+  505.0,
+  -505.0,
+  505.0
+ ],
+ "conveyor_schedule": [
+  {
+   "t": 0.0,
+   "ev": "conveyor_schedule",
+   "n_slots": 11,
+   "period_s": 90.853,
+   "tag": 26.254,
+   "line_end_s": 2216.019,
+   "first_step_s": 26.254,
+   "relay_spacing_fraction": 0.95
+  }
+ ],
+ "run_dir": "runs/km1000/conveyor_baseline_r100_s1/uavsim_forest_1000_baseline_R_COMM100_n24_vary_s1_20261201T173009",
+ "provenance": {
+  "code_version": "35b0e744913f5b0d80883d3c0d125e5e68c71f71",
+  "scenario_sha256": "2329e406d6e6a3765cd389eb686b5ce0ecfc71b04d952cf3f67fe752c58158ee",
+  "seed": 1,
+  "fleet": 24,
+  "params": {
+   "R_SAFE": 20.0,
+   "R_COMM": 100.0,
+   "T_MAX_BATTERY_s": 1200.0
+  }
+ },
+ "wall_s": 547.1,
+ "after_ber": {
+  "t_jump_s": 1200.0,
+  "t_back_s": null,
+  "airborne_at_jump": 15,
+  "last_airborne_s": 3500.0,
+  "takeoffs_after_jump": 33,
+  "touchdowns_after_jump": {
+   "pad": 37,
+   "open_ground": 6
+  },
+  "transitions_after_jump": [
+   [
+    "CHARGING:touchdown",
+    37
+   ],
+   [
+    "PAD_READY:battery_swapped",
+    36
+   ],
+   [
+    "LANDING:clock",
+    23
+   ],
+   [
+    "RETURNING:clock",
+    22
+   ],
+   [
+    "TAKEOFF:excursion",
+    22
+   ],
+   [
+    "EXCURSION:airborne",
+    22
+   ],
+   [
+    "LANDING:excursion_home",
+    14
+   ],
+   [
+    "TAKEOFF:clock_turn",
+    11
+   ],
+   [
+    "ENROUTE:clock",
+    11
+   ],
+   [
+    "WORKING:clock",
+    11
+   ],
+   [
+    "LANDING_OUT:given_up",
+    6
+   ],
+   [
+    "LANDED_OUT:touchdown_out",
+    6
+   ]
+  ],
+  "end_home": 10,
+  "end_landed_out": 9,
+  "end_states": [
+   [
+    "LANDED_OUT",
+    9
+   ],
+   [
+    "PAD_READY",
+    8
+   ],
+   [
+    "EXCURSION",
+    4
+   ],
+   [
+    "CHARGING",
+    2
+   ],
+   [
+    "LANDING",
+    1
+   ]
+  ],
+  "end": {
+   "uav_0": {
+    "state": "CHARGING",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_1": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_2": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 298.7,
+    "injected": false
+   },
+   "uav_3": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 298.7,
+    "injected": false
+   },
+   "uav_4": {
+    "state": "EXCURSION",
+    "on_ground": false,
+    "home": false,
+    "pad_dist_m": 89.9,
+    "injected": false
+   },
+   "uav_5": {
+    "state": "EXCURSION",
+    "on_ground": false,
+    "home": false,
+    "pad_dist_m": 86.5,
+    "injected": false
+   },
+   "uav_6": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_7": {
+    "state": "EXCURSION",
+    "on_ground": false,
+    "home": false,
+    "pad_dist_m": 86.3,
+    "injected": false
+   },
+   "uav_8": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 454.6,
+    "injected": false
+   },
+   "uav_9": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_10": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_11": {
+    "state": "LANDING",
+    "on_ground": false,
+    "home": false,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_12": {
+    "state": "EXCURSION",
+    "on_ground": false,
+    "home": false,
+    "pad_dist_m": 134.1,
+    "injected": false
+   },
+   "uav_13": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 90.8,
+    "injected": false
+   },
+   "uav_14": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_15": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_16": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 101.1,
+    "injected": false
+   },
+   "uav_17": {
+    "state": "CHARGING",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_18": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_19": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 214.9,
+    "injected": false
+   },
+   "uav_20": {
+    "state": "PAD_READY",
+    "on_ground": true,
+    "home": true,
+    "pad_dist_m": 0.0,
+    "injected": false
+   },
+   "uav_21": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 114.5,
+    "injected": false
+   },
+   "uav_22": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 149.6,
+    "injected": false
+   },
+   "uav_23": {
+    "state": "LANDED_OUT",
+    "on_ground": true,
+    "home": false,
+    "pad_dist_m": 172.4,
+    "injected": false
+   }
+  },
+  "windows": [
+   {
+    "from_s": 0,
+    "to_s": 1200.0,
+    "airborne_drone_s": 18808,
+    "route_share": 0.7752,
+    "telemetry_delivered": 28494,
+    "telemetry_pdr": 0.9894,
+    "detections": 12,
+    "detections_at_gcs": 5,
+    "detect_to_gcs_p50_s": 0.2,
+    "at_gcs_inside_10s": 4
+   },
+   {
+    "from_s": 1200.0,
+    "to_s": 1500.0,
+    "airborne_drone_s": 4424,
+    "route_share": 0.9661,
+    "telemetry_delivered": 7102,
+    "telemetry_pdr": 0.9864,
+    "detections": 1,
+    "detections_at_gcs": 1,
+    "detect_to_gcs_p50_s": 0.2,
+    "at_gcs_inside_10s": 1
+   },
+   {
+    "from_s": 1500.0,
+    "to_s": 1800.0,
+    "airborne_drone_s": 4879,
+    "route_share": 0.8469,
+    "telemetry_delivered": 6803,
+    "telemetry_pdr": 0.9449,
+    "detections": 10,
+    "detections_at_gcs": 3,
+    "detect_to_gcs_p50_s": 0.2,
+    "at_gcs_inside_10s": 2
+   },
+   {
+    "from_s": 1800.0,
+    "to_s": 3500,
+    "airborne_drone_s": 19854,
+    "route_share": 0.6667,
+    "telemetry_delivered": 39989,
+    "telemetry_pdr": 0.9801,
+    "detections": 14,
+    "detections_at_gcs": 1,
+    "detect_to_gcs_p50_s": 223.8,
+    "at_gcs_inside_10s": 0
+   }
+  ]
+ }
+}
