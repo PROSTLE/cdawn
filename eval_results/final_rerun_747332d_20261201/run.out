@@ -1,0 +1,121 @@
+=== start 4 workers Tue Dec  1 17:01:59 IST 2026
+start Tue Dec  1 17:01:59 IST 2026
+conveyor_baseline_r50_s1_t3_tm8 found 3/10 in10s 0 conn 0.8137 minsep 25.04 sortie 454.4 fence 24.84 bad 0/0/0/0/0 home False (349.4 s)
+conveyor_baseline_r50_s1_t3_rs15 found 10/10 in10s 5 conn 0.8014 minsep 19.57 sortie 1172.2 fence 23.54 bad 0/0/0/0/0 home False (415.8 s)
+conveyor_baseline_r40_s1_t3 found 4/10 in10s 2 conn 0.5906 minsep 25.0 sortie 1174.6 fence 52.72 bad 0/0/0/0/0 home True (434.6 s)
+conveyor_baseline_r75_s1_t3 found 8/10 in10s 5 conn 0.93 minsep 24.3 sortie 1174.4 fence 27.43 bad 0/0/0/0/0 home True (670.4 s)
+conveyor_baseline_r50_s1_t3_tm10 found 6/10 in10s 1 conn 0.7354 minsep 25.0 sortie 574.4 fence 27.43 bad 0/0/0/0/0 home False (386.5 s)
+conveyor_baseline_r50_s1_t3_rs25 found 3/10 in10s 3 conn 0.8934 minsep 30.01 sortie 1176.8 fence 33.2 bad 0/0/0/0/0 home True (737.0 s)
+conveyor_baseline_r40_s1_t3_rs35 found 0/0 in10s 0 conn None minsep None sortie 0.0 fence None bad 0/0/0/0/0 home True (0.4 s)
+conveyor_baseline_r100_s1_t3_rs15 found 10/10 in10s 5 conn 0.7783 minsep 20.02 sortie 1172.0 fence 23.2 bad 0/0/0/0/0 home False (726.7 s)
+conveyor_baseline_r100_s1_t3_tm10 found 8/10 in10s 4 conn 0.7008 minsep 25.24 sortie 574.4 fence 27.4 bad 0/0/0/0/0 home False (386.7 s)
+conveyor_baseline_r40_s2_t3 found 2/10 in10s 2 conn 0.5872 minsep 25.01 sortie 1174.4 fence 52.72 bad 0/0/0/0/0 home True (335.4 s)
+conveyor_baseline_r50_s2_t3_tm8 found 1/10 in10s 1 conn 0.8134 minsep 25.04 sortie 454.4 fence 25.3 bad 0/0/0/0/0 home False (276.3 s)
+conveyor_baseline_r75_s2_t3 found 10/10 in10s 10 conn 0.93 minsep 24.45 sortie 1174.4 fence 27.97 bad 0/0/0/0/0 home True (347.5 s)
+conveyor_baseline_r100_s1_t3_rs25 found 10/10 in10s 6 conn 0.8 minsep 29.98 sortie 1176.8 fence 25.21 bad 0/0/0/0/0 home False (968.3 s)
+conveyor_baseline_r50_s2_t3_rs15 found 10/10 in10s 4 conn 0.8015 minsep 20.0 sortie 1172.2 fence 23.45 bad 0/0/0/0/0 home False (263.1 s)
+conveyor_baseline_r50_s2_t3_tm10 found 6/10 in10s 1 conn 0.735 minsep 25.0 sortie 574.4 fence 27.61 bad 0/0/0/0/0 home False (282.5 s)
+conveyor_baseline_r50_s2_t3_rs25 found 6/10 in10s 6 conn 0.8954 minsep 30.0 sortie 1177.0 fence 33.2 bad 0/0/0/0/0 home True (590.9 s)
+conveyor_baseline_r40_s2_t3_rs35 found 0/0 in10s 0 conn None minsep None sortie 0.0 fence None bad 0/0/0/0/0 home True (0.3 s)
+conveyor_baseline_r100_s2_t3_tm10 found 7/10 in10s 2 conn 0.7008 minsep 25.24 sortie 574.6 fence 24.83 bad 0/0/0/0/0 home False (296.4 s)
+conveyor_baseline_r100_s2_t3_rs15 found 10/10 in10s 7 conn 0.7784 minsep 20.02 sortie 1172.0 fence 23.4 bad 0/0/0/0/0 home False (474.4 s)
+conveyor_baseline_r100_s2_t3_rs25 found 10/10 in10s 9 conn 0.8014 minsep 30.0 sortie 1177.2 fence 25.71 bad 0/0/0/0/0 home False (670.7 s)
+conveyor_baseline_r50_s3_t3_tm8 found 1/10 in10s 1 conn 0.8137 minsep 25.04 sortie 454.2 fence 24.98 bad 0/0/0/0/0 home False (272.9 s)
+conveyor_baseline_r40_s3_t3 found 4/10 in10s 2 conn 0.5862 minsep 25.01 sortie 1174.6 fence 52.72 bad 0/0/0/0/0 home True (330.7 s)
+conveyor_baseline_r75_s3_t3 found 8/10 in10s 8 conn 0.93 minsep 24.21 sortie 1174.4 fence 27.74 bad 0/0/0/0/0 home True (347.7 s)
+conveyor_baseline_r50_s3_t3_rs15 found 10/10 in10s 5 conn 0.8014 minsep 19.18 sortie 1172.2 fence 22.98 bad 0/0/0/0/0 home False (270.0 s)
+conveyor_baseline_r50_s3_t3_tm10 found 4/10 in10s 1 conn 0.7353 minsep 25.0 sortie 574.4 fence 27.46 bad 0/0/0/0/0 home False (297.4 s)
+conveyor_baseline_r100_s3_t3_rs15 found 10/10 in10s 6 conn 0.7783 minsep 20.02 sortie 1172.0 fence 24.42 bad 0/0/0/0/0 home False (486.6 s)
+conveyor_baseline_r40_s3_t3_rs35 found 0/0 in10s 0 conn None minsep None sortie 0.0 fence None bad 0/0/0/0/0 home True (0.3 s)
+conveyor_baseline_r100_s3_t3_tm10 found 8/10 in10s 4 conn 0.7008 minsep 25.24 sortie 574.4 fence 27.23 bad 0/0/0/0/0 home False (293.6 s)
+conveyor_baseline_r50_s3_t3_rs25 found 6/10 in10s 6 conn 0.8948 minsep 30.01 sortie 1176.8 fence 33.2 bad 0/0/0/0/0 home True (599.5 s)
+conveyor_baseline_r100_s3_t3_rs25 found 10/10 in10s 6 conn 0.7992 minsep 30.0 sortie 1177.0 fence 25.81 bad 0/0/0/0/0 home False (676.4 s)
+conveyor_baseline_r100_s1_logs found 10/10 in10s 7 conn 0.7835 minsep 25.0 sortie 1174.4 fence 25.25 bad 0/0/0/0/0 home False (749.3 s)
+conveyor_loss_20_r50_s1 found 10/10 in10s 5 conn 0.8299 minsep 23.93 sortie 1174.8 fence 22.17 bad 0/0/0/0/0 home False (450.6 s)
+conveyor_fail3_r100_s1_logs found 10/10 in10s 7 conn 0.7372 minsep 25.0 sortie 1174.2 fence 21.79 bad 0/0/0/0/0 home False (799.1 s)
+conveyor_combined_r100_s1_logs found 10/11 in10s 6 conn 0.7128 minsep 25.0 sortie 1174.4 fence 25.28 bad 0/0/0/0/0 home False (886.6 s)
+conveyor_loss_20_r50_s2 found 10/10 in10s 4 conn 0.8298 minsep 23.82 sortie 1174.4 fence 24.29 bad 0/0/0/0/0 home False (355.0 s)
+conveyor_loss_20_r50_s3 found 10/10 in10s 5 conn 0.8299 minsep 24.01 sortie 1174.6 fence 24.47 bad 0/0/0/0/0 home False (354.0 s)
+conveyor_loss_20_r100_s1 found 10/10 in10s 7 conn 0.7835 minsep 25.0 sortie 1174.4 fence 25.25 bad 0/0/0/0/0 home False (554.8 s)
+conveyor_loss_20_r100_s2 found 10/10 in10s 7 conn 0.7835 minsep 24.74 sortie 1174.4 fence 25.38 bad 0/0/0/0/0 home False (538.1 s)
+conveyor_loss_20_r50_s4 found 10/10 in10s 6 conn 0.8299 minsep 24.11 sortie 1174.6 fence 22.52 bad 0/0/0/0/0 home False (306.7 s)
+conveyor_loss_20_r100_s3 found 10/10 in10s 6 conn 0.7836 minsep 24.94 sortie 1174.2 fence 24.91 bad 0/0/0/0/0 home False (480.9 s)
+conveyor_loss_20_r50_s5 found 10/10 in10s 3 conn 0.8299 minsep 24.15 sortie 1174.8 fence 23.26 bad 0/0/0/0/0 home False (292.4 s)
+conveyor_loss_20_r100_s4 found 10/10 in10s 8 conn 0.7835 minsep 24.1 sortie 1174.4 fence 24.96 bad 0/0/0/0/0 home False (452.3 s)
+conveyor_loss_20_r50_s6 found 10/10 in10s 7 conn 0.8298 minsep 24.27 sortie 1174.6 fence 25.0 bad 0/0/0/0/0 home False (272.8 s)
+conveyor_loss_20_r100_s5 found 10/10 in10s 9 conn 0.7835 minsep 24.83 sortie 1174.4 fence 25.04 bad 0/0/0/0/0 home False (445.9 s)
+conveyor_loss_20_r50_s7 found 10/10 in10s 5 conn 0.8298 minsep 24.18 sortie 1174.6 fence 23.07 bad 0/0/0/0/0 home False (299.3 s)
+conveyor_loss_20_r100_s6 found 10/10 in10s 7 conn 0.7835 minsep 24.44 sortie 1174.4 fence 24.63 bad 0/0/0/0/0 home False (451.0 s)
+conveyor_loss_20_r50_s8 found 10/10 in10s 8 conn 0.8298 minsep 24.44 sortie 1174.6 fence 23.79 bad 0/0/0/0/0 home False (284.3 s)
+conveyor_loss_20_r100_s7 found 10/10 in10s 7 conn 0.7835 minsep 24.37 sortie 1174.4 fence 25.38 bad 0/0/0/0/0 home False (462.1 s)
+conveyor_loss_20_r50_s9 found 10/10 in10s 7 conn 0.8299 minsep 24.02 sortie 1174.4 fence 22.86 bad 0/0/0/0/0 home False (282.9 s)
+conveyor_loss_20_r100_s8 found 10/10 in10s 7 conn 0.7835 minsep 24.35 sortie 1174.4 fence 24.96 bad 0/0/0/0/0 home False (442.5 s)
+conveyor_loss_20_r50_s10 found 10/10 in10s 6 conn 0.8298 minsep 23.9 sortie 1174.6 fence 22.49 bad 0/0/0/0/0 home False (251.8 s)
+conveyor_loss_20_r100_s9 found 10/10 in10s 7 conn 0.7834 minsep 24.79 sortie 1174.2 fence 23.78 bad 0/0/0/0/0 home False (410.8 s)
+conveyor_bercurve_1e-3_r50_s1 found 10/10 in10s 5 conn 0.8299 minsep 24.1 sortie 1174.8 fence 22.17 bad 0/0/0/0/0 home False (269.0 s)
+conveyor_loss_20_r100_s10 found 10/10 in10s 7 conn 0.7836 minsep 24.1 sortie 1174.6 fence 24.26 bad 0/0/0/0/0 home False (418.0 s)
+conveyor_bercurve_1e-3_r50_s2 found 10/10 in10s 4 conn 0.8298 minsep 24.17 sortie 1174.4 fence 24.29 bad 0/0/0/0/0 home False (314.4 s)
+conveyor_bercurve_1e-3_r50_s3 found 10/10 in10s 5 conn 0.8299 minsep 24.01 sortie 1174.6 fence 24.47 bad 0/0/0/0/0 home False (324.6 s)
+conveyor_bercurve_1e-3_r50_s4 found 10/10 in10s 6 conn 0.8299 minsep 24.24 sortie 1174.6 fence 22.52 bad 0/0/0/0/0 home False (324.9 s)
+conveyor_bercurve_1e-3_r50_s5 found 10/10 in10s 3 conn 0.8299 minsep 24.54 sortie 1174.8 fence 23.26 bad 0/0/0/0/0 home False (330.3 s)
+conveyor_bercurve_1e-2_r50_s1 found 10/10 in10s 0 conn 0.6743 minsep 25.0 sortie 1174.8 fence 24.92 bad 0/0/0/0/0 home False (349.4 s)
+conveyor_bercurve_1e-2_r50_s2 found 10/10 in10s 0 conn 0.8297 minsep 24.15 sortie 1174.4 fence 24.29 bad 0/0/0/0/0 home False (328.2 s)
+conveyor_bercurve_1e-2_r50_s3 found 10/10 in10s 0 conn 0.6844 minsep 24.22 sortie 1174.6 fence 23.23 bad 0/0/0/0/0 home False (314.9 s)
+conveyor_bercurve_1e-2_r50_s4 found 10/10 in10s 0 conn 0.8298 minsep 23.8 sortie 1174.6 fence 22.52 bad 0/0/0/0/0 home False (314.7 s)
+conveyor_bercurve_1e-2_r50_s5 found 10/10 in10s 0 conn 0.8299 minsep 24.18 sortie 1174.8 fence 23.26 bad 0/0/0/0/0 home False (306.1 s)
+conveyor_bercurve_1e-1_r50_s2 found 0/10 in10s 0 conn None minsep None sortie 0.0 fence None bad 0/0/0/0/0 home True (1047.0 s)
+conveyor_bercurve_1e-1_r50_s1 found 0/10 in10s 0 conn None minsep None sortie 0.0 fence None bad 0/0/0/0/0 home True (1055.9 s)
+conveyor_bercurve_1e-1_r50_s3 found 0/10 in10s 0 conn None minsep None sortie 0.0 fence None bad 0/0/0/0/0 home True (1054.5 s)
+conveyor_bercurve_1e-1_r50_s4 found 0/10 in10s 0 conn None minsep None sortie 0.0 fence None bad 0/0/0/0/0 home True (1016.8 s)
+conveyor_baseline_r50_s1 found 10/10 in10s 5 conn 0.8299 minsep 24.1 sortie 1174.8 fence 22.17 bad 0/0/0/0/0 home False (256.8 s)
+conveyor_baseline_r50_s1 after_ber: airborne at jump 16 last airborne 3233.0 home 21 landed out 3
+conveyor_baseline_r50_s2 found 10/10 in10s 4 conn 0.8298 minsep 24.17 sortie 1174.4 fence 24.29 bad 0/0/0/0/0 home False (251.4 s)
+conveyor_baseline_r50_s2 after_ber: airborne at jump 16 last airborne 3234.0 home 21 landed out 3
+conveyor_berpulse_1e-1_r50_s1 found 10/10 in10s 3 conn 0.6599 minsep 25.0 sortie 1174.8 fence 22.17 bad 0/0/0/0/0 home False (329.6 s)
+conveyor_berpulse_1e-1_r50_s1 after_ber: airborne at jump 16 last airborne 3193.0 home 20 landed out 4
+conveyor_berjump_1e-1_r50_s1 found 5/10 in10s 3 conn 0.6325 minsep 25.0 sortie 1174.8 fence 24.92 bad 0/0/0/0/0 home False (824.0 s)
+conveyor_berjump_1e-1_r50_s1 after_ber: airborne at jump 16 last airborne 2379.0 home 23 landed out 1
+conveyor_berpulse_1e-1_r50_s2 found 10/10 in10s 4 conn 0.6598 minsep 25.0 sortie 1174.4 fence 24.29 bad 0/0/0/0/0 home False (524.2 s)
+conveyor_berpulse_1e-1_r50_s2 after_ber: airborne at jump 16 last airborne 3193.0 home 20 landed out 4
+conveyor_bercurve_1e-1_r50_s5 found 0/10 in10s 0 conn None minsep None sortie 0.0 fence None bad 0/0/0/0/0 home True (1079.5 s)
+conveyor_baseline_r50_s3 found 10/10 in10s 5 conn 0.8299 minsep 24.01 sortie 1174.6 fence 24.47 bad 0/0/0/0/0 home False (386.7 s)
+conveyor_baseline_r50_s3 after_ber: airborne at jump 16 last airborne 3234.0 home 21 landed out 3
+conveyor_berjump_1e-1_r50_s2 found 6/10 in10s 3 conn 0.6323 minsep 25.0 sortie 1174.2 fence 24.29 bad 0/0/0/0/0 home False (900.8 s)
+conveyor_berjump_1e-1_r50_s2 after_ber: airborne at jump 16 last airborne 2379.0 home 23 landed out 1
+conveyor_berpulse_1e-1_r50_s3 found 10/10 in10s 2 conn 0.6598 minsep 25.0 sortie 1174.6 fence 24.47 bad 0/0/0/0/0 home False (465.3 s)
+conveyor_berpulse_1e-1_r50_s3 after_ber: airborne at jump 16 last airborne 3193.0 home 20 landed out 4
+conveyor_baseline_r50_s4 found 10/10 in10s 6 conn 0.8299 minsep 24.24 sortie 1174.6 fence 22.52 bad 0/0/0/0/0 home False (355.8 s)
+conveyor_baseline_r50_s4 after_ber: airborne at jump 16 last airborne 3233.0 home 21 landed out 3
+conveyor_berjump_1e-1_r50_s3 found 3/10 in10s 2 conn 0.6325 minsep 25.0 sortie 1174.6 fence 24.49 bad 0/0/0/0/0 home False (927.2 s)
+conveyor_berjump_1e-1_r50_s3 after_ber: airborne at jump 16 last airborne 2379.0 home 23 landed out 1
+conveyor_berpulse_1e-1_r50_s4 found 10/10 in10s 6 conn 0.6598 minsep 25.0 sortie 1174.4 fence 22.52 bad 0/0/0/0/0 home False (439.5 s)
+conveyor_berpulse_1e-1_r50_s4 after_ber: airborne at jump 16 last airborne 3193.0 home 20 landed out 4
+conveyor_baseline_r50_s5 found 10/10 in10s 3 conn 0.8299 minsep 24.54 sortie 1174.8 fence 23.26 bad 0/0/0/0/0 home False (350.1 s)
+conveyor_baseline_r50_s5 after_ber: airborne at jump 16 last airborne 3234.0 home 21 landed out 3
+conveyor_berjump_1e-1_r50_s4 found 7/10 in10s 5 conn 0.6324 minsep 25.0 sortie 1174.4 fence 22.52 bad 0/0/0/0/0 home False (937.0 s)
+conveyor_berjump_1e-1_r50_s4 after_ber: airborne at jump 16 last airborne 2379.0 home 23 landed out 1
+conveyor_berpulse_1e-1_r50_s5 found 10/10 in10s 2 conn 0.6599 minsep 25.0 sortie 1174.8 fence 23.26 bad 0/0/0/0/0 home False (670.0 s)
+conveyor_berpulse_1e-1_r50_s5 after_ber: airborne at jump 16 last airborne 3193.0 home 20 landed out 4
+conveyor_baseline_r100_s1 found 10/10 in10s 7 conn 0.7835 minsep 25.0 sortie 1174.4 fence 25.25 bad 0/0/0/0/0 home False (794.1 s)
+conveyor_baseline_r100_s1 after_ber: airborne at jump 14 last airborne 3476.0 home 13 landed out 11
+conveyor_berjump_1e-1_r50_s5 found 3/10 in10s 1 conn 0.6324 minsep 25.0 sortie 1174.8 fence 23.26 bad 0/0/0/0/0 home False (1375.8 s)
+conveyor_berjump_1e-1_r50_s5 after_ber: airborne at jump 16 last airborne 2379.0 home 23 landed out 1
+conveyor_baseline_r100_s2 found 10/10 in10s 7 conn 0.7835 minsep 25.01 sortie 1174.4 fence 25.38 bad 0/0/0/0/0 home False (801.2 s)
+conveyor_baseline_r100_s2 after_ber: airborne at jump 14 last airborne 3477.0 home 13 landed out 11
+conveyor_berjump_1e-1_r100_s1 found 5/10 in10s 4 conn 0.665 minsep 25.0 sortie 1174.4 fence 25.28 bad 0/0/0/0/0 home False (1544.7 s)
+conveyor_berjump_1e-1_r100_s1 after_ber: airborne at jump 14 last airborne 2386.0 home 22 landed out 2
+conveyor_baseline_r100_s3 found 10/10 in10s 6 conn 0.7836 minsep 25.0 sortie 1174.4 fence 24.91 bad 0/0/0/0/0 home False (727.0 s)
+conveyor_baseline_r100_s3 after_ber: airborne at jump 14 last airborne 3477.0 home 13 landed out 11
+conveyor_berjump_1e-1_r100_s2 found 7/10 in10s 4 conn 0.6563 minsep 25.01 sortie 1174.4 fence 25.38 bad 0/0/0/0/0 home False (1387.3 s)
+conveyor_berjump_1e-1_r100_s2 after_ber: airborne at jump 14 last airborne 2386.0 home 22 landed out 2
+conveyor_baseline_r100_s4 found 10/10 in10s 8 conn 0.7835 minsep 25.0 sortie 1174.4 fence 24.96 bad 0/0/0/0/0 home False (698.5 s)
+conveyor_baseline_r100_s4 after_ber: airborne at jump 14 last airborne 3477.0 home 13 landed out 11
+conveyor_berjump_1e-1_r100_s3 found 4/10 in10s 2 conn 0.6564 minsep 25.0 sortie 1174.4 fence 25.06 bad 0/0/0/0/0 home False (1260.5 s)
+conveyor_berjump_1e-1_r100_s3 after_ber: airborne at jump 14 last airborne 2386.0 home 22 landed out 2
+conveyor_baseline_r100_s5 found 10/10 in10s 9 conn 0.7835 minsep 25.01 sortie 1174.4 fence 25.04 bad 0/0/0/0/0 home False (604.6 s)
+conveyor_baseline_r100_s5 after_ber: airborne at jump 14 last airborne 3477.0 home 13 landed out 11
+conveyor_berjump_1e-1_r100_s4 found 4/10 in10s 3 conn 0.6563 minsep 25.0 sortie 1174.4 fence 25.63 bad 0/0/0/0/0 home False (975.9 s)
+conveyor_berjump_1e-1_r100_s4 after_ber: airborne at jump 14 last airborne 2386.0 home 22 landed out 2
+conveyor_berjump_1e-1_r100_s5 found 6/10 in10s 6 conn 0.6563 minsep 25.01 sortie 1174.4 fence 28.0 bad 0/0/0/0/0 home False (609.6 s)
+conveyor_berjump_1e-1_r100_s5 after_ber: airborne at jump 14 last airborne 2386.0 home 22 landed out 2
+ALL_DONE Tue Dec  1 20:32:14 IST 2026
