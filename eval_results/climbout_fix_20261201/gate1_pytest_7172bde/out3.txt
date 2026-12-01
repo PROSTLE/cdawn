@@ -1,0 +1,36 @@
+............F........................................................... [ 30%]
+........................................................................ [ 60%]
+.ss..................................................................... [ 90%]
+........................                                                 [100%]
+=================================== FAILURES ===================================
+_ test_a_refill_flies_out_at_the_search_layer_when_the_apron_has_no_gap_for_a_higher_climb _
+
+    def test_a_refill_flies_out_at_the_search_layer_when_the_apron_has_no_gap_for_a_higher_climb():
+        """D261: a refill may climb only to the search layer and fly out there onto its slot, as the line's entrants fly to
+        the waiting point. Its take-off column then stays one separation under the drones flying home over the apron at the
+        return layer; a climb to the return layer or above meets them, and with the landings and take-offs of the pads
+        beside it no launch time was clear before the slot left the line (twin, Q3 with both losses at R_COMM 100: the gate
+        link's refill ordered at 1511 s launched at 2184 s, after the line's end, and recovery stayed "never"). Here the
+        gate slot at R_COMM 100 and the spare whose pad gets no refill at all on the code before."""
+        s = _sched(100.0)
+        owner = s.roster.owner
+        spares = _spares(s)
+        t_off, x = 920.0, 21
+        assert x in spares
+        e = _on_slot(s, t_off, 1.0)
+        gone = t_off + 4.0
+        P = s.ch.period_s
+        r = br.plan_refill(s, e, x, t_off + 13.0, owner, spares=spares, gone_from=gone, min_cover_s=P)
+>       assert r is not None and r.refill and r.z == pytest.approx(s.zs) and r.layer_s == 0.0
+E       assert (None is not None)
+
+tests/test_bridge_refill.py:153: AssertionError
+=============================== warnings summary ===============================
+../../cdawn/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  ~/Desktop/iitb/cdawn/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_bridge_refill.py::test_a_refill_flies_out_at_the_search_layer_when_the_apron_has_no_gap_for_a_higher_climb
+1 failed, 237 passed, 2 skipped, 1 warning in 858.34s (0:14:18)

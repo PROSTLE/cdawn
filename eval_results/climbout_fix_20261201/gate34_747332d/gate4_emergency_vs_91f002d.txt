@@ -1,0 +1,49 @@
+emergency r50  s1  resp   464.2 (91f  1828.6) sites 10 (10) in10 5 (5) minsep 22.55 disp uav_18 t0 1230 eta 184
+emergency r50  s2  resp   464.0 (91f  1828.6) sites 10 (10) in10 4 (4) minsep 22.6 disp uav_18 t0 1230 eta 184
+emergency r50  s3  resp   464.0 (91f  1828.6) sites 10 (10) in10 5 (5) minsep 22.49 disp uav_18 t0 1230 eta 184
+emergency r50  s4  resp   464.2 (91f  1828.6) sites 10 (10) in10 6 (6) minsep 22.3 disp uav_18 t0 1230 eta 184
+emergency r50  s5  resp   464.0 (91f  1828.6) sites 10 (10) in10 3 (3) minsep 22.59 disp uav_18 t0 1230 eta 184
+emergency r50  s6  resp   464.0 (91f  1828.6) sites 10 (10) in10 7 (7) minsep 22.91 disp uav_18 t0 1230 eta 184
+emergency r50  s7  resp   464.2 (91f  1828.6) sites 10 (10) in10 5 (5) minsep 22.28 disp uav_18 t0 1230 eta 184
+emergency r50  s8  resp   464.0 (91f  1828.6) sites 10 (10) in10 8 (8) minsep 22.57 disp uav_18 t0 1230 eta 184
+emergency r50  s9  resp   464.0 (91f  1828.6) sites 10 (10) in10 7 (7) minsep 22.66 disp uav_18 t0 1230 eta 184
+emergency r50  s10 resp   464.2 (91f  1828.6) sites 10 (10) in10 6 (6) minsep 22.29 disp uav_18 t0 1230 eta 184
+emergency r100 s1  resp   546.0 (91f   546.0) sites 10 (10) in10 7 (7) minsep 25.0 disp uav_17 t0 1946 eta 181
+emergency r100 s2  resp   546.0 (91f   546.0) sites 10 (10) in10 7 (9) minsep 25.01 disp uav_17 t0 1946 eta 181
+emergency r100 s3  resp   546.0 (91f   546.0) sites 10 (10) in10 6 (6) minsep 25.0 disp uav_17 t0 1946 eta 181
+emergency r100 s4  resp   546.0 (91f   546.0) sites 10 (10) in10 8 (9) minsep 25.0 disp uav_17 t0 1946 eta 181
+emergency r100 s5  resp   546.0 (91f   546.0) sites 10 (10) in10 9 (8) minsep 25.01 disp uav_17 t0 1946 eta 181
+emergency r100 s6  resp   546.0 (91f   546.0) sites 10 (10) in10 7 (7) minsep 25.01 disp uav_17 t0 1946 eta 181
+emergency r100 s7  resp   546.0 (91f   546.0) sites 10 (10) in10 7 (5) minsep 24.38 disp uav_17 t0 1946 eta 181
+emergency r100 s8  resp   546.0 (91f   546.0) sites 10 (10) in10 7 (9) minsep 25.01 disp uav_17 t0 1946 eta 181
+emergency r100 s9  resp   546.0 (91f   546.0) sites 10 (10) in10 7 (7) minsep 25.01 disp uav_17 t0 1946 eta 181
+emergency r100 s10 resp   546.0 (91f   546.0) sites 10 (10) in10 7 (7) minsep 25.01 disp uav_17 t0 1946 eta 181
+combined  r50  s1  resp   456.0 (91f  1978.4) sites 10 (10) in10 4 (4) minsep 22.55 disp uav_18 t0 1230 eta 177
+combined  r50  s2  resp   593.2 (91f  1978.4) sites 10 (10) in10 3 (3) minsep 23.72 disp uav_23 t0 1371 eta 174
+combined  r50  s3  resp   456.0 (91f  2178.4) sites 10 (10) in10 4 (4) minsep 22.49 disp uav_18 t0 1230 eta 177
+combined  r50  s4  resp   456.0 (91f  1978.4) sites 10 (10) in10 4 (3) minsep 22.3 disp uav_18 t0 1230 eta 177
+combined  r50  s5  resp  1187.2 (91f  1978.4) sites 10 (10) in10 3 (2) minsep 25.0 disp uav_23 t0 1965 eta 168
+combined  r50  s6  resp  1187.2 (91f  1978.4) sites 10 (10) in10 7 (7) minsep 25.0 disp uav_23 t0 1965 eta 168
+combined  r50  s7  resp  1187.2 (91f  1978.4) sites 10 (10) in10 5 (4) minsep 25.0 disp uav_23 t0 1965 eta 168
+combined  r50  s8  resp   456.0 (91f  1978.4) sites 10 (10) in10 5 (4) minsep 22.57 disp uav_18 t0 1230 eta 177
+combined  r50  s9  resp  1187.2 (91f  2032.4) sites 10 (10) in10 7 (7) minsep 25.0 disp uav_23 t0 1965 eta 168
+combined  r50  s10 resp  1187.2 (91f  1978.4) sites 10 (10) in10 5 (6) minsep 25.0 disp uav_23 t0 1965 eta 168
+combined  r100 s1  resp   140.6 (91f   140.6) sites 10 (10) in10 6 (6) minsep 25.0 disp ['line over it']
+combined  r100 s2  resp   140.6 (91f   140.6) sites 10 (10) in10 6 (9) minsep 24.94 disp ['line over it']
+combined  r100 s3  resp   140.6 (91f   140.6) sites 10 (10) in10 5 (5) minsep 25.0 disp ['line over it']
+combined  r100 s4  resp   140.6 (91f   140.6) sites 10 (10) in10 7 (7) minsep 25.0 disp ['line over it']
+combined  r100 s5  resp   140.6 (91f   140.6) sites 10 (10) in10 9 (8) minsep 23.98 disp ['line over it']
+combined  r100 s6  resp   140.6 (91f   140.6) sites 10 (10) in10 6 (7) minsep 25.01 disp ['line over it']
+combined  r100 s7  resp   140.6 (91f   140.6) sites 10 (10) in10 7 (5) minsep 24.38 disp ['line over it']
+combined  r100 s8  resp   140.6 (91f   140.6) sites 10 (10) in10 6 (8) minsep 25.01 disp ['line over it']
+combined  r100 s9  resp   140.6 (91f   140.6) sites 10 (10) in10 7 (7) minsep 24.65 disp ['line over it']
+combined  r100 s10 resp   140.6 (91f   140.6) sites 10 (10) in10 6 (7) minsep 25.01 disp ['line over it']
+
+profile    R_COMM  n(new/91f)  response new / 91f     sites new / 91f   in10s new / 91f   min sep  missing
+emergency     50   10/10       464.1 /  1828.6    10.00 / 10.00      5.60 /  5.60      22.28  []
+emergency    100   10/10       546.0 /   546.0    10.00 / 10.00      7.20 /  7.40      24.38  []
+  NOTE emergency r100: mean sites or in_deadline lower than 91f002d (over the seeds both have)
+combined      50   10/10       835.3 /  2003.8    10.00 / 10.00      4.70 /  4.40      22.30  []
+combined     100   10/10       140.6 /   140.6    10.00 / 10.00      6.50 /  6.90      23.98  []
+  NOTE combined r100: mean sites or in_deadline lower than 91f002d (over the seeds both have)
+hard/covered/fence: PASS

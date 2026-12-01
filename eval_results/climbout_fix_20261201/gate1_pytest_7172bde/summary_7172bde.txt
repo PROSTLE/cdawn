@@ -1,0 +1,7 @@
+Full pytest, branch climbout-fix, Mac, 2026-12-01: shards 0-2 on 747332d, shard 3 re-run on 7172bde (its only change: tests/test_bridge_refill.py, the one failure of the 747332d run; cdawn/ identical). 4 shards round-robin over tests/test_*.py (shard*.txt).
+shard0: 143 passed, 1 warning in 986.20s (0:16:26)
+shard1: 233 passed, 1 skipped, 1 xfailed, 1 warning in 546.67s (0:09:06)
+shard2: 180 passed, 2 skipped, 1 warning in 867.45s (0:14:27)
+shard3 on 747332d: 1 failed, 237 passed, 2 skipped, 1 warning in 858.34s (0:14:18)
+shard3 on 7172bde: 238 passed, 2 skipped, 1 warning in 696.30s (0:11:36)
+total on 7172bde: 794 passed, 5 skipped, 1 xfailed, 0 failed

@@ -167,6 +167,21 @@ def test_two_excursions_in_flight_are_further_apart_than_a_separation(mission):
                     assert math.dist(x[1], y[1]) >= need - 0.05, (a.part, b.part, kk / 2)
 
 
+def test_no_route_leaves_its_pad_low_over_the_others(mission):
+    """07 D265: on the 1 km site with the organisers' geofence, every planned route moves sideways over the apron's
+    other pads only a separation or more above the search layer (the take-off columns' top, the entrants' layer)."""
+    s, _p, _g, flown = mission
+    assert s.fence is not None and flown
+    m = s.inp.min_sep_m
+    for r in flown:
+        others = [q for q in s.inp.pads_xy if math.dist(q, r.pad) > 1e-6]
+        for t in np.arange(r.t_top, r.t_home, 0.1):
+            q = r.pos(s, float(t))
+            if q is None or math.dist(q[:2], r.pad) <= 1e-6 or q[2] >= s.zs + m - 1e-6:
+                continue
+            assert all(math.dist(q[:2], o) >= m for o in others), (r.part, r.sysid, float(t), q)
+
+
 def test_routes_keep_a_separation_from_each_other(mission):
     s, _p, _g, flown = mission
     for i, a in enumerate(flown):

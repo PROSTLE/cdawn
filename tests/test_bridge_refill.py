@@ -140,17 +140,22 @@ def test_a_refill_flies_out_at_the_search_layer_when_the_apron_has_no_gap_for_a_
     return layer; a climb to the return layer or above meets them, and with the landings and take-offs of the pads
     beside it no launch time was clear before the slot left the line (twin, Q3 with both losses at R_COMM 100: the gate
     link's refill ordered at 1511 s launched at 2184 s, after the line's end, and recovery stayed "never"). Here the
-    gate slot at R_COMM 100 and the spare whose pad gets no refill at all on the code before."""
+    gate slot at R_COMM 100 and a spare whose pad gets no refill on the higher layers. 07 D266: the case here was spare
+    21 at 920 s until its leg to the slot (pad (-374, -3) -> (-304, -58)) was found to cut the apron's side outside the
+    organisers' geofence; such a launch is refused now, so the case is spare 22 at 500 s, whose leg stays inside."""
     s = _sched(100.0)
     owner = s.roster.owner
     spares = _spares(s)
-    t_off, x = 920.0, 21
+    t_off, x = 500.0, 22
     assert x in spares
     e = _on_slot(s, t_off, 1.0)
     gone = t_off + 4.0
     P = s.ch.period_s
+    chk = br._Check(s, e, x, t_off + 13.0, owner, (), spares, 3.0, gone_from=gone)
+    assert br._plan_rejoin(s, e, x, t_off + 13.0, chk, s.zs + 2.0 * s.inp.min_sep_m, 3.0, None, P) is None
     r = br.plan_refill(s, e, x, t_off + 13.0, owner, spares=spares, gone_from=gone, min_cover_s=P)
     assert r is not None and r.refill and r.z == pytest.approx(s.zs) and r.layer_s == 0.0
+    assert br.leg_inside(s, r.pad, r.join_xy)
     assert r.t_join + P <= s.clock.step_time(s.exit_step(e))                             # on its slot a step at least
     _assert_clear_on_schedule(s, r, e, x, t_off + 13.0, gone, spares)
     # never a later launch than before, and the same route where the launch is the same: the search layer is tried last

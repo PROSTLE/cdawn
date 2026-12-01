@@ -110,6 +110,19 @@ def z_over(s: "cv.Schedule", r: Route, t: float) -> float:
     return best
 
 
+def leg_inside(s: "cv.Schedule", a, b) -> bool:
+    """07 D266: does the straight leg a -> b (x, y) stay inside the organisers' geofence, as `land_out.reachable` asks of
+    a climb point (07 D263): the margin inside when it starts that far inside (a pad), else just inside? Without a fence
+    (the frontier fallback, a schedule built without one) every leg is. A bridge's way out and way home are straight
+    legs at its cruise layer; one that cuts the apron's side is slid along the edge by the safety layer, off the route
+    the check passed (twin, fail2 R_COMM 100 seed 1: a refill slid into a line drone coming home on the same layer)."""
+    from . import geofence
+    f = geofence.of_schedule(s)
+    if f is None:
+        return True
+    return f.segment_inside(a, b, f.margin if f.contains(a[0], a[1], f.margin) else 0.0)
+
+
 def route_pos(s: "cv.Schedule", r: Route, t: float, lost_pad=None) -> tuple[float, float, float] | None:
     """(x, y, height) the route flies at t; None before the launch and once down. On the apron (before `t_top`,
     after `t_desc`) this is the planned climb or descent; the check takes the whole column there (`band`)."""
@@ -484,7 +497,7 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
                     res = "late"
                 elif s.slot_q(tj, e) is not None:
                     join_xy = tuple(s.where(tj, e, lost_pad).pos[:2])
-                    if clear_span(stub(t0, t_go, tj, join_xy), t_top, tj):
+                    if leg_inside(s, pad, join_xy) and clear_span(stub(t0, t_go, tj, join_xy), t_top, tj):
                         res = (t_go, tj, join_xy)
             out[t0] = res
         return out[t0]
@@ -512,6 +525,9 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
                     tl = min(tl - CHECK_DT_S, td - home)
                 if tl - tj - 2.0 * layer_s < min_cover_s or tl <= tj:
                     return None                         # every earlier descent relays less still
+                if not leg_inside(s, lxy, pad):         # 07 D266: its way home inside the geofence
+                    td -= START_DT_S
+                    continue
                 hi = windows(conflicts_low(tj, tl))
                 r = stub(t0, t_go, tj, join_xy, tl, lxy, home, td, hi)
                 if clear_span(r, tj, td - CHECK_DT_S) and desc_clear(td, r):
@@ -536,6 +552,8 @@ def plan(s: "cv.Schedule", e: int, sysid: int, t_order: float, owner, others_rou
                     break
                 lxy = tuple(s.where(tl, e, lost_pad).pos[:2])
                 home = fm.leg_time(math.dist(lxy, pad), inp.v_max_mps, a)
+                if not leg_inside(s, lxy, pad):         # 07 D266: its way home inside the geofence
+                    continue
                 hi = windows(conflicts_low(tj, tl))
                 if not clear_span(stub(t0, t_go, tj, join_xy, tl, lxy, home, math.inf, hi), tj, tl + home):
                     continue
@@ -620,6 +638,8 @@ def _plan_rejoin(s: "cv.Schedule", e: int, sysid: int, t_order: float, chk: _Che
             if tj + layer_s + min_cover_s >= t_exit - layer_s or s.slot_q(tj, e) is None:
                 continue                                 # too little of its slot left
             r = _with(r, t_join=tj, join_xy=tuple(s.where(tj, e, pad).pos[:2]))
+            if not leg_inside(s, pad, r.join_xy):        # 07 D266: its way out inside the geofence
+                continue
             if chk.clear_span(r, t_top, r.t_land):       # the way out, the descent onto the slot, then the schedule
                 return r
         t0 += START_DT_S

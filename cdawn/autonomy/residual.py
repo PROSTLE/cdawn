@@ -298,9 +298,9 @@ class Leg:
 class Excursion:
     """One drone's flight over part of the uncovered area. The apron is where the line is busiest (a launch and a
     landing every period, returning drones holding over their pads on the return layer), so near it the excursion
-    keeps to the line's own layers: the autopilot's take-off and our climb only to the search layer over its pad,
-    then at that layer to a climb point on open ground (`land_out.candidate_spots`: two separations from every pad,
-    the GCS, the gate and the waiting point), up there to the cruise layer and out; back the same way to a climb
+    keeps to the line's own layers: the autopilot's take-off and our climb to the search layer over its pad, on up
+    over its pad to the cruise layer (07 D265), then at that layer to a climb point on open ground
+    (`land_out.candidate_spots`: two separations from every pad, the GCS, the gate and the waiting point) and out; back to a climb
     point, where it waits at the cruise layer for its slot on the apron, down to the search layer, over its pad and
     down. Or it lands on an open-ground spot straight from the cruise layer (07 D142's landing) and stays there."""
     part: int                                # which piece of the path (0, 1, ...)
@@ -610,9 +610,14 @@ def _timing(s, slack_s: float) -> dict:
 
 
 def _out_legs(s, pad, cp, t_top: float, z_hi: float) -> tuple[Leg, ...]:
+    """From the top of its take-off over its pad: 07 D265, up over its own pad to the cruise layer first, then across to
+    the climb point `cp` there. Before, it crossed at the search layer and climbed over `cp`: since 07 D263 put the climb
+    points in the corridor, that leg ran over the pad row at the height the line's entrants climb to and fly out at, and
+    a lag behind the clock (the safety layer slowing it near a late entrant) left it over the next take-off (twin, T3
+    R_SAFE 25: 22.94 m). The same two legs in the other order: the route's times, length and climb are unchanged."""
     lb = _LegBuilder(s, (pad[0], pad[1], s.zs), t_top)
-    lb.go((cp[0], cp[1], s.zs), s.inp.v_max_mps)
-    lb.go((cp[0], cp[1], z_hi), s.inp.climb_max_mps)
+    lb.go((pad[0], pad[1], z_hi), s.inp.climb_max_mps)
+    lb.go((cp[0], cp[1], z_hi), s.inp.v_max_mps)
     return tuple(lb.out)
 
 
@@ -1265,6 +1270,22 @@ def recall(s, r: Excursion, t_c: float, owner, others=(), spares=(), slack_s: fl
     return kept_way
 
 
+def _onward(s, r: Excursion, t: float, q) -> tuple[Leg, ...] | None:
+    """07 D265: `r`'s legs flown on from `t` (no lane) up to the first leg end from which the straight leg to the spot `q`
+    stays inside the geofence (`land_out.reachable`), or None if there is none before its lanes."""
+    from .land_out import reachable
+    out = tuple(lg for lg in r.legs if lg.t1 <= t)
+    for lg in r.legs:
+        if lg.t1 <= t:
+            continue
+        if lg.search:
+            return None
+        out += (lg,)
+        if reachable(s, lg.b[:2], [q]):
+            return out
+    return None
+
+
 def _cut(cur: Leg, t: float, a: float) -> Leg:
     """`cur` flown until `t` and then braked to a stop: the same positions up to `t` (its profile is rest to rest, so it is
     shortened to end where the braking does), the whole leg if it is braking already."""
@@ -1310,8 +1331,15 @@ def _to_spot(s, r: Excursion, t: float, p, tm, chk, spots, slack_s: float, fits,
     here = kept + ((_cut(cur, t, s.inp.a_max_mps2),) if cur is not None else (Leg(r.t_home, t, p, p, 0.0),))
     stop = here[-1].b
     from .land_out import reachable
-    for q in sorted(reachable(s, stop[:2], spots), key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
-        hl = _home(s, here, q, tm["z_hi"])
+    near = set(reachable(s, stop[:2], spots))
+    # 07 D265: over the apron (its climb over its pad, its way across to the climb point) a spot whose straight leg would
+    # cut the apron's corner is reached along its planned way out to the first point a straight leg there stays inside
+    # (its climb point at the latest); before, such a spot was left out and a T_MAX recall kept a way home past the limit
+    for q in sorted(spots, key=lambda q: math.dist(stop[:2], q))[:SPOTS_TRIED]:
+        way = here if q in near else _onward(s, r, t, q)
+        if way is None:
+            continue
+        hl = _home(s, way, q, tm["z_hi"])
         n = replace(_make(s, r.part, r.sysid, r.pad, r.t0, tm, hl, 0.0, q, slack_s, spot=q), t_top=r.t_top, t_cut=t,
                     recalled=True)
         td = n.t_home
