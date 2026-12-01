@@ -75,6 +75,7 @@ the video for it.
 `events.jsonl`, the organisers' pose archive and `fence_check.json`; every number on them is in `numbers.json` and
 matches the flight's README (23.49 m, 9 of 10 sites, 7 inside 10 s, outage 90 s). Use them split-screen beside the
 replay (replay left, graph right), with a thin vertical line moved along in the editor at the replay's T+.
+**Chosen (the user, 2026-12-01): the dark set `video_graphs_dark/` goes in the video; the white set in the report.**
 
 | File | Shows | Use in shot |
 |---|---|---|
