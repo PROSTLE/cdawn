@@ -138,13 +138,20 @@ linkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_
 linkGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX_LINKS * 6), 3));
 const linkLines = new THREE.LineSegments(linkGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, fog: false }));
 linkLines.frustumCulled = false; G.links.add(linkLines);
+// 07 D269: the links on the route to the GCS (the relay line) are drawn as tubes whose width follows the camera distance,
+// so the line reads from the overview; a WebGL line is one pixel wide whatever the zoom
+const MAX_ROUTE = 160, ROUTE_W = 0.0016;
+const routeTubes = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthTest: false, fog: false, toneMapped: false }), MAX_ROUTE);
+routeTubes.frustumCulled = false; routeTubes.renderOrder = 6; routeTubes.count = 0; G.links.add(routeTubes);
+const _up = new THREE.Vector3(0, 1, 0), _dir = new THREE.Vector3(), _mid = new THREE.Vector3(), _q = new THREE.Quaternion(), _sc = new THREE.Vector3(), _m4 = new THREE.Matrix4();
 const LINK_OK = new THREE.Color(0xe6edf3),        // a healthy link is neutral; colour only for weak / failing (07 D174)
       LINK_WARN = new THREE.Color(0xffc53d), LINK_BAD = new THREE.Color(0xff5a52);
 
 function nodePos(name) { if (name === 'GCS') return gcsNode; const A = fleet.get(name); return A ? A.root.position : null; }
 function updateLinks(st) {
   const P = linkGeo.attributes.position.array, C = linkGeo.attributes.color.array;
-  let n = 0;
+  let n = 0, tubes = 0;
   for (const [a, b, pdr, route] of st.links) {
     if (n >= MAX_LINKS) break;
     const pa = nodePos(a), pb = nodePos(b); if (!pa || !pb) continue;
@@ -152,7 +159,13 @@ function updateLinks(st) {
     const c = pdr > 0.95 ? LINK_OK : pdr > 0.8 ? LINK_WARN : LINK_BAD, k = route ? 1 : 0.38;      // routes bright, spare links dim
     C.set([c.r * k, c.g * k, c.b * k, c.r * k, c.g * k, c.b * k], n * 6);
     n++;
+    if (!route || tubes >= MAX_ROUTE) continue;
+    _dir.copy(pb).sub(pa); const len = _dir.length(); if (len < 0.5) continue;
+    _mid.copy(pa).add(pb).multiplyScalar(0.5); const w = Math.max(camera.position.distanceTo(_mid) * ROUTE_W, 0.08);
+    _m4.compose(_mid, _q.setFromUnitVectors(_up, _dir.divideScalar(len)), _sc.set(w, len, w));
+    routeTubes.setMatrixAt(tubes, _m4); routeTubes.setColorAt(tubes, c); tubes++;
   }
+  routeTubes.count = tubes; routeTubes.instanceMatrix.needsUpdate = true; if (routeTubes.instanceColor) routeTubes.instanceColor.needsUpdate = true;
   linkGeo.setDrawRange(0, n * 2);
   linkGeo.attributes.position.needsUpdate = true; linkGeo.attributes.color.needsUpdate = true;
 }
@@ -178,16 +191,21 @@ function updateSlots(st) {
   for (const [x, y] of st.slots) { const m = pool.next(); m.scale.setScalar(r); m.position.copy(w2t(x, y, groundAt(x, y) + canopyTop)); }
   pool.done();
 }
+const fpFill = new THREE.Group(); scene.add(fpFill);          // its own group: G.fp's pool indexes its children
 function updateFootprints(st) {
   const cam = S.init.camera;
   const pool = pooled(G.fp, () => { const l = new THREE.LineLoop(new THREE.BufferGeometry(), hud(new THREE.LineBasicMaterial({ color: 0xffffff, opacity: 0.75 }))); l.renderOrder = 5; l.frustumCulled = false; return l; });
+  const fill = pooled(fpFill, () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const m = new THREE.Mesh(g, hud(new THREE.MeshBasicMaterial({ opacity: 0.16, side: THREE.DoubleSide, fog: false, toneMapped: false }))); m.renderOrder = 4; m.frustumCulled = false; return m; });
   for (const d of st.drones) {
     if (!['SCT', 'EXC', 'CNF', 'MUL'].includes(d.role) || d.agl <= 0 || d.status !== 'ok' || d.state === 'PAD_READY' || d.state === 'CHARGING') continue;
     const w = cam.w * d.agl / cam.fx / 2, l = cam.h * d.agl / cam.fx / 2, yaw = d.yaw ?? 0, c = Math.cos(yaw), s = Math.sin(yaw);
     const pts = [[l, w], [l, -w], [-l, -w], [-l, w]].map(([a, b]) => { const x = d.pos[0] + a * c - b * s, y = d.pos[1] + a * s + b * c; return w2t(x, y, groundAt(x, y) + 0.6); });
     const o = pool.next(); setPts(o, pts); o.material.color.setHex(ROLE_COLOR[d.role]);
+    const f = fill.next(), q = f.geometry.attributes.position; pts.forEach((p, i) => q.setXYZ(i, p.x, p.y, p.z)); q.needsUpdate = true;   // what the camera sees now
+    f.material.color.setHex(ROLE_COLOR[d.role]);
   }
-  pool.done();
+  pool.done(); fill.done();
 }
 function updatePaths(st) {
   const pool = pooled(G.paths, () => { const l = new THREE.Line(new THREE.BufferGeometry(), hud(new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 5, gapSize: 4, opacity: 0.7 }))); l.renderOrder = 5; l.frustumCulled = false; return l; });
@@ -1204,7 +1222,7 @@ document.querySelectorAll('#forest-mode button').forEach((b) => b.addEventListen
 }));
 $('sun-elev').addEventListener('input', (e) => { const v = Number(e.target.value); $('sun-elev-v').textContent = `${v}°`; stage.setSun(v, stage.sunAzim); });
 function applyLayers(changed) {
-  G.links.visible = S.layers.links; G.slots.visible = S.layers.slots; G.fp.visible = S.layers.footprints; G.paths.visible = S.layers.paths;
+  G.links.visible = S.layers.links; G.slots.visible = S.layers.slots; G.fp.visible = fpFill.visible = S.layers.footprints; G.paths.visible = S.layers.paths;
   const cinema = document.body.classList.contains('cinema');          // cinema view shows the scene itself: no data tints
   shared.uBeliefOn.value = S.layers.belief && !cinema ? 1 : 0; shared.uKnownOn.value = S.layers.canopy && !cinema ? 1 : 0;
   shared.uContourOn.value = S.layers.contours && !cinema ? 1 : 0;

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 const SPAN = 0.55;                    // model arm span (m); the draw scale below is what the eye sees
-export const GLYPH = { nearDist: 90, minScale: 1.5, maxScale: 13 };       // scale = clamp(dist / nearDist, min, max)
+export const GLYPH = { nearDist: 90, minScale: 1.5, maxScale: 22 };       // scale = clamp(dist / nearDist, min, max)
 const TRAIL_N = 220, TRAIL_STEP = 2.5;                                      // points kept; metres between points
 
 const geo = {

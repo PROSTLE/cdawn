@@ -9,6 +9,11 @@ export const w2t = (x, y, z) => new THREE.Vector3(x, z, -y);
 // a muted slate sky that sits with the dark panels; the fog takes the horizon colour, so distance fades to it
 const SKY_ZENITH = new THREE.Color(0x1e2c3d), SKY_HORIZON = new THREE.Color(0x5d6b76), SKY_HAZE = new THREE.Color(0x7c7a74);
 
+// 07 D269: the backdrop behind their world. Their flat light grey (07 D267) was the largest and brightest thing on a
+// dark page and the ground read as a board cut out of it; a dark sky with a little distance haze keeps the eye on the
+// swarm. Their ground, grass, trees, site, plates and sun stay as D267 measured them.
+const DARK_ZENITH = new THREE.Color(0x0a0e14), DARK_HORIZON = new THREE.Color(0x1a222c), DARK_HAZE = new THREE.Color(0x242e39);
+
 // 07 D267: how much of their light reaches a surface, as fractions of the light and ambient values of their world file
 // (Gazebo's own shading keeps some back). Measured on q3f's camera frames: a 0.95 white canopy shows 212, tree shadow on
 // grass is 0.19 of the lit grass beside it.
@@ -84,18 +89,17 @@ export function createStage(canvas, viewportEl) {
 
   // sky dome: vertical gradient + haze band + sun glow, follows the camera
   const skyU = { uSun: { value: new THREE.Vector3(0, 1, 0) }, uZenith: { value: SKY_ZENITH }, uHorizon: { value: SKY_HORIZON }, uHaze: { value: SKY_HAZE },
-    uFlat: { value: 0 }, uFlatColor: { value: new THREE.Color() } };
+    uGlow: { value: 1 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }',
-    fragmentShader: `uniform vec3 uSun, uZenith, uHorizon, uHaze, uFlatColor; uniform float uFlat; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uSun, uZenith, uHorizon, uHaze; uniform float uGlow; varying vec3 vDir;
       void main(){ vec3 d = normalize(vDir); float h = max(d.y, 0.0);
         vec3 c = mix(uHorizon, uZenith, pow(h, 0.55));
         float s = max(dot(d, normalize(uSun)), 0.0);
         c = mix(c, uHaze, pow(1.0 - h, 6.0) * 0.55);
-        c += vec3(1.0, 0.86, 0.62) * (pow(s, 420.0) * 1.6 + pow(s, 9.0) * 0.16);
+        c += uGlow * vec3(1.0, 0.86, 0.62) * (pow(s, 420.0) * 1.6 + pow(s, 9.0) * 0.16);
         if (d.y < 0.0) c = mix(uHorizon, uHorizon * 0.82, min(-d.y * 4.0, 1.0));
-        if (uFlat > 0.5) c = uFlatColor;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -112,17 +116,18 @@ export function createStage(canvas, viewportEl) {
     quality: { pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fps: 0, frameMs: 0, level: 'high', throttled: false } };
 
   /** The organisers' sky and light (07 D267; `scene` of init.organiser_look), or null for ours. Call before fit():
-   *  one flat colour above and below the horizon, no fog and no tone mapping (theirs has none), a white sun. */
+   *  no tone mapping (theirs has none) and their white sun, in front of a dark backdrop (07 D269). */
   stage.setLook = (scn) => {
     const was = stage.look; stage.look = scn ?? null;
-    skyU.uFlat.value = scn ? 1 : 0;
+    skyU.uZenith.value = scn ? DARK_ZENITH : SKY_ZENITH; skyU.uHorizon.value = scn ? DARK_HORIZON : SKY_HORIZON;
+    skyU.uHaze.value = scn ? DARK_HAZE : SKY_HAZE; skyU.uGlow.value = scn ? 0 : 1;
     renderer.toneMapping = scn ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     if (!scn) {
       scene.fog.color.copy(SKY_HORIZON); hemi.color.setHex(0xd6e6ff); hemi.groundColor.setHex(0x55603f);
       if (was) { stage.sunElev = 38; stage.sunAzim = 128; }
       return;
     }
-    skyU.uFlatColor.value.setRGB(...scn.background); scene.fog.color.setRGB(...scn.background);
+    scene.fog.color.copy(DARK_HORIZON);
     hemi.color.setRGB(1, 1, 1); hemi.groundColor.setRGB(1, 1, 1);
     const [x, y, z] = scn.sun_direction;                                 // the way the light travels; the sun is the other way
     stage.sunElev = THREE.MathUtils.radToDeg(Math.atan2(-z, Math.hypot(x, y)));
@@ -140,7 +145,7 @@ export function createStage(canvas, viewportEl) {
   stage.fit = (b) => {
     stage.bounds = b;
     const span = Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
-    scene.fog.density = stage.look ? 0 : 0.55 / span;                      // ~40 % haze at one world-diagonal
+    scene.fog.density = (stage.look ? 0.16 : 0.55) / span;                      // ~40 % haze at one world-diagonal
     sky.scale.setScalar(span * 9); camera.far = span * 20; camera.updateProjectionMatrix();
     controls.maxDistance = span * 2.2; controls.minDistance = 6;
     stage.setSun(stage.sunElev, stage.sunAzim);
