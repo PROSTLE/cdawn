@@ -1,0 +1,20 @@
+Docker image of main 098c2be (code of 79e6f5f), 2026-12-01, Docker 29.7.2 on an arm64 Mac. No uavsim ran: q3f's log, played by a stand-in runner.
+The docs are copied into the image, so an image built from a later docs-only commit has another digest.
+
+arm64  cdawn:handin-arm64  sha256:6a6ba5612b5eceb3619acdee11880efee91227859838d47b9ed2a1ba4f3ea6f9  579 MB, package layer from the build cache
+amd64  cdawn:handin-amd64  sha256:82d600d0d69bc7de34eee25824897158cd773a21423480d542256d01dd0e343c  built with --no-cache, 26.7 s; run under emulation
+pip freeze: the same in both; every package of requirements.txt is pinned
+
+uavsim console, started by scripts/uavsim_console.sh with the organisers' checkout mounted read-only, uid 1000
+(changed for the Mac: the network shared with the stand-in's container instead of --network host)
+  first full state of the page (init + state + slow): arm64 0.6 s, amd64 (emulated) 1.1 s
+  the same on an image of 28a8ae8, arm64: init after 289.9 s (no design cache in the image)
+  1452 trees of theirs, geofence boxes, R_SAFE live top 24 m, lights, recovery 181.7 s / 0.0 s (provisional at mission 1503 s)
+  mission log download 200, 41 MB, 58 files; page loads nothing from another host; no browser error
+  amd64: fail_uav, set_param ber, gcs_outage, emergency, fail_role (-> fail_uav) received by the runner's port; R_SAFE 30 refused by the console
+twin console (scripts/run.sh console): opens on its draft in 0.2 s (arm64), 0.5 s (amd64)
+  arm64, Launch, seed 1, empty cache: planned in 489.0 s; one searcher switched off at about 700 s, flown on 250 s:
+  losses [('uav_5', 90.9, not never)], 0 collisions, 0 separation violations, 0 fence exits, closest pair 25.0 m
+tests in the arm64 image (8 files): 62 passed, 5 skipped (pymavlink not in the image: test_server_uavsim.py; their checkout not beside it: 4 of test_server_forest.py)
+
+Not run: on the organisers' machine, with --network host, or beside a flying uavsim; amd64 on real x86-64 hardware
