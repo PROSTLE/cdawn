@@ -55,7 +55,7 @@ time + 30.8 s in `q3f`.
 | 4b | 1:45–2:10 | **Drone switched off at 900 s** | replay `--from 895` ×5, select gimbal_11 | Fault recovery 15 % · "detected 0.8 s · turn handed on 0.4 s · bridge ordered 11 s · lands on its planned spot" | the line does not wait: the next drone takes its turn, a spare is sent, the dead drone glides to a checked spot |
 | 4c | 2:10–2:25 | **Packet loss 20 %, 1050–1200 s** | replay `--from 1045` ×20, links panel | Communication resilience · "report PDR 30/31 = 0.968 over the flight" | retries and acknowledged images; reports still arrive |
 | 4d | 2:25–2:45 | **New emergency region at 1300 s** | replay `--from 1295` ×20, the region marker | Mission · "emergency task at once · line footprint reaches it in 350.5 s; a turn would take 385.5 s → keep the line" | the swarm prioritises it and chooses the faster way to cover it (decision logged) |
-| 4e | 2:45–3:10 | **Gate relay switched off at 1500 s** (the drone next to the GCS) | replay `--from 1495` ×5, link colours | Relay & role management 20 % · "detected 0.6 s · bridge ordered 11 s · route to the GCS restored" | the most critical relay lost; the line heals around it |
+| 4e | 2:45–3:10 | **Gate relay switched off at 1500 s** (the drone next to the GCS) | replay `--from 1495` **×8** (25 s reaches T+28:15; ×5 would stop at T+27:00, before the recovery), link colours | Relay & role management 20 % · "detected 0.6 s · spare ordered after 11 s · spare in the line and every line drone reconnected **142 s** after the loss (R_COMM 100, from the flight log)" | the most critical relay lost: for about two minutes almost the whole line is cut off and holds its messages, apart from two short contacts as it swings; a spare launches, joins, and the line keeps its route to the GCS from there |
 | 5 | 3:10–3:30 | The control panel, live | twin console `python -m cdawn.server`, ×1 | caption **"twin (our simulator), same autonomy code"** · click Switch off on a row; BER slider to 1e-3; R_COMM 100 → 75 | the evaluators' panel: switch off any drone, move the bit-error slider, change parameters with no restart (same panel drives `uavsim` via the runner) |
 | 6 | 3:30–3:48 | Safety and the hard constraints | `tracks.png`, terminal output of `bag_check`, `fence_check`, `pad_check`, `mission_log_check` | Safety 10 % · "closest pair 23.49 m ≥ R_SAFE 20 · longest sortie 1161.4 s < 1200 s · 0 drones outside the geofence · 24/24 on pads or planned spots · mission log OK" | checked on every pose of the organisers' 10 Hz log |
 | 7 | 3:48–4:05 | Results card | slide from report §10 | `uavsim`: `b100` (undisturbed) beside `q3f` (disturbed); twin mean ± std over seeds, labelled twin | the same numbers as the report, each with its log |
@@ -63,6 +63,13 @@ time + 30.8 s in `q3f`.
 
 `X s` in shot 3 and every other number: read it from `events.jsonl.gz` / the check files of `q3f` when recording,
 never typed from memory.
+
+**Shot 4e's 142 s** (from `q3f`'s `events.jsonl.gz`, mission times): `gimbal_9` off at 1500.2 s; every drone holding a
+line slot has a route to the GCS at 1524.5–1531.8 s, 1616.2–1619.3 s, and from 1636.0 s to 2729.7 s without a break;
+`gimbal_20` is on station at 1642.2 s. Sites 9 and 6, found at 1579.7 s and 1583.7 s in the gap, reach the GCS at
+1615.4 s and their images 36.1 s and 32.2 s after the find: outside the 10 s, so do not say every report was in time.
+The console's "Last report ≤ 10 s" light turns red at about T+26:56 and stays red in this clip: that is correct, leave it in.
+Do not caption this shot "0 s" (07 D121's recovery measures an empty slot, not the route).
 
 **Optional swap (only if it lands and passes in time):** `q3e` (the same flight on `35b0e74` with the emergency
 dispatch, 07 D264) lands about 2 Dec 02:00–04:00 IST. If it passes every check and the hand-in commit becomes
@@ -105,7 +112,7 @@ editor with a short cross-dissolve, rather than switching live.
 | 5b Drone switched off | Map for the hole and hand-over → 3D Follow **Fly-by** on the spare | lost `gimbal_11` T+15:00; turn to `gimbal_17`; spare `gimbal_23` launches T+16:04, in place ~T+17:50 |
 | 5c Packet loss | Map, links graph beside it; quick 3D Follow on the finder | `gimbal_13` finds site 1 at T+17:49, reported in 0.1 s |
 | 5d New priority area | Map (the mark and the line's footprint reaching it) | T+21:40 |
-| 5e Relay next to ground station lost | Map (the line cut at the ground-station end) → 3D Follow **Chase** on the spare to its slot | lost `gimbal_9` T+25:00; spare `gimbal_20` launches T+26:41, joins ~T+27:21 |
+| 5e Relay next to ground station lost | Map (the line cut at the ground-station end) → 3D Follow **Chase** on the spare to its slot | lost `gimbal_9` T+25:00; spare `gimbal_20` launches T+26:41, on station T+27:22 (142 s after the loss) |
 | 9 Close | 3D Orbit around the ground-station apron, drones landing | T+40:00 on, ×60 |
 
 **Labels** (Layers → Labels; the console remembers the choice, so set it before each take): Cinema hides every
