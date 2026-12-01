@@ -108,7 +108,13 @@ editor with a short cross-dissolve, rather than switching live.
 | 5e Relay next to ground station lost | Map (the line cut at the ground-station end) → 3D Follow **Chase** on the spare to its slot | lost `gimbal_9` T+25:00; spare `gimbal_20` launches T+26:41, joins ~T+27:21 |
 | 9 Close | 3D Orbit around the ground-station apron, drones landing | T+40:00 on, ×60 |
 
-Cinema mode hides the panels and the data tints: use it only for shots 1 and 9. Disturbance shots keep the event
+**Labels** (Layers → Labels; the console remembers the choice, so set it before each take): Cinema hides every
+label itself and shows a caption for the followed drone (name, role, height, battery), so the 3D Follow hero shots
+are taken in Cinema. Map and 3D overview shots use **Compact** (a number on each flying drone, a tag only on the one
+that needs a look: switched off, radio off); never Full (24 tags) and never None in a disturbance shot. The console
+names drones `UAV-<n>` (`gimbal_11` = UAV-11): say the same names in the voice-over.
+
+Cinema mode hides the panels and the data tints: use it only for shots 1 and 9 and the Follow hero shots. Disturbance shots keep the event
 banner and timer visible (judges need the numbers). Before recording, check in one ×60 pass that the banner, the Map
 links and Follow all work in a replay.
 
