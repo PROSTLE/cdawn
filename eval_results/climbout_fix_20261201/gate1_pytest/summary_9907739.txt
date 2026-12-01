@@ -1,0 +1,6 @@
+Full pytest on 9907739 (branch climbout-fix), 4 shards round-robin over tests/test_*.py (shard*.txt), Mac, 2026-12-01.
+shard0: 231 passed, 1 skipped, 1 xfailed, 1 warning in 578.52s (0:09:38)
+shard1: 183 passed, 2 skipped, 1 warning in 968.20s (0:16:08)
+shard2: 235 passed, 2 skipped, 1 warning in 863.27s (0:14:23)   (re-run alone: out2.txt was also written by an earlier run on f88dc44)
+shard3: 143 passed, 1 warning in 1040.61s (0:17:20)
+total: 792 passed, 5 skipped, 1 xfailed, 0 failed

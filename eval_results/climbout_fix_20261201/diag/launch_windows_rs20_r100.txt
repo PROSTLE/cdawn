@@ -1,0 +1,11 @@
+15 (-618.0, -3.0) clear launch times of 480: old 83 new 24
+16 (-618.0, 3.0) clear launch times of 480: old 82 new 24
+17 (-618.0, 9.0) clear launch times of 480: old 86 new 45
+18 (-618.0, 15.0) clear launch times of 480: old 115 new 140
+19 (-624.0, -15.0) clear launch times of 480: old 110 new 155
+20 (-624.0, -9.0) clear launch times of 480: old 96 new 92
+21 (-624.0, -3.0) clear launch times of 480: old 103 new 45
+22 (-624.0, 3.0) clear launch times of 480: old 104 new 47
+23 (-624.0, 9.0) clear launch times of 480: old 104 new 122
+24 (-624.0, 15.0) clear launch times of 480: old 122 new 229
+R_SAFE 20.0 R_COMM 100.0 total old 1005 new 923
