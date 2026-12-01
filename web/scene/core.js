@@ -145,7 +145,7 @@ export function createStage(canvas, viewportEl) {
   stage.fit = (b) => {
     stage.bounds = b;
     const span = Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
-    scene.fog.density = (stage.look ? 0.3 : 0.55) / span;                      // ~40 % haze at one world-diagonal
+    scene.fog.density = (stage.look ? 0.5 : 0.55) / span;                      // ~40 % haze at one world-diagonal
     sky.scale.setScalar(span * 9); camera.far = span * 20; camera.updateProjectionMatrix();
     controls.maxDistance = span * 2.2; controls.minDistance = 6;
     stage.setSun(stage.sunElev, stage.sunAzim);

@@ -383,7 +383,14 @@ function setCam(mode) {
     }
     controls.target.copy(target);
     const P = pts.map(([x, y]) => w2t(x, y, groundAt(x, y)));
-    const d = Math.max(...(mode === 'auto' ? [-AUTO_SWAY, 0, AUTO_SWAY] : [0]).map((s) => fitDistance(target, dirAt(at + s), P)));   // moves the camera itself: run it first
+    // near ground looks bigger than far ground, so the closest fit aims a little off the middle: try a few aims and keep the closest
+    const turns = mode === 'auto' ? [-AUTO_SWAY, 0, AUTO_SWAY] : [0], mid = target.clone(); let d = Infinity;
+    for (let k = mode === 'orbit' ? 0 : -8; k <= (mode === 'orbit' ? 0 : 8); k++) {
+      const aim = mid.clone().addScaledVector(w2t(Math.cos(at), Math.sin(at), 0), k * 0.03 * size);
+      const dk = Math.max(...turns.map((s) => fitDistance(aim, dirAt(at + s), P)));       // moves the camera itself: set it after
+      if (dk < d) { d = dk; target.copy(aim); }
+    }
+    controls.target.copy(target);
     camera.position.copy(target).addScaledVector(dir, d); swayMid = Math.atan2(dir.x, dir.z);
   } else if (mode === 'top') {
     controls.target.copy(w2t(cx, cy, cz)); camera.position.copy(w2t(cx, cy - size * 0.002, cz + size * 1.12));

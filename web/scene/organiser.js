@@ -75,12 +75,12 @@ function buildGround(init, scn, group, T) {
   return m;
 }
 
-/** Backdrop only (07 D271): plain ground carried on to the haze. It is a little under their ground and dimmer and cooler, so the
+/** Backdrop only (07 D271): plain ground carried on to the haze. It is a little under their ground and cooler, so the
  *  edge of the modelled world stays readable; the mouse does not pick it. */
-const FAR_SPANS = 9, FAR_BELOW_M = 1, FAR_DIM = 0.5, FAR_COOL = new THREE.Color(0x3c4a52);
+const FAR_SPANS = 9, FAR_BELOW_M = 1, FAR_DIM = 0.75, FAR_COOL = new THREE.Color(0x7d8f92);
 function buildFarGround(init, group, T, mean) {
   const [ax, bx, ay, by] = init.extent, span = Math.hypot(bx - ax, by - ay);
-  const mat = new THREE.MeshLambertMaterial({ color: mean.clone().multiplyScalar(FAR_DIM).lerp(FAR_COOL, 0.55) });
+  const mat = new THREE.MeshLambertMaterial({ color: mean.clone().multiplyScalar(FAR_DIM).lerp(FAR_COOL, 0.3) });
   mat.polygonOffset = true; mat.polygonOffsetFactor = 4; mat.polygonOffsetUnits = 16;
   const m = new THREE.Mesh(new THREE.CircleGeometry(span * FAR_SPANS, 96).rotateX(-Math.PI / 2), mat);
   m.position.set((ax + bx) / 2, T.bounds.hmin - FAR_BELOW_M, -(ay + by) / 2); m.receiveShadow = true; m.renderOrder = -5;
