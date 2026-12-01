@@ -74,6 +74,8 @@ frames (`mission_log/images/`, about 30 MB) to `../uavsim_runs/<out>_mission_log
 
 ## 4. Twin runs (on the Mac, shared: watch the load and the disk)
 
+**T3 + the §7 sets re-flown on the hand-in `747332d` (= main `28a8ae8`; later main commits touch only the console): done** (93 flights, `eval_results/final_rerun_747332d_20261201/`: 0 hard-constraint events, 0 drones outside the fence, the 3 R_COMM 40 / R_SAFE 35 flights refused by design; 1 Dec 20:32 IST). Quote these. `eval_results/final_rerun_35b0e74_20261201/` is the **fallback only, not the hand-in** (two R_SAFE 25 breaches, fixed by D265); quote it only if the hand-in falls back to `35b0e74`. `b100` in `uavsim` flies `28a8ae8` (§3).
+
 **T1 + T2 re-flown on `91f002d`: done** (160 flights, `eval_results/final_91f_20261130/`: 10/10 sites in each, 0 hard-constraint events, 0 drones outside the fence; 1 Dec 04:03 IST). Set-up (2026-11-30 evening, `../final_twin_91f_20261130/`, `run.sh`): seeds 1–10, R_COMM 50 and
 100, all 8 profiles (baseline, fail1–3, gcs_outage, ber_1e-4, emergency, combined), every pose judged against the
 organisers' fence (`eval_results/geofence_20261130/fence_watch.py`); about 6.5 h with 4 workers. These replace the
