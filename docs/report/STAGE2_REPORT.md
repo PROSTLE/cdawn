@@ -202,11 +202,11 @@ Every disturbance the challenge names was injected, alone and in combination. Ac
 *Figure 7. `uavsim` flight {{d.id}}: four disturbance types in one mission. (a) Airborne drones and those with a route to the GCS. (b) Packets held in store-and-forward queues. (c) Closest airborne pair in each 15 s window, clipped at 80 m. Grey bands and dashed lines mark the injections.*
 
 **[Insert Figure 8: `figures/fig8_relay_break.png`]**
-*Figure 8. The gate relay is switched off at T+25:00 in `uavsim` flight q3f (code `91f002d`): logged positions and radio links. (b) The next drone in the rotation already holds the gate slot, but the line has moved out of its range. (d) The following drone and the spare have filled the two empty slots. The three drones still without a route are two outer searchers and one flying home.*
+*Figure 8. The gate relay is switched off at T+25:00 in `uavsim` flight q3f (code `91f002d`): logged positions, one-minute trails and radio links over the organisers' trees. Connected: airborne with a route to the GCS. (b) The next drone in rotation holds the gate slot, but the line is out of its range. (d) The following drone and the spare fill the two empty slots; the three without a route are two outer searchers and one flying home.*
 
 ### 7.3 Robustness analysis
 
-- **Degradation is gradual, with no cliff.** From 0 to 3 simultaneous losses, reports within 10 s fall from 7.2 to 6.1 of 10 and connectivity from 78.4 % to 71.4 %, while all 10 sites are still found (Figures 9, 10).
+- **Degradation is gradual.** From 0 to 3 simultaneous losses, reports within 10 s fall from 7.2 to 6.1 of 10 and connectivity from 78.4 % to 71.4 %, with all 10 sites found (Figures 9, 10).
 - **20 % packet loss and BER 1e-4 cost** at most 0.3 s of median delay.
 
 **[Insert Figure 9: `figures/fig9_paired_effects.png`]**

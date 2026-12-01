@@ -543,44 +543,49 @@ def sweep():
 
 # ---------------------------------------------------------------- the relay break, from the log
 def relay_break():
-    """q3f around the gate relay's switch-off: positions and radio links as the runner logged them."""
+    """q3f around the gate relay's switch-off: positions, one-minute trails and radio links as the runner logged them, over
+    the organisers' own tree positions (their roi_forest.yaml, drawn only if their checkout is beside the repository)."""
     import gzip
+    import yaml
     evs = [json.loads(x) for x in gzip.open(ROOT / "eval_results/uavsim_q3f_20261201/events.jsonl.gz", "rt") if x.strip()]
     t0 = next(e["t_start"] for e in evs if e.get("ev") == "conveyor_schedule" and "t_start" in e)
     off = next(e["t"] for e in evs if e.get("ev") == "switched_off" and e["drone"].endswith("_9")) - t0
     sts = [e for e in evs if e.get("ev") == "state" and "drones" in e]; tops = [e for e in evs if e.get("ev") == "topology"]
+    f = ROOT.parent / "upstream/uavsim/worlds/fragments/roi_forest.yaml"
+    trees = np.array(yaml.safe_load(f.read_text())["trees"], float) if f.exists() else np.zeros((0, 2))
     sh = lambda k: k.rsplit("_", 1)[-1]
-    fig, axs = plt.subplots(2, 2, figsize=(W, 3.95)); fig.subplots_adjust(left=0.004, right=0.996, top=0.94, bottom=0.085, wspace=0.03, hspace=0.15)
-    for ax, l, t, title in zip(axs.flat, "abcd", (1495, 1580, 1630, 1645), ("before", "gate relay off, line cut", "spare on its way", "spare in place, line reconnected")):
+    X, Y = (-680, 515), (-515, 225)
+    fig, axs = plt.subplots(2, 2, figsize=(W, 4.0), sharex=True, sharey=True)
+    fig.subplots_adjust(left=0.08, right=0.99, top=0.945, bottom=0.155, wspace=0.06, hspace=0.16)
+    for ax, l, t, title in zip(axs.flat, "abcd", (1495, 1580, 1630, 1645), ("before", "gate relay off", "spare on its way", "spare in place")):
         s = min(sts, key=lambda e: abs(e["t"] - t0 - t)); T = min(tops, key=lambda e: abs(e["t"] - s["t"]))
         pos = {k: v["pos"][:2] for k, v in s["drones"].items()}; pos["GCS"] = [-615.0, 0.0]
         conn, air = set(T["connected"]), set(T["airborne"])
-        ax.add_patch(Rectangle((-500, -500), 1000, 1000, fc=FOREST, ec="none", zorder=0)); _fence(ax, 0.5)
+        ax.scatter(trees[:, 0], trees[:, 1], s=1.6, color="#c9d2c4", lw=0, zorder=0); _fence(ax, 0.6)
+        past = [e for e in sts if s["t"] - 60 <= e["t"] <= s["t"]]
+        for k in air:
+            P = np.array([e["drones"][k]["pos"][:2] for e in past if k in e["drones"]])
+            ax.plot(P[:, 0], P[:, 1], color="#9aa0a7", lw=0.5, zorder=1)
         for p, q, *_ in T["links"]:
             if not {p, q} <= air | {"GCS"} or {p, q} & {"GCS"} and not ({p, q} & conn): continue
             on = {p, q} <= conn | {"GCS"}
-            ax.plot(*zip(pos[p], pos[q]), color=BLUE if on else "#b4b9bf", lw=1.4 if on else 0.8, zorder=3 if on else 2)
+            ax.plot(*zip(pos[p], pos[q]), color=BLUE if on else GREY, lw=0.9, ls="-" if on else (0, (2, 2)), zorder=3)
         for k in air:
-            hl = sh(k) == "20" and t > 1600
-            ax.scatter(*pos[k], s=40 if hl else 19, color=ORANGE if hl else (BLUE if k in conn else "white"), edgecolor="white" if (k in conn or hl) else GREY, lw=0.8 if k in conn or hl else 1.1, zorder=6 if hl else 5)
-        ax.add_patch(Rectangle((-629, -13), 28, 26, fc=INK, ec="none", zorder=6))
-        g = [k for k in pos if sh(k) == "9"][0]
+            hl = sh(k) == "20"
+            if pos[k][1] > Y[1] - 12: continue                         # north of the map: counted, not drawn
+            ax.plot(*pos[k], marker="D" if hl else "o", ms=4.6 if hl else 3.6, color=ORANGE if hl else (BLUE if k in conn else "white"), mec="white" if k in conn or hl else INK2, mew=0.5 if k in conn or hl else 0.7, zorder=6 if hl else 5)
+        ax.plot(*pos["GCS"], marker="s", ms=4.6, color=INK, zorder=6)
         if t > off:
-            ax.scatter(*pos[g], s=85, marker="x", color=RED, lw=1.8, zorder=4)
-        else:
-            ax.annotate("gate relay", pos[g], xytext=(16, 17), textcoords="offset points", fontsize=7, ha="center", arrowprops=dict(arrowstyle="-", lw=0.5, color=INK2))
-        if l == "a": ax.text(-642, -48, "GCS", fontsize=7, fontweight="bold", ha="center", va="top")
-        if l == "b": ax.annotate("switched off", pos[g], xytext=(22, 19), textcoords="offset points", fontsize=7, color=RED, ha="center", arrowprops=dict(arrowstyle="-", lw=0.5, color=RED))
-        w = [k for k in pos if sh(k) == "20"][0]
-        if t > 1600: ax.annotate("spare", pos[w], xytext=(20, 20), textcoords="offset points", fontsize=7, color=ORANGE, ha="center", arrowprops=dict(arrowstyle="-", lw=0.5, color=ORANGE))
-        ax.set_xlim(-690, 520); ax.set_ylim(-510, 215); ax.set_aspect("equal"); ax.axis("off")
+            ax.plot(*pos[next(k for k in pos if sh(k) == "9")], marker="x", ms=7.5, mew=1.3, color=RED, zorder=7)
+        ax.set_xlim(*X); ax.set_ylim(*Y); ax.set_aspect("equal"); ax.set_xticks([-500, -250, 0, 250, 500]); ax.set_yticks([-500, -250, 0])
         m = s["t"] - t0; nl = sum(1 for k in air if k in conn)
-        panel(ax, l, f"T+{int(m // 60)}:{int(m % 60):02d}, {title}", y=1.005)
-        ax.text(0.96, 0.965, f"{nl} of {len(air)} airborne drones\nhave a route", transform=ax.transAxes, ha="right", va="top", fontsize=7, color=INK2, linespacing=1.2)
-        print(l, round(m, 1), nl, len(air), round(s["t"] - T["t"], 2))
-    h = [Line2D([], [], color=BLUE, lw=1.4, marker="o", mec="white", ms=5), Line2D([], [], color="#b4b9bf", lw=0.9, marker="o", mfc="white", mec=GREY, ms=4.5),
-         Line2D([], [], marker="o", ls="", color=ORANGE, ms=6), Line2D([], [], marker="x", ls="", color=RED, mew=1.6, ms=5.5), Line2D([], [], color=INK2, lw=0.7, ls=(0, (4, 2)))]
-    fig.legend(h, ["has a route to the GCS", "no route", "replacement drone", "switched off", "geofence"], loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.005), handlelength=1.8, columnspacing=1.4, handletextpad=0.4)
+        panel(ax, l, f"T+{int(m // 60)}:{int(m % 60):02d}, {title}: {nl} of {len(air)} connected", y=1.01)
+        print(l, round(m, 1), nl, len(air), round(s["t"] - T["t"], 2), len(past), len(trees))
+    for ax in axs[1]: ax.set_xlabel("East (m)")
+    for ax in axs[:, 0]: ax.set_ylabel("North (m)", labelpad=1)
+    h = [Line2D([], [], marker="s", ls="", color=INK, ms=4.6), Line2D([], [], color=BLUE, lw=0.9, marker="o", mec="white", ms=4.2), Line2D([], [], color=GREY, lw=0.9, ls=(0, (2, 2)), marker="o", mfc="white", mec=INK2, ms=4),
+         Line2D([], [], marker="D", ls="", color=ORANGE, ms=4.6), Line2D([], [], marker="x", ls="", color=RED, mew=1.3, ms=5.5), Line2D([], [], color="#9aa0a7", lw=0.6), Line2D([], [], marker=".", ls="", color="#c9d2c4", ms=4)]
+    fig.legend(h, ["GCS", "route to GCS", "no route", "spare", "switched off", "last 60 s", "tree"], loc="lower center", ncol=7, bbox_to_anchor=(0.53, -0.008), handlelength=1.6, columnspacing=1.2, handletextpad=0.4, fontsize=7)
     save(fig, "fig8_relay_break.png")
 
 
