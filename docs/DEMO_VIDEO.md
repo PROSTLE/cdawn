@@ -69,6 +69,24 @@ dispatch, 07 D264) lands about 2 Dec 02:00–04:00 IST. If it passes every check
 `35b0e74`, re-record shot 4d from `q3e` (dispatch reaches the region sooner). Otherwise ship with `q3f`; do not hold
 the video for it.
 
+## 3b. Graphs (made 2026-12-01 from `q3f`'s own logs)
+
+`eval_results/uavsim_q3f_20261201/video_graphs/`, 1920×1080, dark, drawn by `tools/video_graphs.py` from the runner's
+`events.jsonl`, the organisers' pose archive and `fence_check.json`; every number on them is in `numbers.json` and
+matches the flight's README (23.49 m, 9 of 10 sites, 7 inside 10 s, outage 90 s). Use them split-screen beside the
+replay (replay left, graph right), with a thin vertical line moved along in the editor at the replay's T+.
+
+| File | Shows | Use in shot |
+|---|---|---|
+| `links.png` | airborne drones with a radio route to the GCS (%), and messages held in the air, with the five disturbances marked | 4a–4e (the centre of the video): each dip, then the route coming back; the queue filling during the outage and emptying when the GCS returns |
+| `separation.png` | closest pair of airborne drones over the whole flight against the 20 m line | 6 (safety) |
+| `sites.png` | each site: when it appeared, when it was found, how fast the report reached the GCS | 3 and 7 (mission completion) |
+| `map.png` | every drone's track over the forest, the GCS, the geofence, sites found / not found, the emergency mark | 1 or 7 (the pivot line's fan is visible) |
+
+Re-run for another flight (e.g. `b100` or `q3e` once copied to the Mac):
+`python3 tools/video_graphs.py --events <run>/events.jsonl --archive <team>_<UTC>.tar.gz --evidence eval_results/<flight folder> --out eval_results/<flight folder>/video_graphs --label "<simulator, flight, settings, code>"`
+(system `python3`: the venv has no matplotlib).
+
 ## 4. How to record
 
 - **Replay `q3f`** (positions are exactly what the flight logged; nothing simulated):
