@@ -1,0 +1,87 @@
+OUT=/workspace/test/cdawn_runs/q3e_20261201T074351Z
+start 07:43:51
+code 35b0e744913f5b0d80883d3c0d125e5e68c71f71
+params R_SAFE: 20 R_COMM: 100 T_MAX_BATTERY: 20 
+inject:
+{"t": 600, "cmd": "gcs_outage", "on": true}
+{"t": 690, "cmd": "gcs_outage", "on": false}
+{"t": 900, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_11"}
+{"t": 1050, "cmd": "set_param", "name": "loss", "value": 0.2}
+{"t": 1200, "cmd": "set_param", "name": "loss", "value": 0.0}
+{"t": 1300, "cmd": "emergency", "x": -300, "y": -300}
+{"t": 1500, "cmd": "fail_uav", "name": "ardupilot_iris_gimbal_9"}
+run log    /workspace/uavsim/uavsim_runs/hackatoons_20261201T074351Z  (closed and packed by 'uavsim down')
+up done 07:47:05
+schedule exit=0 07:49:50
+{
+ "t_start": 20.714,
+ "n_slots": 11,
+ "n_link": 1,
+ "split": false,
+ "covered_fraction": 0.6869,
+ "sweep_mps": 0.0,
+ "design_wall_s": 0.076,
+ "period_s": 90.85,
+ "fill_period_s": 22.03,
+ "n_fill": 11,
+ "takeoff_s": 26.25,
+ "fleet_needed": 14,
+ "relay_spacing_fraction": 0.95,
+ "roster": [
+  "ardupilot_iris_gimbal_0",
+  "ardupilot_iris_gimbal_1",
+  "ardupilot_iris_gimbal_2",
+  "ardupilot_iris_gimbal_3",
+  "ardupilot_iris_gimbal_4",
+  "ardupilot_iris_gimbal_5",
+  "ardupilot_iris_gimbal_6",
+  "ardupilot_iris_gimbal_7",
+  "ardupilot_iris_gimbal_8",
+  "ardupilot_iris_gimbal_9",
+  "ardupilot_iris_gimbal_10",
+  "ardupilot_iris_gimbal_11",
+  "ardupilot_iris_gimbal_12",
+  "ardupilot_iris_gimbal_13"
+ ],
+ "search_agl_m": 20.0,
+ "return_agl_m": 45.0,
+ "landing_budget_s": 36.5,
+ "swap_s": 90.0,
+ "turns": [
+  {
+   "step": 1,
+   "drone": "ardupilot_iris_gimbal_0",
+   "takeoff": 0.0,
+   "step_time": 26.25,
+   "descent_start": 455.3,
+   "ready": 581.8
+  },
+  {
+   "step": 2,
+   "drone": "ardupilot_iris_gimbal_1",
+   "takeoff": 22.03,
+   "step_time": 48.29,
+   "descent_start": 546.16,
+   "ready": 672.66
+  },
+  {
+   "step": 3,
+   "drone": "ardupilot_iris_gimbal_2",
+   "takeoff": 44.07,
+   "step_time": 70.32,
+   "descent_start": 637.01,
+   "ready": 763.51
+  },
+  {
+   "step": 4,
+   "drone": "ardupilot_iris_gimbal_3",
+   "takeoff": 66.1,
+   "step_time": 92.35,
+   "descent_start": 727.86,
+   "ready": 854.36
+  },
+  {
+   "step": 5,
+   "drone": "ardupilot_iris_gimbal_4",
+   "takeoff": 88.13,
+   "step_t

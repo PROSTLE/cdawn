@@ -1,0 +1,4 @@
+q3e wait (35b0e74) 2026-11-30T22:21:49Z
+b100 end seen 2026-12-01T07:42:50Z
+q3e start 2026-12-01T07:43:50Z
+q3e stopped by PID (waiter 3686892, q_flight 3823564, runner 3828012) 2026-12-01T12:51:06Z: user moved the slot to b100 on 28a8ae8

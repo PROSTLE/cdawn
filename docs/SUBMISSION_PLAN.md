@@ -29,7 +29,7 @@ Update this page as items close; delete lines that are done rather than letting 
 
 ## 2. Hand-in commit
 
-**Decided on the morning of 2 Dec, after `q3e` lands (send day moved, the user 2026-12-01 04:10 IST): `35b0e74` if `q3e`
+**`28a8ae8`** (the user, 1 Dec 18:20 IST): main after the merge of `climbout-fix`, `35b0e74` plus the climb over its own pad (07 D265) and bridge / refill legs inside the organisers' geofence (07 D266); twin gates in `eval_results/climbout_fix_20261201/` (160 flights and 40 emergency flights, 0 hard-constraint events, 0 drones outside). `b100` re-flies on it as the hand-in log (row 2 below); `q3e` on `35b0e74` was stopped for it and is kept, partial, as the dispatch's `uavsim` evidence (`eval_results/uavsim_q3e_partial_20261201/`). Before: **Decided on the morning of 2 Dec, after `q3e` lands (send day moved, the user 2026-12-01 04:10 IST): `35b0e74` if `q3e`
 passes; if it fails, `91f002d`, and the report says that `b100`, the hand-in log, flew `35b0e74`, which makes the same
 decisions with no emergency mark (twin gate 2), so its COMMIT file is not the hand-in commit.** `35b0e74` = `91f002d` plus the emergency dispatch
 (07 D264, twin gates in `eval_results/emergency_dispatch_20261201/`); with no emergency mark it decides exactly as
@@ -54,12 +54,13 @@ If flight code changes again, the hand-in commit and the flights that prove it m
 | done | Q3 two switch-offs | 1 km | `81beeb5` | — | flew undisturbed (both injects refused: line entries, not drone names); 9 of 10 sites, 24.99 m; an R_COMM 100 result on the old code |
 | done | **Q7** undisturbed R_COMM 50 | 1 km | `81beeb5` | R_COMM 50 result (§10) | passed: 10 of 10 sites, 24.9 m, H4, battery and log checks; **left the new fence** (16 drones, up to 24 m), flown before it was clarified |
 | done | **`q3f`**: outage + 2 switch-offs + packet loss + new region, R_COMM 100 | 1 km | `91f002d` | all four §7 disturbances; fence in `uavsim` | **passed** (`eval_results/uavsim_q3f_20261201/`): 9 of 10 sites, 7 inside 10 s, closest pair 23.49 m, 0 drones outside the fence, every inject applied, pad and mission log checks pass |
-| 2 | **`b100`**: undisturbed R_COMM 100 (the organisers' default) | 1 km | **`35b0e74`** (re-pointed from `91f002d` 1 Dec 03:51; no mark, so the same decisions) | **the hand-in log**; §10 baseline column; fence (§8, §10) | **passed** 1 Dec 13:12 IST (`eval_results/uavsim_b100_20261201/`): 9 of 10 sites, closest pair 24.77 m, 0 drones outside the fence, pad and mission log checks pass |
-| 3 | **`q3e`**: q3f's exact flight (same inject, params) | 1 km | `35b0e74` | the emergency dispatch (07 D264) in `uavsim`, side by side with q3f (§7 new region) | **flying** since 1 Dec 13:13 IST, ends about 1 Dec 23:00 – 2 Dec 00:30 |
+| done | **`b100`** (first): undisturbed R_COMM 100 (the organisers' default) | 1 km | **`35b0e74`** (re-pointed from `91f002d` 1 Dec 03:51; no mark, so the same decisions) | **the hand-in log**; §10 baseline column; fence (§8, §10) | **passed** 1 Dec 13:12 IST (`eval_results/uavsim_b100_20261201/`): 9 of 10 sites, closest pair 24.77 m, 0 drones outside the fence, pad and mission log checks pass |
+| stopped | **`q3e`**: q3f's exact flight (same inject, params) | 1 km | `35b0e74` | the emergency dispatch (07 D264) in `uavsim`, side by side with q3f (§7 new region) | **stopped on purpose** 1 Dec 18:21 IST at mission time about 1751 s, for `b100` on `28a8ae8`; kept as dispatch evidence (`eval_results/uavsim_q3e_partial_20261201/`): gimbal_18 dispatched, within 20 m of the region 122.5 s after the mark (q3f 464.6 s), 24.36 m, 0 drones outside |
+| 4 | **`b100`** on the hand-in code | 1 km | **`28a8ae8`** | **the hand-in log** of the commit handed in; §10 baseline column; fence | **flying** since 1 Dec 18:29 IST (schedule check 11 / 14 / 0.6869 passed 18:34), ends about 2 Dec 03:00–05:00 IST (estimate; the first `b100` took 8 h 41 min) |
 | dropped | `q4r`: R_SAFE 15, R_COMM 100 | 1 km | `91f002d` | D262 at R_SAFE 15 (§8) | dropped 1 Dec 03:52 (does not fit before 2 Dec); R_SAFE 15 stays twin-only on the hand-in code (16.69 m, 0 events) |
 | dropped | Q9 500 m, Q6 R_SAFE 25 | — | — | — | the 30 Nov e-mail gives the 1 km forest; Q6 does not fit |
 
-Each flight starts 60 s after the one before it ends, pass or fail: q3f → b100 → q3e (before: q3f → b100 → q4r). Judge every archive with
+Each flight starts 60 s after the one before it ends, pass or fail: q3f → b100 → q3e (stopped) → b100 on `28a8ae8` (before: q3f → b100 → q4r). Judge every archive with
 `tools/uavsim_fence_check.py` as well as the checks of FLIGHTS_PENDING.
 
 **Disturbances on 500 m:** in the twin (T4), not in `uavsim`. Repeating Q1–Q3 on 500 m would take about 15 h of machine
