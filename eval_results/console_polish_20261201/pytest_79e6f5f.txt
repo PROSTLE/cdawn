@@ -1,0 +1,6 @@
+full pytest on 79e6f5f (macOS arm64), 106 test files in four processes: audits and file-walking tests in shard 0, the rest dealt in turn
+shard 0: 107 passed, 1 warning in 47.63s
+shard 1: 235 passed, 1 warning in 618.62s (0:10:18)
+shard 2: 281 passed, 3 skipped, 1 xfailed, 1 warning in 936.43s (0:15:36)
+shard 3: 194 passed, 1 warning in 387.69s (0:06:27)
+total: 817 passed, 3 skipped, 1 xfailed, 0 failed

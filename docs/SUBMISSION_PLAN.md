@@ -29,7 +29,21 @@ Update this page as items close; delete lines that are done rather than letting 
 
 ## 2. Hand-in commit
 
-**`28a8ae8`** (the user, 1 Dec 18:20 IST): main after the merge of `climbout-fix`, `35b0e74` plus the climb over its own pad (07 D265) and bridge / refill legs inside the organisers' geofence (07 D266); twin gates in `eval_results/climbout_fix_20261201/` (160 flights and 40 emergency flights, 0 hard-constraint events, 0 drones outside). `b100` re-flies on it as the hand-in log (row 2 below); `q3e` on `35b0e74` was stopped for it and is kept, partial, as the dispatch's `uavsim` evidence (`eval_results/uavsim_q3e_partial_20261201/`). Before: **Decided on the morning of 2 Dec, after `q3e` lands (send day moved, the user 2026-12-01 04:10 IST): `35b0e74` if `q3e`
+**`79e6f5f`** (the user, 1 Dec evening; 07 D270): `28a8ae8` plus console and replay-tool changes only (07 D267–D269).
+Nothing a flight runs differs, so `28a8ae8`'s twin gates and its `uavsim` flights (`b100`, `q3h`) stand for it; this
+prints nothing:
+
+```bash
+git diff --stat 28a8ae8 79e6f5f -- cdawn ':!cdawn/server' scenarios scripts Dockerfile requirements.txt requirements-uavsim.txt
+```
+
+Full suite on `79e6f5f`: 817 passed, 3 skipped, 1 xfailed (06 §D). **The flights' own records name `28a8ae8`**, so the report says: flown on
+`28a8ae8`; the submitted commit differs from it only in the console and the replay tool. Commits after `79e6f5f` may
+carry docs and evidence only: tag the last one, and first check that the line above, with the tag in place of
+`79e6f5f`, still prints nothing and that `git diff --stat 79e6f5f <tag> -- cdawn web tools` does too. If `28a8ae8`'s
+`b100` fails its checks, this choice is reopened with it.
+
+Before: **`28a8ae8`** (the user, 1 Dec 18:20 IST): main after the merge of `climbout-fix`, `35b0e74` plus the climb over its own pad (07 D265) and bridge / refill legs inside the organisers' geofence (07 D266); twin gates in `eval_results/climbout_fix_20261201/` (160 flights and 40 emergency flights, 0 hard-constraint events, 0 drones outside). `b100` re-flies on it as the hand-in log (row 2 below); `q3e` on `35b0e74` was stopped for it and is kept, partial, as the dispatch's `uavsim` evidence (`eval_results/uavsim_q3e_partial_20261201/`). Before: **Decided on the morning of 2 Dec, after `q3e` lands (send day moved, the user 2026-12-01 04:10 IST): `35b0e74` if `q3e`
 passes; if it fails, `91f002d`, and the report says that `b100`, the hand-in log, flew `35b0e74`, which makes the same
 decisions with no emergency mark (twin gate 2), so its COMMIT file is not the hand-in commit.** `35b0e74` = `91f002d` plus the emergency dispatch
 (07 D264, twin gates in `eval_results/emergency_dispatch_20261201/`); with no emergency mark it decides exactly as
@@ -56,7 +70,7 @@ If flight code changes again, the hand-in commit and the flights that prove it m
 | done | **`q3f`**: outage + 2 switch-offs + packet loss + new region, R_COMM 100 | 1 km | `91f002d` | all four §7 disturbances; fence in `uavsim` | **passed** (`eval_results/uavsim_q3f_20261201/`): 9 of 10 sites, 7 inside 10 s, closest pair 23.49 m, 0 drones outside the fence, every inject applied, pad and mission log checks pass |
 | done | **`b100`** (first): undisturbed R_COMM 100 (the organisers' default) | 1 km | **`35b0e74`** (re-pointed from `91f002d` 1 Dec 03:51; no mark, so the same decisions) | **the hand-in log**; §10 baseline column; fence (§8, §10) | **passed** 1 Dec 13:12 IST (`eval_results/uavsim_b100_20261201/`): 9 of 10 sites, closest pair 24.77 m, 0 drones outside the fence, pad and mission log checks pass |
 | stopped | **`q3e`**: q3f's exact flight (same inject, params) | 1 km | `35b0e74` | the emergency dispatch (07 D264) in `uavsim`, side by side with q3f (§7 new region) | **stopped on purpose** 1 Dec 18:21 IST at mission time about 1751 s, for `b100` on `28a8ae8`; kept as dispatch evidence (`eval_results/uavsim_q3e_partial_20261201/`): gimbal_18 dispatched, within 20 m of the region 122.5 s after the mark (q3f 464.6 s), 24.36 m, 0 drones outside |
-| 4 | **`b100`** on the hand-in code | 1 km | **`28a8ae8`** | **the hand-in log** of the commit handed in; §10 baseline column; fence | **flying** since 1 Dec 18:29 IST (schedule check 11 / 14 / 0.6869 passed 18:34), ends about 2 Dec 03:00–05:00 IST (estimate; the first `b100` took 8 h 41 min) |
+| 4 | **`b100`** on the hand-in flight code | 1 km | **`28a8ae8`** | **the hand-in log** (the commit handed in, `79e6f5f`, differs only in the console and the replay tool, §2); §10 baseline column; fence | **flying** since 1 Dec 18:29 IST (schedule check 11 / 14 / 0.6869 passed 18:34), ends about 2 Dec 03:00–05:00 IST (estimate; the first `b100` took 8 h 41 min) |
 | 5 | **`q3h`**: q3f's exact flight (same inject, params) | 1 km | **`28a8ae8`** | all four §7 disturbances and D266's bridge-leg fence rule on the code handed in (§7, §8); does not gate the morning send | **queued** behind `b100` (waiter alive since 1 Dec 19:37 IST); starts right after `b100`, lands about 2 Dec 12:00–14:00 IST (estimate). Twin dry run clean (`eval_results/q3h_twin_20261201/`): 0 hard-constraint events, 0 drones outside, 25.00 m; no dispatch at R_COMM 100 (as `91f002d`) |
 | dropped | `q4r`: R_SAFE 15, R_COMM 100 | 1 km | `91f002d` | D262 at R_SAFE 15 (§8) | dropped 1 Dec 03:52 (does not fit before 2 Dec); R_SAFE 15 stays twin-only on the hand-in code (16.69 m, 0 events) |
 | dropped | Q9 500 m, Q6 R_SAFE 25 | — | — | — | the 30 Nov e-mail gives the 1 km forest; Q6 does not fit |
@@ -111,10 +125,10 @@ Each batch takes hours: start them the moment the report session begins.
 |---|---|
 | Reproducibility instructions | **written but not committed**: `docs/RUN_IN_UAVSIM.md` and `scripts/run_uavsim.sh`, `uavsim_flight.sh`, `uavsim_console.sh` sit uncommitted in `../cdawn_runguide` (session "Hand-in run guide + Q5 row update"). Finish, check and push them |
 | Docker environment (S59) | `Dockerfile` in the repository; build it once on the hand-in commit and note the digest |
-| Simulation logs (S71) | `b100`'s archive (the hand-in log, `91f002d`; before: Q7's) unmodified with its SHA-256, the mission log beside it; the other flights as supporting logs |
-| Source code | the repository at `91f002d` (tag it; before: `81beeb5`), plus the run scripts |
+| Simulation logs (S71) | `b100`'s archive (the hand-in log, flown on `28a8ae8`, §2; before: `91f002d`, Q7's) unmodified with its SHA-256, the mission log beside it; the other flights as supporting logs |
+| Source code | the repository at `79e6f5f` or a later docs-and-evidence-only commit (tag it after the check in §2; before: `28a8ae8`, `91f002d`, `81beeb5`), run scripts included |
 | Demo video | plan in [DEMO_VIDEO.md](DEMO_VIDEO.md); record on 1 Dec from finished flights |
-| Send | by e-mail from the team leader's address to the address in the template (03 S39); **plan to send on the morning of 2 Dec** (about 06:00–10:00 IST, after `q3e` is checked; the user, 2026-12-01). The template says "On or before 02 December 2026" with no time of day; the team leader may ask the organisers the closing time. Before: 1 Dec evening |
+| Send | by e-mail from the team leader's address to the address in the template (03 S39); **plan to send on the morning of 2 Dec** (about 06:00–10:00 IST, after `b100` on `28a8ae8` is checked; before: `q3e`; the user, 2026-12-01). The template says "On or before 02 December 2026" with no time of day; the team leader may ask the organisers the closing time. Before: 1 Dec evening |
 
 ## 7. Calendar (estimate, IST)
 
@@ -126,6 +140,6 @@ Each batch takes hours: start them the moment the report session begins.
 | 1 Dec 05:00 | `q3f` lands: check it, fill the §7 `uavsim` rows; twin batch on `91f002d` summarised |
 | 1 Dec 15:30 | `b100` (hand-in log, `35b0e74`) lands: check it, fill §10 and §13; re-fly it at once if it fails |
 | 1 Dec evening | report into the template with every result but `q3e`'s, PDF draft, package, video |
-| 2 Dec 02:00–04:00 | `q3e` lands: check it, pick the hand-in commit (§2), fill its row |
+| 2 Dec 03:00–05:00 | `b100` on `28a8ae8` lands: check it, fill §10 and §13 (`q3e` was stopped, §3; the hand-in commit is §2's) |
 | 2 Dec morning | tag the hand-in commit, final PDF, **send** (about 06:00–10:00 IST) |
 | 2 Dec rest | spare: the deadline's hour is not stated |
