@@ -88,6 +88,30 @@ Re-run for another flight (e.g. `b100` or `q3e` once copied to the Mac):
 `python3 tools/video_graphs.py --events <run>/events.jsonl --archive <team>_<UTC>.tar.gz --evidence eval_results/<flight folder> --out eval_results/<flight folder>/video_graphs --label "<simulator, flight, settings, code>"`
 (system `python3`: the venv has no matplotlib).
 
+## 3c. Camera plan: 3D for the story, Map for the proof (2026-12-01)
+
+Rule: **3D shows what happened, the flat Map shows why it worked.** Every disturbance follows one pattern:
+3D establishing shot (2–3 s) → Map for the event and the recovery (links, the gap, the banner) → 3D Follow on the
+drone that fixes it → back to the graph. Use what the console has (3D | Map with M, cameras Overview / Top-down /
+Orbit / Follow, Follow shots Chase 1 / Lead 2 / Orbit 3 / Top 4 / Fly-by 5, Cinema with C); build nothing new.
+Record each view as its own take from the same `--from` (the replay repeats exactly) and cut between them in the
+editor with a short cross-dissolve, rather than switching live.
+
+| Shot | View | Subject (from the q3f events) |
+|---|---|---|
+| 1 Opening | 3D, **Cinema**, Overview then slow Orbit over the line | the whole line, T+16:40 |
+| 4 First find | 3D Follow, Chase → Orbit when it reports; then the camera frame | `gimbal_4`, find at T+4:40 |
+| 5a Ground station offline | **Map** (all links go grey, then return) + links graph | T+9:50–11:40 |
+| 5b Drone switched off | Map for the hole and hand-over → 3D Follow **Fly-by** on the spare | lost `gimbal_11` T+15:00; turn to `gimbal_17`; spare `gimbal_23` launches T+16:04, in place ~T+17:50 |
+| 5c Packet loss | Map, links graph beside it; quick 3D Follow on the finder | `gimbal_13` finds site 1 at T+17:49, reported in 0.1 s |
+| 5d New priority area | Map (the mark and the line's footprint reaching it) | T+21:40 |
+| 5e Relay next to ground station lost | Map (the line cut at the ground-station end) → 3D Follow **Chase** on the spare to its slot | lost `gimbal_9` T+25:00; spare `gimbal_20` launches T+26:41, joins ~T+27:21 |
+| 9 Close | 3D Orbit around the ground-station apron, drones landing | T+40:00 on, ×60 |
+
+Cinema mode hides the panels and the data tints: use it only for shots 1 and 9. Disturbance shots keep the event
+banner and timer visible (judges need the numbers). Before recording, check in one ×60 pass that the banner, the Map
+links and Follow all work in a replay.
+
 ## 4. How to record
 
 - **Replay `q3f`** (positions are exactly what the flight logged; nothing simulated):
