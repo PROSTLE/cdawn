@@ -6,6 +6,14 @@
 import * as THREE from 'three';
 import { patchMaterial } from './core.js';
 
+// 07 D267: their grass as their own cameras show it, as a factor on the texture. Measured on q3f's frames (mean grass
+// 87, 83, 64 against the texture's 131, 124, 95, lit by the light of core.js): the three channels agree.
+const THEIR_GRASS = 0.61;
+// The ground patch and the apron are a little darker on their camera than their file's colours lit the same way, while
+// the pads, the crate and its canopy are not: grey 143 and 129 against 154 and 137 before this factor (flight W1.4 of
+// 2026-11-16, frame f005800, taken 20 m over a pad; a grey camera, so the hue is their file's).
+const THEIR_PATCH = 0.85, THEIR_APRON = 0.88;
+
 // SDF z-up content inside a group turned so that z-up becomes three's y-up: (x, y, z) -> (x, z, -y)
 function zUp() { const g = new THREE.Group(); g.rotation.x = -Math.PI / 2; return g; }
 const SHAPE = {
@@ -30,8 +38,47 @@ export function makeProp(spec) {
   return g;
 }
 
-export function buildOrganiserWorld(init, group, groundAt) {
+/** Their scene (sky, light, ground patch), only in `uavsim` mode and only when the server read it; else null. */
+export function theirScene(init) {
+  return init.backend === 'uavsim' && init.organiser_look?.scene || null;
+}
+
+/** Their GCS site at the GCS pose, in place of our own pads and shelter; null when it is not to be drawn. */
+export function buildGcsSite(init, groundAt) {
+  const spec = theirScene(init) && init.organiser_look.gcs_site; if (!spec) return null;
+  const [gx, gy] = init.gcs, g = makeProp(spec);
+  g.position.set(gx, groundAt(gx, gy), -gy);
+  spec.forEach((p, i) => {                          // the apron and the pads on it are centimetres apart: no flicker far out
+    const k = p.name === 'apron' ? 1 : p.name.startsWith('pad_') ? 2 : 0, m = g.children[i];
+    if (k === 1 && m) m.material.color.multiplyScalar(THEIR_APRON);
+    if (k && m) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 * k; m.material.polygonOffsetUnits = -4 * k; m.castShadow = false; }
+  });
+  return g;
+}
+
+/** The ground patch under their GCS and the corridor to the forest (their world.py: terrain_patch), and nothing beyond
+ *  it: in their world the rest is the plain background. The twin's ground and skirt are hidden, not removed: the mouse
+ *  still picks the ground on them. */
+function buildGround(init, scn, group, T) {
+  T.mesh.visible = T.skirt.visible = false;
+  const t = scn.terrain; if (!t) return null;
+  const [gx, gy] = init.gcs, [xa, xb, ya, yb] = t.ground_extent, c = t.clearance_m;
+  let x0 = gx - t.margin_m, x1 = gx + t.margin_m, y0 = gy - t.margin_m, y1 = gy + t.margin_m;
+  if (gx < xa) x1 = xa - c; else if (gx > xb) x0 = xb + c;
+  if (gx < xa || gx > xb) { y0 = Math.min(y0, ya); y1 = Math.max(y1, yb); }
+  else if (gy < ya) y1 = ya - c; else if (gy > yb) y0 = yb + c; else return null;
+  if (x1 <= x0 || y1 <= y0) return null;
+  const mat = patchMaterial(new THREE.MeshLambertMaterial({ color: new THREE.Color(...t.diffuse).multiplyScalar(THEIR_PATCH) }));
+  mat.polygonOffset = true; mat.polygonOffsetFactor = 2; mat.polygonOffsetUnits = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2), mat);
+  m.position.set((x0 + x1) / 2, T.groundAt(gx, gy) - t.top_below_m, -(y0 + y1) / 2); m.receiveShadow = true; group.add(m);
+  return m;
+}
+
+export function buildOrganiserWorld(init, group, groundAt, T = null) {
   const L = init.organiser_look; if (!L) return null;
+  const theirs = T && theirScene(init);
+  if (theirs) buildGround(init, theirs, group, T);
   // ground: their 15 m grass tiles, textured from their own file when the server has it
   const tex = L.grass_png ? new THREE.TextureLoader().load('/organiser/grass.png') : null;
   if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
@@ -47,10 +94,11 @@ export function buildOrganiserWorld(init, group, groundAt) {
   const tile = new THREE.PlaneGeometry(pitch, pitch).rotateX(-Math.PI / 2);
   const grass = new THREE.InstancedMesh(tile, gmat, L.grass_xy.length), m4 = new THREE.Matrix4();
   L.grass_xy.forEach(([x, y], i) => grass.setMatrixAt(i, m4.makeTranslation(x, groundAt(x, y) + 0.03, -y)));
+  if (theirs && tex) gmat.color.setScalar(THEIR_GRASS);
   grass.receiveShadow = true; group.add(grass);
   // boundary posts and the origin post
   const post = L.posts[0], pgeo = new THREE.CylinderGeometry(post.radius, post.radius, post.length, 10);
-  const posts = new THREE.InstancedMesh(pgeo, new THREE.MeshLambertMaterial({ color: 0xe8e2d0 }), L.posts.length);
+  const posts = new THREE.InstancedMesh(pgeo, new THREE.MeshLambertMaterial({ color: theirs ? 0x2a2a2a : 0xe8e2d0 }), L.posts.length);   // no material in their file: near black in their cameras
   L.posts.forEach((p, i) => posts.setMatrixAt(i, m4.makeTranslation(p.xyz[0], groundAt(p.xyz[0], p.xyz[1]) + p.xyz[2], -p.xyz[1])));
   posts.castShadow = true; group.add(posts);
   // origin axes (red east, green north, blue up)
@@ -59,7 +107,7 @@ export function buildOrganiserWorld(init, group, groundAt) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(...a.size.map((v) => Math.max(v, 0.08))), new THREE.MeshBasicMaterial({ color: new THREE.Color(...a.rgb) }));
     m.position.set(...a.xyz); axes.add(m);
   }
-  return { props: L.props, offset: L.marker_offset_m ?? 0 };
+  return { props: L.props, offset: L.marker_offset_m ?? 0, plate: theirs ? L.plate : null };
 }
 
 /** Their site object for each site our swarm reported (keyed by the report), created once and kept. */
@@ -72,5 +120,14 @@ export function updateReportedProps(look, found, group, groundAt, drawn) {
     prop.position.set(x - look.offset, groundAt(x - look.offset, y), -y);
     prop.userData.reported = { by: f.drone, t: f.t };
     group.add(prop); drawn.set(key, prop);
+    // 07 D267: their plate with the id our swarm decoded, at the position our swarm reported (heading not known: 0)
+    if (!look.plate?.ids.includes(f.marker_id)) continue;
+    const ptex = new THREE.TextureLoader().load(`/organiser/aruco/${f.marker_id}.png`);
+    ptex.colorSpace = THREE.SRGBColorSpace; ptex.anisotropy = 8; ptex.magFilter = THREE.NearestFilter;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(...look.plate.size_m).rotateX(-Math.PI / 2),
+                                 new THREE.MeshLambertMaterial({ map: ptex, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
+    plate.position.set(x, groundAt(x, y) + look.plate.z_m, -y); plate.receiveShadow = true;
+    plate.userData.reported = { by: f.drone, t: f.t, marker_id: f.marker_id };
+    group.add(plate); prop.userData.plate = plate;
   }
 }

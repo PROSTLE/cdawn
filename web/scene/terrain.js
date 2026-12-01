@@ -140,5 +140,5 @@ export function buildTerrain(init, group) {
   const ringPts = []; for (let k = 0; k < 96; k++) { const a = (k / 96) * Math.PI * 2; ringPts.push([gx + init.hold_ring_r * Math.cos(a), gy + init.hold_ring_r * Math.sin(a)]); }
   line(drape(ringPts, 0.8), 0xe6edf3, { dashed: true, opacity: 0.55 });
 
-  return { mesh, groundAt, slopeAt, drape, bounds: { x0, x1: X1, y0, y1: Y1, hmin, hmax }, relief: hmax - hmin, contour: shared.uContourStep.value };
+  return { mesh, skirt, groundAt, slopeAt, drape, bounds: { x0, x1: X1, y0, y1: Y1, hmin, hmax }, relief: hmax - hmin, contour: shared.uContourStep.value };
 }

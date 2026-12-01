@@ -6,7 +6,7 @@ import { createStage, w2t, shared, disposeGroup } from './scene/core.js';
 import { buildTerrain } from './scene/terrain.js';
 import { buildForest, setForestMode } from './scene/forest.js';
 import { buildFuelForest } from './scene/fuel.js';
-import { buildOrganiserWorld, updateReportedProps } from './scene/organiser.js';
+import { buildOrganiserWorld, buildGcsSite, theirScene, updateReportedProps } from './scene/organiser.js';
 import { makeAircraft, animateAircraft, GLYPH, loadIris } from './scene/aircraft.js';
 import { Director, SHOTS } from './scene/director.js';
 import { createMap } from './scene/map2d.js';
@@ -71,6 +71,9 @@ function buildGCS(init) {
   gcsNode = w2t(gx, gy, gz + mastH);
   G.gcs.add(mast, tip);
   for (const f of [0.55, 0.8]) { const y = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 1.5), steel); y.position.copy(w2t(gx, gy, gz + mastH * f)); G.gcs.add(y); }
+  addLabel('gcs', 'GCS', w2t(gx, gy, gz + mastH + 4), 'site', null, 3);
+  const site = buildGcsSite(init, groundAt);               // 07 D267: their apron, pads, shelter, mast and windsock instead
+  if (site) { G.gcs.add(site); return; }
   // operations shelter beside the apron, clear of every pad (appearance only)
   const side = init.apron_r * 0.2, sx = gx - init.apron_r * 0.78;
   const hut = new THREE.Mesh(new THREE.BoxGeometry(side * 1.6, side * 0.55, side), new THREE.MeshLambertMaterial({ color: 0xdfe5ea }));
@@ -85,7 +88,6 @@ function buildGCS(init) {
     const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI / 2; ring.position.copy(w2t(p[0], p[1], z + 0.13));
     G.gcs.add(pad, ring);
   }
-  addLabel('gcs', 'GCS', w2t(gx, gy, gz + mastH + 4), 'site', null, 3);
 }
 
 // ------------------------------------------------------------------ labels
@@ -217,8 +219,10 @@ function updateSites(st) {
   for (const f of st.found) {
     const [x, y] = f.xy, z = groundAt(x, y), m = pool.next(), r = rings.next();
     const col = siteCol(f, deadline, st.t);
-    m.scale.set(cell * 0.05, beamH, cell * 0.05); m.position.copy(w2t(x, y, z + beamH / 2)); m.material.color.setHex(col);
+    const plate = LOOK?.plate?.ids.includes(f.marker_id), lift = plate ? LOOK.plate.size_m[0] : 0;   // 07 D267: clear of their plate
+    m.scale.set(cell * 0.05, beamH - lift, cell * 0.05); m.position.copy(w2t(x, y, z + (beamH + lift) / 2)); m.material.color.setHex(col);
     r.position.copy(w2t(x, y, z + 0.4)); r.scale.setScalar(rr); for (const c of r.children) c.material.color.setHex(col);
+    r.children[1].visible = !plate;                // 07 D267: the plate itself shows there
     const p = siteParts(f, deadline, st.t), text = siteText(f, deadline, st.t);
     const L = addLabel(`s:${siteKey(f)}`, text, w2t(x, y, z + beamH), `pin ${p.state}`, hex(col), p.state === 'late' || p.state === 'missing' ? 2 : 3);
     if (L.html !== text) {                     // a pin with a mark; name, type and time in a tag on hover
@@ -790,7 +794,7 @@ function staticUI(init) {
   if (!S.berSlider) { $('s-ber').disabled = true; $('s-ber').title = 'This console server is older than the slider: restart it to use it'; }
   $('rcomm-note').textContent = `the organisers allow up to ${c.r_comm_slider_m[1]} m`;
   $('contour-note').textContent = T.contour ? `every ${T.contour} m` : ''; document.querySelector('.contours').hidden = !T.contour;   // a flat world has none
-  $('sun-elev').value = stage.sunElev; $('sun-elev-v').textContent = `${stage.sunElev}°`;
+  $('sun-elev').value = stage.sunElev; $('sun-elev-v').textContent = `${Math.round(stage.sunElev)}°`;
   $('legend').innerHTML = LEGEND.map(([k, n]) => `<span><i style="background:${hex(ROLE_COLOR[k])}"></i>${n}</span>`).join('') +
     `<span class="note">Aircraft are drawn life-size up close and enlarged (up to ×${GLYPH.maxScale}) beyond ${GLYPH.nearDist * GLYPH.minScale} m so they stay visible. The ring under each one marks its ground position.</span>`;
 }
@@ -808,7 +812,8 @@ function onInit(init) {
   // follow-shot length unit: close enough that a life-size aircraft fills a few percent of the frame, with canopy in view
   director.setWorld(canopyTop * 0.45 + init.belief_grid.cell * 1.5, canopyTop, (x, y) => groundAt(x, y));
   buildGCS(init);
-  LOOK = buildOrganiserWorld(init, G.world, groundAt);
+  LOOK = buildOrganiserWorld(init, G.world, groundAt, T);
+  stage.setLook(theirScene(init));
   padPitch = Infinity;                                   // closest pad-to-pad distance, from the manifest pads
   for (let i = 0; i < init.pads.length; i++) for (let j = i + 1; j < init.pads.length; j++) padPitch = Math.min(padPitch, Math.hypot(init.pads[i][0] - init.pads[j][0], init.pads[i][1] - init.pads[j][1]));
   const bg = init.belief_grid;

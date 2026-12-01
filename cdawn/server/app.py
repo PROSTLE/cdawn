@@ -889,6 +889,18 @@ def organiser_grass():
     return FileResponse(p)
 
 
+@app.get("/organiser/aruco/{marker_id}.png")
+def organiser_aruco(marker_id: int):
+    """07 D267: their ArUco plate texture for one id, served from their checkout (never copied into this repository).
+    The console draws it only where our swarm reported that id (web/scene/organiser.js)."""
+    from fastapi import HTTPException
+    from .organiser_forest import aruco_png
+    p = aruco_png(marker_id)
+    if p is None:
+        raise HTTPException(404, "the organisers' marker texture is not on this machine")
+    return FileResponse(p)
+
+
 @app.websocket("/ws")
 async def ws(sock: WebSocket):
     await sock.accept()
