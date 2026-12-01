@@ -71,7 +71,7 @@ the video for it.
 
 ## 3b. Graphs (made 2026-12-01 from `q3f`'s own logs)
 
-`eval_results/uavsim_q3f_20261201/video_graphs/`, 1920×1080, dark, drawn by `tools/video_graphs.py` from the runner's
+`eval_results/uavsim_q3f_20261201/video_graphs/`, 1920×1080, plain publication style (white, short titles; `--theme dark` for a dark set), drawn by `tools/video_graphs.py` from the runner's
 `events.jsonl`, the organisers' pose archive and `fence_check.json`; every number on them is in `numbers.json` and
 matches the flight's README (23.49 m, 9 of 10 sites, 7 inside 10 s, outage 90 s). Use them split-screen beside the
 replay (replay left, graph right), with a thin vertical line moved along in the editor at the replay's T+.
