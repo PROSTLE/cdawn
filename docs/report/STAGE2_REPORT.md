@@ -23,9 +23,9 @@
 
 ## 1. Abstract / Executive Summary
 
-C-DAWN makes every drone a relay and a camera at once. A straight line of drones, anchored at the ground control station (GCS), turns about its base and sweeps the 1 km forest. Each drone computes its slot from GPS time. Battery rotation is a conveyor: a fresh drone enters at the GCS, every drone moves one slot outward, and the oldest flies home from the tip. Spare drones search beyond the line and replace lost ones.
+C-DAWN makes every drone a relay and a camera at once. A line of drones, anchored at the ground control station (GCS), turns about its base and sweeps the 1 km forest. Each drone computes its slot from GPS time. Battery rotation is a conveyor: a fresh drone enters at the GCS, every drone moves one slot outward, and the oldest flies home from the tip. Spare drones search beyond the line and replace lost ones.
 
-**Organisers' simulator (`uavsim`).** Flight {{d.id}} took all four disturbance types in one mission: a 90 s GCS outage, the loss of a search drone and of the gate relay, 20 % packet loss and a new emergency region. It found {{d.sites}} of 10 sites and delivered {{d.in10}} images within 10 s, with {{d.rpdr}} % report delivery and {{d.conn}} % connectivity availability. Both losses were healed, no drone left the geofence, and the closest pair was {{d.sep}} m against a 20 m limit. Undisturbed, all {{b.sites}} images arrived within 10 s.
+**Organisers' simulator (`uavsim`).** Flight {{d.id}} (code `{{d.code}}`; versions in Table 13.1) took all four disturbance types in one mission: a 90 s GCS outage, the loss of a search drone and of the gate relay, 20 % packet loss and a new emergency region. It found {{d.sites}} of 10 sites and delivered {{d.in10}} images within 10 s, with {{d.rpdr}} % report delivery and {{d.conn}} % connectivity availability. Both losses healed, no drone left the geofence, and the closest pair was {{d.sep}} m against a 20 m limit. Undisturbed ({{b.id}}, `{{b.code}}`), {{b.in10}} of {{b.sites}} images arrived within 10 s.
 
 **Twin, 160 flights, hand-in flight code.** All 10 sites were found in every flight, with no collision, separation breach, geofence exit or flat battery. Under combined disturbance at R_COMM 100 m: priority-weighted score 0.456 (0.481 undisturbed), report delivery 95.9 %, connectivity availability 71.7 %, and all 20 losses healed, in 504 s on average.
 
@@ -175,7 +175,7 @@ Results: Table 10.1, Figures 4 to 6.
 - **Drone loss.** A drone is judged lost from silence by its chain neighbours, and only when a route to it should exist, so a searcher out of range raises no alarm. When the evaluators switch a drone off through the panel, the GCS issues that command itself and knows at once. In `uavsim`, Q1, Q2, q3f, b100 and q3e raised no false loss alarm.
 - **GCS outage.** Silence while the GCS itself is down is not counted against the drones.
 - **Link degradation** is measured per link from acknowledged and failed frames; routing, fragment size and image pacing follow it.
-- **Battery fault.** A windowed CUSUM of measured drain against the model is kept as a backstop.
+- **Battery fault.** A windowed CUSUM of measured drain against the model is a backstop.
 
 ### 7.2 Reconfiguration & recovery
 
@@ -195,7 +195,7 @@ Results: Table 10.1, Figures 4 to 6.
 *Figure 6. Cost of each disturbance (twin, R_COMM 100 m): paired difference from the undisturbed flight on the same seed, mean and bootstrap 95 % interval, n = 10 per row. An interval reduced to its dot is narrower than the marker.*
 
 - **Degradation is gradual.** From 0 to 3 simultaneous losses, reports within 10 s fall from 7.2 to 6.1 of 10 and connectivity from 78.4 % to 71.4 %. Sites stay at 10 of 10.
-- **Packet loss and moderate bit errors cost nothing measurable** but a fraction of a second.
+- **20 % packet loss and BER 1e-4 cost** at most 0.3 s of median delay.
 - **Severe bit errors have a clear limit** (R_COMM 50 m). At BER 1e-2 every site is still found but no image arrives within 10 s. At 1e-1 from take-off no telemetry gets through and the swarm does not launch. A jump to 1e-1 at 1200 s leaves 4.8 ± 1.8 sites found at R_COMM 50 m and 5.2 ± 1.3 at 100 m; a 300 s pulse at R_COMM 50 m costs no site. None of these 40 flights had a hard-constraint event.
 
 ---
@@ -299,7 +299,7 @@ Two pairs disagree. The q3f search slot differs by three conveyor steps; the twi
 **[Insert Figure 11: `figures/fig11_camera_frames.png`]**
 *Figure 11. One decoded frame per site class from the b100 mission log (code `35b0e74`), cropped around the plate. The outline is the marker found in the drone's own image.*
 
-Every profile at both ranges is in Appendix A.1. At R_COMM 50 m (robustness) all sites were found in every flight; reports within 10 s were 5.6 ± 1.5 undisturbed and 4.7 ± 1.4 combined, and connectivity 83.0 % and 76.1 %.
+Appendix A.1 has every profile. At R_COMM 50 m every flight found all sites; reports within 10 s: 5.6 ± 1.5 undisturbed, 4.7 ± 1.4 combined; connectivity 83.0 %, 76.1 %.
 
 ---
 
@@ -308,9 +308,9 @@ Every profile at both ranges is in Appendix A.1. At R_COMM 50 m (robustness) all
 ### 11.1 Strengths
 
 - **Completion is robust.** 10 of 10 sites in each of 160 twin flights, whatever the disturbance. The cost falls on report speed and connectivity.
-- **Separation is designed in.** The checked schedule kept 22.3 m or more in every twin flight on the hand-in code. Our earlier reactive design broke 20 m in 19 of 20 (Figure 12).
+- **Separation is designed in.** The checked schedule kept 22.3 m or more in all 160 twin flights at R_SAFE 20 m. Our earlier reactive design broke 20 m in 19 of 20 (Figure 12).
 - **The network degrades and returns.** After each loss in {{d.id}} the route to the GCS came back within three minutes, and queued packets then drained (Figure 4).
-- **Two simulators, one behaviour.** The same code finds the same sites in both, and several event times agree to the second; Table 9.3 also lists where they differ.
+- **Two simulators, close agreement.** In each of the four flights compared for it (Table 9.3) both simulators found the same number of sites, and several event times agree to the second; the table also lists where they differ.
 - **Honest refusal.** A setting that cannot be flown safely is refused with its reason (R_COMM 40 m with R_SAFE 35 m), or flown as the nearest feasible line.
 
 ### 11.2 Limitations & failure cases
@@ -322,7 +322,7 @@ Every profile at both ranges is in Appendix A.1. At R_COMM 50 m (robustness) all
 - **Report delivery at R_COMM 50 m is 89 %.** About one report packet in nine is never delivered, though every site is still reported. The mechanism is not yet traced.
 - **Weak settings.** T_MAX 8 minutes at R_COMM 50 m finds 1.7 sites, R_COMM 40 m finds 3.3, R_SAFE 25 m at R_COMM 50 m finds 5.0; all with no hard-constraint event (Appendix A.2).
 - **One `uavsim` flight per scenario**, on one site layout: each takes 9 to 11 hours. Spread comes from the twin.
-- **Code versions.** The disturbed flight q3f flew `91f002d` and q3e `35b0e74`; each has the fence fix but not the later climb-out and bridge-leg fixes. §13.1 lists what differs.
+- **Code versions.** The disturbed flight q3f flew `91f002d`, {{b.id}} `{{b.code}}` and q3e `35b0e74`; each has the fence fix but not the later climb-out and bridge-leg fixes. §13.1 lists what differs.
 - **Known breaches.** Flights B and Q4 (§8).
 
 ---
@@ -337,7 +337,7 @@ Every profile at both ranges is in Appendix A.1. At R_COMM 50 m (robustness) all
 3. **Separation that does not depend on reaction time.** Layers and one-way flows, checked before take-off, because a 50–100 m radio gives too little warning for avoidance with real autopilot response.
 4. **A designer that knows what it cannot do.** It states what the fleet can hold at the given R_COMM, R_SAFE and T_MAX, and degrades or refuses openly.
 5. **Dispatch by arrival time.** A spare is sent to an emergency region only if its checked route gets there before the line.
-6. **Evidence that can be audited.** One code base in two simulators, a tested truth boundary, and every number in this report regenerated from logs by script.
+6. **Evidence that can be audited.** One code base in two simulators, a tested truth boundary, and every data figure and the main results tables built from the records by script.
 
 **What the evidence shows.** Against the earlier design at R_COMM 100 m, undisturbed: sites 7.2 → 10.0, reports within 10 s 0.2 → 7.4, connectivity 41.6 % → 78.4 %, separation breaches per flight 4.2 → 0 (seeds 1–5). The system builds on the rotary-wing energy model [1], ETX routing [2], delay-tolerant forwarding [3], ArUco markers [7], ArduPilot [8], Gazebo [9] and ROS 2 [10].
 
@@ -348,7 +348,7 @@ Every profile at both ranges is in Appendix A.1. At R_COMM 50 m (robustness) all
 ### 13.1 Final source code
 
 - **Repository:** [TO FILL: link or archive name], tag [TO FILL: tag], commit `79e6f5f` or a later commit that changes only documents and evidence.
-- **Structure:** `cdawn/` code, `scenarios/` world and policy values, `scripts/` run scripts, `tools/` checks, `tests/`, `web/` console, `eval_results/` the record behind every number, `docs/`.
+- **Structure:** `cdawn/` code, `scenarios/` world and policy values, `scripts/` run scripts, `tools/` checks, `tests/`, `web/` console, `eval_results/` the flight records, `docs/`.
 - **Dependencies:** `requirements.txt` (twin, console), `requirements-uavsim.txt` (SciPy, inside the organisers' container), `Dockerfile`. **Licence:** [TO FILL: licence].
 
 **Table 13.1.** Exact code behind each result.
@@ -356,7 +356,7 @@ Every profile at both ranges is in Appendix A.1. At R_COMM 50 m (robustness) all
 | Commit | What it is | Results |
 |---|---|---|
 | `79e6f5f` | Submitted. Differs from `28a8ae8` only in the console and replay tool | Test suite |
-| `28a8ae8` | Hand-in flight code; its `cdawn/` and `scenarios/` are identical to `747332d` | `uavsim` hand-in log |
+| `28a8ae8` | Hand-in flight code; its `cdawn/` and `scenarios/` are identical to `747332d` | [TO FILL: `uavsim` hand-in log, when it lands] |
 | `747332d` | The same flight code, as flown in the twin | Table 7.1, Table 10.1 (twin), Figures 5, 6, 7a and 12, Appendix A |
 | `35b0e74` | Before the climb-out and bridge-leg checks; has emergency dispatch | `uavsim` b100 of 30 Nov, q3e |
 | `91f002d` | Geofence fix; before emergency dispatch | `uavsim` q3f |
@@ -389,7 +389,7 @@ Each run has the organisers' archive, unmodified, and beside it `<archive>_missi
    python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
    ```
 4. **Re-fly the twin batches.** The scripts in `eval_results/climbout_fix_20261201/harness/` (`run_gate3c.sh`, 160 flights) and `eval_results/final_rerun_747332d_20261201/harness/` (`run.sh`, 93 flights); their READMEs give the set-up. A seed repeats exactly: 13 of 13 flights re-flown with logging on matched every metric.
-5. **Regenerate every table and figure** from the records (needs matplotlib, and the run archives for the first line):
+5. **Regenerate the data figures and main results tables** from the records (needs matplotlib, and the run archives for the first line):
    ```bash
    python3 docs/report/flight_metrics.py
    python3 docs/report/make_assets.py
@@ -405,7 +405,7 @@ Each run has the organisers' archive, unmodified, and beside it `<archive>_missi
 
 ## 14. Conclusion & Path to the Grand Finale
 
-A line of drones that searches and relays at once, rotated by a clock, found every site in 160 twin flights under eight disturbance profiles and kept every hard constraint. In the organisers' simulator it took an outage, two losses, packet loss and a new region in one flight, found {{d.sites}} of 10 sites and recovered from each. The designer reads its world from the manifest and its limits from `params.yaml`, so an unseen scenario changes its inputs, not its code.
+A line of drones that searches and relays at once, rotated by a clock, found every site in 160 twin flights in eight profiles, seven of them disturbed, and kept every hard constraint. In the organisers' simulator it took an outage, two losses, packet loss and a new region in one flight, found {{d.sites}} of 10 sites and recovered from each. The designer reads its world from the manifest and its limits from `params.yaml`, so an unseen scenario changes its inputs, not its code.
 
 For the finale, in order of value:
 
