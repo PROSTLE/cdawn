@@ -74,7 +74,7 @@ recovery 6.7 s) are **not comparable** with Stage 2 and are not repeated as resu
 
 | # | Change | Why |
 |---|---|---|
-| 1 | **Searchers and relays merged into one sweeping line** (each drone is camera and relay), replacing separate search sectors with a relay spine | With a 50–100 m radio range, separate searchers flew out of range: route to the GCS 14–42 % of airborne time and almost no report inside 10 s (twin; Figure 12) |
+| 1 | **Searchers and relays merged into one sweeping line** (each drone is camera and relay), replacing separate search sectors with a relay spine | With a 50–100 m radio range, separate searchers flew out of range: route to the GCS 14–42 % of airborne time and almost no report inside 10 s (twin; Figure 11) |
 | 2 | **Pivot geometry on 1 km** (the line rotates about the GCS) replacing a north–south translating line | On 1 km a translating line's arm folds up to 10× and covers only 27–28 % of the area; the pivot covers about 50 % (R_COMM 50) to 69 % (R_COMM 100) with the 24 pads |
 | 3 | **Clock-slot schedule and conveyor rotation** replacing per-drone hot-swaps | The apron lands one drone at a time; independent hot-swaps overran the battery. A clock schedule meets T_MAX by construction and keeps working through a GCS outage |
 | 4 | **Structural separation** (two altitude layers, one-way return layer, apron sequencing), with the reactive safety layer kept underneath | In `uavsim` an early reactive design let two drones pass at 9.3 m during layer changes: ArduCopter needs 2–3 s to respond, a 50 m radio gives 2.5 s of warning |
@@ -146,11 +146,12 @@ drone's turn, a live parameter, an emergency region). Stage 2 results support th
 
 ## 4. Swarm Autonomy & Mission Planning
 
-Results for this section: §10, Figures 3, 7, 8.
+Results for this section: §10, Figures 3, 8, 9.
 
 ### 4.1 Task allocation & coverage
 
-**[Insert Figure 3: `figures/fig3_pivot_line_schematic.png`]**
+**[Insert Figure 3: `figures/fig3_line_snapshots.png`]**
+*Figure 3. The relay line at four moments in `uavsim` flight q3f (hand-in flying code, 1 km, R_COMM 100), drawn from the logged positions; the faint traces are everywhere the line flew during the flight.*
 
 - **Pivot relay line.** Slot 1 is a fixed gate relay near the mast, clear of every pad. The remaining slots lie on a
   straight ray that turns about a pivot point near the GCS between ±θ_max. Where the tip would leave the forest the
@@ -201,7 +202,7 @@ Results for this section: §10, Figures 3, 7, 8.
 
 ## 5. Resilient BVLOS Communication
 
-Results: §10 (communication rows), §7 (bit errors, packet loss, outage), Figures 5, 6, 9.
+Results: §10 (communication rows), §7 (bit errors, packet loss, outage), Figure 7.
 
 ### 5.1 Communication model
 
@@ -299,12 +300,9 @@ q3e].)
 ### 7.3 Robustness analysis
 
 **[Insert Figure 4: `figures/fig4_robustness_failures.png`]**
-*Figure 4. Sites found, reports inside 10 s and route to the GCS against 0, 1, 2 and 3 simultaneous drone failures
-(twin, 1 km, 10 seeds per point, code `91f002d`). Sites found stay at 10 at every level, so those lines overlap.*
+*Figure 4. Reports inside 10 s and route to the GCS against 0, 1, 2 and 3 simultaneous drone failures (twin, 1 km,
+10 seeds per point, code `91f002d`). Sites found stayed at 10 of 10 at every level.*
 
-**[Insert Figure 5: `figures/fig5_robustness_comms_severity.png`]** [TO FILL: replace with the re-flown version at
-R_COMM 100 on the hand-in code when it lands; current figure is R_COMM 50 on `81beeb5`.]
-*Figure 5. Degradation against bit-error rate on every link for the whole flight (twin, 1 km, R_COMM 50, 5 seeds).*
 
 - **Drone failures (R_COMM 100):** reports inside 10 s 7.4 → 7.2 → 7.0 → 6.7 of 10 for 0 → 3 failures; route to the GCS
   75.5 → 71.2 %; sites 10 of 10 throughout. At R_COMM 50: 5.6 → 4.4 and 82.9 → 76.1 %.
@@ -319,9 +317,11 @@ R_COMM 100 on the hand-in code when it lands; current figure is R_COMM 50 on `81
 
 ## 8. Safety & Collision Avoidance
 
-**[Insert Figure: `figures/fig_safety_separation.png`]**
-*Closest pair of airborne drones per flight: 160 twin flights on the hand-in code (bars) and every 1 km `uavsim`
-flight (diamonds).*
+**[Insert Figure 5: `figures/fig_safety_separation.png`]**
+*Figure 5. Closest pair of airborne drones per flight: 160 twin flights on the hand-in code and every 1 km `uavsim` flight.*
+
+**[Insert Figure 6: `figures/fig_q3f_separation.png`]**
+*Figure 6. Closest distance between any two drones through `uavsim` flight q3f, with all four disturbances: lowest 23.5 m against the 20 m limit.*
 
 - **Structural separation.** Two layers: the search layer (20 m) and a return layer R_SAFE + buffer above it.
   Outbound drones never use the return layer; everything on it flies toward the apron in trail. A drone changes layer
@@ -446,16 +446,11 @@ R_COMM 50 (robustness): completion 100 % in every profile; reports inside 10 s 5
 to the GCS 82.9 %; 0 hard-constraint events; closest pair 20.74 m.
 
 **Plots.**
-- **[Insert Figure 6: `figures/fig6_connectivity_fail3.png`]** connectivity over time with three failures.
-- **[Insert Figure 7: `figures/fig7_trajectories_combined.png`]** trajectories, combined disturbance.
-- **[Insert Figure 8: `figures/fig8_sites_over_time_combined.png`]** sites present and reported over time.
-- **[Insert Figure 9: `figures/fig9_connectivity_combined.png`]** connectivity over time, combined disturbance.
-- [TO FILL: Figures 6–9 are twin R_COMM 50 on `81beeb5` (before the geofence fix). Replace with the re-flown R_COMM 100
-  versions on the hand-in code when they land.]
-- **[Insert Figure 10: `figures/fig10_uavsim_tracks_rcomm100.png`]** tracks of `uavsim` flight B2 (R_COMM 100, 1 km).
-  [TO FILL: replace with b100's `tracks.png`.]
-- **[Insert Figure 11: `figures/fig_uavsim_camera_frames.png`]** frames our drones decoded in `uavsim` (M1) and sent
-  with their reports.
+- **[Insert Figure 7: `figures/fig_q3f_links.png`]** share of drones in contact with the GCS over time, and the messages waiting in store-and-forward, through every disturbance of `uavsim` flight q3f.
+- **[Insert Figure 8: `figures/fig_q3f_map.png`]** every drone's track over the 1 km forest in q3f, from the organisers' pose log, with the sites found and the organisers' geofence (0 drones outside).
+- **[Insert Figure 9: `figures/fig_q3f_sites.png`]** when each site appeared, when it was found and how fast its report reached the GCS (q3f: 9 of 10 found, 7 within 10 s).
+- **[Insert Figure 10: `figures/fig_uavsim_camera_frames.png`]** frames our drones decoded in `uavsim` (flight M1) and sent with their reports.
+- [TO FILL: the same four graphs for b100, the undisturbed hand-in flight, if wanted beside q3f.]
 
 ---
 
@@ -467,7 +462,7 @@ to the GCS 82.9 %; 0 hard-constraint events; closest pair 20.74 m.
   cost report timeliness and connectivity, never sites.
 - **Separation is designed in, not chased:** the structural layers and the checked schedule kept every twin flight and
   every `uavsim` flight at R_SAFE 20 above 20.7 m; our earlier reactive design broke separation in 19 of 20 twin flights
-  (Figure 12).
+  (Figure 11).
 - **The schedule survives losing the GCS:** drones need no message to hold the line, so a 90 s outage costs almost
   nothing.
 - **Same code, two simulators, matching behaviour:** where the same layout flew in both, `uavsim` and the twin agree
@@ -500,8 +495,8 @@ to the GCS 82.9 %; 0 hard-constraint events; closest pair 20.74 m.
 
 ## 12. Innovation & Technical Merit
 
-**[Insert Figure 12: `figures/fig_innovation_vs_frontier.png`]**
-*Figure 12. Our pivot line against our earlier frontier design (separate searchers plus a relay spine), same seeds and
+**[Insert Figure 11: `figures/fig_innovation_vs_frontier.png`]**
+*Figure 11. Our pivot line against our earlier frontier design (separate searchers plus a relay spine), same seeds and
 harness (twin, 1 km, fleet 24, seeds 1–5; conveyor on `81beeb5`). The earlier design found 7.2–8.4 sites, delivered
 0.0–0.4 reports inside 10 s, held a route to the GCS 14–42 % of airborne time and broke separation 20–27 times per 5
 flights (closest 2.38 m). The line found 10 of 10, 4.0–6.8 inside 10 s, 72–78 % connectivity, 0 violations.*
@@ -546,7 +541,7 @@ Builds on: rotary-wing energy model [1], ETX routing [2], delay-tolerant store-a
   SHA-256s in their evidence folders).
 - **Twin records:** one JSON per flight in `eval_results/final_91f_20261130/rec_1km/` (§10, §7, Figure 4),
   `eval_results/emergency_dispatch_20261201/` (§4.2), `eval_results/final_extra_20261130/` (packet loss, severity,
-  plots), `eval_results/final_t3t5_20261130/` (T3, Figure 12).
+  plots), `eval_results/final_t3t5_20261130/` (T3, Figure 11).
 
 | Result | Log / records |
 |---|---|

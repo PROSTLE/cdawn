@@ -24,7 +24,7 @@ MD = Path("docs/report/STAGE2_REPORT.md")
 FIGDIR = Path("docs/report")
 FONT, NAVY, GREY, BAND = "Verdana", "1F3864", RGBColor(0x59, 0x59, 0x59), "F2F6FC"
 TABLE_W = 9285          # dxa, the template's own table width
-FIG_WIDTH = {"fig3_pivot_line_schematic.png": 4.6, "fig10_uavsim_tracks_rcomm100.png": 4.6,
+FIG_WIDTH = {"fig3_line_snapshots.png": 6.4,
              "fig1_system_architecture.png": 6.4, "fig2_software_modules.png": 6.4}
 
 

@@ -347,17 +347,15 @@ def main():
     cells = load(REC)
     fences = [json.loads(p.read_text()) for p in FENCE.glob("*.json")]
     table10(cells)
-    fig_system(); fig_software(); fig_pivot(); fig_separation(cells, fences); fig_compare()
+    fig_system(); fig_software()
     if a.frames:
         fig_frames(a.frames)
     copies = {
-        "eval_results/final_91f_20261130/robustness.png": "fig4_robustness_failures.png",
-        "eval_results/final_extra_20261130/severity.png": "fig5_robustness_comms_severity.png",
-        "eval_results/final_extra_20261130/plots/conveyor_fail3_r50_s1_logs_connectivity.png": "fig6_connectivity_fail3.png",
-        "eval_results/final_extra_20261130/plots/conveyor_combined_r50_s1_logs_trajectories.png": "fig7_trajectories_combined.png",
-        "eval_results/final_extra_20261130/plots/conveyor_combined_r50_s1_logs_sites.png": "fig8_sites_over_time_combined.png",
-        "eval_results/final_extra_20261130/plots/conveyor_combined_r50_s1_logs_connectivity.png": "fig9_connectivity_combined.png",
-        "eval_results/uavsim_b14_20261124/flight_b2/tracks.png": "fig10_uavsim_tracks_rcomm100.png",
+        # uavsim flight q3f (hand-in flying code 91f002d, R_COMM 100, all four disturbances): tools/video_graphs.py
+        "eval_results/uavsim_q3f_20261201/video_graphs/links.png": "fig_q3f_links.png",
+        "eval_results/uavsim_q3f_20261201/video_graphs/map.png": "fig_q3f_map.png",
+        "eval_results/uavsim_q3f_20261201/video_graphs/sites.png": "fig_q3f_sites.png",
+        "eval_results/uavsim_q3f_20261201/video_graphs/separation.png": "fig_q3f_separation.png",
     }
     for src, dst in copies.items():
         shutil.copyfile(ROOT / src, FIG / dst)
