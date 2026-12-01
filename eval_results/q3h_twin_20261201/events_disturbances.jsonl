@@ -1,0 +1,24 @@
+{"t": 600.0, "ev": "disturbance", "kind": "gcs_outage"}
+{"t": 690.0, "ev": "disturbance", "kind": "gcs_restored"}
+{"t": 900.0, "ev": "disturbance", "kind": "uav_failure", "drone": "uav_11", "mode": "switch_off", "phase": "station", "slot": 6.09, "slot_kind": "search"}
+{"t": 900.0, "ev": "drone_lost_detected", "drone": "uav_11", "why": "switched_off", "silence_s": -0.0, "last_task": null}
+{"t": 900.2, "ev": "switch_off_route", "drone": "uav_11", "entry": 12, "t0": 904, "spot": [-549.0, -250.0], "t_land": 957.0}
+{"t": 900.4, "ev": "switch_route_taken", "drone": "uav_11", "t0": 904}
+{"t": 910.2, "ev": "bridge_ordered", "drone": "uav_14", "lost": "uav_11", "slot": 6.34, "entry": 12, "sysid": 15, "t0": 1148.0, "t_join": 1233.93, "t_leave": 1336.82, "t_land": 1491.19, "z": 20.0, "z_relay": 20.0, "high": [], "rejoin": true, "refill": true}
+{"t": 910.20216, "ev": "bridge_taken", "drone": "uav_14", "entry": 12, "sysid": 15, "t0": 1148.0, "t_join": 1233.93, "t_leave": 1336.82, "t_land": 1491.19, "z": 20.0, "z_relay": 20.0, "high": [], "rejoin": true, "refill": true}
+{"t": 1050.0, "ev": "disturbance", "kind": "param", "name": "loss", "value": 0.2}
+{"t": 1148.0, "ev": "bridge_launch", "drone": "uav_14", "entry": 12}
+{"t": 1200.0, "ev": "disturbance", "kind": "param", "name": "loss", "value": 0.0}
+{"t": 1300.0, "ev": "disturbance", "kind": "emergency", "x": -300.0, "y": -300.0}
+{"t": 1300.0, "ev": "emergency_task", "xy": [-300.0, -300.0]}
+{"t": 1300.0, "ev": "sweep_turn", "xy": [-300.0, -300.0], "turn": false, "t_c": null, "over_s": 350.5, "over_turned_s": 385.5}
+{"t": 1485.8, "ev": "bridge_down", "drone": "uav_14", "entry": 12}
+{"t": 1500.0, "ev": "disturbance", "kind": "uav_failure", "drone": "uav_9", "mode": "switch_off", "phase": "station", "slot": 1.0, "slot_kind": "link"}
+{"t": 1500.0, "ev": "drone_lost_detected", "drone": "uav_9", "why": "switched_off", "silence_s": -0.0, "last_task": null}
+{"t": 1500.2, "ev": "switch_off_route", "drone": "uav_9", "entry": 24, "t0": 1504, "spot": [-534.2, 0.0], "t_land": 1514.9}
+{"t": 1500.4, "ev": "switch_route_taken", "drone": "uav_9", "t0": 1504}
+{"t": 1510.2, "ev": "bridge_ordered", "drone": "uav_19", "lost": "uav_9", "slot": 1.0, "entry": 24, "sysid": 20, "t0": 1602.0, "t_join": 1641.94, "t_leave": 2333.89, "t_land": 2471.02, "z": 20.0, "z_relay": 20.0, "high": [], "rejoin": true, "refill": true}
+{"t": 1510.20216, "ev": "bridge_taken", "drone": "uav_19", "entry": 24, "sysid": 20, "t0": 1602.0, "t_join": 1641.94, "t_leave": 2333.89, "t_land": 2471.02, "z": 20.0, "z_relay": 20.0, "high": [], "rejoin": true, "refill": true}
+{"t": 1550.2, "ev": "emergency_dispatch", "xy": [-300.0, -300.0], "line_over_s": 100.5, "dispatched": false, "why": "line sooner", "eta_s": 133.1}
+{"t": 1602.0, "ev": "bridge_launch", "drone": "uav_19", "entry": 24}
+{"t": 2465.4, "ev": "bridge_down", "drone": "uav_19", "entry": 24}
