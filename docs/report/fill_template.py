@@ -26,7 +26,7 @@ FONT, NAVY, GREY, BAND = "Verdana", "1F3864", RGBColor(0x59, 0x59, 0x59), "F2F6F
 TABLE_W = 9285          # dxa, the template's own table width
 # column shares (%) by a table's first two header cells; other tables size their columns from the content
 COLS = {("Disturbance", "Detection"): (15.5, 16, 19.5, 21, 13.5, 14.5), ("Category", "Performance metric"): (17, 27, 15, 15, 12, 14),
-        ("R_COMM", "Profile"): (9, 15, 11, 12, 12, 12, 12, 9, 8), ("R_COMM (m)", "R_SAFE (m)"): (10, 10, 9, 16, 12, 12, 11, 12, 8),
+        ("Profile", "Within 10 s"): (19, 12, 13, 12, 12, 13, 10, 9), ("R_COMM (m)", "R_SAFE (m)"): (10, 10, 9, 16, 12, 12, 11, 12, 8),
         ("ID", "Code"): (7, 9, 10, 23, 7, 8, 8, 9, 10, 9), ("ID", "Description"): (19, 16, 12, 9, 44)}
 FIG_W = 6.45            # every figure is drawn at this printed width
 

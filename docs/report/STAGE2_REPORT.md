@@ -327,7 +327,7 @@ In the twin, the combined disturbance left the completion rate at 100 % and lowe
 **[Insert Figure 15: `figures/fig15_camera_frames.png`]**
 *Figure 15. One decoded frame per site class from the b100 mission log (code `35b0e74`), cropped around the plate. The outline is the marker found in the drone's own image.*
 
-Appendix A.1 has every profile. At R_COMM 50 m every flight found all sites; reports within 10 s: 5.6 ± 1.5 undisturbed, 4.7 ± 1.4 combined; connectivity 83.0 %, 76.1 %.
+Appendix A.1 has every profile at R_COMM 100 m. At R_COMM 50 m every flight found all sites; reports within 10 s: 5.6 ± 1.5 undisturbed, 4.7 ± 1.4 combined; connectivity 83.0 %, 76.1 %.
 
 ---
 
@@ -496,7 +496,7 @@ For the finale, in order of value:
 
 ## Appendix A — Additional Results & Logs
 
-**Table A.1.** Every twin profile at both ranges: 1 km, 24 drones, 10 seeds per row, code `747332d`. Mean ± standard deviation; closest pair is the minimum; "not" counts losses the line did not refill before its end; all 10 sites were found in every flight; events are collisions, separation breaches, geofence exits, flat batteries and sorties over T_MAX.
+**Table A.1.** Every twin profile at R_COMM 100 m: 1 km, 24 drones, 10 seeds per row, code `747332d`. Mean ± standard deviation; closest pair is the minimum; all 10 sites were found in every flight; events are collisions, separation breaches, geofence exits, flat batteries and sorties over T_MAX.
 
 {{table:tableA1}}
 

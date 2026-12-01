@@ -115,15 +115,17 @@ def main():
     out = [f"| Category | Performance metric | Baseline, twin | Under disturbance, twin | Baseline, uavsim {nb['id']} | Under disturbance, uavsim {nd['id']} |", "|---|---|---|---|---|---|"]
     out += ["| " + " | ".join(str(x) for x in r) + " |" for r in rows]
     (TAB / "table10.md").write_text("\n".join(out) + "\n")
-    # ---- appendix A.1: every profile, both ranges
+    # ---- appendix A.1: every profile at R_COMM 100 m, the judged range (the 50 m records are checked below, not printed)
     lab = {"baseline": "undisturbed", "fail1": "1 drone lost", "fail2": "2 drones lost", "fail3": "3 drones lost", "gcs_outage": "GCS outage 90 s", "ber_1e-4": "BER 1e-4", "emergency": "emergency region", "combined": "combined"}
-    out = ["| R_COMM | Profile | Within 10 s | Report PDR (%) | Route (%) | Downtime (drone-s) | Recovery (s) | Closest pair (m) | Events |", "|---|---|---|---|---|---|---|---|---|"]
+    out = ["| Profile | Within 10 s | Report PDR (%) | Route (%) | Downtime (drone-s) | Recovery (s) | Closest pair (m) | Events |", "|---|---|---|---|---|---|---|---|"]
     for rc in (100, 50):
         for p in lab:
             rs = c[(rc, p)]; l = losses(rs); x = [q["recovery_s"] for q in l if not q["never"]]; nv = sum(q["never"] for q in l)
-            out.append(f"| {rc} | {lab[p]} | {M(rs, 'in_deadline')} | {N(rs, 'report', 'pdr', s=100)} | {M(rs, 'connectivity', s=100)} | {g(f'{st.mean(r['metrics']['downtime_s'] for r in rs):,.0f}')} | "
+            row = (f"| {lab[p]} | {M(rs, 'in_deadline')} | {N(rs, 'report', 'pdr', s=100)} | {M(rs, 'connectivity', s=100)} | {g(f'{st.mean(r['metrics']['downtime_s'] for r in rs):,.0f}')} | "
                        + (f"{st.mean(x):.0f} ± {st.stdev(x):.0f}" + (f" ({nv}/{len(l)} not)" if nv else "") if x else "—")
                        + f" | {min(r['metrics']['min_sep_m'] for r in rs):.2f} | {sum(r['metrics'][k] for r in rs for k in HARD)} |")
+            if rc == 100:
+                out.append(row)
             assert all(min(r["metrics"]["sites_found"], 10) == 10 for r in rs)
     (TAB / "tableA1.md").write_text("\n".join(out) + "\n")
     # ---- appendix A.2: evaluator settings
