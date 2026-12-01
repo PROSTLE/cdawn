@@ -32,7 +32,7 @@ Last updated: **2026-12-02, 02:45 IST** · hand-in day. Before this: [STATUS of 
 | `uavsim` `q3h` on `28a8ae8` | after `b100` ([FLIGHTS_PENDING](FLIGHTS_PENDING.md)) |
 | `scripts/run_uavsim.sh` as one command on a `uavsim` machine | **not run yet**: dry run and a stand-in simulator only; each step was flown by hand |
 | Bit-error severity at R_COMM 100 m (twin, `747332d`) | flying |
-| Repository link, tag, licence, Docker digest, video link, team details | need the team ([SUBMISSION_PLAN](SUBMISSION_PLAN.md)) |
+| Repository link, tag, Docker digest, video link, team details | need the team ([SUBMISSION_PLAN](SUBMISSION_PLAN.md)) |
 
 ## Known limits
 

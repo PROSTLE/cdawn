@@ -1,0 +1,20 @@
+C-DAWN
+Copyright (c) 2026 Team Hackatoons. All rights reserved.
+
+Permission for evaluation. The organisers, mentors and jury of the PUSHPAK Grand Challenge 2026 may use, run, copy and
+modify this software and its documentation to evaluate and demonstrate the team's submission, under the terms of the
+Grand Challenge. No other right is granted without the team's written permission.
+
+The team retains ownership of its intellectual property, as the Grand Challenge rules state.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE TEAM BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+Third-party parts keep their own licences and are not covered by the above:
+
+- web/vendor/three/            three.js, MIT (web/vendor/three/LICENSE)
+- web/vendor/iris/             Iris model from the organisers' uavsim, LGPL-3.0 (LICENSE, NOTICE.md and SOURCE.md there)
+- web/vendor/fuel/oak_tree_7/  Oak tree, Gazebo Fuel, Open Robotics, CC0-1.0 (SOURCE.md there)
+- web/vendor/fuel/pine_tree_6/ Pine Tree, Gazebo Fuel, Open Robotics, CC0-1.0 (SOURCE.md there)
+- scenarios/params.yaml        copy of the organisers' test/params.yaml
+- Python packages in requirements.txt and requirements-uavsim.txt, installed from PyPI under their own licences
