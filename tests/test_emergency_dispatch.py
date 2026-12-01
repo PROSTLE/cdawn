@@ -98,7 +98,9 @@ def test_no_dispatch_when_the_line_is_over_it_sooner(world):
     s, g, p = _planner(world)
     x, y = _beyond(world, p)
     p.mark(x, y, 24.0, 900.0, lambda tt: tt + 5.0)                # the line's footprint is there in 5 s
-    assert _cycles(s, g, p, 900.0, 1100.0) is None
+    # 07 D265: the climb over its pad keeps the apron column longer, so the first clear launch here is tried at 1120 s
+    # (was 960 s): the window is the firing test's
+    assert _cycles(s, g, p, 900.0, 1500.0) is None
     ev = [e for e in g.events if e["ev"] == "emergency_dispatch"]
     assert ev and ev[-1]["dispatched"] is False and ev[-1]["why"] == "line sooner"
     assert p._marks[0]["done"] and not p.routes
