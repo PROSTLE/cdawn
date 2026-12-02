@@ -112,8 +112,10 @@ tail -f <path>/meity_grand_challenge/test/cdawn_runs/<name>/flight.log      # do
 
 The script finds or creates their container, copies this repository's committed code into their `test/` folder,
 installs SciPy there, and runs `uavsim up`, our runner, `uavsim down` and our checks, with their `test/params.yaml`,
-their `forest_rescue.yaml` and 24 drones. Each step is the one our result flights ran. `--dry-run` prints every command
-without running anything.
+their `forest_rescue.yaml` and 24 drones. We ran it this way from fresh clones of both repositories on an Ubuntu
+machine on 2 December, and every step ran, from creating their container to `uavsim down` and the checks
+([docs/06](docs/06_VERIFICATION_CHECKLIST.md)). If it stops at `cannot write …`, your user is not uid 1000: run
+`chmod -R a+rwX <their repo>` and run it again. `--dry-run` prints every command without running anything.
 
 **How long:** the mission is about 47 minutes of simulated flight. Simulating it took 9 to 11 hours on our workstation
 (24 cores, RTX A4000), since 24 rendered cameras run at about a tenth of real time.

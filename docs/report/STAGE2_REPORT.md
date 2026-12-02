@@ -426,7 +426,7 @@ These steps are written for the organisers' evaluation machine (i9 or Ryzen 9, 1
    ```bash
    scripts/run_uavsim.sh --their-repo <path>/meity_grand_challenge --detach
    ```
-   It creates or reuses their container, copies our code into their `test/`, installs SciPy there, and runs `uavsim up`, our runner, `uavsim down` and our checks, with their `test/params.yaml`, `forest_rescue.yaml` and 24 drones. Follow `test/cdawn_runs/<name>/flight.log`; it ends with `ALL_DONE`. Each step is the one our `uavsim` result flights used, through `eval_results/flights_1km_20261127/q_flight.sh`; `docs/RUN_IN_UAVSIM.md` §6 covers a step that stops.
+   It creates or reuses their container, copies our code into their `test/`, installs SciPy there, and runs `uavsim up`, our runner, `uavsim down` and our checks, with their `test/params.yaml`, `forest_rescue.yaml` and 24 drones. Follow `test/cdawn_runs/<name>/flight.log`; it ends with `ALL_DONE`. We ran it as one command from fresh clones of both repositories on an Ubuntu machine on 2 December: every step ran, from creating their container to `uavsim down` and the checks. If it stops at `cannot write …`, run `chmod -R a+rwX <their repo>` and repeat (`docs/RUN_IN_UAVSIM.md` §6).
 3. **Change the conditions.** Edit R_SAFE, R_COMM and T_MAX in `test/params.yaml`; add `--seed random` for an unseen site layout or `--fleet N`. For disturbances on a timetable add `--inject <file>`; q3h's is `eval_results/uavsim_q3h_20261202/inject_q3r_ab.jsonl`. For live disturbances open the control panel at `http://localhost:8765`:
    ```bash
    docker build -t cdawn . && scripts/uavsim_console.sh <path>/meity_grand_challenge/test/cdawn_runs/<name>
