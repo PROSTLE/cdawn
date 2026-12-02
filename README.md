@@ -246,5 +246,5 @@ autopilot's return-to-launch is never used, and tests enforce both.
 
 Team Hackatoons: Harshit Aryan, Aryan Kalra, Param Vansh Singh, Aashman Biyani.
 
-All rights reserved, with permission for the organisers, mentors and jury of the PUSHPAK Grand Challenge 2026 to run and
-evaluate this code; third-party parts keep their own licences. See [LICENSE](LICENSE).
+All rights reserved, with permission for the organisers, mentors and jury of the PUSHPAK Grand Challenge 2026 to run
+and evaluate this code; third-party parts keep their own licences. See [LICENSE](LICENSE).
