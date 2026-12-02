@@ -12,9 +12,9 @@
 | | |
 |---|---|
 | Team Name | Hackatoons |
-| Team ID / Registration No. | [TO FILL: as issued on techfest.org] |
+| Team ID / Registration No. | TM-EDDA7851D83 |
 | Institution / Organization | [TO FILL: institution] |
-| Team Leader | [TO FILL: name · email · phone] |
+| Team Leader | {{lead}} |
 | Members (up to 5) | Harshit Aryan, Aryan Kalra, Param Vansh Singh, Aashman Biyani |
 | Submission Date | 02 December 2026 |
 | Track | GC-1 · UAV-X: Resilient BVLOS Swarm Challenge |

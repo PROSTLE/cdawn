@@ -308,6 +308,8 @@ def main(template, out, pages=None):
     """`pages`: JSON {section title: page} from a first build, for the contents list."""
     pages = json.loads(Path(pages).read_text()) if pages and Path(pages).exists() else {}
     num = json.loads((FIGDIR / "tables/numbers.json").read_text())
+    priv = FIGDIR.resolve().parent.parent.parent / "report_private.json"        # contact details: outside the repository on purpose
+    num.update(json.loads(priv.read_text()) if priv.exists() else {"lead": "[TO FILL: name · email · phone]"})
     text = re.sub(r"\{\{table:(\w+)\}\}", lambda m: (FIGDIR / f"tables/{m.group(1)}.md").read_text().strip(),
                   "\n".join(l for l in MD.read_text().splitlines() if not l.startswith(">")))
     text = re.sub(r"\{\{([^}]+)\}\}", lambda m: str(num[m.group(1)]), text)      # a missing key stops the build
