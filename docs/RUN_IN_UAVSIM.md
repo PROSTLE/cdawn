@@ -36,7 +36,7 @@ The fallback, if their stack cannot run: our own simulator (the **twin**) in our
 scripts/run_uavsim.sh --their-repo ~/meity_grand_challenge --detach
 ```
 
-With no other options this flies **our hand-in setup** (FLIGHTS_PENDING row Q7) with the evaluators' own
+With no other options this flies **our hand-in setup** (the settings of flight `b100`, FLIGHTS_PENDING row 9d) with the evaluators' own
 `<their repo>/test/params.yaml`: since their commit `9619409` (30 Nov) R_SAFE 20 m, **R_COMM 100 m**, T_MAX_BATTERY 20 min
 (Q7 flew R_COMM 50 with `params_r50.yaml`; Q3 and its re-fly `q3r` flew R_COMM 100 with `params_r100.yaml`), their `uavsim/scenarios/forest_rescue.yaml` with **fleet 24** and Gazebo headless (Q7's
 `b14_fleet24_1km_headless.yaml` was the same file with the same two changes), target layout seed `1734979148` (the one
