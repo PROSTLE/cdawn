@@ -28,6 +28,7 @@ ROOT = Path.cwd()
 OUT, TAB = ROOT / "docs/report/figures", ROOT / "docs/report/tables"
 REC = ROOT / "eval_results/climbout_fix_20261201/gate34_747332d/rec_1km"
 RERUN = ROOT / "eval_results/final_rerun_747332d_20261201"
+SEV = ROOT / "eval_results/severity_r100_747332d_20261202"
 W = 6.45
 INK, INK2, GREY, GRID = "#1b1f24", "#4a5058", "#8b9098", "#e3e5e8"
 BLUE, ORANGE, TEAL, RED = "#1f5fa8", "#d9661f", "#0f8a6c", "#b3261e"
@@ -253,7 +254,7 @@ def fig4():
     c = twin()
     fig, axs = plt.subplots(2, 2, figsize=(W, 4.5)); fig.subplots_adjust(left=0.085, right=0.985, top=0.94, bottom=0.095, wspace=0.27, hspace=0.46)
     for ax, key, sc, lab in ((axs[0, 0], "in_deadline", 1, "Reports within 10 s (of 10)"), (axs[0, 1], "connectivity", 100, "Airborne time with a route (%)")):
-        for rc, col, dx in ((100, BLUE, -0.1), (50, ORANGE, 0.1)):
+        for rc, col, dx in ((100, BLUE, 0.0),):
             m = []
             for k, p in enumerate(("baseline", "fail1", "fail2", "fail3")):
                 v = np.array([r["metrics"][key] * sc for r in c[(rc, p)]])
@@ -262,7 +263,7 @@ def fig4():
                 ax.plot([k + dx] * 2, [l, h], color=col, lw=1.3, zorder=3)
             ax.plot(np.arange(4) + dx, m, color=col, marker="o", ms=4, mec="white", mew=0.6, lw=1.0, zorder=4, label=f"$R_{{COMM}}$ {rc} m")
         ax.set_xticks(range(4)); ax.set_xlabel("Drones switched off at once"); ax.set_ylabel(lab); ax.grid(axis="y")
-    axs[0, 0].set_ylim(0, 10.4); axs[0, 1].set_ylim(60, 90); axs[0, 0].legend(loc="lower left", handlelength=1.6)
+    axs[0, 0].set_ylim(0, 10.4); axs[0, 1].set_ylim(60, 90)
     panel(axs[0, 0], "a", "Timeliness", -0.15); panel(axs[0, 1], "b", "Connectivity", -0.15)
     ax = axs[1, 0]
     for p, col, ls in (("fail1", "#8fb3da", "-"), ("fail2", BLUE, "-"), ("fail3", "#0f3a6b", "-"), ("combined", ORANGE, (0, (4, 1.5)))):
@@ -271,11 +272,11 @@ def fig4():
                 label=f"{dict(fail1='1 loss', fail2='2 losses', fail3='3 losses', combined='combined')[p]} (n = {len(x)})")
     ax.set_xlim(0, 26); ax.set_ylim(0, 1.02); ax.set_xlabel("Time until every slot is held again (min)"); ax.set_ylabel("Share of losses healed")
     ax.yaxis.set_major_formatter(mt.PercentFormatter(1)); ax.grid(axis="y"); ax.legend(loc="lower right", handlelength=1.6)
-    panel(ax, "c", "Recovery from a lost drone, $R_{COMM}$ 100 m", -0.15)
+    panel(ax, "c", "Recovery from a lost drone", -0.15)
     ax = axs[1, 1]; cells = {}
-    for p in (RERUN / "rec_sev_1km").glob("conveyor_*.json"):
+    for p in SEV.glob("rec_sev_1km/conveyor_bercurve_*.json"):
         r = json.loads(p.read_text()); cells.setdefault(float(r["profile"].split("_")[1]), []).append(r["metrics"])
-    cells[0.0] = [r["metrics"] for r in c[(50, "baseline")][:5]]
+    cells[0.0] = [r["metrics"] for r in c[(100, "baseline")]]
     xs = sorted(cells); X = np.arange(len(xs))
     for key, col, lab, mk in (("sites_found", TEAL, "sites found", "s"), ("in_deadline", ORANGE, "reports within 10 s", "o")):
         v = [boot([m[key] for m in cells[x]]) for x in xs]
@@ -283,7 +284,7 @@ def fig4():
         ax.vlines(X, [l for _, l, _ in v], [h for _, _, h in v], color=col, lw=1.3)
     ax.set_xticks(X); ax.set_xticklabels(["0"] + [f"$10^{{{round(math.log10(x))}}}$" for x in xs[1:]]); ax.set_ylim(-0.3, 10.6)
     ax.set_xlabel("Bit-error rate on every link, from take-off"); ax.set_ylabel("Count (of 10)"); ax.grid(axis="y"); ax.legend(loc="lower left", bbox_to_anchor=(0.0, 0.05), handlelength=1.6)
-    panel(ax, "d", "Radio severity, $R_{COMM}$ 50 m", -0.15)
+    panel(ax, "d", "Radio severity", -0.15)
     save(fig, "fig10_robustness.png")
 
 
@@ -332,16 +333,14 @@ def fig6():
     order = ["baseline", "fail1", "fail2", "fail3", "gcs_outage", "ber_1e-4", "emergency", "combined"]
     names = ["undisturbed", "1 drone lost", "2 drones lost", "3 drones lost", "GCS outage", "bit errors", "emergency", "combined"]
     for i, p in enumerate(order):
-        for rc, col, dy in ((100, BLUE, 0.16), (50, ORANGE, -0.16)):
+        for rc, col, dy in ((100, BLUE, 0.0),):
             v = [r["metrics"]["min_sep_m"] for r in c[(rc, p)]]
             a.scatter(v, len(order) - 1 - i + dy + RNG.uniform(-0.09, 0.09, len(v)), s=8, color=col, alpha=0.6, lw=0)
     a.set_yticks(range(len(order))); a.set_yticklabels(names[::-1], color=INK); a.tick_params(axis="y", length=0); a.spines["left"].set_visible(False)
     a.axvline(20, color=RED, lw=0.9); a.axvline(25, color=GREY, lw=0.7, ls=(0, (3, 2)))
     a.text(20.07, 7.62, "$R_{SAFE}$", color=RED, fontsize=7, va="bottom"); a.text(24.95, 7.62, "planned", color=INK2, fontsize=7, va="bottom", ha="right")
     a.set_xlim(19, 25.6); a.set_ylim(-0.6, 7.6); a.grid(axis="x"); a.set_xlabel("Closest airborne pair per flight (m)")
-    a.legend([Line2D([], [], marker="o", ls="", ms=3.5, color=BLUE), Line2D([], [], marker="o", ls="", ms=3.5, color=ORANGE)], ["$R_{COMM}$ 100 m", "$R_{COMM}$ 50 m"],
-             loc="upper left", bbox_to_anchor=(0.15, 1.0), handletextpad=0.1, labelspacing=0.2)
-    a.set_title("", pad=0); panel(a, "a", "Twin, 160 flights, hand-in flight code", x=-0.4, y=1.055)
+    a.set_title("", pad=0); panel(a, "a", "Twin, 80 flights, hand-in flight code", x=-0.4, y=1.055)
     ids = [k for k in ("A", "B", "B2", "P1", "P2", "Q2", "Q1", "M1", "Q4", "Q5", "Q3", "Q7", "q3f", "b100", "q3e", "b100h", "q3h") if k in f]
     for i, k in enumerate(ids):
         v, rs = f[k]["pose"]["min_sep_m"], f[k]["R_SAFE"]; y = len(ids) - 1 - i; bad = v < rs
@@ -498,18 +497,18 @@ def fig12():
     for p in (ROOT / "eval_results/final_t3t5_20261130/rec_t5").glob("frontier_*.json"):
         r = json.loads(p.read_text())
         if "metrics" in r: fr.setdefault((int(r["R_COMM"]), r["profile"]), []).append(r)
-    rows = [(100, "baseline", "100 m, undisturbed"), (100, "fail1", "100 m, 1 drone lost"), (50, "baseline", "50 m, undisturbed"), (50, "fail1", "50 m, 1 drone lost")]
+    rows = [(100, "baseline", "undisturbed"), (100, "fail1", "1 drone lost")]
     mets = [("Sites found (of 10)", lambda m: min(m["sites_found"], 10), (0, 10.4)), ("Reports within 10 s (of 10)", lambda m: m["in_deadline"], (-0.3, 10.4)),
             ("Time with a route (%)", lambda m: 100 * m["connectivity"], (0, 100)), ("Breaches per flight", lambda m: m["separation_violations"], (-0.3, 8))]
-    fig, axs = plt.subplots(1, 4, figsize=(W, 1.95), sharey=True); fig.subplots_adjust(left=0.18, right=0.99, top=0.88, bottom=0.33, wspace=0.13)
+    fig, axs = plt.subplots(1, 4, figsize=(W, 1.55), sharey=True); fig.subplots_adjust(left=0.125, right=0.99, top=0.86, bottom=0.42, wspace=0.13)
     for ax, (lab, f, lim) in zip(axs, mets):
         for i, (rc, p, _) in enumerate(rows):
             y = len(rows) - 1 - i; a = [f(r["metrics"]) for r in c[(rc, p)] if r["seed"] <= 5]; b = [f(r["metrics"]) for r in fr[(rc, p)]]
             ax.plot([np.mean(b), np.mean(a)], [y, y], color="#c3c7cc", lw=1.4, zorder=1)
             for v, col, mk in ((b, ORANGE, "s"), (a, BLUE, "o")):
                 ax.scatter(v, [y + RNG.uniform(-0.12, 0.12) for _ in v], s=5, color=col, alpha=0.35, lw=0, zorder=2); ax.plot([np.mean(v)], [y], mk, ms=5, color=col, mec="white", mew=0.6, zorder=3)
-        ax.set_xlim(*lim); ax.set_xlabel(lab, fontsize=7.2); ax.grid(axis="x"); ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0); ax.set_ylim(-0.5, 3.5)
-    axs[0].set_yticks(range(4)); axs[0].set_yticklabels([r[2] for r in rows[::-1]], color=INK)
+        ax.set_xlim(*lim); ax.set_xlabel(lab, fontsize=7.2); ax.grid(axis="x"); ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0); ax.set_ylim(-0.5, 1.5)
+    axs[0].set_yticks(range(2)); axs[0].set_yticklabels([r[2] for r in rows[::-1]], color=INK)
     for ax, l in zip(axs, "abcd"): panel(ax, l)
     fig.legend([Line2D([], [], marker="o", ls="", color=BLUE, ms=5), Line2D([], [], marker="s", ls="", color=ORANGE, ms=5)], ["pivot relay line (final)", "separate searchers and relays (earlier design)"],
                loc="lower center", ncol=2, bbox_to_anchor=(0.58, -0.01), handletextpad=0.2)

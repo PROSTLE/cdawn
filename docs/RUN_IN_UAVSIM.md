@@ -16,9 +16,10 @@ The fallback, if their stack cannot run: our own simulator (the **twin**) in our
 ## 1. What you need
 
 - **Ubuntu on x86-64 with Docker** (22.04 inside the container; a 24.04 host is fine). An NVIDIA GPU is optional:
-  their image renders the cameras in software by default (docs/10 §2). Our reference machine: 24 cores, 64 GB,
-  RTX A4000.
-- **The organisers' repository** `meity_grand_challenge` at the 1 km world (`1c84ba1` or later, 03 S70), cloned on the
+  their image renders the cameras in software by default (docs/10 §2). The organisers' evaluation machine is an i9 or Ryzen 9
+  with 16 cores, 128 GB and Ubuntu (03 S31, S57); nothing here depends on ours (24 cores, 64 GB, RTX A4000).
+- **The organisers' repository** `meity_grand_challenge` at the 1 km world (`9619409` or later: 1 km since `1c84ba1`, 03 S70, and R_COMM 100 in
+  `test/params.yaml` since `9619409`, 03 S72, S73; older copies set 50), cloned on the
   host, and their image `theamanansari/meity-uav-challenge:latest`. Their container (`meity_uav_challenge`, as their
   `start_container.sh` names it) mounts that checkout at `/workspace`. If the container does not exist, the script
   creates it headless (no display needed) as docs/10 §2 describes, and builds their Gazebo plugins once.

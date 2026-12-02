@@ -74,16 +74,34 @@ def uav(fl, fid):
     return out
 
 
+def line_conn(fid):
+    """Share of the logged positions of relay-line drones on station that had a route to the GCS, and how many positions."""
+    import bisect, gzip
+    d = {"q3f": "uavsim_q3f_20261201", "b100": "uavsim_b100_20261201", "q3h": "uavsim_q3h_20261202", "b100h": "uavsim_b100_28a8ae8_20261202", "q3e": "uavsim_q3e_partial_20261201"}[fid]
+    ev = [json.loads(x) for x in gzip.open(ROOT / "eval_results" / d / "events.jsonl.gz", "rt") if x.strip()]
+    top = [e for e in ev if e["ev"] == "topology"]; tt = [e["t"] for e in top]; n = k = 0
+    for s in (e for e in ev if e["ev"] == "state" and "drones" in e):
+        q = top[min(bisect.bisect_left(tt, s["t"]), len(top) - 1)]
+        if abs(q["t"] - s["t"]) <= 1.0:
+            on = {i for i, v in s["drones"].items() if (v.get("slot") or {}).get("phase") == "station"} & set(q["airborne"])
+            n += len(on); k += len(on & set(q["connected"]))
+    return f"{100 * k / n:.1f}", f"{n:,}".replace(",", " ")
+
+
 def main():
     c = rf.twin(); fl = rf.flights(); B, D = rf.pick(); e = rf.effects(); num = {}
     nb, nd = uav(fl, B), uav(fl, D)
     num.update({f"b.{k}": v for k, v in nb.items()}); num.update({f"d.{k}": v for k, v in nd.items()})
     num.update({f"e.{k}": v for k, v in uav(fl, "q3e").items()}); num.update({f"f.{k}": v for k, v in uav(fl, "q3f").items()})
-    allr = [r for v in c.values() for r in v]
+    for p, f in (("b", B), ("d", D)):
+        num[f"{p}.line"], num[f"{p}.nline"] = line_conn(f); m = fl[f]["mission"]; num[f"{p}.geo"] = f"{m['geoloc_err_mean_m']:.1f}"; num[f"{p}.false"] = m["false_reports"]
+    allr = [r for (rc, _), v in c.items() if rc == 100 for r in v]                    # the judged range (03 S73)
+    num["n50"] = sum(len(v) for (rc, _), v in c.items() if rc == 50); num["minsep50"] = f"{min(r['metrics']['min_sep_m'] for (rc, _), v in c.items() if rc == 50 for r in v):.2f}"
+    assert not sum(r['metrics'][k] for v in c.values() for r in v for k in HARD)
     num["n"] = len(allr); num["sites10"] = sum(min(r["metrics"]["sites_found"], 10) == 10 for r in allr)
     num["hard"] = sum(r["metrics"][k] for r in allr for k in HARD)
-    num["fence"] = sum(json.loads(Path(p).read_text())["drones_outside"] for p in glob.glob(str(REC / "fence_*.json")))
-    num["nfence"] = len(glob.glob(str(REC / "fence_*.json")))
+    num["fence"] = sum(json.loads(Path(p).read_text())["drones_outside"] for p in glob.glob(str(REC / "fence_*_r100_*.json")))
+    num["nfence"] = len(glob.glob(str(REC / "fence_*_r100_*.json")))
     num["minsep"] = f"{min(r['metrics']['min_sep_m'] for r in allr):.2f}"; num["sortie"] = f"{max(r['metrics']['longest_sortie_s'] for r in allr):.1f}"
     # ---- Table 10.1
     b, d, f3 = c[(100, "baseline")], c[(100, "combined")], c[(100, "fail3")]
@@ -100,7 +118,8 @@ def main():
             ("Communication", "Packet delivery ratio, all packets (%)", ms([allpdr(r) for r in b]), ms([allpdr(r) for r in d]), nb["allpdr"], nd["allpdr"]),
             ("Communication", "Latency, detection report, median (ms)", N(b, "report", "lat_p50_ms", "{:.0f}"), N(d, "report", "lat_p50_ms", "{:.0f}"), nb["lat"], nd["lat"]),
             ("Communication", "Latency, detection → image at the GCS, median (s)", M(b, "detect_to_gcs_p50_s"), M(d, "detect_to_gcs_p50_s"), nb["p50"], nd["p50"]),
-            ("Communication", "Connectivity availability (%)", M(b, "connectivity", s=100), M(d, "connectivity", s=100), nb["conn"], nd["conn"]),
+            ("Communication", "Connectivity, relay-line drones on station (%)", "—", "—", num["b.line"], num["d.line"]),
+            ("Communication", "Connectivity availability, all airborne drones (%)", M(b, "connectivity", s=100), M(d, "connectivity", s=100), nb["conn"], nd["conn"]),
             ("Communication", "Communication downtime, all drones (drone-s)", g(f"{st.mean(r['metrics']['downtime_s'] for r in b):,.0f} ± {st.stdev(r['metrics']['downtime_s'] for r in b):,.0f}"),
              g(f"{st.mean(r['metrics']['downtime_s'] for r in d):,.0f} ± {st.stdev(r['metrics']['downtime_s'] for r in d):,.0f}"), nb["down"], nd["down"]),
             ("Autonomy", "Relay reallocations (count; unplanned)", f"{st.mean(r['metrics']['relay_reallocations'] for r in b):.0f}; 0",
@@ -136,6 +155,8 @@ def main():
         cell[(float(rc), 20.0, 20.0)] = [r["metrics"] for r in c[(rc, "baseline")] if r["seed"] <= 3]
     out = ["| R_COMM (m) | R_SAFE (m) | T_MAX (min) | Sites found | Within 10 s | Route (%) | Closest pair (m) | Longest sortie (s) | Events |", "|---|---|---|---|---|---|---|---|---|"]
     for k in sorted(cell, key=lambda k: (-k[0], k[1], -k[2])):
+        if not (k[0] == 100 or k[1:] == (20.0, 20.0) or k[:2] == (40.0, 35.0)):      # printed: every setting at the judged range, each other range at
+            continue                                                                   # the default settings, and the refusal; the rest is in the text
         v = cell[k]; pre = f"| {k[0]:.0f} | {k[1]:.0f} | {k[2]:.0f} | "
         if all(not m["longest_sortie_s"] for m in v):
             out.append(pre + "refused at the start, no take-off | — | — | — | — | 0 |"); continue
@@ -146,16 +167,19 @@ def main():
     dist = {"P1": "drone switched off at 2729 s (console)", "P2": "drone switched off at 900 s (console)", "Q2": "T_MAX 20 → 10 min at 300 s", "Q1": "outage 600–690 s, BER 1e-3 900–1100 s, region at 1300 s",
             "Q4": "R_SAFE 15 m", "Q5": "T_MAX 10 → 20 min at 300 s"}
     four = "outage, 2 drones off, 20 % loss, region"; dist.update(q3f=four, q3e=four + " (stopped at 29 min)", q3h=four)
-    out = ["| ID | Code | R_COMM | Disturbance | Sites | Within 10 s | Route (%) | Closest pair (m) | Longest sortie (s) | Outside fence |", "|---|---|---|---|---|---|---|---|---|---|"]
+    head = ["| ID | Code | Disturbance | Sites | Within 10 s | Route (%) | Closest pair (m) | Longest sortie (s) | Outside fence |", "|---|---|---|---|---|---|---|---|---|"]
+    out = {"main": list(head), "dev": [head[0].replace("| ID | Code |", "| ID | R_COMM | Code |").replace("| Disturbance |", "| Disturbance, note |"), head[1] + "---|"]}
+    note = {"B": "none; runner fault, fixed (§8), re-flown as B2", "Q4": "R_SAFE 15 m; fix shown in the twin (§8)"}; dist.update(note)
     for k in ("A", "B", "B2", "P1", "P2", "Q2", "Q1", "M1", "Q4", "Q5", "Q3", "Q7", "q3f", "b100", "q3e", "b100h", "q3h"):
         if k not in fl:
             continue
         f = fl[k]; m = f.get("mission"); p = f["pose"]; bad = p["min_sep_m"] < f["R_SAFE"]
         si = (str(m["sites_found"]), str(m["in_deadline"]), f"{100 * m['connectivity']:.1f}") if m else ("10", "—", "—")
-        out.append(f"| {'**b100** (hand-in log)' if k == 'b100h' else ('b100a' if k == 'b100' and 'b100h' in fl else k)} | `{f['code']}` | {f['R_COMM']} | {dist.get(k, 'none')} | {si[0]} | {si[1]} | {si[2]} | "
+        main_ = f['code'] in ('91f002d', '35b0e74', '28a8ae8')                         # code since the geofence was confirmed (91f002d)
+        out['main' if main_ else 'dev'].append(f"| {'**b100** (hand-in log)' if k == 'b100h' else ('b100a' if k == 'b100' and 'b100h' in fl else k)} | {'' if main_ else str(f['R_COMM']) + ' | '}`{f['code']}` | {dist.get(k, 'none')} | {si[0]} | {si[1]} | {si[2]} | "
                    + (f"**{p['min_sep_m']:.2f}**" if bad else f"{p['min_sep_m']:.2f}") + f" | " + (f"**{p['longest_sortie_s']:.1f}**" if p["longest_sortie_s"] > 1200 else f"{p['longest_sortie_s']:.1f}")
                    + f" | {p['drones_outside_fence']} |")
-    (TAB / "table_flights.md").write_text("\n".join(out) + "\n")
+    (TAB / "table_flights.md").write_text("\n".join(out["main"]) + "\n"); (TAB / "tableA3.md").write_text("\n".join(out["dev"]) + "\n")
     ok = [f["pose"]["min_sep_m"] for k, f in fl.items() if f["R_SAFE"] == 20 and k != "B"]
     num["uav.n"] = len(fl); num["uav.ok"] = len(ok); num["uav.lo"] = f"{min(ok):.2f}"; num["uav.hi"] = f"{max(ok):.2f}"
     num["uav.sortie"] = f"{max(f['pose']['longest_sortie_s'] for k, f in fl.items() if k != 'B'):.1f}"

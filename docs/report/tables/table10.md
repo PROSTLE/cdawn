@@ -8,7 +8,8 @@
 | Communication | Packet delivery ratio, all packets (%) | 98.0 ± 0.3 | 96.7 ± 1.4 | 98.5 | 99.0 |
 | Communication | Latency, detection report, median (ms) | 218 ± 3 | 218 ± 4 | 17 | 19 |
 | Communication | Latency, detection → image at the GCS, median (s) | 0.7 ± 0.1 | 4.9 ± 13.2 | 0.47 | 0.48 |
-| Communication | Connectivity availability (%) | 78.4 ± 0.0 | 71.7 ± 1.6 | 81.2 | 76.0 |
+| Communication | Connectivity, relay-line drones on station (%) | — | — | 100.0 | 89.0 |
+| Communication | Connectivity availability, all airborne drones (%) | 78.4 ± 0.0 | 71.7 ± 1.6 | 81.2 | 76.0 |
 | Communication | Communication downtime, all drones (drone-s) | 10 037 ± 2 | 12 728 ± 658 | 7 761 | 8 939 |
 | Autonomy | Relay reallocations (count; unplanned) | 32; 0 | 32; 2 | 32; 0 | 32; 1 |
 | Autonomy | Recovery time: loss → every slot held again (s) | — | 504 ± 266 | — | 727 and 0 |
