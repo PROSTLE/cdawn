@@ -2,10 +2,10 @@
  "twin_1km_airborne_drone_hours": 24070,
  "twin_1km_flights_with_airborne_time": 2080,
  "twin_1km": 2106,
- "uavsim_1km_airborne_drone_hours": 168,
- "uavsim_1km_flights_with_airborne_time": 15,
- "uavsim_archives": 55,
- "uavsim_sim_hours": 29.4,
- "uavsim_1km_flights": 16,
- "uavsim_1km_sim_hours": 13.4
+ "uavsim_1km_airborne_drone_hours": 179,
+ "uavsim_1km_flights_with_airborne_time": 16,
+ "uavsim_archives": 56,
+ "uavsim_sim_hours": 30.2,
+ "uavsim_1km_flights": 17,
+ "uavsim_1km_sim_hours": 14.2
 }

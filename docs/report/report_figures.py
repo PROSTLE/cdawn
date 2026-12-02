@@ -520,10 +520,10 @@ def fig12():
 
 # ---------------------------------------------------------------- the console, replayed from a flight's log
 def console():
-    """Full-window captures (1920 x 1080 at 2x) of the console replaying q3f: tools/replay_uavsim.py at T+26:28 and T+27:26."""
+    """Full-window captures (1920 x 1080 at 2x) of the console replaying q3h: tools/replay_uavsim.py at T+25:48 and T+26:32."""
     from PIL import Image
-    for f, out, marks in (("console_map_q3f.jpg", "fig3_console_map.jpg", ((622, 690), (622, 1180), (2335, 200), (2640, 1300), (3030, 1870), (3790, 985), (3790, 1115), (735, 1985))),
-                          ("console_3d_q3f.jpg", "fig4_console_3d.jpg", ())):
+    for f, out, marks in (("console_map_q3h.jpg", "fig3_console_map.jpg", ((622, 690), (622, 1180), (2335, 200), (2640, 1300), (3030, 1870), (3790, 985), (3790, 1115), (735, 1985))),
+                          ("console_3d_q3h.jpg", "fig4_console_3d.jpg", ())):
         fig = plt.figure(figsize=(W, W * 9 / 16)); ax = fig.add_axes([0, 0, 1, 1]); ax.imshow(Image.open(OUT / f), interpolation="lanczos", aspect="auto"); ax.axis("off")
         for n, (x, y) in enumerate(marks, 1):
             ax.text(x, y, str(n), ha="center", va="center", fontsize=6.5, fontweight="bold", color="white", bbox=dict(boxstyle="circle,pad=0.22", fc=ORANGE, ec="white", lw=0.7))
@@ -545,11 +545,13 @@ def sweep():
 
 # ---------------------------------------------------------------- the relay break, from the log
 def relay_break():
-    """q3f around the gate relay's switch-off: positions, one-minute trails and radio links as the runner logged them, over
+    """The disturbed flight around the gate relay's switch-off: positions, one-minute trails and radio links as the runner logged them, over
     the organisers' own tree positions (their roi_forest.yaml, drawn only if their checkout is beside the repository)."""
     import gzip
     import yaml
-    evs = [json.loads(x) for x in gzip.open(ROOT / "eval_results/uavsim_q3f_20261201/events.jsonl.gz", "rt") if x.strip()]
+    fid = pick()[1]; spare = {"q3f": "20", "q3h": "23"}[fid]                  # the spare that bridges the gate
+    times = {"q3f": (1495, 1580, 1630, 1645), "q3h": (1495, 1525, 1560, 1590)}[fid]
+    evs = [json.loads(x) for x in gzip.open(ROOT / "eval_results" / {"q3f": "uavsim_q3f_20261201", "q3h": "uavsim_q3h_20261202"}[fid] / "events.jsonl.gz", "rt") if x.strip()]
     t0 = next(e["t_start"] for e in evs if e.get("ev") == "conveyor_schedule" and "t_start" in e)
     off = next(e["t"] for e in evs if e.get("ev") == "switched_off" and e["drone"].endswith("_9")) - t0
     sts = [e for e in evs if e.get("ev") == "state" and "drones" in e]; tops = [e for e in evs if e.get("ev") == "topology"]
@@ -559,7 +561,7 @@ def relay_break():
     X, Y = (-680, 515), (-515, 225)
     fig, axs = plt.subplots(2, 2, figsize=(W, 4.0), sharex=True, sharey=True)
     fig.subplots_adjust(left=0.08, right=0.99, top=0.945, bottom=0.155, wspace=0.06, hspace=0.16)
-    for ax, l, t, title in zip(axs.flat, "abcd", (1495, 1580, 1630, 1645), ("before", "gate relay off", "spare on its way", "spare in place")):
+    for ax, l, t, title in zip(axs.flat, "abcd", times, ("before", "gate relay off", "spare on its way", "spare in place")):
         s = min(sts, key=lambda e: abs(e["t"] - t0 - t)); T = min(tops, key=lambda e: abs(e["t"] - s["t"]))
         pos = {k: v["pos"][:2] for k, v in s["drones"].items()}; pos["GCS"] = [-615.0, 0.0]
         conn, air = set(T["connected"]), set(T["airborne"])
@@ -573,7 +575,7 @@ def relay_break():
             on = {p, q} <= conn | {"GCS"}
             ax.plot(*zip(pos[p], pos[q]), color=BLUE if on else GREY, lw=0.9, ls="-" if on else (0, (2, 2)), zorder=3)
         for k in air:
-            hl = sh(k) == "20"
+            hl = sh(k) == spare
             if pos[k][1] > Y[1] - 12: continue                         # north of the map: counted, not drawn
             ax.plot(*pos[k], marker="D" if hl else "o", ms=4.6 if hl else 3.6, color=ORANGE if hl else (BLUE if k in conn else "white"), mec="white" if k in conn or hl else INK2, mew=0.5 if k in conn or hl else 0.7, zorder=6 if hl else 5)
         ax.plot(*pos["GCS"], marker="s", ms=4.6, color=INK, zorder=6)

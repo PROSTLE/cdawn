@@ -4572,5 +4572,444 @@
     "appear_s": 1234.7
    }
   ]
+ },
+ "q3h": {
+  "id": "q3h",
+  "code": "28a8ae8",
+  "R_COMM": 100,
+  "R_SAFE": 20,
+  "archive": "hackatoons_20261201T214601Z.tar.gz",
+  "t0": 30.856,
+  "mission_min": 47.5,
+  "mission": {
+   "t": 2881.306,
+   "sites_spawned": 10,
+   "sites_found": 9,
+   "completion_rate": 0.9,
+   "false_reports": 0,
+   "in_deadline": 9,
+   "priority_score": 0.5866,
+   "spawn_to_detect_mean_s": 307.0,
+   "detect_to_gcs_p50_s": 0.55,
+   "detect_to_gcs_p95_s": 2.12,
+   "geoloc_err_mean_m": 0.49,
+   "connectivity": 0.7705,
+   "downtime_s": 9011.0,
+   "outages": 98,
+   "longest_outage_s": 535.7,
+   "relay_reallocations": 32,
+   "planned_reallocations": 31,
+   "recovery_mean_s": 136.3,
+   "recoveries": 2,
+   "conveyor_recovery_s": [
+    272.6,
+    0.0
+   ],
+   "conveyor_losses": [
+    {
+     "t": 930.968,
+     "drone": "ardupilot_iris_gimbal_11",
+     "phase": "station",
+     "slot": 6.08,
+     "slot_kind": "search",
+     "recovery_s": 272.6,
+     "never": false,
+     "after_line_end": false
+    },
+    {
+     "t": 1531.017,
+     "drone": "ardupilot_iris_gimbal_9",
+     "phase": "station",
+     "slot": 1.0,
+     "slot_kind": "link",
+     "recovery_s": 0.0,
+     "never": false,
+     "after_line_end": false
+    }
+   ],
+   "conveyor_steps": {
+    "flown": 32,
+    "handed_over": 1,
+    "withheld": 0,
+    "missed": 0,
+    "handovers_planned": 1
+   },
+   "emergency_response_s": null,
+   "emergency_report_s": null,
+   "emergencies": 0,
+   "emergencies_covered": 0,
+   "collisions": 0,
+   "geofence_exits": 0,
+   "out_of_charge": 0,
+   "separation_violations": 0,
+   "longest_sortie_s": 0.0,
+   "sortie_overtime": 0,
+   "sortie_overtime_tolerated": 0,
+   "safety_interventions": 592,
+   "safety_interventions_acting": 376,
+   "all_home": null,
+   "network": {
+    "telemetry": {
+     "originated": 62451,
+     "delivered": 59863,
+     "dropped": 2074,
+     "pdr": 0.9585595106563546,
+     "lat_p50_ms": 2.256000000215863,
+     "lat_p95_ms": 4.62479999998767
+    },
+    "plan": {
+     "originated": 6440,
+     "delivered": 6174,
+     "dropped": 216,
+     "pdr": 0.9586956521739131,
+     "lat_p50_ms": 4.320000000006985,
+     "lat_p95_ms": 140455.1220000001
+    },
+    "coverage": {
+     "originated": 12254,
+     "delivered": 12224,
+     "dropped": 30,
+     "pdr": 0.9975518198139383,
+     "lat_p50_ms": 12.095999999928608,
+     "lat_p95_ms": 27.36719999995771
+    },
+    "report": {
+     "originated": 28,
+     "delivered": 27,
+     "dropped": 1,
+     "pdr": 0.9642857142857143,
+     "lat_p50_ms": 19.440000000031432,
+     "lat_p95_ms": 144967.76799999975
+    },
+    "image": {
+     "originated": 448,
+     "delivered": 432,
+     "dropped": 16,
+     "pdr": 0.9642857142857143,
+     "lat_p50_ms": 253.6720000000514,
+     "lat_p95_ms": 163975.19199999986
+    }
+   },
+   "pdr_all": 0.9644576763332966,
+   "hits": {
+    "4": {
+     "t_detect": 310.9,
+     "spawn_t": 0.0,
+     "img_latency_s": 0.328
+    },
+    "0": {
+     "t_detect": 608.6,
+     "spawn_t": 460.7,
+     "img_latency_s": 0.547
+    },
+    "8": {
+     "t_detect": 886.3,
+     "spawn_t": 424.4,
+     "img_latency_s": 0.784
+    },
+    "1": {
+     "t_detect": 1100.3,
+     "spawn_t": 914.5,
+     "img_latency_s": 0.467
+    },
+    "9": {
+     "t_detect": 1610.4,
+     "spawn_t": 1234.7,
+     "img_latency_s": 2.991
+    },
+    "6": {
+     "t_detect": 1614.3,
+     "spawn_t": 1509.0,
+     "img_latency_s": 0.567
+    },
+    "3": {
+     "t_detect": 1935.6,
+     "spawn_t": 1800.0,
+     "img_latency_s": 0.326
+    },
+    "7": {
+     "t_detect": 2001.8,
+     "spawn_t": 1383.1,
+     "img_latency_s": 0.823
+    },
+    "5": {
+     "t_detect": 2140.5,
+     "spawn_t": 1719.3,
+     "img_latency_s": 0.222
+    }
+   }
+  },
+  "disturbance": [
+   {
+    "t": 630.968,
+    "ev": "disturbance",
+    "kind": "gcs_outage",
+    "mission_t": 600.112
+   },
+   {
+    "t": 720.969,
+    "ev": "disturbance",
+    "kind": "gcs_restored",
+    "mission_t": 690.113
+   },
+   {
+    "t": 720.969,
+    "ev": "gcs_resumed",
+    "down_s": 90.2
+   },
+   {
+    "t": 930.968,
+    "ev": "disturbance",
+    "kind": "uav_failure",
+    "drone": "ardupilot_iris_gimbal_11",
+    "mode": "switch_off",
+    "phase": "station",
+    "slot": 6.08,
+    "slot_kind": "search",
+    "mission_t": 900.112
+   },
+   {
+    "t": 930.968,
+    "ev": "drone_lost_detected",
+    "drone": "ardupilot_iris_gimbal_11",
+    "why": "switched_off",
+    "silence_s": 0.8,
+    "last_task": null
+   },
+   {
+    "t": 931.389,
+    "ev": "turn_handover",
+    "tag": 57.11,
+    "step": 26,
+    "from": "ardupilot_iris_gimbal_11",
+    "to": "ardupilot_iris_gimbal_16"
+   },
+   {
+    "t": 1014.935,
+    "ev": "bridge_ordered",
+    "drone": "ardupilot_iris_gimbal_18",
+    "lost": "ardupilot_iris_gimbal_11",
+    "slot": 7.0,
+    "entry": 12,
+    "sysid": 19,
+    "t0": 1178.0,
+    "t_join": 1265.07,
+    "t_leave": 1367.68,
+    "t_land": 1522.04,
+    "z": 20.0,
+    "z_relay": 20.0,
+    "high": [],
+    "rejoin": true,
+    "refill": true
+   },
+   {
+    "t": 1080.889,
+    "ev": "disturbance",
+    "kind": "param",
+    "name": "loss",
+    "value": 0.2,
+    "mission_t": 1050.033
+   },
+   {
+    "t": 1178.185,
+    "ev": "bridge_launch",
+    "drone": "ardupilot_iris_gimbal_18",
+    "entry": 12
+   },
+   {
+    "t": 1231.017,
+    "ev": "disturbance",
+    "kind": "param",
+    "name": "loss",
+    "value": 0.0,
+    "mission_t": 1200.161
+   },
+   {
+    "t": 1330.969,
+    "ev": "disturbance",
+    "kind": "emergency",
+    "x": -300.0,
+    "y": -300.0,
+    "mission_t": 1300.113
+   },
+   {
+    "t": 1330.969,
+    "ev": "sweep_turn",
+    "xy": [
+     -300.0,
+     -300.0
+    ],
+    "turn": false,
+    "t_c": null,
+    "over_s": 350.5,
+    "over_turned_s": 385.5
+   },
+   {
+    "t": 1529.556,
+    "ev": "emergency_dispatch",
+    "xy": [
+     -300.0,
+     -300.0
+    ],
+    "line_over_s": 152.0,
+    "dispatched": true,
+    "drone": "ardupilot_iris_gimbal_17",
+    "part": 100000000,
+    "t0": 1542.0,
+    "eta_s": 134.7,
+    "t_over": 1664.3
+   },
+   {
+    "t": 1531.017,
+    "ev": "disturbance",
+    "kind": "uav_failure",
+    "drone": "ardupilot_iris_gimbal_9",
+    "mode": "switch_off",
+    "phase": "station",
+    "slot": 1.0,
+    "slot_kind": "link",
+    "mission_t": 1500.161
+   },
+   {
+    "t": 1531.017,
+    "ev": "drone_lost_detected",
+    "drone": "ardupilot_iris_gimbal_9",
+    "why": "switched_off",
+    "silence_s": 0.4,
+    "last_task": null
+   },
+   {
+    "t": 1542.056,
+    "ev": "bridge_ordered",
+    "drone": "ardupilot_iris_gimbal_23",
+    "lost": "ardupilot_iris_gimbal_9",
+    "slot": 1.0,
+    "entry": 24,
+    "sysid": 24,
+    "t0": 1565.0,
+    "t_join": 1614.29,
+    "t_leave": 2364.74,
+    "t_land": 2501.88,
+    "z": 45.0,
+    "z_relay": 20.0,
+    "high": [],
+    "rejoin": true,
+    "refill": true
+   },
+   {
+    "t": 1544.056,
+    "ev": "gcs_resumed",
+    "down_s": 2.0
+   },
+   {
+    "t": 1565.267,
+    "ev": "bridge_launch",
+    "drone": "ardupilot_iris_gimbal_23",
+    "entry": 24
+   }
+  ],
+  "pose": {
+   "min_sep_m": 24.96,
+   "min_sep_t": 511.35699999999997,
+   "min_sep_pair": [
+    "ardupilot_iris_gimbal_1",
+    "ardupilot_iris_gimbal_13"
+   ],
+   "pose_samples_below_r_safe": 0,
+   "longest_sortie_s": 1161.5,
+   "drones_outside_fence": 0
+  },
+  "rois": [
+   {
+    "id": 0,
+    "type": "survivor",
+    "xy": [
+     72.9,
+     347.26
+    ],
+    "appear_s": 460.7
+   },
+   {
+    "id": 1,
+    "type": "wreckage",
+    "xy": [
+     -45.66,
+     -34.45
+    ],
+    "appear_s": 914.5
+   },
+   {
+    "id": 2,
+    "type": "tent",
+    "xy": [
+     -405.66,
+     -477.18
+    ],
+    "appear_s": 1771.8
+   },
+   {
+    "id": 3,
+    "type": "crate",
+    "xy": [
+     -137.18,
+     -8.48
+    ],
+    "appear_s": 1800.0
+   },
+   {
+    "id": 4,
+    "type": "signal_fire",
+    "xy": [
+     45.86,
+     112.05
+    ],
+    "appear_s": 0.0
+   },
+   {
+    "id": 5,
+    "type": "survivor",
+    "xy": [
+     -396.52,
+     468.3
+    ],
+    "appear_s": 1719.3
+   },
+   {
+    "id": 6,
+    "type": "wreckage",
+    "xy": [
+     175.39,
+     -403.13
+    ],
+    "appear_s": 1509.0
+   },
+   {
+    "id": 7,
+    "type": "tent",
+    "xy": [
+     336.04,
+     316.5
+    ],
+    "appear_s": 1383.1
+   },
+   {
+    "id": 8,
+    "type": "crate",
+    "xy": [
+     -358.01,
+     -483.73
+    ],
+    "appear_s": 424.4
+   },
+   {
+    "id": 9,
+    "type": "signal_fire",
+    "xy": [
+     44.61,
+     -329.52
+    ],
+    "appear_s": 1234.7
+   }
+  ]
  }
 }

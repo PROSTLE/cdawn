@@ -54,17 +54,15 @@ def uav(fl, fid):
            "archive": f["archive"], "sha": hashlib.sha256((ROOT.parent / "uavsim_runs" / f["archive"]).read_bytes()).hexdigest()[:16], "rec": " and ".join(f"{x:.0f}" if x else "0" for x in rec) or "—",
            "recmean": f"{st.mean(rec):.0f}" if rec else "—", "healed": f"{sum(x is not None for x in rec)} of {len(rec)}" if rec else "—",
            "lats": " and ".join(f"{h['img_latency_s']:.1f} s" for h in sorted(m["hits"].values(), key=lambda h: h["t_detect"]) if h["img_latency_s"] and h["img_latency_s"] > 10)}
-    k = 0
+    k = 0; net = route_back(fid)
     for e in f["disturbance"]:
         t = e["t"] - t0
         if e["ev"] == "disturbance" and e["kind"] == "uav_failure":
-            pre = sorted(c for a, _, c, _ in T if t - 60 <= a < t); md = pre[len(pre) // 2]; k += 1
-            r = next((a - t for i, (a, _, c, _) in enumerate(T) if a > t and all(T[j][2] >= 0.9 * md for j in range(i, min(i + 10, len(T))))), None)
-            out[f"net{k}"] = f"{r:.0f}"; last = t
+            k += 1; out[f"net{k}"] = f"{net[k - 1]:.0f}"; last = t
         elif e["ev"] == "bridge_ordered":
             out[f"bridge{k}"] = f"{t - last:.0f}"
         elif e["ev"] == "gcs_resumed":
-            out["outage"] = f"{e['down_s']:.1f}"
+            out.setdefault("outage", f"{e['down_s']:.1f}")              # the GCS outage; a later resume is the gate link
         elif e["ev"] == "turn_handover" and "handover" not in out and k:
             out["handover"] = f"{t - last:.1f}"
         elif e["ev"] == "disturbance" and e["kind"] == "emergency":
@@ -74,17 +72,34 @@ def uav(fl, fid):
     return out
 
 
-def line_conn(fid):
-    """Share of the logged positions of relay-line drones on station that had a route to the GCS, and how many positions."""
+EVD = {"q3f": "uavsim_q3f_20261201", "b100": "uavsim_b100_20261201", "q3h": "uavsim_q3h_20261202", "b100h": "uavsim_b100_28a8ae8_20261202", "q3e": "uavsim_q3e_partial_20261201"}
+
+
+def line_states(fid):
+    """(time, relay-line drones on station and airborne, of them with no route to the GCS) at each logged state."""
     import bisect, gzip
-    d = {"q3f": "uavsim_q3f_20261201", "b100": "uavsim_b100_20261201", "q3h": "uavsim_q3h_20261202", "b100h": "uavsim_b100_28a8ae8_20261202", "q3e": "uavsim_q3e_partial_20261201"}[fid]
-    ev = [json.loads(x) for x in gzip.open(ROOT / "eval_results" / d / "events.jsonl.gz", "rt") if x.strip()]
-    top = [e for e in ev if e["ev"] == "topology"]; tt = [e["t"] for e in top]; n = k = 0
+    ev = [json.loads(x) for x in gzip.open(ROOT / "eval_results" / EVD[fid] / "events.jsonl.gz", "rt") if x.strip()]
+    top = [e for e in ev if e["ev"] == "topology"]; tt = [e["t"] for e in top]; out = []
     for s in (e for e in ev if e["ev"] == "state" and "drones" in e):
         q = top[min(bisect.bisect_left(tt, s["t"]), len(top) - 1)]
         if abs(q["t"] - s["t"]) <= 1.0:
             on = {i for i, v in s["drones"].items() if (v.get("slot") or {}).get("phase") == "station"} & set(q["airborne"])
-            n += len(on); k += len(on & set(q["connected"]))
+            out.append((s["t"], on, on & set(q["connected"])))
+    return ev, out
+
+
+def route_back(fid):
+    """Per switch-off: seconds until every relay-line drone on station has a route to the GCS again (10 states in a row)."""
+    ev, S = line_states(fid); out = []
+    for e in (e for e in ev if e["ev"] == "disturbance" and e.get("kind") == "uav_failure"):
+        a = [x for x in S if x[0] >= e["t"]]
+        out.append(next(x[0] - e["t"] for i, x in enumerate(a) if all(len(y[1]) == len(y[2]) for y in a[i:i + 10])))
+    return out
+
+
+def line_conn(fid):
+    """Share of the logged positions of relay-line drones on station that had a route to the GCS, and how many positions."""
+    _, S = line_states(fid); n = sum(len(a) for _, a, _ in S); k = sum(len(c) for _, _, c in S)
     return f"{100 * k / n:.1f}", f"{n:,}".replace(",", " ")
 
 
