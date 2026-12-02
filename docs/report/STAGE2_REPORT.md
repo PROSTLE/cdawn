@@ -15,7 +15,7 @@
 | Team ID / Registration No. | [TO FILL: as issued on techfest.org] |
 | Institution / Organization | [TO FILL: institution] |
 | Team Leader | [TO FILL: name · email · phone] |
-| Members (up to 5) | [TO FILL: names] |
+| Members (up to 5) | Harshit Aryan, Aryan Kalra, Param Vansh Singh, Aashman Biyani |
 | Submission Date | 02 December 2026 |
 | Track | GC-1 · UAV-X: Resilient BVLOS Swarm Challenge |
 
@@ -386,7 +386,7 @@ Taken together, these change the outcome, not just the design. Against our earli
 
 ### 13.1 Final source code
 
-- **Repository:** [TO FILL: link or archive name], tag [TO FILL: tag], commit `9a820cc192e77a9bdda4275249a51c31c9f43b41` or a later one that changes only documents and evidence. Every result names the commit that produced it; the IDs below and in Tables 9.2 and A.3 are in this repository's history.
+- **Repository:** `https://github.com/PROSTLE/cdawn`, tag [TO FILL: tag], commit `9a820cc192e77a9bdda4275249a51c31c9f43b41` or a later one that changes only documents and evidence. Every result names the commit that produced it; the IDs below and in Tables 9.2 and A.3 are in this repository's history.
 - **Structure:** `cdawn/` code, `scenarios/` world and policy values, `scripts/` run scripts, `tools/` checks, `tests/`, `web/` console, `eval_results/` the flight records, `docs/`.
 - **Dependencies:** `requirements.txt` (twin, console), `requirements-uavsim.txt` (SciPy, inside the organisers' container), `Dockerfile`. **Licence:** all rights reserved, with permission for the organisers, mentors and jury to run and evaluate it; third-party parts (three.js MIT, Iris model LGPL-3.0, tree models CC0) keep their own licences (`LICENSE`).
 
@@ -497,11 +497,10 @@ One line of drones that searches and relays at once, rotated by a clock, found e
 
 | Member | Primary contribution |
 |---|---|
-| [TO FILL: name] | [TO FILL: role] |
-| [TO FILL: name] | [TO FILL: role] |
-| [TO FILL: name] | [TO FILL: role] |
-| [TO FILL: name] | [TO FILL: role] |
-| [TO FILL: name] | [TO FILL: role] |
+| Harshit Aryan | **Swarm autonomy and safety.** Relay-line planner, clock-slot conveyor, separation and geofence safety layer, drone-loss recovery |
+| Aryan Kalra | **Simulator integration and evaluation.** `uavsim` backend (MAVLink, ROS 2 camera), `uavsim` flights, twin calibration, metrics, report |
+| Param Vansh Singh | **Research and development.** Problem analysis, literature review and design studies (relay line, battery rotation, radio model) |
+| Aashman Biyani | **Communication and operations.** Radio model, multi-hop routing, mission logging, operator console, Docker packaging |
 
 ---
 
