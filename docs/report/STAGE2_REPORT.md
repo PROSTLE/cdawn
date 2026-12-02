@@ -436,7 +436,7 @@ These steps are written for the organisers' evaluation machine (i9 or Ryzen 9, 1
    ```bash
    python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
    ```
-6. **Re-fly the twin batches.** The scripts in `eval_results/climbout_fix_20261201/harness/` (`run_gate3c.sh`, 160 flights) `eval_results/final_rerun_747332d_20261201/harness/` (`run.sh`, 93 flights) and `eval_results/severity_r100_747332d_20261202/harness/` (`run.sh`, 36 flights); their READMEs give the set-up. A seed repeats exactly: 13 of 13 flights re-flown with logging on matched every metric.
+6. **Re-fly a twin flight.** With `duration_s: 3500` in `scenarios/forest_1km.yaml`, as in the report's runs, any record of Tables 7.1, 10.1 and A.1 re-flies with `python eval_results/final_rerun_747332d_20261201/harness/h1km/fly15.py . conveyor 100 <seed> <profile> out/twin`. Seeds repeat exactly: re-flown, undisturbed seed 1 matched all 38 metrics of its record. Batch scripts are in each folder's `harness/`.
 7. **Regenerate the data figures and main results tables** from the records (needs matplotlib, and the run archives for the first line):
    ```bash
    python3 docs/report/flight_metrics.py
