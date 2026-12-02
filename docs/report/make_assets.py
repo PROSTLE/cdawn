@@ -170,7 +170,7 @@ def main():
     head = ["| ID | Code | Disturbance | Sites | Within 10 s | Route (%) | Closest pair (m) | Longest sortie (s) | Outside fence |", "|---|---|---|---|---|---|---|---|---|"]
     out = {"main": list(head), "dev": [head[0].replace("| ID | Code |", "| ID | R_COMM | Code |").replace("| Disturbance |", "| Disturbance, note |"), head[1] + "---|"]}
     note = {"B": "none; runner fault, fixed (§8), re-flown as B2", "Q4": "R_SAFE 15 m; fix shown in the twin (§8)"}; dist.update(note)
-    for k in ("A", "B", "B2", "P1", "P2", "Q2", "Q1", "M1", "Q4", "Q5", "Q3", "Q7", "q3f", "b100", "q3e", "b100h", "q3h"):
+    for k in ("A", "B", "B2", "P1", "P2", "Q2", "Q1", "M1", "Q4", "Q5", "Q3", "Q7", "b100h", "q3h", "q3f", "b100", "q3e"):   # hand-in code first
         if k not in fl:
             continue
         f = fl[k]; m = f.get("mission"); p = f["pose"]; bad = p["min_sep_m"] < f["R_SAFE"]

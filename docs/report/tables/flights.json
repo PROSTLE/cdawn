@@ -4325,5 +4325,252 @@
     "appear_s": 1234.7
    }
   ]
+ },
+ "b100h": {
+  "id": "b100h",
+  "code": "28a8ae8",
+  "R_COMM": 100,
+  "R_SAFE": 20,
+  "archive": "hackatoons_20261201T125910Z.tar.gz",
+  "t0": 29.843,
+  "mission_min": 46.5,
+  "mission": {
+   "t": 2819.247,
+   "sites_spawned": 10,
+   "sites_found": 9,
+   "completion_rate": 0.9,
+   "false_reports": 0,
+   "in_deadline": 8,
+   "priority_score": 0.5725,
+   "spawn_to_detect_mean_s": 280.9,
+   "detect_to_gcs_p50_s": 0.49,
+   "detect_to_gcs_p95_s": 112.54,
+   "geoloc_err_mean_m": 0.71,
+   "connectivity": 0.8086,
+   "downtime_s": 7759.1,
+   "outages": 73,
+   "longest_outage_s": 394.1,
+   "relay_reallocations": 32,
+   "planned_reallocations": 32,
+   "recovery_mean_s": null,
+   "recoveries": 0,
+   "conveyor_recovery_s": [],
+   "conveyor_losses": [],
+   "conveyor_steps": {
+    "flown": 32,
+    "handed_over": 0,
+    "withheld": 0,
+    "missed": 0,
+    "handovers_planned": 0
+   },
+   "emergency_response_s": null,
+   "emergency_report_s": null,
+   "emergencies": 0,
+   "emergencies_covered": 0,
+   "collisions": 0,
+   "geofence_exits": 0,
+   "out_of_charge": 0,
+   "separation_violations": 0,
+   "longest_sortie_s": 0.0,
+   "sortie_overtime": 0,
+   "sortie_overtime_tolerated": 0,
+   "safety_interventions": 443,
+   "safety_interventions_acting": 283,
+   "all_home": null,
+   "network": {
+    "telemetry": {
+     "originated": 64536,
+     "delivered": 61613,
+     "dropped": 1744,
+     "pdr": 0.9547074501053675,
+     "lat_p50_ms": 2.256000000215863,
+     "lat_p95_ms": 2.256000000215863
+    },
+    "plan": {
+     "originated": 6910,
+     "delivered": 6611,
+     "dropped": 181,
+     "pdr": 0.9567293777134588,
+     "lat_p50_ms": 4.320000000006985,
+     "lat_p95_ms": 186155.38399999976
+    },
+    "coverage": {
+     "originated": 12503,
+     "delivered": 12503,
+     "dropped": 0,
+     "pdr": 1.0,
+     "lat_p50_ms": 12.095999999928608,
+     "lat_p95_ms": 27.215999999953056
+    },
+    "report": {
+     "originated": 33,
+     "delivered": 33,
+     "dropped": 0,
+     "pdr": 1.0,
+     "lat_p50_ms": 19.440000000031432,
+     "lat_p95_ms": 189929.47200000015
+    },
+    "image": {
+     "originated": 528,
+     "delivered": 528,
+     "dropped": 0,
+     "pdr": 1.0,
+     "lat_p50_ms": 246.6719999997622,
+     "lat_p95_ms": 194220.576
+    }
+   },
+   "pdr_all": 0.9618743343982961,
+   "hits": {
+    "4": {
+     "t_detect": 309.7,
+     "spawn_t": 0.0,
+     "img_latency_s": 0.322
+    },
+    "0": {
+     "t_detect": 607.4,
+     "spawn_t": 460.7,
+     "img_latency_s": 0.545
+    },
+    "8": {
+     "t_detect": 885.2,
+     "spawn_t": 424.4,
+     "img_latency_s": 0.678
+    },
+    "1": {
+     "t_detect": 1099.2,
+     "spawn_t": 914.5,
+     "img_latency_s": 0.399
+    },
+    "9": {
+     "t_detect": 1609.5,
+     "spawn_t": 1234.7,
+     "img_latency_s": 0.532
+    },
+    "6": {
+     "t_detect": 1613.3,
+     "spawn_t": 1509.0,
+     "img_latency_s": 0.494
+    },
+    "3": {
+     "t_detect": 1934.4,
+     "spawn_t": 1800.0,
+     "img_latency_s": 0.414
+    },
+    "7": {
+     "t_detect": 1775.8,
+     "spawn_t": 1383.1,
+     "img_latency_s": 187.108
+    },
+    "5": {
+     "t_detect": 2139.4,
+     "spawn_t": 1719.3,
+     "img_latency_s": 0.414
+    }
+   }
+  },
+  "disturbance": [],
+  "pose": {
+   "min_sep_m": 24.94,
+   "min_sep_t": 511.32699999999994,
+   "min_sep_pair": [
+    "ardupilot_iris_gimbal_1",
+    "ardupilot_iris_gimbal_13"
+   ],
+   "pose_samples_below_r_safe": 0,
+   "longest_sortie_s": 1161.4,
+   "drones_outside_fence": 0
+  },
+  "rois": [
+   {
+    "id": 0,
+    "type": "survivor",
+    "xy": [
+     72.9,
+     347.26
+    ],
+    "appear_s": 460.7
+   },
+   {
+    "id": 1,
+    "type": "wreckage",
+    "xy": [
+     -45.66,
+     -34.45
+    ],
+    "appear_s": 914.5
+   },
+   {
+    "id": 2,
+    "type": "tent",
+    "xy": [
+     -405.66,
+     -477.18
+    ],
+    "appear_s": 1771.8
+   },
+   {
+    "id": 3,
+    "type": "crate",
+    "xy": [
+     -137.18,
+     -8.48
+    ],
+    "appear_s": 1800.0
+   },
+   {
+    "id": 4,
+    "type": "signal_fire",
+    "xy": [
+     45.86,
+     112.05
+    ],
+    "appear_s": 0.0
+   },
+   {
+    "id": 5,
+    "type": "survivor",
+    "xy": [
+     -396.52,
+     468.3
+    ],
+    "appear_s": 1719.3
+   },
+   {
+    "id": 6,
+    "type": "wreckage",
+    "xy": [
+     175.39,
+     -403.13
+    ],
+    "appear_s": 1509.0
+   },
+   {
+    "id": 7,
+    "type": "tent",
+    "xy": [
+     336.04,
+     316.5
+    ],
+    "appear_s": 1383.1
+   },
+   {
+    "id": 8,
+    "type": "crate",
+    "xy": [
+     -358.01,
+     -483.73
+    ],
+    "appear_s": 424.4
+   },
+   {
+    "id": 9,
+    "type": "signal_fire",
+    "xy": [
+     44.61,
+     -329.52
+    ],
+    "appear_s": 1234.7
+   }
+  ]
  }
 }

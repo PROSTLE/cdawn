@@ -348,7 +348,7 @@ def fig6():
         b.plot([rs, rs], [y - 0.28, y + 0.28], color=INK2, lw=1.0, zorder=2)
         b.plot([v], [y], "X" if bad else "o", ms=5 if bad else 4.2, color=RED if bad else BLUE, mec="white", mew=0.5, zorder=3)
         b.text(30.6, y, f"{v:.1f}", ha="right", va="center", fontsize=7, color=RED if bad else INK)
-    b.set_yticks(range(len(ids))); b.set_yticklabels([("b100 (hand-in)" if k == "b100h" else LABEL.get(k, k)) for k in ids[::-1]], color=INK)
+    b.set_yticks(range(len(ids))); b.set_yticklabels([("b100 (hand-in)" if k == "b100h" else "b100a" if k == "b100" and "b100h" in ids else LABEL.get(k, k)) for k in ids[::-1]], color=INK)
     b.tick_params(axis="y", length=0); b.spines["left"].set_visible(False); b.set_xlim(0, 30.8); b.set_xticks([0, 5, 10, 15, 20, 25]); b.set_ylim(-0.7, len(ids) - 0.3); b.set_xlabel("Closest airborne pair (m)")
     b.legend([Line2D([], [], color=INK2, marker="|", ls="", ms=6), Line2D([], [], marker="o", ls="", color=BLUE, ms=4), Line2D([], [], marker="X", ls="", color=RED, ms=4.5)],
              ["limit in force", "held", "broken"], loc="lower left", bbox_to_anchor=(-0.03, 0.06), handletextpad=0.1, labelspacing=0.2)
@@ -429,7 +429,7 @@ def fig9():
     F = flights(); ids = pick()
     fig = plt.figure(figsize=(W, 2.75)); a = fig.add_axes([0.08, 0.16, 0.43, 0.74]); b = fig.add_axes([0.565, 0.16, 0.34, 0.74]); cb = fig.add_axes([0.9, 0.2, 0.014, 0.66])
     for fid, col, ls, lab in ((ids[0], BLUE, "-", "undisturbed"), (ids[1], ORANGE, (0, (4, 1.5)), "four disturbances")):
-        s = series(fid); t, v = zip(*s["coverage"]); a.plot(np.array(t) / 60, 100 * np.array(v), color=col, ls=ls, label=f"{lab} ({LABEL[fid]}): {100 * v[-1]:.0f} %")
+        s = series(fid); t, v = zip(*s["coverage"]); a.plot(np.array(t) / 60, 100 * np.array(v), color=col, ls=ls, label=f"{lab} ({LABEL[fid]}): {100 * v[-1]:.1f} %")
     a.axvline(30, color=GREY, lw=0.7, ls=(0, (3, 2))); a.text(30.5, 62, "last site\nappears", fontsize=6.8, ha="left", va="center", color=INK2)
     a.set_xlim(0, 47); a.set_ylim(0, 101); a.set_xlabel("Mission time (min)"); a.set_ylabel("Forest seen at least once (%)"); a.grid(axis="y"); a.legend(loc="lower right", bbox_to_anchor=(1.0, 0.02), handlelength=1.8)
     panel(a, "a", "Cumulative camera coverage", -0.15)
@@ -470,12 +470,15 @@ def fig10():
 # ---------------------------------------------------------------- figure 11: frames
 def fig11():
     from PIL import Image
-    RUN = ROOT.parent / "uavsim_runs/b100_20261130T230149Z/mission_log/images"
+    B = pick()[0]                                                    # the undisturbed flight in the report
+    RUN = ROOT.parent / {"b100": "uavsim_runs/b100_20261130T230149Z/mission_log/images",
+                         "b100h": "uavsim_runs/b100_20261201T125910Z/b100_20261201T125910Z/mission_log/images"}[B]
     if not RUN.exists():
         print("fig11 skipped: mission-log images not on this machine"); return
-    want = [("survivor", 0, "gimbal_5_607.80_m0"), ("wreckage", 1, "gimbal_13_1099.40_m1"), ("crate", 3, "gimbal_13_2360.20_m3"), ("signal fire", 4, "gimbal_4_309.90_m4"), ("tent", 7, "gimbal_17_1839.40_m7")]
+    want = {"b100": [("survivor", 0, "gimbal_5_607.80_m0"), ("wreckage", 1, "gimbal_13_1099.40_m1"), ("crate", 3, "gimbal_13_2360.20_m3"), ("signal fire", 4, "gimbal_4_309.90_m4"), ("tent", 7, "gimbal_17_1839.40_m7")],
+            "b100h": [("survivor", 0, "gimbal_5_607.40_m0"), ("wreckage", 1, "gimbal_13_1099.20_m1"), ("crate", 3, "gimbal_13_2360.20_m3"), ("signal fire", 4, "gimbal_4_309.70_m4"), ("tent", 7, "gimbal_18_1775.80_m7")]}[B]
     import cv2
-    fl = flights()["b100"]; typ = {r["id"]: r["type"].replace("_", " ") for r in fl["rois"]}
+    fl = flights()[B]; typ = {r["id"]: r["type"].replace("_", " ") for r in fl["rois"]}
     fig, axs = plt.subplots(1, len(want), figsize=(W, 1.72)); fig.subplots_adjust(left=0.003, right=0.997, top=0.99, bottom=0.2, wspace=0.04)
     for ax, (_, mid, stem) in zip(axs, want):
         im = np.array(Image.open(RUN / f"ardupilot_iris_{stem}.png").convert("RGB")); H, Wd = im.shape[:2]
@@ -528,9 +531,9 @@ def console():
 
 
 def sweep():
-    """Six frames of the console's cinema view replaying b100, camera fixed, black bars trimmed: tools/replay_uavsim.py --speed 8."""
+    """Six frames of the console's cinema view replaying b100 on 28a8ae8 (the hand-in log), camera fixed, black bars trimmed: tools/replay_uavsim.py --speed 8."""
     from PIL import Image
-    ims = [(t, Image.open(OUT / f"sweep_b100_{t}.jpg")) for t in ("0901", "1100", "1302", "1501", "1701", "1901")]
+    ims = [(t, Image.open(OUT / f"sweep_b100_{t}.jpg")) for t in ("0901", "1102", "1300", "1500", "1701", "1901")]
     w, g, lab = 0.326, 0.011, 0.17; hi = w * W * ims[0][1].height / ims[0][1].width; FH = 2 * (hi + lab) + 0.06
     fig = plt.figure(figsize=(W, FH))
     for k, (t, im) in enumerate(ims):
