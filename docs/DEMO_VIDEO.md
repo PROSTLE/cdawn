@@ -1,179 +1,204 @@
-# Demo video — working plan
+# Demo video — end-to-end plan and script
 
-**Plan in one line:** one flight carries the video. `q3h` is the organisers' `uavsim` on the 1 km forest at R_COMM 100,
-flown on the hand-in flight code `28a8ae8`, with all four template disturbances plus a second switch-off, and it passes
-every hard-constraint check (`eval_results/uavsim_q3h_20261202/`). We replay its log in the console
-(`tools/replay_uavsim.py`), cut in the drones' real camera frames, the graphs drawn from the same log and the check
-outputs, and add one short twin-console shot of the control panel. `b100` (the same code, no disturbance, the hand-in
-log) appears only on the results card. Every shot is captioned with its simulator. Target length **about 4 minutes**.
+**In one line:** a 4½-minute film of one real flight of the organisers' simulator (`uavsim` flight `q3h`, on the
+hand-in flight code `28a8ae8`), replayed from its own log in our console. We break the swarm five ways and show it
+recover each time, with graphs, camera frames and check output as the proof. One short twin shot shows the control
+panel. Every number on screen comes from a log, and every shot names its simulator.
 
-Edit this file freely as the plan changes. Rewritten 2026-12-02 around `q3h` (the user: use `b100` and `q3h` on the
-hand-in code); the `q3f` cut of 2026-12-01 (code `91f002d`, no emergency dispatch) is retired, its graphs stay in
-`eval_results/uavsim_q3f_20261201/`.
+Rewritten 2026-12-02 as the full plan with a voice-over script (the user: "an end to end video plan, with script").
+Sources: `eval_results/uavsim_q3h_20261202/` (README, check files, `events.jsonl.gz`),
+`eval_results/uavsim_b100_28a8ae8_20261202/`, the Stage 2 report (§1, §9.1, §12) and `docs/STATUS.md`.
 
-## 1. What the organisers ask of the video (all of it, with sources)
+## 1. What the organisers ask (and how this meets it)
 
-| Rule | Their words / source | How this plan meets it |
-|---|---|---|
-| A demonstration video is a required Stage 2 deliverable | PS p. 4 (03 S39, S51, S59) | this file |
-| In the report: "Accessible link plus a one-line description. Ideally show at least one disturbance and the swarm's recovery." | template §13.4 | five disturbances, each with its recovery on screen; link and one line in §6 below |
-| Checklist row: "Accessible link; shows a recovery" | template, Stage 2 checklist | link tested logged out (§5) |
-| Stage 2 is the 1000 m × 1000 m forest at R_COMM 100 only | organisers' reply 2026-11-30 (03 S73) | every `uavsim` shot is 1 km, R_COMM 100; no 500 m footage |
-| Hidden disturbances: UAV failures, communication outages, packet loss, new emergency tasks | PS p. 4; template §7 (03 S51) | shots 4a–4e show all four, in `uavsim`, in one flight |
-| A centralised control panel: switch off any UAV, BER slider 0–1, parameters changed without restart | QA Q32–Q35, FAQ Q3 (03 S25) | shot 5 (twin console, labelled) |
-| Detection → GCS report within 10 s, with the image | QA Q23, Q24 (03 S24) | shot 3: the camera frame and its delivery time |
-| No UAV without charge, none outside the geofence; collision count and minimum separation | PS metrics; geofence e-mail 2026-11-30 (03 S72) | shot 6: the check outputs |
-| Judged on the six weighted criteria | PS (03 S48) | the shot order follows them; each lower-third names the criterion |
-| No length, format or host is given | — (not in any organiser document) | estimate: 4 min; YouTube unlisted (§5) |
+| Their rule (source) | How the video meets it |
+|---|---|
+| A demonstration video is a required Stage 2 deliverable (PS p. 4; 03 S39, S51, S59) | this plan |
+| Report §13.4: "Accessible link plus a one-line description. Ideally show at least one disturbance and the swarm's recovery." | five disturbances, each with its recovery (scene 6); one line in §8 |
+| Checklist: "Accessible link; shows a recovery" | YouTube unlisted, tested logged out (§7) |
+| Stage 2 = 1000 m forest, R_COMM 100 only (03 S73) | every `uavsim` shot is that world |
+| Hidden disturbances: UAV failures, comms outages, packet loss, new emergency tasks (03 S51) | all four kinds, plus a second failure, in one `uavsim` flight |
+| Control panel: switch off any UAV, BER slider, live parameters (03 S25) | scene 9 (twin console, labelled) |
+| Detection → GCS within 10 s with the image (03 S24) | scenes 5 and 6: delivery times on screen |
+| Judged on six weighted criteria (03 S48) | each scene's lower-third names its criterion |
+| Length, format, host | not given; we choose about 4:30, 1080p, YouTube unlisted |
 
-What the judges will also hold it against: the report's §7 and §10 numbers and the submitted logs. So every number on
-screen comes from a check file of the flight it shows (CLAUDE.md §3 rule 5), and every replayed shot says it is a
-replay.
+## 2. The story, and why it wins
 
-## 2. Why this cut wins
+**Hook → problem → idea → proof under fire → it is safe → it is rigorous → the judges can drive it → close.**
 
-- **The code we hand in, the organisers' simulator, every disturbance, and it passes.** `q3h` shows the outage, a
-  switch-off, packet loss, a new emergency region and the gate relay switched off, in `uavsim` on the scored world, on
-  `28a8ae8`: closest pair 24.96 m (R_SAFE 20), longest sortie 1161.5 s of 1200, 0 drones outside the geofence, 9 of 10
-  sites, **all 9 reports with their image at the GCS within 10 s**. Lead with that.
-- **The emergency is answered, not just logged.** In `q3h` a spare is dispatched to the new region and is within 20 m
-  of it 297.6 s after the mark (q3f on the old code: 464.6 s).
-- **Honest framing is a strength.** A 24-drone flight takes about 9 h in `uavsim`; we say so and replay its log. The
-  judges will run our Docker; a claim they can check beats a slick animation they cannot.
-- **Weight order.** Mission (25 %) and comms (25 %) first, relay/roles (20 %) and recovery (15 %) as the centre,
-  safety (10 %), then innovation (5 %) in one line.
-- **Short.** About 15 teams' videos; a 4-minute video with chapters gets watched to the end.
+- **Real simulator, real code, real disturbances.** Most teams will show their own simulator or one disturbance. We show
+  the organisers' Gazebo + ArduPilot stack, on the code we hand in, surviving all four disturbance types in one
+  flight: 9 of 10 sites, **all 9 reports at the GCS within 10 s**, closest pair 24.96 m (limit 20), 0 drones outside
+  the geofence, every drone home.
+- **One memorable idea.** "A relay line swung like a clock hand" is easy to remember and is drawn from the flight's own
+  positions (`idea.png`).
+- **A climax.** At T+25:00 the relay next to the ground station is lost and the whole line is cut off. A spare restores
+  it in 83 s, while another spare flies to the priority area. That is the strongest 35 seconds we have.
+- **Proof on screen, not just claims.** Camera frames the drones decoded, graphs drawn from the log, and the check
+  script run live on the organisers' archive.
+- **Scale and honesty.** One mission takes about 9 hours of compute on our workstation, so we built a twin that runs the
+  same autonomy code, for 2,100+ flights. We say both, labelled.
 
-## 3. Shot script (times are targets)
+**About the hardware ("we used NVIDIA").** Say it accurately: the organisers' simulator ran in their Docker image on a
+workstation with 24 CPU cores, 64 GB RAM and an **NVIDIA RTX A4000 16 GB**, and one 47-minute mission took 9–11 hours of
+compute (report §9.1). **Do not say the GPU accelerated the simulation:** the cameras render on the CPU, and a GPU trial
+was no faster (report §9.1). Never name the university or show the machine's address or login.
 
-Mission times (T+) are the console's clock and `--from`. Event times in `q3h`'s `events.jsonl` are simulator time =
-mission time + 30.9 s. Every q3h number below was read from `events.jsonl` / the check files on 2026-12-02.
+## 3. Running order (4:30)
 
-| # | Time | Shot | Source | On screen (lower-third / caption) | Voice-over (gist) |
+Mission times (T+) are the console's clock and the replay's `--from` (seconds). `q3h` event time = mission time + 30.9 s.
+Graphs and figures are in `eval_results/uavsim_q3h_20261202/video_graphs_dark/`.
+
+| # | Time | Scene | Picture | On-screen text (burned in) | Criterion |
 |---|---|---|---|---|---|
-| 0 | 0:00–0:12 | Cold open: the full line sweeping | `q3h` replay `--from 1700` ×30, 3D Cinema | "Organisers' `uavsim` · 1 km forest · 24 drones · R_COMM 100 · hand-in code · replayed from its log" + tiles: **9/10 sites · 9/9 reports in 10 s · 0 collisions · 0 geofence exits** | "Five hidden disturbances in one flight of the organisers' simulator. Every drone came home." |
-| 1 | 0:12–0:27 | The idea | report `fig6_line_and_rotation.png` (redraw dark, check its labels do not overlap) or the console Map at T+5:00 | "GCS 615 m from the forest centre · 100 m radio · 20 min battery" | the GCS is far outside a 100 m radio; a relay line pivots about it and sweeps like a conveyor; fresh drones join at the GCS end, tired ones leave at the far end; idle drones search the rest |
-| 2 | 0:27–0:45 | How it is built and run | report `fig1_system_architecture.png` (fair-play boundary visible), then the replay tool's start banner (cropped, plain prompt) | "Gazebo Harmonic + ArduPilot SITL + ROS 2, organisers' Docker image · each drone sees only its camera, its telemetry and the radio · flight ≈ 9 h wall · replayed" | the code runs inside their container; positions here are exactly what their log recorded |
-| 3 | 0:45–1:15 | Launch, form-up, first find | replay `--from 0` ×30, slow to ×5 from T+4:30; cut to `ardupilot_iris_gimbal_4_310.90_m4_marked.png` | Mission completion 25 % · "site 4 found by UAV-4's camera at T+4:40 · report at the GCS in 0.1 s, image in 0.3 s (limit 10 s)" | sites appear over time and are found only by the drones' cameras (ArUco); the report and its image hop down the line |
-| 4a | 1:15–1:35 | **Ground station offline, T+10:00–11:30** | replay `--from 590` ×10, Map | Communication resilience 25 % · "GCS silent 90.2 s · 510 messages held in the air · delivered when it returned" | drones keep flying their slots; nothing is lost, it is held and forwarded |
-| 4b | 1:35–2:00 | **Drone switched off, T+15:00** | replay `--from 895` ×5, Map → 3D Follow | Fault recovery 15 % · "UAV-11 lost, detected in 0.8 s · its landing route handed on in 0.6 s · lands on its planned spot at T+16:00 · spare UAV-18 sent as a bridge (launch T+19:07)" | the line does not wait: the dead drone glides to a checked spot and a spare fills the gap once one is free |
-| 4c | 2:00–2:15 | **20 % packet loss, T+17:30–20:00** | replay `--from 1045` ×20, Map + links graph; quick 3D Follow on UAV-13 | Communication resilience · "UAV-13 finds site 1 at T+17:49 inside the loss · image at the GCS in 0.5 s · 27 of 28 report packets delivered over the flight" | retries and acknowledged images; reports still arrive in time |
-| 4d | 2:15–2:30 | **New priority area, T+21:40** | replay `--from 1295` ×20, Map, the region mark | Mission · "task taken at once · the line reaches it in 350 s, a turn would take 385 s → keep the line, send a spare when one is free" | the swarm weighs the two ways to cover it and logs the decision |
-| 4e | 2:30–3:05 | **Relay next to the ground station lost, T+25:00, and the spare to the priority area** | replay `--from 1495` ×5 (25 s of video reaches T+27:00), Map, link colours; then 3D Chase on UAV-17 `--from 1510` ×8 to T+27:15 | Relay & role management 20 % · "UAV-9 lost, detected in 0.4 s · spare UAV-23 launched at T+25:34 · every line drone back in contact **83 s** after the loss" · then "UAV-17 dispatched to the priority area at T+24:59 · within 20 m of it at T+26:38 (298 s after the mark)" | the most critical relay is lost and the line is cut from the GCS; a spare launches and rejoins it, and at the same time another spare flies to the priority area. Two sites found in this window (sites 9 and 6, T+26:20 and T+26:23) still reach the GCS in 2.6 s and 0.1 s |
-| 5 | 3:05–3:25 | The control panel, live | twin console `python -m cdawn.server`, ×1 | caption **"twin (our simulator), same autonomy code"** · click Switch off on a row; BER slider to 1e-3; R_COMM 100 → 75 | the evaluators' panel: switch off any drone, move the bit-error slider, change parameters with no restart (same panel drives `uavsim` via the runner) |
-| 6 | 3:25–3:45 | Safety and the hard constraints | `separation.png` (dark), then `fence_check` / `bag_check` / `pad_check` / `mission_log_check` output | Safety 10 % · "closest pair 24.96 m ≥ R_SAFE 20 · longest sortie 1161.5 s < 1200 s · 0 drones outside the geofence · 24/24 on pads or planned spots · mission log OK" | checked on every pose of the organisers' 10 Hz log |
-| 7 | 3:45–4:00 | Results card | `sites.png` (dark), then one slide from report §10 | `uavsim` on the hand-in code: `b100` undisturbed (9/10 sites, 8/9 in 10 s, 24.94 m) beside `q3h` disturbed (9/10, 9/9, 24.96 m); twin over 80 flights, labelled twin | the same numbers as the report, each with its log |
-| 8 | 4:00–4:10 | Close | slide | team name · "reproduce: `scripts/run_uavsim.sh`" · repo/commit | nothing is hardcoded: every value comes from `params.yaml` and the manifest, so the same code meets the unseen finale map |
+| 1 | 0:00–0:15 | **Hook** | 3D Cinema, slow Orbit over the full line (`--from 1700` ×30) | "24 drones · 1 km forest · 100 m radio" → title "C-DAWN · Team Hackatoons" | — |
+| 2 | 0:15–0:35 | **The problem** | Console Map at T+0, push in; callouts appear on the ground station, the forest, the far corner | "Ground station 615 m away · radio 100 m · battery 20 min · sites appear at random · report + image within 10 s" | — |
+| 3 | 0:35–1:00 | **The idea** | `idea.png` (8 s) → 3D Follow, Chase on one line drone stepping outward one slot (`--from 520` ×10) | "One relay line, swung like a clock hand · 11 drones hold it · fresh drones join at the base" | Relay & roles 20 % |
+| 4 | 1:00–1:25 | **How it is built and where it ran** | `architecture.png` (10 s) → card "Where it ran" (below) → replay tool start, terminal cropped | "Organisers' Docker image · Gazebo Harmonic · ArduPilot SITL 4.7.1 · ROS 2 Humble" · "24-core workstation, NVIDIA RTX A4000 · 47-min mission ≈ 9 h of compute · replayed from its log" | — |
+| 5 | 1:25–1:50 | **First find** | 3D Follow on UAV-4 (`--from 250` ×5) → camera frame `ardupilot_iris_gimbal_4_310.90_m4_marked.png`, zoom on the box | "Site 4 found by UAV-4's camera · report at the GCS in 0.1 s · image in 0.3 s" | Mission 25 % |
+| 6 | 1:50–1:55 | **Title card** | black | "Now we break it. Five disturbances, one flight." | — |
+| 6a | 1:55–2:12 | **Ground station offline** | Map, split with `links.png` (`--from 590` ×10) | "T+10:00 · GCS silent 90 s · 510 messages held in the air · delivered on return" | Comms 25 % |
+| 6b | 2:12–2:32 | **Drone switched off** | Map → 3D Fly-by on UAV-11 gliding to its spot (`--from 895` ×5) | "T+15:00 · UAV-11 off · noticed in 0.8 s · its next turn to UAV-16 in 0.4 s · lands on a planned spot" | Fault recovery 15 % |
+| 6c | 2:32–2:47 | **Packet loss** | Map + `links.png`; quick Follow on UAV-13 (`--from 1045` ×20) | "T+17:30 · 20 % of packets dropped · UAV-13 finds site 1 · image in 0.5 s" | Comms 25 % |
+| 6d | 2:47–3:00 | **New priority area** | Map, the mark appears (`--from 1295` ×20) | "T+21:40 · new priority area · line reaches it in 350 s, turning would take 385 s → keep sweeping, watch for a spare" | Mission 25 % |
+| 6e | 3:00–3:35 | **Climax: relay next to the GCS lost** | Map, line goes grey from the base (`--from 1495` ×5) → 3D Chase on UAV-23 into its slot → 3D Chase on UAV-17 over the mark (`--from 1510` ×8) | "T+25:00 · UAV-9 off: whole line cut off · noticed in 0.4 s · spare UAV-23 ordered in 11 s · **line back in contact in 83 s**" → "UAV-17 sent to the priority area · within 20 m after 298 s" → "sites 9 and 6 found here: at the GCS in 2.6 s and 0.1 s" | Relay & roles 20 %, Recovery 15 % |
+| 7 | 3:35–3:52 | **Safety** | `separation.png` (6 s) → terminal: `uavsim_bag_check.py` and `uavsim_fence_check.py` run on the `q3h` archive, output highlighted | "Closest pair 24.96 m (limit 20) · longest flight 1161.5 s (limit 1200) · 0 outside the geofence · 24 of 24 home" | Safety 10 % |
+| 8 | 3:52–4:07 | **Scale and rigour** | numbers card, three rows animate in | "2,100+ twin flights · 24,000 drone-hours" · "56 runs in the organisers' simulator, 17 full 24-drone missions" · "817 automated tests, incl. a fair-play audit" · "vs our first design (twin): reports on time 0.2 → 7.4 of 10; separation breaches 4.2 → 0 per flight" | Innovation 5 % |
+| 9 | 4:07–4:20 | **The judges' control panel** | twin console live, real time: Switch off on a row, BER slider, R_COMM 100 → 75 | "**Twin (our simulator), same autonomy code** · switch off any drone · bit errors · live parameters" | — |
+| 10 | 4:20–4:30 | **Results and close** | `sites.png` (3 s) → results card → end card | Results: "`uavsim`, hand-in code · undisturbed b100: 9/10 sites, 8/9 reports in 10 s, 24.94 m · disturbed q3h: 9/10, 9/9, 24.96 m" → "C-DAWN · Team Hackatoons · github link · commit 9a820cc" | — |
 
-**Shot 4e's 83 s** (from `q3h`'s `events.jsonl`, mission times; airborne drones on a line station with their radio on,
-all `connected`): `gimbal_9` off at 1500.2 s; every such drone has a route to the GCS at 1527.8–1532.0 s, then from
-1582.9 s on without a break to the end of the line; `gimbal_23`'s planned join is 1583.4 s. q3f on the old code took 142 s.
-The `drone_lost_detected` / `bridge_ordered` / `emergency_dispatch` rows are the source of the other times. Do not
-caption this shot "0 s" (07 D121's recovery measures an empty slot, not the route).
+**"Where it ran" card (scene 4):** left "The organisers' simulator: Gazebo Harmonic + ArduPilot SITL + ROS 2, their Docker
+image, 24 drones, each with its own autopilot and camera". Right "On a 24-core workstation with an NVIDIA RTX A4000 ·
+one 47-minute mission ≈ 9 hours of compute · so every flight here is replayed from its log, positions exactly as
+logged".
 
-**What not to claim.** Marker 2 was not found (it appears late in the far corner; the same in every flight on this
-layout). The 2nd UAV-11 spare waited 84 s for a free drone (seven `bridge_none`): say "once one is free", not "at once".
-`b100` had one late report (site 7, 187.1 s, from the outer search): it is on the results card, do not hide it.
+## 4. Voice-over script (about 640 words, read at a calm 150 words a minute)
 
-## 3b. Graphs (drawn 2026-12-02 from `q3h`'s and `b100`'s own logs)
+**1 · Hook (0:00)**
+Twenty-four drones. One kilometre of forest. Radios that reach a hundred metres, and a ground station more than six
+hundred metres away. This is C-DAWN, from Team Hackatoons.
 
-`eval_results/uavsim_q3h_20261202/video_graphs_dark/` goes in the video (the user chose the dark set, 2026-12-01);
-`video_graphs/` (white) is for the report. The same four for `b100` are in
-`eval_results/uavsim_b100_28a8ae8_20261202/video_graphs{,_dark}/` (results card or report only). 1920×1080, drawn by
-`tools/video_graphs.py` from the runner's `events.jsonl`, the organisers' pose archive and `fence_check.json`; every
-number on them is in `numbers.json` and matches the flight's README (24.96 m, 9 of 10 sites, 9 inside 10 s, outage
-90 s, 510 messages held). Use them split-screen beside the replay (replay left, graph right), with a thin vertical line
-moved along in the editor at the replay's T+.
+**2 · The problem (0:15)**
+Sites appear at random across the forest during the first half hour. Each one must be found by a drone's own camera,
+and the report with its image must reach base within ten seconds. Batteries last twenty minutes. And while we fly, the
+judges can switch drones off, cut the ground station, and jam the radio.
 
-| File | Shows | Use in shot |
-|---|---|---|
-| `links.png` | airborne drones with a radio route to the GCS (%), and messages held in the air, with the five disturbances marked | 4a–4e (the centre of the video): each dip, then the route coming back; the queue filling during the outage and emptying when the GCS returns |
-| `separation.png` | closest pair of airborne drones over the whole flight against the 20 m line | 6 (safety) |
-| `sites.png` | each site: when it appeared, when it was found, how fast the report reached the GCS | 3 and 7 (mission completion) |
-| `map.png` | every drone's track over the forest, the GCS, the geofence, sites found / not found, the priority-area mark | 1 or 7 (the pivot line's fan is visible) |
+**3 · The idea (0:35)**
+Our answer is one line of drones that does everything at once. It is anchored at the ground station and swings across
+the forest like the hand of a clock. Every drone in it is both a relay and a searcher, so wherever the line looks, the
+radio already reaches. Fresh drones join at the base, each steps outward on a shared clock, and the one that has flown
+longest flies home. No battery runs flat, because the schedule itself respects the limit.
 
-Re-run: `python3 tools/video_graphs.py --events ../uavsim_runs/q3h_20261201T214601Z/q3h_20261201T214601Z/events.jsonl
---archive ../uavsim_runs/hackatoons_20261201T214601Z.tar.gz --evidence eval_results/uavsim_q3h_20261202
---out eval_results/uavsim_q3h_20261202/video_graphs_dark --theme dark` (system `python3`: the venv has no matplotlib;
-`--label` names another flight).
+**4 · How it is built (1:00)**
+The ground station plans the line. Every drone runs the same code, sees only its own camera and telemetry, and talks
+only through our radio model. This is the organisers' own simulator, with Gazebo, ArduPilot and ROS 2 in their Docker
+image, on our 24-core workstation with an NVIDIA RTX A4000. One forty-seven-minute mission takes about nine hours to
+compute, so what you see is replayed from its log, exactly as it flew.
 
-## 3c. Camera plan: 3D for the story, Map for the proof
+**5 · First find (1:25)**
+Four minutes forty in, UAV-4's camera reads this marker. The report is at the ground station in a tenth of a second,
+and the image follows in a third of a second.
 
-Rule: **3D shows what happened, the flat Map shows why it worked.** Every disturbance follows one pattern:
-3D establishing shot (2–3 s) → Map for the event and the recovery (links, the gap, the banner) → 3D Follow on the
-drone that fixes it → back to the graph. Use what the console has (3D | Map with M, cameras Overview / Top-down /
-Orbit / Follow, Follow shots Chase 1 / Lead 2 / Orbit 3 / Top 4 / Fly-by 5, Cinema with C); build nothing new.
-Record each view as its own take from the same `--from` (the replay repeats exactly) and cut between them in the
-editor with a short cross-dissolve, rather than switching live.
+**6 · Now we break it (1:50)**
+Now we break it. Five disturbances, one flight.
 
-| Shot | View | Subject (from the q3h events, mission times) |
-|---|---|---|
-| 0 Opening | 3D, **Cinema**, Overview then slow Orbit over the line | the whole line, T+28:20 |
-| 3 First find | 3D Follow, Chase → Orbit when it reports; then the camera frame | UAV-4, find at T+4:40 |
-| 4a Ground station offline | **Map** (all links go grey, then return) + links graph | T+9:50–11:40 |
-| 4b Drone switched off | Map for the hole → 3D Follow **Fly-by** on UAV-11 gliding to its spot | lost T+15:00, down T+16:00; bridge UAV-18 launches T+19:07 |
-| 4c Packet loss | Map, links graph beside it; quick 3D Follow on the finder | UAV-13 finds site 1 at T+17:49 |
-| 4d New priority area | Map (the mark and the line's footprint reaching it) | T+21:40 |
-| 4e Relay next to ground station lost | Map (the line cut at the ground-station end) → 3D Follow **Chase** on UAV-23 to its slot → 3D Follow **Chase** on UAV-17 over the priority area | UAV-9 lost T+25:00; UAV-23 launches T+25:34, line whole T+26:23; UAV-17 launches T+25:11, over the mark T+27:13 |
-| 8 Close | 3D Orbit around the ground-station apron, drones landing | T+40:00 on, ×60 |
+**6a · Ground station offline (1:55)**
+Minute ten: the ground station goes silent for ninety seconds. The line does not need it, because every drone knows
+its place from the clock. Five hundred messages wait in the air, and are delivered the moment it returns.
 
-Nice detail for the voice-over: the spare UAV-23 that replaced the lost relay later finds site 3 itself (T+31:45,
-reported in 0.1 s).
+**6b · Drone switched off (2:12)**
+Minute fifteen: UAV-11 is switched off mid-search. Its silence is noticed in under a second, its next turn passes to
+UAV-16 in under half a second, and it comes down on a landing spot checked before take-off.
 
-**Labels** (Layers → Labels; the console remembers the choice, so set it before each take): Cinema hides every
-label itself and shows a caption for the followed drone (name, role, height, battery), so the 3D Follow hero shots
-are taken in Cinema. Map and 3D overview shots use **Compact**; never Full (24 tags) and never None in a disturbance
-shot. The console names drones `UAV-<n>` (`gimbal_11` = UAV-11): say the same names in the voice-over.
+**6c · Packet loss (2:32)**
+Minute seventeen: one packet in five is dropped. Retries and acknowledgements carry on. UAV-13 finds a site right in
+the middle of it, and the image still arrives in half a second.
 
-Cinema mode hides the panels and the data tints: use it only for shots 0 and 8 and the Follow hero shots. Disturbance
-shots keep the event banner and timer visible (judges need the numbers).
+**6d · New priority area (2:47)**
+Minute twenty-one: the judges mark a new priority area. The ground station weighs turning the line against letting it
+sweep there, keeps the faster option, and watches for a spare that can beat it.
 
-**Camera frames** for a short "what the drones saw" montage (shot 3 or 7), from
-`../uavsim_runs/q3h_20261201T214601Z/q3h_20261201T214601Z/mission_log/images/`: `ardupilot_iris_gimbal_4_310.90_m4_marked.png`
-(first find), `ardupilot_iris_gimbal_6_886.30_m8_marked.png`, `ardupilot_iris_gimbal_13_1100.30_m1_marked.png` (inside
-the packet loss), `ardupilot_iris_gimbal_6_2140.50_m5_marked.png`. The marker is small near the top edge (it is
-detected on first sight): zoom in the editor on the marked box.
+**6e · Relay lost (3:00)**
+Minute twenty-five, the worst case. UAV-9, the relay next to the ground station, is switched off, and the whole line is
+cut off from base. It is noticed in under half a second. Eleven seconds later a spare is ordered, climbs out and takes
+the slot. Eighty-three seconds after the loss, every drone in the line can reach base again. Meanwhile another spare,
+UAV-17, is already on its way to the priority area. And the two sites found in this window still reach base in under
+three seconds.
 
-## 4. How to record
+**7 · Safety (3:35)**
+We check every pose in the organisers' own position log with a script. The closest any two drones came was twenty-five
+metres, against a limit of twenty. The longest flight was well inside the battery limit. No drone left the geofence,
+and every drone came home.
 
-- **Replay `q3h`** (positions are exactly what the flight logged; nothing simulated):
-  `python tools/replay_uavsim.py eval_results/uavsim_q3h_20261202 --speed 30 --from 0 --console --console-port 8781`
-  (the 3D view has the organisers' ground and trees under a hazy day sky (07 D271), and the badge reads REPLAY ×N; the
-  old look: 11 §7). The console builds the 1 km world in seconds (07 D269); the tool waits, then asks for Enter: start
-  the screen recording, then press Enter. Enter again pauses. Record each row of §3 as its own clip with its own
-  `--from` and `--speed`; speed ramps are done in the editor. Panel buttons do nothing in a replay. Check the badge
-  says UAVSIM and the port is the replay's (other sessions use 8765).
-- **Dry check first (about 50 min at ×60, or spot-check with `--from`):** confirm the switch-off banners, the priority
-  mark, UAV-17's flight to it and the link colours show at the times in §3; note any that do not and adjust the shot.
-- **Live panel (shot 5):** the twin console, `python -m cdawn.server`, real time; caption "twin".
-- **Screen capture on the Mac:** Cmd-Shift-5, "Record selected portion" around the browser window, 1920×1080 if
-  possible; hide bookmarks bar and other tabs.
-- **Editing:** iMovie or DaVinci Resolve. Lower-thirds in one style; captions burned in (judges may watch muted);
-  voice-over by one team member, recorded in a quiet room, read from §3's gist.
-- **Never on screen:** the simulator machine's address, login, VPN window, the university's name, or terminal
-  prompts and paths with a username (CLAUDE.md §5). Set `PS1='$ '` and `cd` to the repo before recording.
+**8 · Scale and rigour (3:52)**
+Nine hours per mission is too slow to design with, so we built a twin that runs the exact same autonomy code in
+minutes. More than two thousand one hundred twin flights, and fifty-six runs in the organisers' simulator. Eight
+hundred and seventeen automated tests, including one that fails the build if our code ever touches ground truth.
 
-## 5. Export and link
+**9 · Control panel (4:07)**
+And for the judges, one panel: switch off any drone, add bit errors, change the radio range live. This one is our twin,
+running the same code.
 
-- Export 1080p, H.264 MP4, 30 fps. Keep the master file in the team's drive.
-- Upload to **YouTube as Unlisted** (or Google Drive, "Anyone with the link can view"). Chapters in the description
-  matching §3: 0:00 Overview, 0:12 The idea, 0:27 How it runs, 0:45 First find, 1:15 Ground station offline,
-  1:35 Drone switched off, 2:00 Packet loss, 2:15 New priority area, 2:30 Relay lost, 3:05 Control panel,
-  3:25 Safety, 3:45 Results.
-- **Test the link logged out** (a private window) and on a phone before it goes into the report.
-- Put the link in report §13.4, the checklist row, and the repository README.
+**10 · Close (4:20)**
+Nine of ten sites, every report on time, every drone home, through five disturbances, on the code we hand in. Nothing is
+hard-coded: give it a new map and new limits, and it designs a new line. C-DAWN. Team Hackatoons.
 
-## 6. One-line description for report §13.4
+## 5. Asset list (everything already exists)
+
+| Asset | Where |
+|---|---|
+| Replay of `q3h` | `python tools/replay_uavsim.py eval_results/uavsim_q3h_20261202 --speed <N> --from <s> --console --console-port 8781` (one clip per scene, its own `--from` and speed; Enter starts, Enter pauses; badge must read UAVSIM / REPLAY) |
+| Idea and architecture figures | `eval_results/uavsim_q3h_20261202/video_graphs_dark/idea.png`, `architecture.png` (`tools/video_figures.py`) |
+| Graphs | same folder: `links.png` (scenes 6a–6e), `separation.png` (7), `sites.png` (10), `map.png` (spare, e.g. under scene 8) (`tools/video_graphs.py`) |
+| Camera frames | `../uavsim_runs/q3h_20261201T214601Z/q3h_20261201T214601Z/mission_log/images/`: `ardupilot_iris_gimbal_4_310.90_m4_marked.png` (scene 5), `…gimbal_13_1100.30_m1_marked.png` (6c), `…gimbal_6_886.30_m8_marked.png`, `…gimbal_6_2140.50_m5_marked.png` (montage). The marker is small near the top edge: zoom on the marked box |
+| Safety terminal (scene 7), on the Mac | `python tools/uavsim_bag_check.py ../uavsim_runs/hackatoons_20261201T214601Z.tar.gz --r-safe 20 --t-max-s 1200` and `python tools/uavsim_fence_check.py …` (as in the `q3h` README); show only the result lines |
+| Control panel (scene 9) | `python -m cdawn.server` (twin), real time |
+| White versions for the report | `eval_results/uavsim_q3h_20261202/video_graphs/` |
+
+**Camera rule.** 3D shows what happened; the flat Map shows why it worked. For each disturbance: 2–3 s of 3D, the
+Map for the event and the recovery (banner and timer visible), then 3D Follow on the drone that fixes it. Cinema mode
+(C) only for the hook, the idea shot and the Follow hero shots; labels **Compact** everywhere else, never Full. Record
+each view as its own take from the same `--from` and cut with a short cross-dissolve.
+
+**Split-screen** for 6a–6e: replay left (60 %), `links.png` right (40 %) with a thin vertical marker moved to the
+replay's T+ in the editor.
+
+## 6. What not to claim, and what never to show
+
+- Do not say the GPU sped up the simulation (cameras render on the CPU; report §9.1).
+- Do not say "10 of 10": marker 2 was not found in `uavsim` (it appears late in the far corner).
+- Do not say the first spare came "at once": the bridge for UAV-11 waited 84 s for a free drone (seven
+  `bridge_none` events). The scene 6b caption sticks to the turn hand-over.
+- Do not say "the line restored in 0 s" (07 D121 measures an empty slot, not the route); the 83 s is the route.
+- `b100` had one late report (site 7, 187.1 s, from the outer search): it stays on the results card.
+- Twin numbers (scene 8, the control panel) are always labelled **twin**.
+- Never on screen: the simulator machine's address, login, VPN window, the university's name, usernames in prompts or
+  paths. Set `PS1='$ '`, `cd` into the repo, hide the browser's bookmarks bar and other tabs.
+
+## 7. Recording, editing, export
+
+1. **Dry run (10 min):** jump through the replay with `--from` at each scene's time and check the banners, the priority
+   mark, UAV-17's flight and the link colours appear as in §3.
+2. **Record** each scene's clip (Cmd-Shift-5, "Record selected portion", 1920×1080), then the terminal and the twin
+   panel.
+3. **Voice-over:** one team member, quiet room, a phone or headset mic close to the mouth, read §4 slowly. Record each
+   scene's lines as a separate take.
+4. **Edit** in DaVinci Resolve or iMovie: cut the picture to the voice; lower-thirds in one style (white text, the
+   graphs' blue as the accent); captions burned in (judges may watch muted); quiet music bed at −25 dB under the voice,
+   none under the climax.
+5. **Export** 1080p H.264, 30 fps. Upload to **YouTube, Unlisted**, with chapters: 0:00 Overview · 0:35 The idea ·
+   1:00 How it runs · 1:25 First find · 1:50 Disturbances · 3:00 Relay lost · 3:35 Safety · 3:52 Scale · 4:07 Control
+   panel · 4:20 Results.
+6. **Test** the link logged out in a private window and on a phone, then put it in report §13.4, the checklist row and
+   the README.
+
+## 8. One-line description for report §13.4
 
 "One full flight of the organisers' `uavsim` on our hand-in code (1 km forest, 24 drones, R_COMM 100), replayed from
-its log: the swarm forms its relay line, then rides out a 90 s GCS outage, a drone switched off, 20 % packet loss, a
-new priority area and the loss of the relay next to the GCS, recovering from each with every drone kept 24.96 m or
-more apart and inside the geofence, and every site report at the GCS within 10 s."
+its log: the swarm sweeps its relay line and rides out a 90 s GCS outage, two drones switched off (including the relay
+next to the GCS), 20 % packet loss and a new priority area, recovering from each with all 9 reports at the GCS within
+10 s, every drone at least 24.96 m apart and none outside the geofence."
 
-## 7. Order of work (2 Dec)
-
-1. Dry check of the `q3h` replay (§4).
-2. Record shots 0, 3, 4a–4e from the replay; shot 5 on the twin console.
-3. Shots 1, 2, 6, 7, 8 (figures, graphs, check output, slides); voice-over; edit.
-4. Upload unlisted; test the link logged out and on a phone.
-5. Link into the report (§13.4, checklist) and README before the PDF is made.
+The report PDF of 2026-12-02 still says the video is "recorded from uavsim flight q3f": replace that line with the one
+above.
