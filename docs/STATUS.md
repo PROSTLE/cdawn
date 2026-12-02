@@ -28,8 +28,9 @@ Last updated: **2026-12-02, 14:40 IST** · hand-in day: `b100` and `q3h` on the 
 
 | What | State |
 |---|---|
-| `scripts/run_uavsim.sh` as one command on a `uavsim` machine | **not run yet**: dry run and a stand-in simulator only; each step was flown by hand |
 | Repository link, tag, Docker digest, video link, team details | need the team ([SUBMISSION_PLAN](SUBMISSION_PLAN.md)) |
+
+`scripts/run_uavsim.sh` ran as one command from fresh clones on 2 Dec (300 s, fleet 24; docs/06, `docs/RUN_IN_UAVSIM.md` status).
 
 ## Known limits
 

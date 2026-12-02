@@ -4,11 +4,15 @@ How a judge with the organisers' Docker image runs our swarm in **`uavsim`** (th
 stack, the scored world, 03 S68–S70) from this repository with **one command**, and gets the two logs every run
 hands in (03 S71): their run archive `.tar.gz` and our mission log.
 
-> **Status (2026-11-29):** the script below has **not yet been run on the organisers' machine as one command.** It
-> was written on an arm64 Mac, which cannot run `uavsim`, and checked there with `bash -n`, `--help`, `--dry-run`
-> and a plumbing test against a stand-in `uavsim` (docs 06, 2026-11-29). Every step in it is a step our 1 km
-> `uavsim` flights ran by hand (`eval_results/flights_1km_20261127/q_flight.sh`; docs/FLIGHTS_PENDING.md "How to fly
-> one"), and those flights pass every hard-constraint check (FLIGHTS_PENDING rows Q1, Q2, M1).
+> **Status (2026-12-02):** run as one command from fresh clones on an x86-64 Ubuntu machine with Docker: this
+> repository at `93b06f8` (flight code identical to the hand-in `9a820cc`) and the organisers' `meity_grand_challenge`
+> at `9619409`, `--container cdawn_judgetest --duration 300` (docs 06, 2026-12-02). Every step ran: their container
+> created from their image, their plugins built, `scipy` installed into `test/cdawn_deps`, `uavsim up` with 24 drones,
+> the schedule check, the flight (site 4 found and relayed to the GCS), `uavsim down` (archive and SHA-256),
+> `review`, the bag check (closest pair 25.82 m) and `mission_log_check.py` (OK). The pad check failed only because
+> the 300 s cut left 17 drones airborne; a full-length flight lands them (`b100`, `q3h`). On that fresh clone the
+> script first stopped at the write check (the host user was not uid 1000): see §6. Before (2026-11-29): written on
+> an arm64 Mac and checked there with `bash -n`, `--help`, `--dry-run` and a stand-in `uavsim` only.
 
 The fallback, if their stack cannot run: our own simulator (the **twin**) in our own image, `Dockerfile` +
 `scripts/run.sh` (README "Run it"). A twin result is a claim about the twin, not about `uavsim` (CLAUDE.md §3 rule 1).
@@ -145,7 +149,7 @@ flight row used.
 | Symptom | Likely cause |
 |---|---|
 | `container ... mounts '...' at /workspace, not ...` | their container was made from another checkout: pass that one as `--their-repo`, or `--container` another |
-| `cannot write .../uavsim or .../test` | the container runs as uid 1000: give that user write access to their checkout (docs/10 §2) |
+| `cannot write .../uavsim or .../test` | the container runs as uid 1000 and your host user is another uid: run `chmod -R a+rwX <their repo>` on the host, then the same command again (docs/10 §2) |
 | `FAILED: dependency install` | no internet inside the container for `pip`: install `requirements-uavsim.txt` into `test/cdawn_deps` once by hand (`scripts/install_in_container.sh`) |
 | `uavsim up exit 1` with a late heartbeat | one autopilot was slow to start; the run goes on, as every flight of ours did |
 | `schedule check exit` non-zero | no relay line fits these settings (for example `T_MAX_BATTERY` 8 min at R_COMM 50 on 1 km; R_COMM 40 is not refused since B15-9, it flies the R_COMM 45 line): the runner then ends cleanly with `mission_not_possible` and no take-off (07 D238) |
