@@ -22,7 +22,7 @@ HARD = ("collisions", "separation_violations", "geofence_exits", "out_of_charge"
 
 def ms(x, f="{:.1f}"):
     x = [v for v in x if v is not None]
-    return "n/a" if not x else f.format(st.mean(x)) + " ± " + f.format(st.stdev(x)) if len(x) > 1 else f.format(x[0])
+    return "—" if not x else f.format(st.mean(x)) + " ± " + f.format(st.stdev(x)) if len(x) > 1 else f.format(x[0])
 
 
 def prio(r):
@@ -51,8 +51,8 @@ def uav(fl, fid):
            "unpl": m["relay_reallocations"] - m["planned_reallocations"], "sep": f"{p['min_sep_m']:.2f}", "sortie": f"{p['longest_sortie_s']:.1f}",
            "fence": p["drones_outside_fence"], "end": f"{f['mission_min'] * 60:.0f}", "endmin": f"{f['mission_min']:.0f}", "cov": f"{100 * s['coverage'][-1][1]:.1f}",
            "cov15": f"{100 * min(s['coverage'], key=lambda c: abs(c[0] - 900))[1]:.0f}", "geo": f"{m['geoloc_err_mean_m']:.1f}",
-           "archive": f["archive"], "sha": hashlib.sha256((ROOT.parent / "uavsim_runs" / f["archive"]).read_bytes()).hexdigest()[:16], "rec": " and ".join(f"{x:.0f}" if x else "0" for x in rec) or "n/a",
-           "recmean": f"{st.mean(rec):.0f}" if rec else "n/a", "healed": f"{sum(x is not None for x in rec)} of {len(rec)}" if rec else "n/a",
+           "archive": f["archive"], "sha": hashlib.sha256((ROOT.parent / "uavsim_runs" / f["archive"]).read_bytes()).hexdigest()[:16], "rec": " and ".join(f"{x:.0f}" if x else "0" for x in rec) or "—",
+           "recmean": f"{st.mean(rec):.0f}" if rec else "—", "healed": f"{sum(x is not None for x in rec)} of {len(rec)}" if rec else "—",
            "lats": " and ".join(f"{h['img_latency_s']:.1f} s" for h in sorted(m["hits"].values(), key=lambda h: h["t_detect"]) if h["img_latency_s"] and h["img_latency_s"] > 10)}
     k = 0; net = route_back(fid)
     for e in f["disturbance"]:
@@ -68,7 +68,7 @@ def uav(fl, fid):
         elif e["ev"] == "disturbance" and e["kind"] == "emergency":
             for R in (50, 20):
                 hit = [q[3] - t for tr in s["tracks"].values() for q in tr if q and q[3] >= t and (q[0] - e["x"]) ** 2 + (q[1] - e["y"]) ** 2 <= R * R]
-                out[f"reg{R}"] = f"{min(hit):.0f}" if hit else "n/a"
+                out[f"reg{R}"] = f"{min(hit):.0f}" if hit else "—"
     return out
 
 
@@ -133,16 +133,16 @@ def main():
             ("Communication", "Packet delivery ratio, all packets (%)", ms([allpdr(r) for r in b]), ms([allpdr(r) for r in d]), nb["allpdr"], nd["allpdr"]),
             ("Communication", "Latency, detection report, median (ms)", N(b, "report", "lat_p50_ms", "{:.0f}"), N(d, "report", "lat_p50_ms", "{:.0f}"), nb["lat"], nd["lat"]),
             ("Communication", "Latency, detection → image at the GCS, median (s)", M(b, "detect_to_gcs_p50_s"), M(d, "detect_to_gcs_p50_s"), nb["p50"], nd["p50"]),
-            ("Communication", "Connectivity, relay-line drones on station (%)", "n/a", "n/a", num["b.line"], num["d.line"]),
+            ("Communication", "Connectivity, relay-line drones on station (%)", "—", "—", num["b.line"], num["d.line"]),
             ("Communication", "Connectivity availability, all airborne drones (%)", M(b, "connectivity", s=100), M(d, "connectivity", s=100), nb["conn"], nd["conn"]),
             ("Communication", "Communication downtime, all drones (drone-s)", g(f"{st.mean(r['metrics']['downtime_s'] for r in b):,.0f} ± {st.stdev(r['metrics']['downtime_s'] for r in b):,.0f}"),
              g(f"{st.mean(r['metrics']['downtime_s'] for r in d):,.0f} ± {st.stdev(r['metrics']['downtime_s'] for r in d):,.0f}"), nb["down"], nd["down"]),
             ("Autonomy", "Relay reallocations (count; unplanned)", f"{st.mean(r['metrics']['relay_reallocations'] for r in b):.0f}; 0",
              f"{st.mean(r['metrics']['relay_reallocations'] for r in d):.0f}; {st.mean(r['metrics']['relay_reallocations'] - r['metrics']['planned_reallocations'] for r in d):.0f}", f"{nb['re']}; {nb['unpl']}", f"{nd['re']}; {nd['unpl']}"),
-            ("Autonomy", "Recovery time: loss → every slot held again (s)", "n/a", f"{st.mean(rec):.0f} ± {st.stdev(rec):.0f}", "n/a", nd["rec"]),
-            ("Autonomy", "Network reconfiguration efficiency (losses healed)", "n/a", f"1.00 ({len(rec)} of {len(L)})", "n/a", f"{nd['healed']}"),
+            ("Autonomy", "Recovery time: loss → every slot held again (s)", "—", f"{st.mean(rec):.0f} ± {st.stdev(rec):.0f}", "—", nd["rec"]),
+            ("Autonomy", "Network reconfiguration efficiency (losses healed)", "—", f"1.00 ({len(rec)} of {len(L)})", "—", f"{nd['healed']}"),
             ("Robustness", "After 3 simultaneous losses: sites / reports within 10 s (% of baseline)", "100 / 100",
-             f"100 / {100 * st.mean(r['metrics']['in_deadline'] for r in f3) / st.mean(r['metrics']['in_deadline'] for r in b):.0f}", "n/a", "n/a"),
+             f"100 / {100 * st.mean(r['metrics']['in_deadline'] for r in f3) / st.mean(r['metrics']['in_deadline'] for r in b):.0f}", "—", "—"),
             ("Safety", "Collision count", str(sum(r["metrics"]["collisions"] for r in b)), str(sum(r["metrics"]["collisions"] for r in d)), "0", "0"),
             ("Safety", "Min. inter-UAV separation (m); R_SAFE 20", f"{min(r['metrics']['min_sep_m'] for r in b):.2f}", f"{min(r['metrics']['min_sep_m'] for r in d):.2f}", nb["sep"], nd["sep"]),
             ("Safety", "Separation breaches / drones outside the geofence / flat batteries / sorties over T_MAX", hard(b), hard(d), f"0 / {nb['fence']} / 0 / 0", f"0 / {nd['fence']} / 0 / 0")]
@@ -156,7 +156,7 @@ def main():
         for p in lab:
             rs = c[(rc, p)]; l = losses(rs); x = [q["recovery_s"] for q in l if not q["never"]]; nv = sum(q["never"] for q in l)
             row = (f"| {lab[p]} | {M(rs, 'in_deadline')} | {N(rs, 'report', 'pdr', s=100)} | {M(rs, 'connectivity', s=100)} | {g(f'{st.mean(r['metrics']['downtime_s'] for r in rs):,.0f}')} | "
-                       + (f"{st.mean(x):.0f} ± {st.stdev(x):.0f}" + (f" ({nv}/{len(l)} not)" if nv else "") if x else "n/a")
+                       + (f"{st.mean(x):.0f} ± {st.stdev(x):.0f}" + (f" ({nv}/{len(l)} not)" if nv else "") if x else "—")
                        + f" | {min(r['metrics']['min_sep_m'] for r in rs):.2f} | {sum(r['metrics'][k] for r in rs for k in HARD)} |")
             if rc == 100:
                 out.append(row)
@@ -174,7 +174,7 @@ def main():
             continue                                                                   # the default settings, and the refusal; the rest is in the text
         v = cell[k]; pre = f"| {k[0]:.0f} | {k[1]:.0f} | {k[2]:.0f} | "
         if all(not m["longest_sortie_s"] for m in v):
-            out.append(pre + "refused at the start, no take-off | n/a | n/a | n/a | n/a | 0 |"); continue
+            out.append(pre + "refused at the start, no take-off | — | — | — | — | 0 |"); continue
         out.append(pre + f"{ms([min(m['sites_found'], 10) for m in v])} | {ms([m['in_deadline'] for m in v])} | {ms([100 * m['connectivity'] for m in v])} | "
                    f"{min(m['min_sep_m'] for m in v):.2f} | {max(m['longest_sortie_s'] for m in v):.1f} | {sum(m[h] for m in v for h in HARD)} |")
     (TAB / "tableA2.md").write_text("\n".join(out) + "\n")
@@ -189,7 +189,7 @@ def main():
         if k not in fl or k in ("B", "Q4"):                                    # fixed faults: described in §8, not tabled
             continue
         f = fl[k]; m = f.get("mission"); p = f["pose"]; bad = p["min_sep_m"] < f["R_SAFE"]
-        si = (str(m["sites_found"]), str(m["in_deadline"]), f"{100 * m['connectivity']:.1f}") if m else ("10", "n/a", "n/a")
+        si = (str(m["sites_found"]), str(m["in_deadline"]), f"{100 * m['connectivity']:.1f}") if m else ("10", "—", "—")
         main_ = f['code'] in ('91f002d', '35b0e74', '28a8ae8')                         # code since the geofence was confirmed (91f002d)
         out['main' if main_ else 'dev'].append(f"| {'**b100** (hand-in log)' if k == 'b100h' else ('b100a' if k == 'b100' and 'b100h' in fl else k)} | {'' if main_ else str(f['R_COMM']) + ' | '}`{f['code']}` | {dist.get(k, 'none')} | {si[0]} | {si[1]} | {si[2]} | "
                    + (f"**{p['min_sep_m']:.2f}**" if bad else f"{p['min_sep_m']:.2f}") + f" | " + (f"**{p['longest_sortie_s']:.1f}**" if p["longest_sortie_s"] > 1200 else f"{p['longest_sortie_s']:.1f}")
