@@ -219,7 +219,7 @@ class Cursor:
         grid = t._tbl.tblGrid
         for gc, w in zip(grid.findall(qn("w:gridCol")), widths):
             gc.set(qn("w:w"), str(w))
-        numeric = [all(len(re.sub(r"[*`]", "", r[c])) <= 28 and (re.search(r"\d", r[c]) or r[c] in ("", "—", "pass")) for r in rows[1:]) for c in range(ncol)]
+        numeric = [all(len(re.sub(r"[*`]", "", r[c])) <= 28 and (re.search(r"\d", r[c]) or r[c] in ("", "n/a", "pass")) for r in rows[1:]) for c in range(ncol)]
         for i, r in enumerate(rows):
             for j, txt in enumerate(r):
                 cell = t.cell(i, j)
