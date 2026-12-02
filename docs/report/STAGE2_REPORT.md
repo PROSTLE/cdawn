@@ -447,7 +447,7 @@ These steps are written for the organisers' evaluation machine (i9 or Ryzen 9, 1
 
 ### 13.4 Demonstration video
 
-[TO FILL: video link]. The swarm forms its line in the organisers' 1 km world, loses a search drone and the gate relay, and recovers, recorded from `uavsim` flight q3f.
+[TO FILL: video link]. One full `uavsim` flight on the hand-in code ({{d.id}}: 1 km forest, 24 drones, R_COMM 100 m), replayed from its log. While the line sweeps the forest we inject a 90 s GCS outage, two drone losses (one of them the gate relay), 20 % packet loss and a new emergency region. It recovers from each, with all {{d.in10}} reports at the GCS within 10 s, every pair of drones at least {{d.sep}} m apart and none outside the geofence.
 
 ---
 
