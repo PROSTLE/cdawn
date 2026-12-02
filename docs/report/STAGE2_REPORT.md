@@ -386,7 +386,7 @@ Taken together, these change the outcome, not just the design. Against our earli
 
 ### 13.1 Final source code
 
-- **Repository:** `https://github.com/PROSTLE/cdawn`, tag [TO FILL: tag], commit `9a820cc192e77a9bdda4275249a51c31c9f43b41` or a later one that changes only documents and evidence. Every result names the commit that produced it; the IDs below and in Tables 9.2 and A.3 are in this repository's history.
+- **Repository:** `https://github.com/PROSTLE/cdawn`, tag `stage2-submission`, commit `9a820cc192e77a9bdda4275249a51c31c9f43b41` or a later one that changes only documents, evidence and the demo-video tools. Every result names the commit that produced it; the IDs below and in Tables 9.2 and A.3 are in this repository's history.
 - **Structure:** `cdawn/` code, `scenarios/` world and policy values, `scripts/` run scripts, `tools/` checks, `tests/`, `web/` console, `eval_results/` the flight records, `docs/`.
 - **Dependencies:** `requirements.txt` (twin, console), `requirements-uavsim.txt` (SciPy, inside the organisers' container), `Dockerfile`. **Licence:** all rights reserved, with permission for the organisers, mentors and jury to run and evaluate it; third-party parts (three.js MIT, Iris model LGPL-3.0, tree models CC0) keep their own licences (`LICENSE`).
 
@@ -443,7 +443,7 @@ These steps are written for the organisers' evaluation machine (i9 or Ryzen 9, 1
    python3 docs/report/make_assets.py
    python3 docs/report/report_figures.py
    ```
-8. **Tests and audits:** `python -m pytest -q`. Expected: 817 passed and 0 failed; 3 long optional tests are skipped unless `CDAWN_SLOW=1` is set, and 1 test marks the known late-wave limit of §11.2 (xfail). **Docker fallback (twin and console):** `docker build -t cdawn .`, then `scripts/run.sh console`. Image digest: [TO FILL: digest].
+8. **Tests and audits:** `python -m pytest -q`. Expected: 817 passed and 0 failed; 3 long optional tests are skipped unless `CDAWN_SLOW=1` is set, and 1 test marks the known late-wave limit of §11.2 (xfail). **Docker fallback (twin and console):** `docker build -t cdawn .` at the tag, then `scripts/run.sh console`.
 
 ### 13.4 Demonstration video
 
@@ -508,7 +508,7 @@ One line of drones that searches and relays at once, rotated by a clock, found e
 
 | | Deliverable | Notes |
 |---|---|---|
-| ☐ | Final source code | Commit `9a820cc`, tag [TO FILL: tag]; Table 13.1 |
+| ☐ | Final source code | Commit `9a820cc`, tag `stage2-submission`; Table 13.1 |
 | ☐ | Technical report (this document) | PDF |
 | ☐ | Simulation logs | Archives and mission logs of §13.2 |
 | ☐ | Reproducibility instructions | §13.3, `docs/RUN_IN_UAVSIM.md` |
