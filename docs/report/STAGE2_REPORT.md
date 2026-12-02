@@ -13,7 +13,7 @@
 |---|---|
 | Team Name | Hackatoons |
 | Team ID / Registration No. | TM-EDDA7851D83 |
-| Institution / Organization | [TO FILL: institution] |
+| Institution / Organization | Vellore Institute of Technology |
 | Team Leader | {{lead}} |
 | Members (up to 5) | Harshit Aryan, Aryan Kalra, Param Vansh Singh, Aashman Biyani |
 | Submission Date | 02 December 2026 |
@@ -447,7 +447,7 @@ These steps are written for the organisers' evaluation machine (i9 or Ryzen 9, 1
 
 ### 13.4 Demonstration video
 
-[TO FILL: video link]. One full `uavsim` flight on the hand-in code ({{d.id}}: 1 km forest, 24 drones, R_COMM 100 m), replayed from its log. While the line sweeps the forest we inject a 90 s GCS outage, two drone losses (one of them the gate relay), 20 % packet loss and a new emergency region. It recovers from each, with all {{d.in10}} reports at the GCS within 10 s, every pair of drones at least {{d.sep}} m apart and none outside the geofence.
+`https://www.youtube.com/watch?v=LhkEmnv7MIs`. One full `uavsim` flight on the hand-in code ({{d.id}}: 1 km forest, 24 drones, R_COMM 100 m), replayed from its log. While the line sweeps the forest we inject a 90 s GCS outage, two drone losses (one of them the gate relay), 20 % packet loss and a new emergency region. It recovers from each, with all {{d.in10}} reports at the GCS within 10 s, every pair of drones at least {{d.sep}} m apart and none outside the geofence.
 
 ---
 
@@ -512,7 +512,7 @@ One line of drones that searches and relays at once, rotated by a clock, found e
 | ☐ | Technical report (this document) | PDF |
 | ☐ | Simulation logs | Archives and mission logs of §13.2 |
 | ☐ | Reproducibility instructions | §13.3, `docs/RUN_IN_UAVSIM.md` |
-| ☐ | Demonstration video | [TO FILL: link]; two losses and their recovery |
+| ☐ | Demonstration video | `https://www.youtube.com/watch?v=LhkEmnv7MIs`; two losses and their recovery |
 
 ---
 

@@ -384,6 +384,19 @@ def main(template, out, pages=None):
         if typ: el.set(qn("w:fldCharType"), typ)
         else: el.text = txt
         run._r.append(el)
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    def paras():
+        yield from doc.paragraphs
+        for t in doc.tables:
+            for row in t.rows:
+                for cell in row.cells:
+                    yield from cell.paragraphs
+    for p in paras():                                    # make every bare URL a clickable link (repository, video)
+        for r in list(p.runs):
+            u = r.text.strip()
+            if re.fullmatch(r"https?://\S+", u) and not re.match(r"https?://(localhost|127\.)", u) and r._r.getparent() is p._p:
+                h = OxmlElement("w:hyperlink"); h.set(qn("r:id"), p.part.relate_to(u, RT.HYPERLINK, is_external=True))
+                r._r.addprevious(h); h.append(r._r)
     doc.save(out)
     print("wrote", out)
 

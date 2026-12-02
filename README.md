@@ -12,6 +12,9 @@ the forest and replace lost ones.
 *The operator console replaying `uavsim` flight q3h on the submitted code, 92 s after the drone next to the GCS was
 switched off: a spare has taken its slot and every line drone has a route again.*
 
+**Demo video:** [youtube.com/watch?v=LhkEmnv7MIs](https://www.youtube.com/watch?v=LhkEmnv7MIs), one full `uavsim` flight (q3h) with
+every disturbance injected and recovered from.
+
 ## Contents
 
 1. [Results](#results)
