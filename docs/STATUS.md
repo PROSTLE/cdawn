@@ -1,6 +1,6 @@
 # STATUS — where the project stands
 
-Last updated: **2026-12-02, 14:50 IST** · hand-in day: `b100` and `q3h` on the hand-in flight code pass. Before this: [STATUS of 2026-11-28](briefs/STATUS_history_20261128.md).
+Last updated: **2026-12-02, 14:40 IST** · hand-in day: `b100` and `q3h` on the hand-in flight code pass. Before this: [STATUS of 2026-11-28](briefs/STATUS_history_20261128.md).
 
 ## The submission
 
