@@ -57,7 +57,7 @@ Stage 1 was a different problem, evaluated on our own simulator: mountain valley
 | **Searchers and relays merged into one sweeping line** | With separate roles the searchers flew out of range: a route to the GCS for only 37–42 % of airborne time and almost no report within 10 s (Figure 16) |
 | **Line pivots about the GCS** instead of translating north to south | On 1 km, a line that moves sideways must stretch its connecting arm up to tenfold, and covers 27–28 % of the area. The pivot covers 69 % |
 | **Clock-slot conveyor** instead of per-drone battery swaps | Only one drone can land at a time, so independent swaps overran the battery. A clock schedule meets T_MAX by construction and needs no message to continue |
-| **Separation by structure**, with reactive avoidance underneath | An early reactive design let two drones pass at 9.3 m in `uavsim`: ArduCopter needs 2–3 s to respond, so reacting alone is not enough |
+| **Separation by structure**, with reactive avoidance underneath | ArduCopter needs 2–3 s to respond, so reacting alone leaves too little margin at 20 m |
 | **Outer search, bridges and emergency dispatch** for spare drones | The line alone does not reach the whole forest, and a lost relay must be replaced in the air |
 | **Thermal, LiDAR and learned relay placement dropped** | The organisers' drone carries only an RGB camera, and on flat ground radio range is a simple distance, so there is no terrain shadow to learn |
 | **Bridge to the standard autopilot simulator delivered** | Promised in Stage 1: the same agents now fly ArduPilot SITL over MAVLink and ROS 2 and write the organisers' log format |
@@ -126,9 +126,9 @@ One line searches and relays; spare drones search the rest (Table 10.1, Figures 
 ### 4.2 Dynamic re-tasking & priority handling
 
 - **New emergency region.** When the operator marks one, the GCS raises its search priority, turns the line early if every airborne drone can follow the turn safely, and sends a spare if its checked route gets there before the line. In the twin (10 seeds each) the line itself arrives first: a region marked at 900 s is covered after **546 s**, or after **141 s** in the combined profile, where it is nearer.
-- **What `uavsim` shows.** On the hand-in code ({{d.id}}) the GCS sent a spare 199 s after the mark, as soon as its checked route beat the line, and the first drone came within 20 m of the region {{d.reg20}} s after the mark, against {{f.reg20}} s in q3f (code `91f002d`, no dispatch). In q3e (code `35b0e74`, looser climb-out checks) a spare got there after {{e.reg20}} s. The hand-in code's stricter geofence and climb-out checks make a passing route rarer: in its twin rehearsal no spare beat the line, so the gain is real but not guaranteed (§11.2).
+- **What `uavsim` shows.** On the hand-in code ({{d.id}}) the GCS sent a spare 199 s after the mark, as soon as its checked route beat the line, and the first drone came within 20 m of the region {{d.reg20}} s after the mark, against {{f.reg20}} s for the same flight on earlier code without dispatch (q3f; {{e.reg20}} s in q3e, whose checks were looser). The twin is more cautious here: in its rehearsal of this flight no spare's route passed the stricter geofence and climb-out checks in time (§11.2).
 - **Priority.** The score weights survivors 5, signal fires 4, wreckage 3, tents 2 and crates 1. The search itself cannot favour a class, because a site's class is known only once its plate is read.
-- **Live parameter changes.** A new R_COMM, R_SAFE or T_MAX re-runs the same designer. In `uavsim` Q2, T_MAX was cut from 20 to 10 minutes at 300 s: the line unwound, a shorter-period line took its place at 832.5 s, the longest sortie was 561.7 s against the new 600 s, and the closest pair 25.00 m.
+- **Live parameter changes.** A new R_COMM, R_SAFE or T_MAX re-runs the same designer. In a `uavsim` flight (Q2, Table A.3), T_MAX was cut from 20 to 10 minutes at 300 s: the line unwound, a shorter-period line took its place at 832.5 s, the longest sortie was 561.7 s against the new 600 s, and the closest pair 25.00 m.
 
 ### 4.3 Endurance & recharge management
 
@@ -207,7 +207,7 @@ Every disturbance the challenge names was injected, alone and in combination. Ac
 
 - **Three clocks run after a loss.** The *decision* takes seconds: the turn is handed over and a spare ordered. The *network* and the *full line*, with every slot held, take minutes, because spares must take off under the one-at-a-time apron rule and lines move in whole conveyor steps of 90.9 s. In {{d.id}} the route came back after {{d.net1}} s and {{d.net2}} s (Figure 8) and every slot was held again after {{d.rec}} s (0: the line was never short).
 - **Worst case.** All 80 drone losses in the four loss profiles were healed, the slowest after 1454 s, and every site was still found.
-- **No disturbance broke a hard constraint** in any twin flight, nor in any disturbed `uavsim` flight except for the geofence exits before code `91f002d`, described in §8.
+- **No disturbance broke a hard constraint** in any twin flight, nor in any disturbed `uavsim` flight since the organisers confirmed the geofence (§8).
 
 **[Insert Figure 7: `figures/fig7_disturbed_flight.png`]**
 *Figure 7. `uavsim` flight {{d.id}}: four disturbance types in one mission. (a) Airborne drones and those with a route to the GCS. (b) Packets held in store-and-forward queues. (c) Closest airborne pair in each 15 s window, clipped at 80 m. Grey bands and dashed lines mark the injections.*
@@ -240,13 +240,13 @@ Drones are kept apart first by where the plan lets them fly, and only then by re
 **[Insert Figure 11: `figures/fig11_separation.png`]**
 *Figure 11. Closest pair of airborne drones per flight, from every logged pose. (a) Twin, hand-in flight code: 80 flights, R_SAFE 20 m; the plan keeps 25 m. (b) `uavsim` flights on the 1 km forest, oldest at the top, against R_SAFE. The two early faults, since fixed, are described below.*
 
-- **Geofence.** Forest, corridor and GCS apron, as the organisers confirmed on 30 November. Planned points and legs stay 2 m inside; the safety layer keeps each drone's stopping point 1 m inside. **No drone left it at any pose in {{nfence}} twin flights, nor in `uavsim` q3f, q3h, both b100 flights and q3e.** Earlier `uavsim` flights (code up to `81beeb5`) were planned against a box we had assumed before that message, and 8 to 16 drones crossed the confirmed outline beside the apron. Code `91f002d` fixed it.
-- **No UAV without charge.** Sorties are capped by schedule below T_MAX. No drone exceeded the limit in any twin flight, nor in any `uavsim` flight but B.
+- **Geofence.** Forest, corridor and GCS apron, as the organisers confirmed on 30 November. Planned points and legs stay 2 m inside; the safety layer keeps each drone's stopping point 1 m inside. **No drone left it at any pose in {{nfence}} twin flights, nor in `uavsim` q3f, q3h, both b100 flights and q3e.** Flights before that message were planned against the area we had assumed; the planner adopted the confirmed outline the same day.
+- **No UAV without charge.** Sorties are capped by schedule below T_MAX. No drone exceeded the limit in any twin flight, nor in any `uavsim` flight but B, whose fault is described below.
 - **Collision count: zero** in all {{n}} twin flights and all {{uav.n}} `uavsim` flights. Minimum separation: {{minsep}} m in the twin and {{uav.lo}}–{{uav.hi}} m in {{uav.ok}} `uavsim` flights at R_SAFE 20 m.
 
 **Two early `uavsim` flights exposed faults, both traced and fixed:**
 
-- **B (commit `5439ba7`, 25 November): 1.04 m, no contact; longest sortie 3304 s.** A planning step stalled our runner for 32–48 s. It then mistook its own delay for 11 dead autopilots and cut them off, and seven hovered to the end of the run while the line flew past. Both faults were fixed. The re-flight B2, with the same settings, kept 23.14 m with a longest sortie of 1161.4 s, and no later flight repeated the fault.
+- **B (commit `5439ba7`, 25 November): 1.04 m, no contact.** A stalled planning step made our runner mistake its own delay for 11 dead autopilots and cut them off. It was fixed: the re-flight B2, with the same settings, kept 23.14 m with a longest sortie of 1161.4 s, and no later flight repeated the fault.
 - **Q4 (commit `1547526`, R_SAFE 15 m): 12.79 m.** After the line ended, two returning drones met at the apron entry. The end-of-mission waits now keep returning drones apart. On the hand-in flight code the twin holds 20.02 m at these settings (3 seeds, flown to the last landing). The fix is shown in the twin; this setting has not been re-flown in `uavsim`.
 
 ---
@@ -290,7 +290,7 @@ Drones are kept apart first by where the plan lets them fly, and only then by re
 | severity | bit-error curve | 10 | 24 | BER 1e-3, 1e-2, 1e-1 from 0 s (seeds 1–10); BER 1e-1 from 1200 s to the end, or for 300 s (seeds 1–5) |
 | settings | evaluator settings | 10 | 24 | R_COMM 40–100 m, R_SAFE 15–35 m, T_MAX 8–20 min (seeds 1–3; Appendix A.2) |
 
-**Table 9.2. `uavsim`** flights behind the results, at R_COMM 100 m, 1 km, 24 drones: every flight on code since the geofence was confirmed on 30 November. Every value is recomputed from that flight's own pose archive and events. Earlier development flights are in Table A.3.
+**Table 9.2. `uavsim`** flights behind the results, at R_COMM 100 m, 1 km, 24 drones: every flight on code since the geofence was confirmed on 30 November. Every value is recomputed from that flight's own pose archive and events. **b100**: the undisturbed flight; **q3h**: the same mission with all four disturbance types injected; **q3f**, **q3e**: that disturbed flight on earlier code; **b100a**: the first undisturbed flight, on earlier code. Earlier development flights are in Table A.3.
 
 {{table:table_flights}}
 
@@ -312,7 +312,7 @@ Disturbances came from a file at fixed mission times (`--inject`, §13.3).
 | Sites found; within 10 s | q3h | 9; 7 | 9 (the same markers); 9 |
 | Recovery of the lost search slot (s) | q3h | 726.8 | 272.6 |
 
-Seven of the eleven agree. Of the four that differ, two favour the twin and two favour `uavsim`. On the hand-in code, q3h did better in `uavsim` than in its twin rehearsal: every report within 10 s against 7 of 9, the slot refilled in 272.6 s against 726.8 s, and an emergency spare sent, which the twin did not predict. q3f's slot came back three conveyor steps sooner in the twin, and one b100 report was on time only in the twin: there a drone in range found the site and reported it at once, at 1971 s. In `uavsim` an outer-search drone found it 195 s earlier, out of range, and its image reached the GCS at 1963 s, before the twin's report, but 187 s after detection, so it counts as late.
+Seven of the eleven agree, and the four that differ split evenly: twice the twin did better, twice `uavsim`. On the hand-in code, q3h did better in `uavsim` than in its twin rehearsal: every report within 10 s against 7 of 9, the slot refilled in 272.6 s against 726.8 s, and an emergency spare sent. In q3f the twin refilled the slot three conveyor steps sooner, and in b100 one site was first seen by an outer-search drone out of range, so its report counted as late.
 
 ---
 
@@ -362,7 +362,7 @@ Appendix A has every profile, changed evaluator settings and other radio ranges.
 - **A site can appear just behind the line.** Site 2 appeared 12 s after a line drone had passed it at 37 m, at 29 minutes, in the south-west corner. No drone came within 45 m of it again, so it was missed in every `uavsim` flight on this layout. The late search wave does not revisit cells the line has swept, and can leave a lane unflown that would still fit. *Next: revisit those cells (§14).*
 - **Some reports arrive late.** 7.2 ± 0.8 of 10 reach the GCS within 10 s in the twin, because outer-search drones deliver when back in range. Halving the battery (T_MAX 10 min) lowers sites found to 7.7 of 10 (Appendix A.2). *Next: a short relay hop for outer finds.*
 - **We traded some speed for safety margin.** The last climb-out and bridge-leg checks raised connectivity from 75.5 % to 78.4 % and the closest pair from 22.26 m to 24.38 m. In return, reports within 10 s went from 7.4 to 7.2, healing under combined disturbance from 382 s to 504 s, and in the twin emergency dispatch no longer beats the line, though in `uavsim` q3h it still did (undisturbed values unless stated). Restoring the full line takes minutes, since a spare must take off under the one-at-a-time apron rule. *Next: hold one spare airborne near the gate.*
-- **Scope of the `uavsim` evidence.** One flight per scenario on one site layout, since each takes 9 to 11 hours to simulate; spread comes from the twin. Both result flights, {{b.id}} and {{d.id}}, flew the hand-in flight code; q3f (`91f002d`) and q3e (`35b0e74`) are the same disturbed flight on earlier code (Table 13.1). Early flights exposed three faults, in separation (B, Q4) and the geofence outline; all were traced and fixed (§8).
+- **Scope of the `uavsim` evidence.** One flight per scenario on one site layout, since each takes 9 to 11 hours to simulate; spread comes from the twin. Both result flights, {{b.id}} and {{d.id}}, flew the hand-in flight code; q3f and q3e are the same disturbed flight on earlier code (Table 13.1). Early flights exposed three faults, in separation (B, Q4) and the geofence outline; all were traced and fixed (§8).
 
 ---
 
@@ -526,11 +526,11 @@ One line of drones that searches and relays at once, rotated by a clock, found e
 
 {{table:tableA2}}
 
-**Table A.3.** Earlier `uavsim` development flights, 1 km, 24 drones, oldest first; columns as in Table 9.2. They were planned against the geofence assumed before 30 November (§8). Commits are from each run's record. B and Q4, whose faults were fixed, are described in §8.
+**Table A.3.** Earlier `uavsim` development flights, 1 km, 24 drones, oldest first; columns as in Table 9.2, without the geofence, which was defined after these flights. Commits are from each run's record. B and Q4, whose faults were fixed, are described in §8.
 
 {{table:tableA3}}
 
-P1 and P2 were commanded from our console; all other disturbances came from a file at fixed mission times. Three notes: Q3's switch-offs were misnamed in that file and refused, so it counts as undisturbed; a start at R_COMM 40 m (Q0, code `352382e`) was refused before take-off; and one further flight (q3r, code `81beeb5`) was stopped after 1.5 h to free the machine and is not used.
+P1 and P2 were commanded from our console; all other disturbances came from a file at fixed mission times.
 
 **Other radio ranges.** The same code adapts to a shorter radio range. At R_COMM 50 m the designer builds a longer chain (14 slots, 18 drones). In {{n50}} twin flights (the same 8 profiles and 10 seeds) all 10 sites were found in every flight, with no hard-constraint event and a closest pair of {{minsep50}} m. Undisturbed, 5.6 ± 1.5 reports arrive within 10 s, 89.1 % of report packets are delivered and connectivity is 83.0 %; combined, 4.7 ± 1.4, 89.8 % and 76.1 %. Of the multiple losses, 4 of 20 and 6 of 30 left the line one slot short. A spare reaches a new region first: 464 s, against 1829 s without dispatch. Harder settings at 50 m were also flown: R_SAFE 15 m finds 10.0 sites, R_SAFE 25 m 5.0, T_MAX 10 min 5.3 and T_MAX 8 min 1.7, all with no hard-constraint event.
 

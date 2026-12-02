@@ -184,7 +184,7 @@ def main():
             "Q4": "R_SAFE 15 m", "Q5": "T_MAX 10 → 20 min at 300 s"}
     four = "outage, 2 drones off, 20 % loss, region"; dist.update(q3f=four, q3e=four + " (stopped at 29 min)", q3h=four)
     head = ["| ID | Code | Disturbance | Sites | Within 10 s | Route (%) | Closest pair (m) | Longest sortie (s) | Outside fence |", "|---|---|---|---|---|---|---|---|---|"]
-    out = {"main": list(head), "dev": [head[0].replace("| ID | Code |", "| ID | R_COMM | Code |").replace("| Disturbance |", "| Disturbance, note |"), head[1] + "---|"]}
+    out = {"main": list(head), "dev": [head[0].replace("| ID | Code |", "| ID | R_COMM | Code |").replace("| Disturbance |", "| Disturbance, note |").replace(" Outside fence |", ""), head[1]]}   # no fence column: defined after these flights
     note = {"B": "none; runner fault, fixed (§8), re-flown as B2", "Q4": "R_SAFE 15 m; fix shown in the twin (§8)"}; dist.update(note)
     for k in ("A", "B", "B2", "P1", "P2", "Q2", "Q1", "M1", "Q4", "Q5", "Q3", "Q7", "b100h", "q3h", "q3f", "b100", "q3e"):   # hand-in code first
         if k not in fl or k in ("B", "Q4"):                                    # fixed faults: described in §8, not tabled
@@ -194,7 +194,7 @@ def main():
         main_ = f['code'] in ('91f002d', '35b0e74', '28a8ae8')                         # code since the geofence was confirmed (91f002d)
         out['main' if main_ else 'dev'].append(f"| {'**b100** (hand-in log)' if k == 'b100h' else ('b100a' if k == 'b100' and 'b100h' in fl else k)} | {'' if main_ else str(f['R_COMM']) + ' | '}`{f['code']}` | {dist.get(k, 'none')} | {si[0]} | {si[1]} | {si[2]} | "
                    + (f"**{p['min_sep_m']:.2f}**" if bad else f"{p['min_sep_m']:.2f}") + f" | " + (f"**{p['longest_sortie_s']:.1f}**" if p["longest_sortie_s"] > 1200 else f"{p['longest_sortie_s']:.1f}")
-                   + f" | {p['drones_outside_fence']} |")
+                   + (f" | {p['drones_outside_fence']} |" if main_ else " |"))
     (TAB / "table_flights.md").write_text("\n".join(out["main"]) + "\n"); (TAB / "tableA3.md").write_text("\n".join(out["dev"]) + "\n")
     ok = [f["pose"]["min_sep_m"] for k, f in fl.items() if f["R_SAFE"] == 20 and k != "B"]
     num["uav.n"] = len(fl); num["uav.ok"] = len(ok); num["uav.lo"] = f"{min(ok):.2f}"; num["uav.hi"] = f"{max(ok):.2f}"

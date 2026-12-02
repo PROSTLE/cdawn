@@ -28,7 +28,7 @@ TABLE_W = 9285          # dxa, the template's own table width
 COLS = {("Criterion", "`uavsim` (organisers' simulator)"): (21, 46, 33), ("Disturbance", "Detection"): (15.5, 16, 19.5, 21, 13.5, 14.5), ("Category", "Performance metric"): (17, 27, 15, 15, 12, 14),
         ("Profile", "Within 10 s"): (19, 12, 13, 12, 12, 13, 10, 9), ("R_COMM (m)", "R_SAFE (m)"): (10, 10, 9, 16, 12, 12, 11, 12, 8),
         ("ID", "Code"): (16, 10, 24, 7, 8, 8, 9, 9, 9),
-        ("ID", "R_COMM"): (6, 11, 10, 25, 7, 8, 8, 9, 10, 9), ("ID", "Description"): (19, 16, 12, 9, 44), ("Member", "Primary contribution"): (23, 77)}
+        ("ID", "R_COMM"): (6, 11, 11, 30, 7, 8, 8, 9, 10), ("ID", "Description"): (19, 16, 12, 9, 44), ("Member", "Primary contribution"): (23, 77)}
 FIG_W = 6.45            # every figure is drawn at this printed width
 
 
