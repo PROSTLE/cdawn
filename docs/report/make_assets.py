@@ -110,6 +110,7 @@ def main():
     num.update({f"e.{k}": v for k, v in uav(fl, "q3e").items()}); num.update({f"f.{k}": v for k, v in uav(fl, "q3f").items()})
     for p, f in (("b", B), ("d", D)):
         num[f"{p}.line"], num[f"{p}.nline"] = line_conn(f); m = fl[f]["mission"]; num[f"{p}.geo"] = f"{m['geoloc_err_mean_m']:.1f}"; num[f"{p}.false"] = m["false_reports"]
+    assert num["b.line"] == "100.0", "the report says the undisturbed flight's relay chain never broke; reword it"
     allr = [r for (rc, _), v in c.items() if rc == 100 for r in v]                    # the judged range (03 S73)
     num["n50"] = sum(len(v) for (rc, _), v in c.items() if rc == 50); num["minsep50"] = f"{min(r['metrics']['min_sep_m'] for (rc, _), v in c.items() if rc == 50 for r in v):.2f}"
     assert not sum(r['metrics'][k] for v in c.values() for r in v for k in HARD)
