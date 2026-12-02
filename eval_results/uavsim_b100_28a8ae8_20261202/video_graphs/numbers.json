@@ -1,0 +1,85 @@
+{
+ "t_start_s": 29.843,
+ "mission_end_s": 2788.6,
+ "disturbances_min": [],
+ "links": {
+  "route_share_median_pct": 85.7,
+  "queue_peak": 58
+ },
+ "separation": {
+  "closest_pair_m": 24.94,
+  "closest_pair_mission_s": 511.3,
+  "closest_pair": [
+   "ardupilot_iris_gimbal_1",
+   "ardupilot_iris_gimbal_13"
+  ]
+ },
+ "sites": {
+  "sites": 10,
+  "found": 9,
+  "inside_10s": 8,
+  "per_marker": {
+   "4": {
+    "appear_s": 0.0,
+    "detect_t": 309.7,
+    "report_t": 309.79212,
+    "latency_s": 0.092
+   },
+   "8": {
+    "appear_s": 424.4,
+    "detect_t": 885.2,
+    "report_t": 885.21176,
+    "latency_s": 0.012
+   },
+   "0": {
+    "appear_s": 460.7,
+    "detect_t": 607.4,
+    "report_t": 607.4984400000001,
+    "latency_s": 0.098
+   },
+   "1": {
+    "appear_s": 914.5,
+    "detect_t": 1099.2,
+    "report_t": 1099.35596,
+    "latency_s": 0.156
+   },
+   "9": {
+    "appear_s": 1234.7,
+    "detect_t": 1609.5,
+    "report_t": 1609.57928,
+    "latency_s": 0.079
+   },
+   "7": {
+    "appear_s": 1383.1,
+    "detect_t": 1775.8,
+    "report_t": 1962.89648,
+    "latency_s": 187.096
+   },
+   "6": {
+    "appear_s": 1509.0,
+    "detect_t": 1613.3,
+    "report_t": 1613.3336,
+    "latency_s": 0.034
+   },
+   "5": {
+    "appear_s": 1719.3,
+    "detect_t": 2139.4,
+    "report_t": 2139.37744,
+    "latency_s": -0.023
+   },
+   "2": {
+    "appear_s": 1771.8,
+    "detect_t": null
+   },
+   "3": {
+    "appear_s": 1800.0,
+    "detect_t": 1934.4,
+    "report_t": 1934.5728,
+    "latency_s": 0.173
+   }
+  }
+ },
+ "map": {
+  "drones": 24
+ }
+}

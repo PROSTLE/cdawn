@@ -1,0 +1,120 @@
+{
+ "t_start_s": 30.856,
+ "mission_end_s": 2850.4,
+ "disturbances_min": [
+  {
+   "kind": "outage",
+   "a": 10.002,
+   "b": 11.502
+  },
+  {
+   "kind": "fail",
+   "a": 15.002,
+   "b": 15.002,
+   "drone": "ardupilot_iris_gimbal_11",
+   "slot_kind": "search"
+  },
+  {
+   "kind": "loss",
+   "a": 17.501,
+   "b": 20.003,
+   "value": 0.2
+  },
+  {
+   "kind": "emergency",
+   "a": 21.669,
+   "b": 21.669,
+   "xy": [
+    -300.0,
+    -300.0
+   ]
+  },
+  {
+   "kind": "fail",
+   "a": 25.003,
+   "b": 25.003,
+   "drone": "ardupilot_iris_gimbal_9",
+   "slot_kind": "link"
+  }
+ ],
+ "links": {
+  "route_share_median_pct": 84.6,
+  "queue_peak": 510
+ },
+ "separation": {
+  "closest_pair_m": 24.96,
+  "closest_pair_mission_s": 511.4,
+  "closest_pair": [
+   "ardupilot_iris_gimbal_1",
+   "ardupilot_iris_gimbal_13"
+  ]
+ },
+ "sites": {
+  "sites": 10,
+  "found": 9,
+  "inside_10s": 9,
+  "per_marker": {
+   "4": {
+    "appear_s": 0.0,
+    "detect_t": 310.9,
+    "report_t": 310.98412,
+    "latency_s": 0.084
+   },
+   "8": {
+    "appear_s": 424.4,
+    "detect_t": 886.3,
+    "report_t": 886.41276,
+    "latency_s": 0.113
+   },
+   "0": {
+    "appear_s": 460.7,
+    "detect_t": 608.6,
+    "report_t": 608.70444,
+    "latency_s": 0.104
+   },
+   "1": {
+    "appear_s": 914.5,
+    "detect_t": 1100.3,
+    "report_t": 1100.28428,
+    "latency_s": -0.016
+   },
+   "9": {
+    "appear_s": 1234.7,
+    "detect_t": 1610.4,
+    "report_t": 1612.95228,
+    "latency_s": 2.552
+   },
+   "7": {
+    "appear_s": 1383.1,
+    "detect_t": 2001.8,
+    "report_t": 2001.95876,
+    "latency_s": 0.159
+   },
+   "6": {
+    "appear_s": 1509.0,
+    "detect_t": 1614.3,
+    "report_t": 1614.4106,
+    "latency_s": 0.111
+   },
+   "5": {
+    "appear_s": 1719.3,
+    "detect_t": 2140.5,
+    "report_t": 2140.48812,
+    "latency_s": -0.012
+   },
+   "2": {
+    "appear_s": 1771.8,
+    "detect_t": null
+   },
+   "3": {
+    "appear_s": 1800.0,
+    "detect_t": 1935.6,
+    "report_t": 1935.69796,
+    "latency_s": 0.098
+   }
+  }
+ },
+ "map": {
+  "drones": 24
+ }
+}

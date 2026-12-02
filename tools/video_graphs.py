@@ -345,7 +345,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--r-safe", type=float, default=20.0)
     ap.add_argument("--theme", choices=sorted(THEMES), default="light")
-    ap.add_argument("--label", default="Organisers' simulator (uavsim), flight q3f: 1 km forest, 24 drones, "
+    ap.add_argument("--label", default="Organisers' simulator (uavsim), flight q3h on the hand-in code: 1 km forest, 24 drones, "
                                        "100 m radio range")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
