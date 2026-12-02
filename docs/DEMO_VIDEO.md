@@ -202,3 +202,27 @@ next to the GCS), 20 % packet loss and a new priority area, recovering from each
 
 The report PDF of 2026-12-02 still says the video is "recorded from uavsim flight q3f": replace that line with the one
 above.
+
+## 9. How the silent cut was made (2026-12-02)
+
+The picture was cut to §3's times exactly (5:14, 15 scenes); the voice-over from §4 is laid over it later. Output is
+kept outside the repository: `~/Desktop/iitb/demo_video/` (`cdawn_demo_silent.mp4`, one clip per scene, `scenes.csv`
+with each scene's source, one still per scene).
+
+- **Footage:** `tools/record_demo.py` runs `tools/replay_uavsim.py` on a pseudo-terminal, presses its Enter when the
+  capture starts, and grabs the console from Chrome's headless mode (GPU WebGL, exactly 1920×1080, no browser chrome)
+  with the DevTools screencast at about 50 fps. One take per view, each from its own `--from` at §3's speed; console
+  on port 8787, panel 8797 (8781 was held by another session). The console's code is unchanged: for the recording
+  only, the Map and split-screen takes hide the side panels (as Cinema does in 3D), the viewbar is hidden and the
+  Cinema name tag sits top-left so the burned-in captions have the bottom.
+- **Split screen (6a–6e):** replay left 1152 px, `links.png` right at 40 % with a white marker at the replay's T+,
+  placed on the graph's minutes axis (`tools/video_graphs.py`: x from 0.075 to 0.965 of the width, 0–48 min).
+- **Terminals:** real output. Scene 4 is the replay tool's own start-up lines; scene 7 is `uavsim_bag_check.py` and
+  `uavsim_fence_check.py` run on the Mac on the `q3h` archive (exit 0 both; the fence check is shown without
+  `--manifest`, which gives the same output).
+- **Where the cut differs from §3:** 6b shows the Map to T+15:30, then the Fly-by on UAV-11 from there to its landing
+  (T+16:00). 6c shows the Map first, then the Follow on UAV-13 from the same `--from`. 6d's 3D shot is the Overview,
+  not a Follow. In 6e, UAV-17 is a Chase on the approach to the priority dome (it disappears when UAV-17 reaches it,
+  T+26:38), then a Top shot over the mark, because the Chase camera points at the sky once UAV-17 hovers at 70 m.
+  Scene 2's push-in and callouts were added in the edit (the Map has no zoom). Scene 9 is the twin console at real
+  time: Switch off on UAV-2's row, the BER slider to 1e-3 and R_COMM 100 → 75, each shown in the console's own banner.
