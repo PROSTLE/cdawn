@@ -499,8 +499,8 @@ One line of drones that searches and relays at once, rotated by a clock, found e
 |---|---|
 | Harshit Aryan | **Swarm autonomy and safety.** Relay-line planner, clock-slot conveyor, separation and geofence safety layer, drone-loss recovery |
 | Aryan Kalra | **Simulator integration and evaluation.** `uavsim` backend (MAVLink, ROS 2 camera), `uavsim` flights, twin calibration, metrics, report |
-| Param Vansh Singh | **Research and development.** Problem analysis, literature review and design studies (relay line, battery rotation, radio model) |
-| Aashman Biyani | **Communication and operations.** Radio model, multi-hop routing, mission logging, operator console, Docker packaging |
+| Param Vansh Singh | **Research and development.** Problem analysis and literature review; researched the radio model, routing and relay placement |
+| Aashman Biyani | **Algorithm evaluation and strategy selection.** Identified the best logic by comparing designs on the judged metrics |
 
 ---
 
