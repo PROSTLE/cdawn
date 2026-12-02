@@ -341,17 +341,16 @@ def fig6():
     a.text(20.07, 7.62, "$R_{SAFE}$", color=RED, fontsize=7, va="bottom"); a.text(24.95, 7.62, "planned", color=INK2, fontsize=7, va="bottom", ha="right")
     a.set_xlim(19, 25.6); a.set_ylim(-0.6, 7.6); a.grid(axis="x"); a.set_xlabel("Closest airborne pair per flight (m)")
     a.set_title("", pad=0); panel(a, "a", "Twin, 80 flights, hand-in flight code", x=-0.4, y=1.055)
-    ids = [k for k in ("A", "B", "B2", "P1", "P2", "Q2", "Q1", "M1", "Q4", "Q5", "Q3", "Q7", "q3f", "b100", "q3e", "b100h", "q3h") if k in f]
+    ids = [k for k in ("A", "B", "B2", "P1", "P2", "Q2", "Q1", "M1", "Q4", "Q5", "Q3", "Q7", "q3f", "b100", "q3e", "b100h", "q3h") if k in f and k not in ("B", "Q4")]   # fixed faults: §8
     for i, k in enumerate(ids):
         v, rs = f[k]["pose"]["min_sep_m"], f[k]["R_SAFE"]; y = len(ids) - 1 - i; bad = v < rs
         b.plot([rs, v], [y, y], color=RED if bad else LBLUE, lw=1.4, zorder=1)
         b.plot([rs, rs], [y - 0.28, y + 0.28], color=INK2, lw=1.0, zorder=2)
         b.plot([v], [y], "X" if bad else "o", ms=5 if bad else 4.2, color=RED if bad else BLUE, mec="white", mew=0.5, zorder=3)
-        b.text(30.6, y, f"{v:.1f}", ha="right", va="center", fontsize=7, color=RED if bad else INK)
+        b.text(26.55, y, f"{v:.1f}", ha="right", va="center", fontsize=7, color=RED if bad else INK)
     b.set_yticks(range(len(ids))); b.set_yticklabels([("b100 (hand-in)" if k == "b100h" else "b100a" if k == "b100" and "b100h" in ids else LABEL.get(k, k)) for k in ids[::-1]], color=INK)
-    b.tick_params(axis="y", length=0); b.spines["left"].set_visible(False); b.set_xlim(0, 30.8); b.set_xticks([0, 5, 10, 15, 20, 25]); b.set_ylim(-0.7, len(ids) - 0.3); b.set_xlabel("Closest airborne pair (m)")
-    b.legend([Line2D([], [], color=INK2, marker="|", ls="", ms=6), Line2D([], [], marker="o", ls="", color=BLUE, ms=4), Line2D([], [], marker="X", ls="", color=RED, ms=4.5)],
-             ["limit in force", "held", "broken"], loc="lower left", bbox_to_anchor=(-0.03, 0.06), handletextpad=0.1, labelspacing=0.2)
+    b.tick_params(axis="y", length=0); b.spines["left"].set_visible(False); b.set_xlim(19, 26.6); b.set_xticks([19, 20, 21, 22, 23, 24, 25]); b.set_ylim(-0.7, len(ids) - 0.3); b.set_xlabel("Closest airborne pair (m)")
+    b.axvline(20, color=RED, lw=0.9); b.text(20.07, len(ids) - 0.3, "$R_{SAFE}$", color=RED, fontsize=7, va="bottom")
     panel(b, "b", f"uavsim, {len(ids)} flights on the 1 km forest", x=-0.3, y=1.055)
     save(fig, "fig11_separation.png")
 

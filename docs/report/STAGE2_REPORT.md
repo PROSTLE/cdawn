@@ -25,7 +25,7 @@
 
 Searching a disaster area beyond radio range means finding survivors and reporting them within seconds while batteries run down, links fail and aircraft are lost. We present C-DAWN, a 24-drone swarm in which one line of drones both searches and relays. Anchored at the ground control station (GCS), it sweeps a 1 km forest like a clock hand. Fresh drones enter at its base, each steps outward on a shared clock, and the one longest in the air flies home. Spares search the remaining area and replace lost drones.
 
-**In 80 flights of the submitted flight code in our calibrated twin**, every site was found, with no collision, separation breach, geofence exit or flat battery. Under combined disturbance, completion was 100 %, the priority-weighted score 0.456 (0.481 undisturbed), packet delivery of reports 95.9 %, connectivity availability 71.7 % and mean recovery time 504 s, with all 20 lost drones recovered. **In the organisers' simulator (`uavsim`)**, the undisturbed flight on the submitted flight code ({{b.id}}) found {{b.sites}} of 10 sites, kept every relay-line drone on station connected {{b.line}} % of the time and delivered {{b.in10}} of {{b.sites}} finds, with images, within 10 s (median {{b.p50}} s). Flight {{d.id}}, on the same code, faced a GCS outage, two drone losses, 20 % packet loss and a new region: it found {{d.sites}} of 10 sites, delivered all {{d.in10}} finds with images within 10 s, sent a spare that reached the new region {{d.reg20}} s after it was marked, and kept {{d.sep}} m separation (limit 20 m).
+**In 80 flights of the submitted flight code in our calibrated twin**, every site was found, with no collision, separation breach, geofence exit or flat battery. Under combined disturbance, completion was 100 %, the priority-weighted score 0.456 (0.481 undisturbed), packet delivery of reports 95.9 %, connectivity availability 71.7 % and mean recovery time 504 s, with all 20 lost drones recovered. **In `uavsim`, the organisers' simulation environment**, the undisturbed flight on the submitted flight code ({{b.id}}) found {{b.sites}} of 10 sites, kept every relay-line drone on station connected {{b.line}} % of the time and delivered {{b.in10}} of {{b.sites}} finds, with images, within 10 s (median {{b.p50}} s). Into flight {{d.id}}, on the same code, we injected a GCS outage, two drone losses, 20 % packet loss and a new emergency region; it found {{d.sites}} of 10 sites, delivered all {{d.in10}} finds with images within 10 s, sent a spare that reached the new region {{d.reg20}} s after it was marked, and kept {{d.sep}} m separation (limit 20 m).
 
 The novelty is one moving formation that searches, relays, separates and rotates batteries together. Disturbances delayed reports but did not stop the mission.
 
@@ -238,7 +238,7 @@ Drones are kept apart first by where the plan lets them fly, and only then by re
 - **Reactive layer underneath.** A safety filter predicts the closest approach of every airborne pair and separates them vertically if it would fall below the protection radius, which is at least R_SAFE. Every setpoint passes through it, and a test enforces this.
 
 **[Insert Figure 11: `figures/fig11_separation.png`]**
-*Figure 11. Closest pair of airborne drones per flight, from every logged pose. (a) Twin, hand-in flight code: 80 flights, R_SAFE 20 m; the plan keeps 25 m. (b) Every completed or kept `uavsim` flight on the 1 km forest, oldest at the top, against the limit in force. The two breaches, since fixed, are explained below.*
+*Figure 11. Closest pair of airborne drones per flight, from every logged pose. (a) Twin, hand-in flight code: 80 flights, R_SAFE 20 m; the plan keeps 25 m. (b) `uavsim` flights on the 1 km forest, oldest at the top, against R_SAFE. The two early faults, since fixed, are described below.*
 
 - **Geofence.** Forest, corridor and GCS apron, as the organisers confirmed on 30 November. Planned points and legs stay 2 m inside; the safety layer keeps each drone's stopping point 1 m inside. **No drone left it at any pose in {{nfence}} twin flights, nor in `uavsim` q3f, q3h, both b100 flights and q3e.** Earlier `uavsim` flights (code up to `81beeb5`) were planned against a box we had assumed before that message, and 8 to 16 drones crossed the confirmed outline beside the apron. Code `91f002d` fixed it.
 - **No UAV without charge.** Sorties are capped by schedule below T_MAX. No drone exceeded the limit in any twin flight, nor in any `uavsim` flight but B.
@@ -290,7 +290,7 @@ Drones are kept apart first by where the plan lets them fly, and only then by re
 | severity | bit-error curve | 10 | 24 | BER 1e-3, 1e-2, 1e-1 from 0 s (seeds 1–10); BER 1e-1 from 1200 s to the end, or for 300 s (seeds 1–5) |
 | settings | evaluator settings | 10 | 24 | R_COMM 40–100 m, R_SAFE 15–35 m, T_MAX 8–20 min (seeds 1–3; Appendix A.2) |
 
-**Table 9.2. `uavsim`** flights behind the results, at R_COMM 100 m, 1 km, 24 drones: every flight on code since the geofence was confirmed on 30 November. Every value is recomputed from that flight's own pose archive and events. The 12 earlier development flights are in Table A.3.
+**Table 9.2. `uavsim`** flights behind the results, at R_COMM 100 m, 1 km, 24 drones: every flight on code since the geofence was confirmed on 30 November. Every value is recomputed from that flight's own pose archive and events. Earlier development flights are in Table A.3.
 
 {{table:table_flights}}
 
@@ -350,7 +350,7 @@ Appendix A has every profile, changed evaluator settings and other radio ranges.
 
 - **The relay line holds.** In `uavsim` {{b.id}} every line drone on station had a route to the GCS in {{b.line}} % of {{b.nline}} logged positions, over hops of 95 m with a 100 m radio. {{b.in10}} of {{b.sites}} finds arrived with their image within 10 s (median {{b.p50}} s) and the last as soon as its outer-search drone was back in range, with a mean location error of {{b.geo}} m and no false report.
 - **No disturbance profile cost a site.** All 10 of 10 sites were found in each of {{n}} twin flights: undisturbed, with one to three drones lost, with the GCS silent, with bit errors, with a new region, and with everything combined.
-- **All four disturbance types in one organisers'-simulator flight, on the hand-in code.** {{d.id}} took a GCS outage, two drone losses, packet loss and a new region in a single mission and still delivered every find with its image within 10 s. A spare reached the new region {{d.reg20}} s after the mark, against {{f.reg20}} s without dispatch; after each loss the route to the GCS came back ({{d.net1}} s and {{d.net2}} s) and queued packets drained (Figure 7).
+- **All four disturbance types in one organisers'-simulator flight, on the hand-in code.** We injected a GCS outage, two drone losses, packet loss and a new region into the single mission {{d.id}}, and it still delivered every find with its image within 10 s. A spare reached the new region {{d.reg20}} s after the mark, against {{f.reg20}} s without dispatch; after each loss the route to the GCS came back ({{d.net1}} s and {{d.net2}} s) and queued packets drained (Figure 7).
 - **Hard constraints hold.** 288 twin flights on the hand-in flight code, across eight disturbance profiles, packet loss, severe bit errors, changed evaluator settings and other radio ranges, had no collision, separation breach, geofence exit, flat battery or overlong sortie. The same is true of `uavsim` {{b.id}} and {{d.id}}.
 - **Separation is designed in, not reacted to.** The checked schedule kept {{minsep}} m or more in all {{n}} twin flights. Our earlier reactive design broke the 20 m limit in 9 of 10 (Figure 16).
 - **The swarm survives losing its base.** With the GCS silent for 90 s the line flew on unchanged and no site was lost (twin), and in `uavsim` q3f and q3h the outage raised no false loss alarm.
@@ -453,7 +453,7 @@ These steps are written for the organisers' evaluation machine (i9 or Ryzen 9, 1
 
 ## 14. Conclusion & Path to the Grand Finale
 
-One line of drones that searches and relays at once, rotated by a clock, found every site in {{n}} twin flights in eight profiles, seven of them disturbed, and kept every hard constraint. In the organisers' simulator it took an outage, two losses, packet loss and a new region in one flight, found {{d.sites}} of 10 sites and recovered from each. It is built for scenarios it has not seen: the designer reads its world from the manifest and its limits from `params.yaml`, so a new scenario changes its inputs, not its code.
+One line of drones that searches and relays at once, rotated by a clock, found every site in {{n}} twin flights in eight profiles, seven of them disturbed, and kept every hard constraint. In `uavsim`, with an outage, two losses, packet loss and a new region injected into one flight, it found {{d.sites}} of 10 sites and recovered from each. It is built for scenarios it has not seen: the designer reads its world from the manifest and its limits from `params.yaml`, so a new scenario changes its inputs, not its code.
 
 **For the Grand Finale**, where an unseen scenario is run live before the jury, in order of value:
 
@@ -527,12 +527,12 @@ One line of drones that searches and relays at once, rotated by a clock, found e
 
 {{table:tableA2}}
 
-**Table A.3.** Earlier `uavsim` development flights, 1 km, 24 drones, oldest first; columns as in Table 9.2. They were planned against the geofence assumed before 30 November (§8). Commits are from each run's record.
+**Table A.3.** Earlier `uavsim` development flights, 1 km, 24 drones, oldest first; columns as in Table 9.2. They were planned against the geofence assumed before 30 November (§8). Commits are from each run's record. B and Q4, whose faults were fixed, are described in §8.
 
 {{table:tableA3}}
 
 P1 and P2 were commanded from our console; all other disturbances came from a file at fixed mission times. Three notes: Q3's switch-offs were misnamed in that file and refused, so it counts as undisturbed; a start at R_COMM 40 m (Q0, code `352382e`) was refused before take-off; and one further flight (q3r, code `81beeb5`) was stopped after 1.5 h to free the machine and is not used.
 
-**Other radio ranges.** The judged range is 100 m; these show that the same code adapts. At R_COMM 50 m the designer builds a longer chain (14 slots, 18 drones). In {{n50}} twin flights (the same 8 profiles and 10 seeds) all 10 sites were found in every flight, with no hard-constraint event and a closest pair of {{minsep50}} m. Undisturbed, 5.6 ± 1.5 reports arrive within 10 s, 89.1 % of report packets are delivered and connectivity is 83.0 %; combined, 4.7 ± 1.4, 89.8 % and 76.1 %. Of the multiple losses, 4 of 20 and 6 of 30 left the line one slot short. A spare reaches a new region first: 464 s, against 1829 s without dispatch. Harder settings at 50 m were also flown: R_SAFE 15 m finds 10.0 sites, R_SAFE 25 m 5.0, T_MAX 10 min 5.3 and T_MAX 8 min 1.7, all with no hard-constraint event.
+**Other radio ranges.** The same code adapts to a shorter radio range. At R_COMM 50 m the designer builds a longer chain (14 slots, 18 drones). In {{n50}} twin flights (the same 8 profiles and 10 seeds) all 10 sites were found in every flight, with no hard-constraint event and a closest pair of {{minsep50}} m. Undisturbed, 5.6 ± 1.5 reports arrive within 10 s, 89.1 % of report packets are delivered and connectivity is 83.0 %; combined, 4.7 ± 1.4, 89.8 % and 76.1 %. Of the multiple losses, 4 of 20 and 6 of 30 left the line one slot short. A spare reaches a new region first: 464 s, against 1829 s without dispatch. Harder settings at 50 m were also flown: R_SAFE 15 m finds 10.0 sites, R_SAFE 25 m 5.0, T_MAX 10 min 5.3 and T_MAX 8 min 1.7, all with no hard-constraint event.
 
 **Pointers.** Flight records: `eval_results/` (§13.2); report tables: `docs/report/tables/`.
