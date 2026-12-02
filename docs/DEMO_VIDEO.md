@@ -226,3 +226,28 @@ with each scene's source, one still per scene).
   T+26:38), then a Top shot over the mark, because the Chase camera points at the sky once UAV-17 hovers at 70 m.
   Scene 2's push-in and callouts were added in the edit (the Map has no zoom). Scene 9 is the twin console at real
   time: Switch off on UAV-2's row, the BER slider to 1e-3 and R_COMM 100 → 75, each shown in the console's own banner.
+
+## 10. Silent cut v2: text over footage (2026-12-02)
+
+The user's review of v1: good shots, but the flat text pages and the right-hand split panel looked like slides. v2
+(`~/Desktop/iitb/demo_video/cdawn_demo_silent_v2.mp4`, 5:14, every scene at §3's time; `scenes_v2.csv` lists each
+scene's takes) keeps every number and fact of v1 and changes only the editing. About 91 % of the runtime is the
+flight or a camera frame; the only full-frame figures are `idea.png`, `architecture.png`, `separation.png` and a
+`links.png` recap at the end of 6e.
+
+- **No slides.** "Where it ran", the scale lines and the results are captions over 3D footage of `q3h` (a push-in
+  on the line, a ×60 time-lapse, the landings at the GCS after T+40:00). The break card sits on dimmed footage.
+  Scene 7 shows `separation.png`, then the two real result lines of `uavsim_bag_check.py` and
+  `uavsim_fence_check.py` (command in small type above each) over a close shot of the GCS apron.
+- **Disturbances full frame.** One caption each (criterion, one or two short lines, simulator footer); the
+  console's own banner stays visible. Captions are plain lines, not chains of facts; straight cuts inside a scene,
+  dissolves of varied length between scenes, captions come in a beat after the shot.
+- **Scene 5** shows UAV-4's whole camera frame with a box round the marker, then zooms in on it ("ArUco marker 4 ·
+  decoded").
+- **Recording (display only, console code unchanged).** `tools/record_demo.py` takes on ports 8787/8797; a runtime
+  style sheet removes the side panels, floats the top bar and restyles the banner and the follow tag (no coloured
+  side stripe, Helvetica Neue); camera moves are eased paths set through `window.cdawn` at runtime; fog density is
+  lowered at runtime, and the "Camera footprints" layer is switched off for UAV-23's climb-out and the landings,
+  whose large footprints washed out the frame. Banners are hidden in scenes 3, 4, 7, 8 and 10, which are not about
+  a disturbance. The recipe (style sheet, shot list, helpers) is kept beside the builder in
+  `~/Desktop/iitb/demo_video/make/` (`compose_v2.py`, `v2_recording/`), outside the repository.
